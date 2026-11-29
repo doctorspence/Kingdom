@@ -35,6 +35,14 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 
 ## Filed
 
+### 2026-11-28: Spread the outpost's Knights out
+- **Area:** zone 1 / enemies
+- **Decision:** The White Knights should be more spread out, so they don't all pull aggro at the same time.
+- **Details:** Owner, in chat: "make the white knights more spread out so they dont all pull aggro at same time".
+- **Status:** decided (owner, in chat).
+- **Replaces:** the tight cluster of posts at the gate (2026-11-26 entry below).
+- **Filed (2026-11-28):** posts moved at least 15 m apart (gate, west post, east post, market, inn, forge, stable, Knight's Gap; the road patrol now walks south of the gap); the zealot's horn reaches 14 m instead of 35; crossbowmen no longer blow horns. OUTPOST_PLAN.md section 4, DESIGN.md enemy table, HANDOFF.md; `zone_check` checks the spacing and that walking into the market guards doesn't pull the rest.
+
 ### 2026-11-26: The outpost and Highcrown's gate are held hard
 - **Area:** zone 1 / enemies / factions
 - **Decision:** Many more White Knights defend the outpost, the gate most of all, with White Knight archers in the castle's towers. Passing should be very difficult, like they are defending the front of the castle.
