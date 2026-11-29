@@ -153,6 +153,7 @@ func _ready() -> void:
 	_build_dig_dressing()
 	_build_props()
 	_build_cave_assets()
+	GulletProps.place(self)
 	_light_stairs()
 	_build_realism()
 	_build_river()
