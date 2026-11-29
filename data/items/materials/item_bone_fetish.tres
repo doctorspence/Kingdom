@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_2bcbe"]
+
+[resource]
+script = ExtResource("1_2bcbe")
+id = &"item_bone_fetish"
+display_name = "Bone Fetish"
+flavor = "Small bones bound with sinew. It rattles."
+weight = 0.1
+value = 9
+icon_color = Color(0.85, 0.8, 0.7, 1)
+stack_max = 10

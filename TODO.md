@@ -96,6 +96,9 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Shrine menu: Rest / Bank. Bank 12×4, more rows for coins, safe and saved with your character
 - [x] Characters saved on your PC (`%APPDATA%Godotpp_userdataKingdomaracters`): class, level, XP, talents, gear, backpack, bank, coins, souls. Autosave every 5 min, on rest, level-up and leaving. Continue a saved character from the main menu
 - [x] Automated `tests/loot_check.gd`: all 23 pass; 3-player check now also covers loot rolls and pickup
+- [x] Enemies drop only what they carry (2026-11-29, `LOOT_PLAN.md`): a loot file per enemy in `data/loot/enemies/`, creature materials, chances in `data/balance/enemy_loot_rules.tres`, `tests/enemy_loot_check.gd`
+- [ ] 🧪 Kill bandits, Knights and wolves for a while: does gear feel rare but reachable? Do the materials feel worth picking up?
+- [ ] Owner to answer `LOOT_PLAN.md` open questions (player crossbow, uses for materials, the Gullet's Black Pick on the Captain and Rook)
 - [x] 🧪 Farm the arena, roll for loot with a friend, quit and reload your character
 - [ ] Later: move items around inside the backpack by hand; drops don't show for players who join after they fell; real item icons
 

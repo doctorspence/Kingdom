@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_q3k4a"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_iutbu"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_jn8nj"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_ofl7e"]
+[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_jvrs4"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_tcapt"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_577h4"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="8_kj0hl"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="9_iota1"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_lwfgy"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="11_pomj0"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_odo_gatebar.tres" id="12_vbs8d"]
+
+[sub_resource type="Resource" id="Resource_qv56e"]
+script = ExtResource("2_iutbu")
+item = ExtResource("3_jn8nj")
+chance = 0.12
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_d612l"]
+script = ExtResource("2_iutbu")
+item = ExtResource("4_ofl7e")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_mfrx7"]
+script = ExtResource("2_iutbu")
+item = ExtResource("8_kj0hl")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_tqmoa"]
+script = ExtResource("2_iutbu")
+item = ExtResource("9_iota1")
+chance = 0.2
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_itux2"]
+script = ExtResource("2_iutbu")
+item = ExtResource("9_iota1")
+chance = 1.0
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_qv8xb"]
+script = ExtResource("2_iutbu")
+item = ExtResource("12_vbs8d")
+rarity = 4
+
+[sub_resource type="Resource" id="Resource_hjs2f"]
+script = ExtResource("2_iutbu")
+item = ExtResource("1_q3k4a")
+chance = 0.5
+rarity = 2
+
+[resource]
+script = ExtResource("10_lwfgy")
+enemy_id = &"enemy_hc_odo_vane"
+tier = 2
+shoulders = ExtResource("11_pomj0")
+chest = ExtResource("1_q3k4a")
+hands = ExtResource("6_tcapt")
+legs = ExtResource("7_577h4")
+feet = ExtResource("5_jvrs4")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("2_iutbu")]([SubResource("Resource_mfrx7"), SubResource("Resource_tqmoa"), SubResource("Resource_itux2")])
+consumables = Array[ExtResource("2_iutbu")]([SubResource("Resource_qv56e"), SubResource("Resource_d612l")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("2_iutbu")]([SubResource("Resource_qv8xb"), SubResource("Resource_hjs2f")])

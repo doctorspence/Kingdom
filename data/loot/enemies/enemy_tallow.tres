@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_753i5"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_bt1jj"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_0xv75"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="4_xuknf"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_4rs65"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_flanged_mace.tres" id="6_rxve6"]
+[ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="7_7iu8i"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="8_jycb5"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="9_7d0xy"]
+[ext_resource type="Resource" path="res://data/items/armor/item_tallow_crown.tres" id="10_st40k"]
+
+[sub_resource type="Resource" id="Resource_tsjtd"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("3_0xv75")
+chance = 0.08
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_nbcon"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("4_xuknf")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_2xf5n"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("7_7iu8i")
+chance = 0.6
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_gkccs"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("8_jycb5")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_f0hg3"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("10_st40k")
+chance = 1.0
+rarity = 3
+
+[sub_resource type="Resource" id="Resource_7qeql"]
+script = ExtResource("2_bt1jj")
+item = ExtResource("6_rxve6")
+chance = 0.5
+rarity = 2
+
+[resource]
+script = ExtResource("9_7d0xy")
+enemy_id = &"enemy_tallow"
+tier = 2
+main_hand = ExtResource("6_rxve6")
+chest = ExtResource("1_753i5")
+feet = ExtResource("5_4rs65")
+item_level = Vector2i(10, 12)
+materials = Array[ExtResource("2_bt1jj")]([SubResource("Resource_2xf5n"), SubResource("Resource_gkccs")])
+consumables = Array[ExtResource("2_bt1jj")]([SubResource("Resource_tsjtd"), SubResource("Resource_nbcon")])
+coins = Vector2i(300, 450)
+souls = Vector2i(600, 800)
+signature = Array[ExtResource("2_bt1jj")]([SubResource("Resource_f0hg3"), SubResource("Resource_7qeql")])

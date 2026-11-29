@@ -92,11 +92,23 @@ func _run() -> void:
 	_check("junk mark is saved", ItemInstance.from_dict(JSON.parse_string(JSON.stringify(r_a.to_dict()))).junk)
 
 	# --- Drops, pickup, coins and souls ---------------------------------------------------
-	var rich: LootTable = table.duplicate()
-	rich.drop_chance = 1.0
-	rich.item_count = Vector2i(2, 2)
-	enemy.data = enemy.data.duplicate()
-	enemy.data.loot_table = rich
+	# Two guaranteed pieces of the marauder's own gear (its axe and its jerkin), coins for sure.
+	var rich: EnemyLoot = ItemDB.enemy_loot(enemy.data.id).duplicate()
+	var sig: Array[LootEntry] = []
+	for base: ItemData in [rich.main_hand, rich.chest]:
+		var e := LootEntry.new()
+		e.item = base
+		e.chance = 1.0
+		e.rarity = 0
+		sig.append(e)
+	var none: Array[LootEntry] = []
+	rich.signature = sig
+	rich.materials = none
+	rich.consumables = none
+	rich.equipment_chance = 0.0
+	rich.uncommon_chance = 0.0
+	rich.coins_chance = 1.0
+	ItemDB.set_enemy_loot(enemy.data.id, rich)
 	var coins_before := inv.coins
 	var souls_before := inv.souls
 	enemy.global_position = player.global_position + Vector3(0, 0, -2)
@@ -115,6 +127,7 @@ func _run() -> void:
 	drop.call(&"interact", player)
 	await _frames(5)
 	_check("pick up a drop (backpack %d -> %d)" % [count_before, inv.backpack.items.size()], inv.backpack.items.size() == count_before + 1)
+	ItemDB.set_enemy_loot(enemy.data.id, null)
 
 	# --- Merchants and bank -----------------------------------------------------------------
 	var wenna := scene.get_node("Merchants/OldWenna") as Vendor

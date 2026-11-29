@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_0a5wk"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="2_jpays"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_yekda"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="4_hi8x8"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="5_ciqie"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_wooden_staff.tres" id="6_fn6gu"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bone_fetish.tres" id="7_u5oj7"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="8_i27ei"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="9_xww2t"]
+
+[sub_resource type="Resource" id="Resource_86rjg"]
+script = ExtResource("1_0a5wk")
+item = ExtResource("2_jpays")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_qjpfa"]
+script = ExtResource("1_0a5wk")
+item = ExtResource("3_yekda")
+chance = 0.03
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_3f7av"]
+script = ExtResource("1_0a5wk")
+item = ExtResource("7_u5oj7")
+chance = 0.5
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_wc2ek"]
+script = ExtResource("1_0a5wk")
+item = ExtResource("8_i27ei")
+chance = 0.3
+rarity = 0
+
+[resource]
+script = ExtResource("9_xww2t")
+enemy_id = &"enemy_da_shaman"
+main_hand = ExtResource("6_fn6gu")
+head = ExtResource("5_ciqie")
+feet = ExtResource("4_hi8x8")
+item_level = Vector2i(9, 14)
+materials = Array[ExtResource("1_0a5wk")]([SubResource("Resource_3f7av"), SubResource("Resource_wc2ek")])
+consumables = Array[ExtResource("1_0a5wk")]([SubResource("Resource_86rjg"), SubResource("Resource_qjpfa")])
+coins = Vector2i(26, 55)
+souls = Vector2i(45, 80)

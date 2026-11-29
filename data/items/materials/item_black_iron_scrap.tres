@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_gk340"]
+
+[resource]
+script = ExtResource("1_gk340")
+id = &"item_black_iron_scrap"
+display_name = "Black Iron Scrap"
+flavor = "Broken links and rivets of rust-black iron."
+weight = 0.1
+value = 6
+icon_color = Color(0.18, 0.17, 0.17, 1)
+stack_max = 20

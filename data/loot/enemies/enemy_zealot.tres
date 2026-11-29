@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_f4bj6"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_j7doq"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_1sslu"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_t0d18"]
+[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_g60sb"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_cloi5"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_yu4po"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="8_1xtl4"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="9_6jor4"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="10_3c0je"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_kite_shield.tres" id="11_7uonb"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="12_ryc7l"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="13_m8v80"]
+
+[sub_resource type="Resource" id="Resource_daesu"]
+script = ExtResource("2_j7doq")
+item = ExtResource("3_1sslu")
+chance = 0.12
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_00c6k"]
+script = ExtResource("2_j7doq")
+item = ExtResource("4_t0d18")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_bfhbk"]
+script = ExtResource("2_j7doq")
+item = ExtResource("9_6jor4")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_muxsl"]
+script = ExtResource("2_j7doq")
+item = ExtResource("10_3c0je")
+chance = 0.2
+rarity = 0
+
+[resource]
+script = ExtResource("12_ryc7l")
+enemy_id = &"enemy_white_knight_zealot"
+main_hand = ExtResource("8_1xtl4")
+off_hand = ExtResource("11_7uonb")
+shoulders = ExtResource("13_m8v80")
+chest = ExtResource("1_f4bj6")
+hands = ExtResource("6_cloi5")
+legs = ExtResource("7_yu4po")
+feet = ExtResource("5_g60sb")
+item_level = Vector2i(2, 5)
+materials = Array[ExtResource("2_j7doq")]([SubResource("Resource_bfhbk"), SubResource("Resource_muxsl")])
+consumables = Array[ExtResource("2_j7doq")]([SubResource("Resource_daesu"), SubResource("Resource_00c6k")])
+coins = Vector2i(12, 30)
+souls = Vector2i(14, 26)

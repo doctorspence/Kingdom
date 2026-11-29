@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_mr1ot"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_ip6lk"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_avm43"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="4_7jfch"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_d60as"]
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="6_o6dl2"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_mystic_staff.tres" id="7_ri5rq"]
+[ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="8_r8i6v"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="9_v75dx"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="10_x011p"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_428rx"]
+
+[sub_resource type="Resource" id="Resource_u7s87"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("3_avm43")
+chance = 0.08
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_7hq5h"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("4_7jfch")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_unugl"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("8_r8i6v")
+chance = 0.6
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_0ch6p"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("9_v75dx")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_4wpj4"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("10_x011p")
+chance = 0.4
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_uhftf"]
+script = ExtResource("2_ip6lk")
+item = ExtResource("7_ri5rq")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("11_428rx")
+enemy_id = &"enemy_wk_inquisitor"
+tier = 1
+main_hand = ExtResource("7_ri5rq")
+head = ExtResource("6_o6dl2")
+chest = ExtResource("1_mr1ot")
+feet = ExtResource("5_d60as")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("2_ip6lk")]([SubResource("Resource_unugl"), SubResource("Resource_0ch6p"), SubResource("Resource_4wpj4")])
+consumables = Array[ExtResource("2_ip6lk")]([SubResource("Resource_u7s87"), SubResource("Resource_7hq5h")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("2_ip6lk")]([SubResource("Resource_uhftf")])

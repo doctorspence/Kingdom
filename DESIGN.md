@@ -383,7 +383,7 @@ Bonus rolls (section 9) can also add: crit chance, poise, stamina regen, bleed/p
 
 - **Fixed base stats** per item; the bonus rolls are random within a range. The same boss drop can roll weak or amazing, which is the reason to farm.
 - **Item level** rises with progression. Zone 1 drops item level 1–10; the Gullet's boss 10–12. Item level scales the base stats and bonus ranges.
-- **Drop rates** *(start)*: ordinary enemies sometimes drop an item (mostly Common/Uncommon, rarely Rare+); elites always drop something; named rares drop their unique plus a Rare+; bosses drop 2–3 items, at least one Rare+, with a small Legendary chance.
+- **Drop rates** *(owner's brief, 2026-11-29; details in [`LOOT_PLAN.md`](LOOT_PLAN.md))*: **enemies drop only what they visibly carry.** An ordinary enemy drops one piece of its own gear about 4 kills in 100 (3% Common, 1% Uncommon), never two at once; materials 50-80%, coins 30-60%, food 10-20%. Creatures drop only parts of themselves (pelts, fangs, claws, meat), never gear or coins. Named enemies and bosses have better gear odds and their own signature drops (their uniques, Rare pieces of their gear). The Gullet keeps its own tables (`GULLET_DESIGN.md` 5). Chests and raid rewards are unchanged.
 
 ### 9.2 Gear slots (inspired by Champions of Norrath's paperdoll)
 Head, Shoulders, Chest, Hands, Legs, Feet, Neck, **one Ring**, Utility (holds the cloak), and **two weapon sets** (main hand + off hand each), swapped with a key. The off hand takes shields and other off-hand items. *(Changed 2026-11-23 by the owner's inventory brief: one ring slot instead of two, the cloak moves to the Utility slot, no belt slot for now. Old saves with a second ring wear it if the slot is free, otherwise it goes to the backpack.)*

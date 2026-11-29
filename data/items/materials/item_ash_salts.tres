@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_845h4"]
+
+[resource]
+script = ExtResource("1_845h4")
+id = &"item_ash_salts"
+display_name = "Ash Salts"
+flavor = "Grey powder in a twist of cloth. It stings the nose."
+weight = 0.1
+value = 6
+icon_color = Color(0.6, 0.6, 0.58, 1)
+stack_max = 20

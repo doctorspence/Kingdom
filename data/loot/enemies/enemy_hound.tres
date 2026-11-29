@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_d4ph2"]
+[ext_resource type="Resource" path="res://data/items/materials/item_wolf_pelt.tres" id="2_lgxcv"]
+[ext_resource type="Resource" path="res://data/items/materials/item_fang.tres" id="3_0p4ff"]
+[ext_resource type="Resource" path="res://data/items/materials/item_claw.tres" id="4_dgx7f"]
+[ext_resource type="Resource" path="res://data/items/materials/item_raw_meat.tres" id="5_dfb45"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="6_n2lmj"]
+
+[sub_resource type="Resource" id="Resource_qeyxd"]
+script = ExtResource("1_d4ph2")
+item = ExtResource("2_lgxcv")
+chance = 0.55
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_e4h8d"]
+script = ExtResource("1_d4ph2")
+item = ExtResource("3_0p4ff")
+chance = 0.45
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_3mihj"]
+script = ExtResource("1_d4ph2")
+item = ExtResource("4_dgx7f")
+chance = 0.35
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_iqq0t"]
+script = ExtResource("1_d4ph2")
+item = ExtResource("5_dfb45")
+chance = 0.6
+rarity = 0
+
+[resource]
+script = ExtResource("6_n2lmj")
+enemy_id = &"enemy_gaunt_hound"
+kind = 1
+materials = Array[ExtResource("1_d4ph2")]([SubResource("Resource_qeyxd"), SubResource("Resource_e4h8d"), SubResource("Resource_3mihj"), SubResource("Resource_iqq0t")])
+coins = Vector2i(0, 0)
+coins_chance = 0.0
+souls = Vector2i(6, 12)

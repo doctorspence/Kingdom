@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_d46n3"]
+
+[resource]
+script = ExtResource("1_d46n3")
+id = &"item_fang"
+display_name = "Fang"
+flavor = "Long, yellowed and still sharp."
+weight = 0.1
+value = 4
+icon_color = Color(0.88, 0.85, 0.75, 1)
+stack_max = 20

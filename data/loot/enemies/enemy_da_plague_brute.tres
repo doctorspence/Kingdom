@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_hlqho"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_5w3ne"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="3_kbktc"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_xh6ay"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="5_yrnkm"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="6_fqouh"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="7_vldiv"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_mace.tres" id="8_gdb2s"]
+[ext_resource type="Resource" path="res://data/items/materials/item_black_iron_scrap.tres" id="9_5qx1e"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="10_y656i"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_iqgw8"]
+
+[sub_resource type="Resource" id="Resource_dywpd"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("3_kbktc")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_8q5gp"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("4_xh6ay")
+chance = 0.03
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_k4sto"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("5_yrnkm")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_chfp0"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("9_5qx1e")
+chance = 0.55
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_kbbvi"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("10_y656i")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_pemao"]
+script = ExtResource("2_5w3ne")
+item = ExtResource("8_gdb2s")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("11_iqgw8")
+enemy_id = &"enemy_da_plague_brute"
+tier = 1
+main_hand = ExtResource("8_gdb2s")
+chest = ExtResource("1_hlqho")
+legs = ExtResource("7_vldiv")
+feet = ExtResource("6_fqouh")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("2_5w3ne")]([SubResource("Resource_chfp0"), SubResource("Resource_kbbvi")])
+consumables = Array[ExtResource("2_5w3ne")]([SubResource("Resource_dywpd"), SubResource("Resource_8q5gp"), SubResource("Resource_k4sto")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("2_5w3ne")]([SubResource("Resource_pemao")])

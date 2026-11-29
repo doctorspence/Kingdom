@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_ctsbs"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_l7vcw"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_14kiy"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_fiak6"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_pw0hx"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="6_cttig"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="7_w1v06"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="8_q6xcs"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_2h_sword.tres" id="9_0bvpu"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="10_n6d0g"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="11_acghj"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="12_cei2w"]
+
+[sub_resource type="Resource" id="Resource_ja5vh"]
+script = ExtResource("2_l7vcw")
+item = ExtResource("3_14kiy")
+chance = 0.12
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_j341u"]
+script = ExtResource("2_l7vcw")
+item = ExtResource("4_fiak6")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_lyu4c"]
+script = ExtResource("2_l7vcw")
+item = ExtResource("10_n6d0g")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_wt54o"]
+script = ExtResource("2_l7vcw")
+item = ExtResource("11_acghj")
+chance = 0.2
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_glxtx"]
+script = ExtResource("2_l7vcw")
+item = ExtResource("9_0bvpu")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("12_cei2w")
+enemy_id = &"enemy_wk_executioner"
+tier = 1
+main_hand = ExtResource("9_0bvpu")
+head = ExtResource("7_w1v06")
+chest = ExtResource("1_ctsbs")
+hands = ExtResource("6_cttig")
+legs = ExtResource("8_q6xcs")
+feet = ExtResource("5_pw0hx")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("2_l7vcw")]([SubResource("Resource_lyu4c"), SubResource("Resource_wt54o")])
+consumables = Array[ExtResource("2_l7vcw")]([SubResource("Resource_ja5vh"), SubResource("Resource_j341u")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("2_l7vcw")]([SubResource("Resource_glxtx")])

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_ur1y4"]
+
+[resource]
+script = ExtResource("1_ur1y4")
+id = &"item_frayed_rope"
+display_name = "Frayed Rope"
+flavor = "Every bandit carries a length. Few ask why."
+weight = 0.1
+value = 2
+icon_color = Color(0.55, 0.47, 0.32, 1)
+stack_max = 20

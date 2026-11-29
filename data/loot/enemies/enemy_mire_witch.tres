@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_tattered_cloak.tres" id="1_v3v7n"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_va1uk"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="3_vuunm"]
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="4_uypj8"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_wooden_staff.tres" id="5_h6yxx"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="6_d3tyx"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="7_k3p76"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="8_tcfes"]
+
+[sub_resource type="Resource" id="Resource_nwho8"]
+script = ExtResource("2_va1uk")
+item = ExtResource("3_vuunm")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_0nuqj"]
+script = ExtResource("2_va1uk")
+item = ExtResource("6_d3tyx")
+chance = 0.65
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_ewwja"]
+script = ExtResource("2_va1uk")
+item = ExtResource("7_k3p76")
+chance = 0.35
+rarity = 0
+
+[resource]
+script = ExtResource("8_tcfes")
+enemy_id = &"enemy_mire_witch"
+main_hand = ExtResource("5_h6yxx")
+head = ExtResource("4_uypj8")
+cloak = ExtResource("1_v3v7n")
+item_level = Vector2i(9, 14)
+materials = Array[ExtResource("2_va1uk")]([SubResource("Resource_0nuqj"), SubResource("Resource_ewwja")])
+consumables = Array[ExtResource("2_va1uk")]([SubResource("Resource_nwho8")])
+coins = Vector2i(26, 55)
+souls = Vector2i(45, 80)

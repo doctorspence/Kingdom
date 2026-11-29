@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_0jy72"]
+
+[resource]
+script = ExtResource("1_0jy72")
+id = &"item_order_seal"
+display_name = "Order Seal"
+flavor = "Red wax pressed with the Knights' cross. Proof of rank."
+weight = 0.1
+value = 15
+icon_color = Color(0.65, 0.18, 0.2, 1)
+stack_max = 10

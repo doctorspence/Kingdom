@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_34peo"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_hcxf3"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_u3d1i"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="4_8u74a"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="5_a0iwo"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="6_k50fv"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="7_wb6ce"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="8_c2fac"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_woodcutters_axe.tres" id="9_1e3wu"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="10_gtav5"]
+[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="11_flwnj"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="12_5hw7l"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="13_tbmed"]
+
+[sub_resource type="Resource" id="Resource_kotg6"]
+script = ExtResource("2_hcxf3")
+item = ExtResource("3_u3d1i")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_8rprj"]
+script = ExtResource("2_hcxf3")
+item = ExtResource("4_8u74a")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_gm5f4"]
+script = ExtResource("2_hcxf3")
+item = ExtResource("5_a0iwo")
+chance = 0.02
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_qux5p"]
+script = ExtResource("2_hcxf3")
+item = ExtResource("10_gtav5")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_qg0or"]
+script = ExtResource("2_hcxf3")
+item = ExtResource("11_flwnj")
+chance = 0.3
+rarity = 0
+
+[resource]
+script = ExtResource("12_5hw7l")
+enemy_id = &"enemy_dark_ages_marauder"
+main_hand = ExtResource("9_1e3wu")
+shoulders = ExtResource("13_tbmed")
+chest = ExtResource("1_34peo")
+hands = ExtResource("7_wb6ce")
+legs = ExtResource("8_c2fac")
+feet = ExtResource("6_k50fv")
+item_level = Vector2i(1, 4)
+materials = Array[ExtResource("2_hcxf3")]([SubResource("Resource_qux5p"), SubResource("Resource_qg0or")])
+consumables = Array[ExtResource("2_hcxf3")]([SubResource("Resource_kotg6"), SubResource("Resource_8rprj"), SubResource("Resource_gm5f4")])
+coins = Vector2i(6, 18)
+souls = Vector2i(10, 20)

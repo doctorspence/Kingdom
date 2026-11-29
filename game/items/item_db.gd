@@ -3,13 +3,48 @@ extends Node
 ## Runs at start-up (autoload "ItemDB").
 
 const ITEMS_DIR := "res://data/items"
+const ENEMY_LOOT_DIR := "res://data/loot/enemies"
 var balance: LootBalance = load("res://data/balance/loot.tres")
+## The enemy drop chances (LOOT_PLAN.md).
+var enemy_rules: EnemyLootRules = load("res://data/balance/enemy_loot_rules.tres")
 
 var _items := {}  # id -> ItemData
+var _enemy_loot := {}  # enemy id -> EnemyLoot
 
 
 func _ready() -> void:
 	_scan(ITEMS_DIR)
+	_scan_enemy_loot()
+
+
+func _scan_enemy_loot() -> void:
+	var dir := DirAccess.open(ENEMY_LOOT_DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		var file := f.trim_suffix(".remap")
+		if file.ends_with(".tres"):
+			var loot := load(ENEMY_LOOT_DIR.path_join(file)) as EnemyLoot
+			if loot:
+				_enemy_loot[loot.enemy_id] = loot
+
+
+## What this enemy carries and can drop (null: it has no file, and its old loot table is used).
+func enemy_loot(enemy_id: StringName) -> EnemyLoot:
+	return _enemy_loot.get(enemy_id)
+
+
+## For tests: use this loot for an enemy id (null puts the file's back).
+func set_enemy_loot(enemy_id: StringName, loot: EnemyLoot) -> void:
+	if loot:
+		_enemy_loot[enemy_id] = loot
+	else:
+		_enemy_loot.erase(enemy_id)
+		_scan_enemy_loot()
+
+
+func all_enemy_loot() -> Array:
+	return _enemy_loot.values()
 
 
 func _scan(dir_path: String) -> void:
@@ -43,18 +78,7 @@ func roll(table: LootTable, rng: RandomNumberGenerator = null) -> Dictionary:
 	var out: Array[ItemInstance] = []
 	for item in table.always:
 		out.append(make_item(item, rng.randi_range(table.item_level.x, table.item_level.y), item.min_rarity, rng))
-	for entry in table.entries:
-		if entry == null or entry.item == null or rng.randf() >= entry.chance:
-			continue
-		var level := rng.randi_range(table.item_level.x, table.item_level.y)
-		var n := rng.randi_range(entry.count.x, entry.count.y)
-		if entry.item.stack_max > 1:
-			var stack := make_item(entry.item, level, maxi(entry.rarity, 0), rng)
-			stack.count = mini(n, entry.item.stack_max)
-			out.append(stack)
-		else:
-			for i in n:
-				out.append(make_item(entry.item, level, maxi(entry.rarity, 0), rng))
+	_roll_entries(table.entries, table.item_level, rng, out)
 	if rng.randf() < table.drop_chance:
 		var n := rng.randi_range(table.item_count.x, table.item_count.y)
 		for i in n:
@@ -72,13 +96,87 @@ func roll(table: LootTable, rng: RandomNumberGenerator = null) -> Dictionary:
 	}
 
 
+## Roll one enemy's drops (LOOT_PLAN.md). Same result shape as roll().
+##   - Materials and consumables: each line rolls on its own.
+##   - Equipment: one roll per max_equipment. Uncommon chance first, then the Common chance;
+##     if either hits, ONE piece of the enemy's own equipped gear drops. Never anything else.
+##   - Creatures never drop equipment.
+##   - Signature lines and table on top (named enemies and bosses).
+func roll_enemy(loot: EnemyLoot, rng: RandomNumberGenerator = null) -> Dictionary:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var rules := enemy_rules if enemy_rules else EnemyLootRules.new()
+	var out: Array[ItemInstance] = []
+	_roll_entries(loot.materials, loot.item_level, rng, out)
+	_roll_entries(loot.consumables, loot.item_level, rng, out)
+	var pieces := loot.equipped()
+	var common_chance := rules.pick(rules.equipment_chance, loot.tier, loot.equipment_chance)
+	var green_chance := rules.pick(rules.uncommon_chance, loot.tier, loot.uncommon_chance)
+	for k in loot.max_equipment:
+		if pieces.is_empty():
+			break
+		var r := rng.randf()
+		var rarity := -1
+		if r < green_chance:
+			rarity = ItemInstance.Rarity.UNCOMMON
+		elif r < green_chance + common_chance:
+			rarity = ItemInstance.Rarity.COMMON
+		if rarity < 0:
+			continue
+		var piece := _pick_piece(pieces, rules, rng)
+		pieces.erase(piece)
+		var base: ItemData = piece.item
+		out.append(make_item(base, rng.randi_range(loot.item_level.x, loot.item_level.y), maxi(rarity, base.min_rarity), rng))
+	_roll_entries(loot.signature, loot.item_level, rng, out)
+	var coins := 0
+	if rng.randf() < rules.pick(rules.coins_chance, loot.tier, loot.coins_chance):
+		coins = rng.randi_range(loot.coins.x, loot.coins.y)
+	var souls := rng.randi_range(loot.souls.x, loot.souls.y)
+	if loot.signature_table:
+		var extra := roll(loot.signature_table, rng)
+		out.append_array(extra.items)
+		coins += int(extra.coins)
+		souls += int(extra.souls)
+	return {"items": out, "coins": coins, "souls": souls}
+
+
+func _pick_piece(pieces: Array[Dictionary], rules: EnemyLootRules, rng: RandomNumberGenerator) -> Dictionary:
+	var total := 0.0
+	for p in pieces:
+		total += float(rules.slot_weights.get(String(p.slot), 1.0))
+	var r := rng.randf() * total
+	for p in pieces:
+		r -= float(rules.slot_weights.get(String(p.slot), 1.0))
+		if r <= 0.0:
+			return p
+	return pieces.back()
+
+
+## Old-school lines: each one rolls on its own (shared by loot tables and enemy loot).
+func _roll_entries(entries: Array[LootEntry], item_level: Vector2i, rng: RandomNumberGenerator, out: Array[ItemInstance]) -> void:
+	for entry in entries:
+		if entry == null or entry.item == null or rng.randf() >= entry.chance:
+			continue
+		var level := rng.randi_range(item_level.x, item_level.y)
+		var n := rng.randi_range(entry.count.x, entry.count.y)
+		var rarity := maxi(entry.rarity, entry.item.min_rarity) if entry.rarity < 0 else entry.rarity
+		if entry.item.stack_max > 1:
+			var stack := make_item(entry.item, level, rarity, rng)
+			stack.count = mini(n, entry.item.stack_max)
+			out.append(stack)
+		else:
+			for i in n:
+				out.append(make_item(entry.item, level, rarity, rng))
+
+
 ## Make a real item with random bonus rolls for its rarity.
 func make_item(base: ItemData, ilvl: int, rarity: int, rng: RandomNumberGenerator = null) -> ItemInstance:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
 	var it := ItemInstance.make(base, ilvl, rarity)
-	if base.slot == ItemData.Slot.CONSUMABLE:
+	if base.slot == ItemData.Slot.CONSUMABLE or base.slot == ItemData.Slot.NONE:
 		it.rarity = ItemInstance.Rarity.COMMON
 		return it
 	var pool := PackedStringArray()

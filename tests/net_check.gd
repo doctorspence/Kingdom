@@ -70,12 +70,20 @@ func _physics_process(delta: float) -> void:
 		_at(17.0, func() -> void: print("RESULT host sees_B_state=%s" % Player.State.keys()[b.state]))
 		_at(22.0, func() -> void: print("RESULT host sees_B_state_after_revive=%s" % Player.State.keys()[b.state]))
 		_at(25.0, func() -> void:
-			var rich: LootTable = (load("res://data/loot/loot_marauder.tres") as LootTable).duplicate()
-			rich.drop_chance = 1.0
-			rich.item_count = Vector2i(1, 1)
-			rich.guaranteed_min_rarity = ItemInstance.Rarity.RARE
-			enemy.data = enemy.data.duplicate()
-			enemy.data.loot_table = rich
+			# One guaranteed Rare piece of the marauder's own gear (its axe), so a Need/Greed roll opens.
+			var rich: EnemyLoot = ItemDB.enemy_loot(enemy.data.id).duplicate()
+			var axe := LootEntry.new()
+			axe.item = rich.main_hand
+			axe.chance = 1.0
+			axe.rarity = ItemInstance.Rarity.RARE
+			var sig: Array[LootEntry] = [axe]
+			var none: Array[LootEntry] = []
+			rich.signature = sig
+			rich.materials = none
+			rich.consumables = none
+			rich.equipment_chance = 0.0
+			rich.uncommon_chance = 0.0
+			ItemDB.set_enemy_loot(enemy.data.id, rich)
 			enemy.global_position = Vector3(3, 0, -3)
 			enemy.health = 0.0
 			enemy._die())

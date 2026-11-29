@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_jtari"]
+
+[resource]
+script = ExtResource("1_jtari")
+id = &"item_coarse_hide"
+display_name = "Coarse Hide"
+flavor = "Short, bristly hide from a war dog."
+weight = 0.1
+value = 8
+icon_color = Color(0.36, 0.28, 0.2, 1)
+stack_max = 10

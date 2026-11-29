@@ -34,11 +34,21 @@ func _ready() -> void:
 # --- Host: enemies die ------------------------------------------------------------
 
 ## Host: an enemy died. Share money and XP; scatter its items.
+## Its drops come from what it carries (data/loot/enemies/<its id>.tres, LOOT_PLAN.md);
+## an enemy without that file still uses its old loot table.
 func enemy_died(enemy: Node3D, table: LootTable, xp: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var nearby := _players_near(enemy.global_position)
-	var result := ItemDB.roll(table) if table else {"items": [], "coins": 0, "souls": 0}
+	var data := enemy.get(&"data") as EnemyData
+	var carried := ItemDB.enemy_loot(data.id) if data else null
+	var result: Dictionary
+	if carried:
+		result = ItemDB.roll_enemy(carried)
+	elif table:
+		result = ItemDB.roll(table)
+	else:
+		result = {"items": [], "coins": 0, "souls": 0}
 	for p in nearby:
 		p.gain_xp(xp)
 		p.gain_money(result.coins, result.souls)

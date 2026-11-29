@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_mr4dq"]
+[ext_resource type="Resource" path="res://data/items/armor/item_tattered_cloak.tres" id="2_wo6oj"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="3_203t1"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_ki1xi"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_7rvn6"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="6_rxq6l"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="7_whkak"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_sword.tres" id="8_ke6qd"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="9_hxghq"]
+[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="10_wvj8u"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_fk2l7"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_harls_pick.tres" id="12_h7k12"]
+
+[sub_resource type="Resource" id="Resource_m4csd"]
+script = ExtResource("3_203t1")
+item = ExtResource("4_ki1xi")
+chance = 0.6
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_p3ute"]
+script = ExtResource("3_203t1")
+item = ExtResource("9_hxghq")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_1o20u"]
+script = ExtResource("3_203t1")
+item = ExtResource("10_wvj8u")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_0pqe6"]
+script = ExtResource("3_203t1")
+item = ExtResource("12_h7k12")
+chance = 0.02
+rarity = 3
+
+[sub_resource type="Resource" id="Resource_s4j56"]
+script = ExtResource("3_203t1")
+item = ExtResource("8_ke6qd")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("11_fk2l7")
+enemy_id = &"enemy_bandit_rook"
+tier = 1
+main_hand = ExtResource("8_ke6qd")
+chest = ExtResource("1_mr4dq")
+hands = ExtResource("6_rxq6l")
+legs = ExtResource("7_whkak")
+feet = ExtResource("5_7rvn6")
+cloak = ExtResource("2_wo6oj")
+item_level = Vector2i(4, 7)
+materials = Array[ExtResource("3_203t1")]([SubResource("Resource_p3ute"), SubResource("Resource_1o20u")])
+consumables = Array[ExtResource("3_203t1")]([SubResource("Resource_m4csd")])
+coins = Vector2i(60, 120)
+souls = Vector2i(60, 90)
+signature = Array[ExtResource("3_203t1")]([SubResource("Resource_0pqe6"), SubResource("Resource_s4j56")])

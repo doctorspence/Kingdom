@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_bn01i"]
+
+[resource]
+script = ExtResource("1_bn01i")
+id = &"item_lye_cake"
+display_name = "Lye Cake"
+flavor = "Bleaching lye from Highcrown's vats. Mind your hands."
+weight = 0.1
+value = 5
+icon_color = Color(0.92, 0.92, 0.86, 1)
+stack_max = 20

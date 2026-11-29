@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_buqmd"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_ou5n8"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="3_1kmay"]
+[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="4_27wyf"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_mystic_staff.tres" id="5_6tkav"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="6_ya8ob"]
+[ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="7_qou6l"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="8_vovdq"]
+
+[sub_resource type="Resource" id="Resource_b84m7"]
+script = ExtResource("2_ou5n8")
+item = ExtResource("3_1kmay")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_wagjl"]
+script = ExtResource("2_ou5n8")
+item = ExtResource("6_ya8ob")
+chance = 0.65
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_4lbqy"]
+script = ExtResource("2_ou5n8")
+item = ExtResource("7_qou6l")
+chance = 0.8
+count = Vector2i(2, 4)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_f8i3s"]
+script = ExtResource("2_ou5n8")
+item = ExtResource("5_6tkav")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("8_vovdq")
+enemy_id = &"enemy_bog_lantern"
+tier = 1
+main_hand = ExtResource("5_6tkav")
+head = ExtResource("4_27wyf")
+chest = ExtResource("1_buqmd")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("2_ou5n8")]([SubResource("Resource_wagjl"), SubResource("Resource_4lbqy")])
+consumables = Array[ExtResource("2_ou5n8")]([SubResource("Resource_b84m7")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("2_ou5n8")]([SubResource("Resource_f8i3s")])

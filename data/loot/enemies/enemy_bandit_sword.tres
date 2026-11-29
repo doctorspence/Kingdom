@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_5iwhu"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_a2ije"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_5e46x"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="4_j7npa"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="5_cxhxm"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="6_yn8jr"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="7_q6k4w"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="8_jfvp5"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="9_11muc"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="10_8vrxf"]
+[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="11_pbi8v"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_round_shield.tres" id="12_dwbkd"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="13_wckdp"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="14_7erli"]
+
+[sub_resource type="Resource" id="Resource_wl5fc"]
+script = ExtResource("2_a2ije")
+item = ExtResource("3_5e46x")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_yhcrq"]
+script = ExtResource("2_a2ije")
+item = ExtResource("4_j7npa")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_c1pvj"]
+script = ExtResource("2_a2ije")
+item = ExtResource("5_cxhxm")
+chance = 0.02
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_1x4dc"]
+script = ExtResource("2_a2ije")
+item = ExtResource("10_8vrxf")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_dh22e"]
+script = ExtResource("2_a2ije")
+item = ExtResource("11_pbi8v")
+chance = 0.3
+rarity = 0
+
+[resource]
+script = ExtResource("13_wckdp")
+enemy_id = &"enemy_bandit_sword"
+main_hand = ExtResource("9_11muc")
+off_hand = ExtResource("12_dwbkd")
+shoulders = ExtResource("14_7erli")
+chest = ExtResource("1_5iwhu")
+hands = ExtResource("7_q6k4w")
+legs = ExtResource("8_jfvp5")
+feet = ExtResource("6_yn8jr")
+item_level = Vector2i(3, 6)
+materials = Array[ExtResource("2_a2ije")]([SubResource("Resource_1x4dc"), SubResource("Resource_dh22e")])
+consumables = Array[ExtResource("2_a2ije")]([SubResource("Resource_wl5fc"), SubResource("Resource_yhcrq"), SubResource("Resource_c1pvj")])
+coins = Vector2i(5, 25)
+souls = Vector2i(8, 16)

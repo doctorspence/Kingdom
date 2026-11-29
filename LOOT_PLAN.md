@@ -1,0 +1,68 @@
+# Enemy loot: they drop what they carry
+
+Built 2026-11-29 from the owner's brief ("Enemy-specific loot and equipment drop redesign", filed in `DESIGN_INBOX.md`).
+
+## The rule
+- An enemy can only drop equipment it is **visibly wearing or holding**. A bandit with a sword and shield can drop that sword or that shield; it can't drop a wizard robe.
+- **Creatures** (wolves, war dogs) never drop weapons, armor or coins, only parts of themselves: pelt or hide, fangs, claws, meat.
+- Equipment is **rare**: an ordinary enemy drops one piece of its gear about 4 kills in 100, and never more than one piece per kill.
+- Named enemies and bosses have **signature** drops: their uniques (Hobb's Noose, Odo's gatebar, Harl's Black Pick) and a better chance of a Rare piece of their own gear.
+
+## Where things live
+| What | File |
+|---|---|
+| What each enemy carries and drops (one file per enemy, same name as its file in `data/enemies/`) | `data/loot/enemies/<that name>.tres` |
+| All the chances, in one place | `data/balance/enemy_loot_rules.tres` |
+| The new materials (pelts, fangs, scraps, seals, reagents) | `data/items/materials/` |
+| The file format | `game/items/enemy_loot.gd`, `game/items/enemy_loot_rules.gd` |
+| The roll | `ItemDB.roll_enemy()` in `game/items/item_db.gd` |
+| Where a kill uses it | `Loot.enemy_died()` in `game/items/loot_manager.gd` |
+| The checks | `tests/enemy_loot_check.gd` |
+
+Open any of the `.tres` files in the Godot inspector to change it. `tools/build_enemy_loot.gd` made the first set; running it again overwrites hand edits.
+
+The game finds the file by the id written inside the enemy's data file (`enemy_id`), which isn't always the file name: `enemy_marauder.tres` is `enemy_dark_ages_marauder`. An enemy without a loot file still uses its old `loot_table`, so a newly added enemy never breaks; `enemy_loot_check` fails until it gets one.
+
+## Each enemy's file
+- **Kind**: Humanoid or Creature. Creatures can't have gear, and the roll ignores gear for them anyway.
+- **Tier**: Ordinary, Elite (named) or Boss. Picks the chances from the rules file.
+- **Equipped**: main hand, off hand, head, shoulders, chest, hands, legs, feet, cloak, accessory. Empty = not wearing anything there = can't drop anything from that slot. Uniques never go here.
+- **Equipment roll**: chances (-1 = the rules file's number), most pieces per kill (1), item levels.
+- **Materials** and **consumables**: lines that each roll on their own.
+- **Coins** (range and chance) and **souls**.
+- **Signature**: lines with their own chance (1.0 = guaranteed), and optionally a whole old table on top (Harl keeps his Gullet table this way).
+
+## The numbers (starting values for playtesting)
+| | Ordinary | Elite (named) | Boss |
+|---|---|---|---|
+| One Common piece of its gear | 3% | 8% | 20% |
+| One Uncommon piece instead | 1% | 3% | 8% |
+| Coins | 45% | 80% | 100% |
+
+- The equipment roll is a single roll: Uncommon is checked first, then Common, so the two never both happen. Which piece drops is weighted: weapons and shields 2, armor 1, accessory 0.5.
+- Materials: each ordinary humanoid has a 65-80% chance of at least one. Food and potions: 12-19%.
+- Rare and better gear only comes from signature lines (named enemies, bosses, and the Gullet's chase item).
+
+## Who carries what (summary)
+- **Bandits**: leather jerkin, gloves, breeches and boots, plus what each holds: steel sword and round wooden shield (swordsman), iron mace and pauldrons (pick), steel dagger, iron shield, hood and tattered cloak (lookout), woodcutter's axe (marauder). Materials: scrap leather, frayed rope.
+- **Bandit crossbowmen**: leathers and crossbow bolts only (see open questions).
+- **Bandit Captain**: steel sword, iron shield, kettle helm, mail mantle, cloak; keeps the Gullet's 1-in-200 Harl's Black Pick. **Rook**: iron sword and cloak, 1-in-50 Black Pick, 20% Rare iron sword. **Hobb**: his axe; his noose every time.
+- **White Knights** (zealot, sergeant, templar, Sir Gaspard, the Highcrown bosses): mail shirt, mantle, gauntlets, chausses and iron-shod boots, plus their sword, two-hander or kite shield. Materials: tabard scraps, Order Seals. Recruits and bell-ringers: padded cowl and gambeson; acolytes and the Inquisitor: padded cowl and robe, a staff, and candle stubs and ash salts.
+- **Sallow Mire**: the Drowned only their dagger (rags aren't worth taking; 20% coins); witch, brute and Bog Lantern their own staff, mace, cowl and robe; bog moss.
+- **Dark Ages**: raider leathers, axe and iron shield; shaman and cultist hood/robe and staff; blackguard kettle helm, mantle, rusty hauberk; black iron scrap and bone fetishes.
+- **Wolves** (forest and mire): wolf pelt, fangs, claws, raw meat. **War dogs**: coarse hide instead of a pelt.
+- **Bosses**: Harl keeps his whole Gullet table (no extra gear rolls, per `GULLET_DESIGN.md` 5). Odo Vane: his gatebar 10% (always Legendary), a Rare mail shirt 50%, Order Seals. Aubrecht and Aldous Grey: their weapon Rare 50%, shield or mail Rare 25%.
+
+## Multiplayer
+Nothing new on the network: the host rolls (as before) and each item goes through the same drop, Need/Greed and pickup code. The 3-player check still passes.
+
+## What's not changed
+Chests (`loot_gullet_chest`), the camp raid chest, vendors' stock and the old loot tables all roll exactly as before. The enemies' own data files are untouched; their old `loot_table` stays as the fallback.
+
+## Open questions for the owner
+1. **Crossbows**: bandit and Knight crossbowmen carry crossbows, but there's no crossbow for players yet (no player crossbow hold or shot). For now they drop bolts and their armor only. Add a player crossbow?
+2. **The materials have no use yet** beyond selling to a merchant (there's no crafting). They're stand-ins with plain colored icons.
+3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. Keep it?
+4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). Keep, or swap for his helm and mail?
+5. White Knights wear a great helm that has no matching item, so their head slot is empty and drops nothing.
+6. Ordinary bandits now drop the **steel** sword they hold (it's the model they carry), not the bronze sword the old table gave, just much more rarely (3% Common, 1% Uncommon instead of 8%).

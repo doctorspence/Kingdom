@@ -35,6 +35,14 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 
 ## Filed
 
+### 2026-11-29: Enemies drop only what they carry
+- **Area:** loot / enemies
+- **Decision:** Equipment drops become rarer and tied to the enemy: an enemy can only drop gear it visibly wears or holds; creatures drop only materials from their bodies (pelt, fangs, claws, meat), never gear; bosses and named enemies have their own signature rewards.
+- **Details:** Owner's brief pasted in chat ("Enemy-specific loot and equipment drop redesign"). Starting numbers: materials 50-80%, coins 30-60%, consumables 10-20%, ordinary equipment 2-5%, uncommon equipment 0.5-1.5%, rare named gear only from specific enemies, elites and bosses. At most one piece of gear per kill unless configured. Per-enemy, data-driven tables; chances in one central file.
+- **Status:** decided (owner, in chat).
+- **Replaces:** DESIGN.md 9.1 "Drop rates" (elites always drop something; bosses 2-3 items with a Rare+).
+- **Filed (2026-11-29):** built; `LOOT_PLAN.md` (new), DESIGN.md 9.1, HANDOFF.md, TODO.md, CLAUDE.md. Kept the Gullet's own tables (GULLET_DESIGN.md 5) and asked the owner about six open points listed in LOOT_PLAN.md.
+
 ### 2026-11-26: The outpost and Highcrown's gate are held hard
 - **Area:** zone 1 / enemies / factions
 - **Decision:** Many more White Knights defend the outpost, the gate most of all, with White Knight archers in the castle's towers. Passing should be very difficult, like they are defending the front of the castle.

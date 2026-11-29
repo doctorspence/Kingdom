@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_xtn2j"]
+
+[resource]
+script = ExtResource("1_xtn2j")
+id = &"item_candle_stub"
+display_name = "Candle Stub"
+flavor = "Tallow, burned down to the wick."
+weight = 0.1
+value = 2
+icon_color = Color(0.9, 0.84, 0.62, 1)
+stack_max = 20

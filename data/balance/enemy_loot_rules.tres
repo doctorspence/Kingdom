@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyLootRules" format=3]
+
+[ext_resource type="Script" path="res://game/items/enemy_loot_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+equipment_chance = PackedFloat32Array(0.03, 0.08, 0.2)
+uncommon_chance = PackedFloat32Array(0.01, 0.03, 0.08)
+coins_chance = PackedFloat32Array(0.45, 0.8, 1)
+slot_weights = {
+"accessory": 0.5,
+"chest": 1.0,
+"cloak": 1.0,
+"feet": 1.0,
+"hands": 1.0,
+"head": 1.0,
+"legs": 1.0,
+"main_hand": 2.0,
+"off_hand": 2.0,
+"shoulders": 1.0
+}

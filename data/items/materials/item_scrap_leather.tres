@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_8lq0n"]
+
+[resource]
+script = ExtResource("1_8lq0n")
+id = &"item_scrap_leather"
+display_name = "Scrap Leather"
+flavor = "Cut from worn-out jerkins and belts."
+weight = 0.1
+value = 3
+icon_color = Color(0.4, 0.28, 0.18, 1)
+stack_max = 20

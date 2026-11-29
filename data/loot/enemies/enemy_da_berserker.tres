@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_whkvp"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="2_jxplp"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_4h25a"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="4_egp62"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="5_rgu2d"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_woodcutters_axe.tres" id="6_uai2h"]
+[ext_resource type="Resource" path="res://data/items/materials/item_black_iron_scrap.tres" id="7_d4tta"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="8_cau8t"]
+[ext_resource type="Resource" path="res://data/items/materials/item_fang.tres" id="9_yrhkv"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_imf32"]
+
+[sub_resource type="Resource" id="Resource_ppkmx"]
+script = ExtResource("1_whkvp")
+item = ExtResource("2_jxplp")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_t2cex"]
+script = ExtResource("1_whkvp")
+item = ExtResource("3_4h25a")
+chance = 0.03
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_hx5qq"]
+script = ExtResource("1_whkvp")
+item = ExtResource("7_d4tta")
+chance = 0.55
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_0fg6w"]
+script = ExtResource("1_whkvp")
+item = ExtResource("8_cau8t")
+chance = 0.3
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_6rqn6"]
+script = ExtResource("1_whkvp")
+item = ExtResource("9_yrhkv")
+chance = 0.4
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_2f44v"]
+script = ExtResource("1_whkvp")
+item = ExtResource("6_uai2h")
+chance = 0.2
+rarity = 2
+
+[resource]
+script = ExtResource("10_imf32")
+enemy_id = &"enemy_da_berserker"
+tier = 1
+main_hand = ExtResource("6_uai2h")
+legs = ExtResource("5_rgu2d")
+feet = ExtResource("4_egp62")
+item_level = Vector2i(10, 16)
+materials = Array[ExtResource("1_whkvp")]([SubResource("Resource_hx5qq"), SubResource("Resource_0fg6w"), SubResource("Resource_6rqn6")])
+consumables = Array[ExtResource("1_whkvp")]([SubResource("Resource_ppkmx"), SubResource("Resource_t2cex")])
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+signature = Array[ExtResource("1_whkvp")]([SubResource("Resource_2f44v")])
