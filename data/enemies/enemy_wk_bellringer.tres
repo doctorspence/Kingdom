@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_bq1m1"]
+[ext_resource type="Resource" path="res://data/loot/loot_highcrown.tres" id="2_7t06d"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_cfthj"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Maces/iron_mace.scn" id="4_6s1ru"]
+
+[sub_resource type="Resource" id="Resource_w4uf6"]
+script = ExtResource("1_bq1m1")
+display_name = "Pick swing (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.6
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 19.8
+base_poise_damage = 20.0
+hit_stop = 0.08
+reach = 2.5
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_n6p71"]
+script = ExtResource("1_bq1m1")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.33
+windup_speed_mult = 0.25
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.2
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 27.0
+base_poise_damage = 28.0
+hit_stop = 0.1
+reach = 2.5
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[resource]
+script = ExtResource("3_cfthj")
+id = &"enemy_wk_bellringer"
+display_name = "Bell-ringer"
+max_health = 110.0
+level = 7
+armor = 15.0
+xp = 140
+loot_table = ExtResource("2_7t06d")
+guard_after_hits = 3
+combo_chance = 0.25
+run_speed = 3.5
+sight_range = 28.0
+hearing_range = 7.0
+perception = 1.5
+caller = true
+call_range = 45.0
+leash_range = 40.0
+attack_range = 2.6
+attack_cooldown_min = 0.9
+attack_cooldown_max = 1.9
+attacks = Array[ExtResource("1_bq1m1")]([SubResource("Resource_w4uf6"), SubResource("Resource_n6p71")])
+calm_style = "disciplined"
+body_tint = Color(0.38, 0.33, 0.28, 1)
+scale = 1.1
+weapon_scene = ExtResource("4_6s1ru")
+call_family = &"white_knights"

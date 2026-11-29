@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_7sub7"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_7dth0"]
+[ext_resource type="Script" path="res://game/items/loot_table.gd" id="3_qluqc"]
+
+[resource]
+script = ExtResource("3_qluqc")
+drop_chance = 0.95
+item_count = Vector2i(2, 3)
+item_level = Vector2i(11, 16)
+rarity_weights = PackedFloat32Array(60, 28, 9, 2.5, 0.5)
+coins = Vector2i(80, 160)
+souls = Vector2i(160, 260)

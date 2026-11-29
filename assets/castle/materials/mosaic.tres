@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/textures/mosaic.png" id="1_oclvx"]
+
+[resource]
+resource_name = "mosaic"
+albedo_texture = ExtResource("1_oclvx")
+metallic_specular = 0.2
+roughness = 0.5
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+texture_filter = 5

@@ -1065,8 +1065,8 @@ func travel_to(shrine: Shrine) -> String:
 ## Coming back into a world: start at the last shrine you rested at there.
 func _start_at_last_shrine() -> void:
 	var key := world_key()
-	if key == "":
-		return
+	if key == "" or Net.arrival != "":
+		return  # just travelled here from another zone: start at the way in
 	var s := Shrine.by_id(get_tree(), StringName(exploration.last_shrine(key)))
 	if s == null:
 		return

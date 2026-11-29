@@ -25,6 +25,7 @@ Before working on an area, read its doc:
 | Art and audio shopping list | `ART_NEEDS.md` |
 | Checklist by phase, playtest (🧪) items | `TODO.md` |
 | The AI studio: 10 agents in `.claude/agents/`, roles, file ownership, workflow, board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
+| Highcrown (castle, zone 2), the Sallow Mire (swamp, zone 3), zone travel, the faction tiers, the new enemies | `CASTLE_SWAMP_PLAN.md` |
 
 ## How to work (from SPEC.md)
 - The owner has no coding experience. Explain in plain language.

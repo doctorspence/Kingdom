@@ -64,6 +64,25 @@ const POINT_BLANK := 1.2
 ## A suspicious enemy looks this long before it walks over to check.
 const LOOK_TIME := 1.0
 
+## Pack tactics (STEALTH_PLAN.md, "Packs, walls and alarms").
+## A sight line to one player is re-checked this often (physics frames), so 50+
+## enemies in a zone don't each cast a ray every frame.
+const LOS_EVERY := 12
+## Chasing a player it hasn't seen for this long (and who isn't right beside it),
+## it loses track and walks home: break line of sight to get away.
+const LOSE_TRACK_TIME := 6.0
+const LOSE_TRACK_NEAR := 5.0
+## A horn or shout (`caller`) reaches allies within `call_range` that can see the
+## caller. A bell (call_range at least BELL_RANGE) is also heard round corners and
+## through doors on the same level, within this share of its range.
+const BELL_RANGE := 40.0
+const BELL_THROUGH := 0.35
+const SAME_LEVEL := 3.0
+## Walking home longer than this with no player near (stuck on a wall corner):
+## it is put back on its post.
+const RETURN_STUCK := 20.0
+const RETURN_STUCK_CLEAR := 25.0
+
 @export var data: EnemyData
 ## Optional patrol route (world points). Empty = stand guard.
 @export var patrol_points := PackedVector3Array()
@@ -139,6 +158,8 @@ var _alarm_horn := true  # when ready, a caller may still blow its horn
 var _awareness := {}
 var _quiet := {}
 var _last_noticed := Vector3.ZERO  # where it last saw or heard someone
+var _los := {}  # player instance id -> [physics frame checked, clear view?] (_can_see_cached)
+var _unseen := 0.0  # chasing: seconds since it last saw its target
 
 ## On a tower or wall top (SpawnPoint.perch): never moves, only turns, shoots and fights.
 var _perched := false
@@ -206,6 +227,8 @@ func _reset() -> void:
 	_alarm_time = -1.0
 	_awareness.clear()
 	_quiet.clear()
+	_los.clear()
+	_unseen = 0.0
 	collision_layer = 4
 	_set_state(State.IDLE)
 	model.set_overlay("")
@@ -552,6 +575,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.attacker is Player:
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
+		if hit.attacker == target:
+			_unseen = 0.0
 		if target == null:
 			target = hit.attacker
 	if hit.slow > 0.0:
@@ -960,11 +985,12 @@ func _net_alert_fx(text: String, color: Color) -> void:
 
 
 ## EnemyPost only warns friends that are standing calm (IDLE); suspicious ones that
-## are close notice `p` at once instead.
+## are close (and not behind a wall) notice `p` at once instead.
 func _wake_suspicious_friends(p: Player) -> void:
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e and e != self and e.state == State.SUSPICIOUS and e.global_position.distance_to(global_position) <= EnemyPost.ALERT_RANGE:
+		if e and e != self and e.state == State.SUSPICIOUS and e.global_position.distance_to(global_position) <= EnemyPost.ALERT_RANGE \
+				and post._clear_between(e):
 			e._awareness[p.get_multiplayer_authority()] = 1.0
 
 
@@ -1020,8 +1046,8 @@ func _fill_rate(p: Player) -> float:
 	var hears := d <= hear_range
 	if not (sees or hears) and not (in_front and d <= POINT_BLANK):
 		return 0.0
-	if not _can_see(p):
-		return 0.0
+	if not _can_see_cached(p):
+		return 0.0  # seen or heard, it needs a clear line: never through a wall or a floor
 	if in_front and d <= POINT_BLANK:
 		return 1000.0  # face to face: noticed at once
 	var rate := 0.0
@@ -1130,6 +1156,7 @@ func _update_sheath() -> void:
 func _aggro(p: Player, spread := true) -> void:
 	target = p
 	_alarm_time = -1.0
+	_unseen = 0.0
 	if spread and post and post.enabled:
 		post.alert_friends(p)
 		_wake_suspicious_friends(p)
@@ -1150,15 +1177,35 @@ func _state_call(delta: float) -> void:
 		return
 	if _state_time < data.call_time:
 		return
-	# Everyone of its kind nearby joins the fight.
+	# Everyone of its kind nearby who hears it joins the fight. One hop only: those it
+	# pulls are marked `_called` and go straight to the fight, so they never call or
+	# warn anyone themselves (no chain of alarms across the zone).
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
 		if e and e != self and (e.data.id == data.id or (data.call_family != &"" and e.data.call_family == data.call_family)) and e.state in [State.IDLE, State.RETURN, State.SUSPICIOUS] \
-				and e.global_position.distance_to(global_position) <= data.call_range:
+				and e.global_position.distance_to(global_position) <= data.call_range and hears_call(e):
 			e._called = true  # one horn is enough
+			e._alarm_time = -1.0
 			e.target = target
+			e._unseen = 0.0
 			e._set_state(State.CHASE)
 	_set_state(State.CHASE)
+
+
+## Does ally `e` (already within call_range) hear this caller's horn or shout? It must
+## see the caller; a bell (a big call_range) also carries round corners and through
+## doors on the same level, within a share of its range. Never through the whole
+## castle, never up or down through stone. Bosses keep their old arena-wide call, and
+## an ambusher lying in wait stays hidden.
+func hears_call(e: Enemy) -> bool:
+	if data.boss:
+		return true
+	if e.data.ambush_range > 0.0 and e.state == State.IDLE:
+		return false
+	if post._clear_between(e):
+		return true
+	return data.call_range >= BELL_RANGE and absf(e.global_position.y - global_position.y) <= SAME_LEVEL \
+			and e.global_position.distance_to(global_position) <= data.call_range * BELL_THROUGH
 
 
 ## How many enemies are swinging at this player right now.
@@ -1191,6 +1238,13 @@ func _state_chase(delta: float) -> void:
 		target = null
 		_set_state(State.RETURN)
 		return
+	if _lost_track(delta):
+		# Out of sight too long: another player it can see, or home.
+		_unseen = 0.0
+		target = _find_player()
+		if target == null:
+			_set_state(State.RETURN)
+			return
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -1206,7 +1260,7 @@ func _state_chase(delta: float) -> void:
 	var can_swing := _attackers_on(target) < MAX_ATTACKERS or archer
 	if archer and dist < data.keep_distance and dist > 2.6 and _step_back(to, delta):
 		return
-	if dist <= data.attack_range and _cooldown <= 0.0 and _facing_error(to) < 30.0 and can_swing and not _ally_in_the_way(to) and (not archer or dist <= 2.6 or _can_see(target)):
+	if dist <= data.attack_range and _cooldown <= 0.0 and _facing_error(to) < 30.0 and can_swing and not _ally_in_the_way(to) and (not archer or dist <= 2.6 or _can_see_cached(target)):
 		_start_attack(dist)
 		return
 	if dist > data.attack_range * 0.9:
@@ -1380,6 +1434,9 @@ func _start_attack(dist: float) -> void:
 	var total := 0.0
 	for a in _attacks():
 		if dist <= a.max_use_distance and dist >= a.min_use_distance and not (a.grip and _grip_ready):
+			# A bolt, arrow or spell is only loosed with a clear line to the target.
+			if a.projectile_speed > 0.0 and not data.boss and target and not _can_see_cached(target):
+				continue
 			choices.append(a)
 	if choices.is_empty():
 		return
@@ -1559,7 +1616,12 @@ func _state_wait(delta: float, duration: float) -> void:
 func _state_return(delta: float) -> void:
 	var to := _spawn.origin - global_position
 	to.y = 0.0
-	if to.length() < 0.5:
+	var stuck := _state_time > RETURN_STUCK and not data.boss and not _player_within(RETURN_STUCK_CLEAR)
+	if to.length() < 0.5 or stuck:
+		if stuck:
+			# Stuck on the way home (a wall corner), with nobody near to see: put back.
+			global_position = _spawn.origin
+			velocity = Vector3.ZERO
 		_reset()
 		model.face_instantly(-_spawn.basis.z)
 		return
@@ -1636,7 +1698,7 @@ func _find_player() -> Player:
 		var hears := d <= data.hearing_range * (2.0 if loud else 1.0)
 		var in_cone := d <= data.sight_range * sight_mult * sight_scale \
 				and rad_to_deg(model.forward().angle_to(Vector3(to.x, 0, to.z))) <= data.sight_angle * 0.5
-		if (hears or in_cone) and d < best_d and _can_see(p):
+		if (hears or in_cone) and d < best_d and _can_see_cached(p):
 			best_d = d
 			best = p
 	return best
@@ -1648,6 +1710,39 @@ func _player_of_peer(peer: int) -> Player:
 		if p and p.get_multiplayer_authority() == peer:
 			return p
 	return null
+
+
+## `_can_see`, but each player's answer is kept for LOS_EVERY physics frames (the
+## awareness meter, spotting and archers ask every frame; the ray is the cost).
+func _can_see_cached(p: Node3D) -> bool:
+	var id := p.get_instance_id()
+	var now := Engine.get_physics_frames()
+	var c: Array = _los.get(id, [])
+	if not c.is_empty() and now - int(c[0]) < LOS_EVERY:
+		return c[1]
+	var clear := _can_see(p)
+	_los[id] = [now, clear]
+	return clear
+
+
+## Chasing: true once it has gone LOSE_TRACK_TIME without seeing its target (who is
+## not right beside it). Bosses and a taunt never lose track.
+func _lost_track(delta: float) -> bool:
+	if data.boss or _taunt_time > 0.0 or target == null:
+		_unseen = 0.0
+		return false
+	if global_position.distance_to(target.global_position) <= LOSE_TRACK_NEAR or _can_see_cached(target):
+		_unseen = 0.0
+		return false
+	_unseen += delta
+	return _unseen >= LOSE_TRACK_TIME
+
+
+func _player_within(dist: float) -> bool:
+	for n in get_tree().get_nodes_in_group(&"player"):
+		if (n as Node3D).global_position.distance_to(global_position) <= dist:
+			return true
+	return false
 
 
 func _can_see(p: Node3D) -> bool:

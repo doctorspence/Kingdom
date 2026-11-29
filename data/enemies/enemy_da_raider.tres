@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_ttthf"]
+[ext_resource type="Resource" path="res://data/loot/loot_mire.tres" id="2_o03pw"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_shield_iron.scn" id="3_4bf7d"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_ff4bu"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_axe.scn" id="5_t7idc"]
+
+[sub_resource type="Resource" id="Resource_a56qe"]
+script = ExtResource("1_ttthf")
+display_name = "Sweep (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.45
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 31.200000000000003
+base_poise_damage = 18.0
+status = 1
+status_amount = 20.0
+hit_stop = 0.07
+reach = 2.7
+arc_degrees = 160.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_ce2il"]
+script = ExtResource("1_ttthf")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.33
+windup_speed_mult = 0.3
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.2
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 41.6
+base_poise_damage = 30.0
+hit_stop = 0.09
+reach = 3.0
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.5
+max_use_distance = 3.2
+
+[sub_resource type="Resource" id="Resource_hxofd"]
+script = ExtResource("1_ttthf")
+display_name = "Crushing blow (unblockable)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.75
+windup_until = 0.3
+windup_speed_mult = 0.6
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+base_damage = 54.6
+base_poise_damage = 50.0
+hit_stop = 0.12
+reach = 3.0
+arc_degrees = 90.0
+lunge_distance = 1.0
+lunge_start = 0.3
+lunge_end = 0.5
+parryable = false
+unblockable = true
+
+[resource]
+script = ExtResource("4_ff4bu")
+id = &"enemy_da_raider"
+display_name = "Dark Ages Raider"
+max_health = 300.0
+level = 12
+armor = 35.0
+xp = 280
+loot_table = ExtResource("2_o03pw")
+poise = 70.0
+combo_chance = 0.3
+block_chance = 0.55
+leash_range = 40.0
+attack_cooldown_min = 0.8
+attack_cooldown_max = 1.8
+attacks = Array[ExtResource("1_ttthf")]([SubResource("Resource_a56qe"), SubResource("Resource_ce2il"), SubResource("Resource_hxofd")])
+body_tint = Color(0.22, 0.08, 0.06, 1)
+weapon_scene = ExtResource("5_t7idc")
+offhand_scene = ExtResource("3_4bf7d")
+call_family = &"dark_ages"

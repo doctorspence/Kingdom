@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_vvhqg"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="2_djs5b"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_k2cg3"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_axe.scn" id="4_xn1e3"]
+
+[sub_resource type="Resource" id="Resource_108gl"]
+script = ExtResource("1_vvhqg")
+display_name = "Sweep (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.5175
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 48.0
+base_poise_damage = 18.0
+status = 1
+status_amount = 25.0
+hit_stop = 0.07
+reach = 2.7
+arc_degrees = 160.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_0ov70"]
+script = ExtResource("1_vvhqg")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.9199999999999999
+windup_until = 0.33
+windup_speed_mult = 0.3
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.2
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 64.0
+base_poise_damage = 30.0
+status = 1
+status_amount = 25.0
+hit_stop = 0.09
+reach = 3.0
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.5
+max_use_distance = 3.2
+
+[sub_resource type="Resource" id="Resource_s8p4y"]
+script = ExtResource("1_vvhqg")
+display_name = "Crushing blow (unblockable)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8624999999999999
+windup_until = 0.3
+windup_speed_mult = 0.6
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+base_damage = 84.0
+base_poise_damage = 50.0
+status = 1
+status_amount = 25.0
+hit_stop = 0.12
+reach = 3.0
+arc_degrees = 90.0
+lunge_distance = 1.0
+lunge_start = 0.3
+lunge_end = 0.5
+parryable = false
+unblockable = true
+
+[resource]
+script = ExtResource("3_k2cg3")
+id = &"enemy_da_berserker"
+display_name = "The Berserker"
+max_health = 900.0
+level = 14
+xp = 2000
+loot_table = ExtResource("2_djs5b")
+poise = 130.0
+guard_after_hits = 0
+combo_chance = 0.65
+delay_chance = 0.1
+run_speed = 4.6
+named = true
+leash_range = 40.0
+attack_cooldown_min = 0.3
+attack_cooldown_max = 0.8
+attacks = Array[ExtResource("1_vvhqg")]([SubResource("Resource_108gl"), SubResource("Resource_0ov70"), SubResource("Resource_s8p4y")])
+body_tint = Color(0.22, 0.08, 0.06, 1)
+scale = 1.25
+weapon_scene = ExtResource("4_xn1e3")
+call_family = &"dark_ages"

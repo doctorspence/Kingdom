@@ -79,8 +79,103 @@ func host_game() -> Error:
 	mode = Mode.HOST
 	names = {1: player_name}
 	_save_settings()
-	get_tree().change_scene_to_file(world_scene)
+	# Carry on in the zone the world was saved in (the checks pick their own arena).
+	if world_scene == WORLD_SCENE and save_settings_enabled:
+		var saved := SaveSystem.load_world(world_name)
+		var z := String(saved.get("zone", ""))
+		if ZONES.has(z):
+			world_scene = ZONES[z]  # you start at its spawn, or your last shrine there
+			arrival = ""
+	_load_world_scene()
 	return OK
+
+
+# --- Zones and travel (CASTLE_SWAMP_PLAN.md) ------------------------------------
+## Every zone is its own map. The party walks into a ZoneExit together and the
+## host moves everyone: friends drop the connection, load the new zone and join
+## again (the normal join), while the host keeps the game open and loads it too.
+
+## Zone id -> its map. The id is also `ZoneTerrain.zone_id` and is saved: never change one.
+const ZONES := {
+	"tithelands": "res://levels/tithelands/tithelands.tscn",
+	"highcrown": "res://levels/highcrown/highcrown.tscn",
+	"sallow_mire": "res://levels/sallow_mire/sallow_mire.tscn",
+}
+## Where players appear in the zone being loaded: the name of a node under the
+## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.
+var arrival := ""
+## True from the moment a friend leaves for the next zone until they have joined again.
+var _traveling := false
+var _retries := 0
+signal travel_started(zone_id: String)
+
+
+## The id of a zone map ("" for test arenas).
+static func zone_of(scene_path: String) -> String:
+	for z in ZONES:
+		if ZONES[z] == scene_path:
+			return z
+	return ""
+
+
+## Host: move the whole party to another zone, arriving at `arrival_name`.
+func travel(zone_id: String, arrival_name: String) -> void:
+	if not multiplayer.is_server() or not ZONES.has(zone_id):
+		return
+	travel_started.emit(zone_id)
+	for id in multiplayer.get_peers():
+		_net_travel.rpc_id(id, zone_id, arrival_name)
+	# Friends leave first, so none of them is sent the new zone's characters while
+	# still standing in the old one (at most 3 s).
+	var waited := 0.0
+	while not multiplayer.get_peers().is_empty() and waited < 3.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	world_scene = ZONES[zone_id]
+	arrival = arrival_name
+	if session:
+		session.call(&"save_world")  # remembers the new zone (GameSession.world_data)
+	_load_world_scene()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_travel(zone_id: String, arrival_name: String) -> void:
+	if not ZONES.has(zone_id):
+		return
+	travel_started.emit(zone_id)
+	_go_join(ZONES[zone_id], arrival_name)
+
+
+## Friend: load `scene_path` and join the host there (when travelling, and when
+## we joined while the host was in another zone).
+func _go_join(scene_path: String, arrival_name: String) -> void:
+	_traveling = true
+	_retries = 0
+	if multiplayer.multiplayer_peer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	mode = Mode.JOIN
+	world_scene = scene_path
+	arrival = arrival_name
+	_load_world_scene()
+
+
+## Host -> a friend who just connected: the zone we're in. If they loaded
+## another one, they go and join again in the right one.
+@rpc("authority", "call_remote", "reliable")
+func _net_zone(zone_id: String, arrival_name: String) -> void:
+	_traveling = false
+	var here := zone_of(world_scene)
+	if ZONES.has(zone_id) and zone_id != here and here != "":
+		_go_join(ZONES[zone_id], arrival_name)
+
+
+## Host: tell a friend who just connected which zone this is.
+func tell_zone(peer_id: int) -> void:
+	var z := zone_of(world_scene)
+	if z != "":
+		_net_zone.rpc_id(peer_id, z, arrival)
 
 
 ## Join a friend's game. The world loads first, then we connect (see start_connection).
@@ -88,7 +183,7 @@ func join_game(address: String) -> void:
 	join_address = address.strip_edges()
 	mode = Mode.JOIN
 	_save_settings()
-	get_tree().change_scene_to_file(world_scene)
+	_load_world_scene()
 
 
 ## Called by the world once it has loaded, when joining.
@@ -108,6 +203,11 @@ func leave(reason := "") -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	mode = Mode.OFFLINE
 	names = {}
+	_traveling = false
+	# A real zone was being played: the next game starts from the saved zone again.
+	if zone_of(world_scene) != "":
+		world_scene = WORLD_SCENE
+		arrival = ""
 	get_tree().change_scene_to_file(MENU_SCENE)
 	if reason != "":
 		connection_failed.emit.call_deferred(reason)
@@ -191,10 +291,18 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 func _on_connection_failed() -> void:
+	# Travelling: the host may still be loading the new zone. Try again for a while.
+	if _traveling and _retries < 8:
+		_retries += 1
+		await get_tree().create_timer(1.5).timeout
+		start_connection()
+		return
 	_fail("Could not reach %s. Check the address, and that the host's port %d (UDP) is open." % [join_address, port])
 
 
 func _on_server_disconnected() -> void:
+	if _traveling:
+		return
 	leave("The host closed the game or the connection dropped.")
 
 
@@ -234,3 +342,57 @@ func _apply_command_line() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--name="):
 			player_name = arg.trim_prefix("--name=")
+
+
+# --- Loading screen ------------------------------------------------------------------
+## Loading a zone takes several seconds (its ground, walls and trees are built when it
+## starts), and the window can't draw meanwhile. So a "Travelling..." screen goes up first,
+## stays over the new zone while it builds, and goes away once your character is there.
+
+var _loading_layer: CanvasLayer
+
+
+func _load_world_scene() -> void:
+	_show_loading(world_scene)
+	# Two frames so the screen is drawn before the load blocks the window.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().change_scene_to_file(world_scene)
+	var t := 0.0
+	while t < 120.0:
+		await get_tree().create_timer(0.25).timeout
+		t += 0.25
+		var p := get_tree().get_first_node_in_group(&"local_player") as Node3D
+		if p and p.is_inside_tree() and p.visible:
+			break
+		var cs := get_tree().current_scene
+		if cs and cs.scene_file_path == MENU_SCENE:
+			break
+	await get_tree().create_timer(0.4).timeout
+	if _loading_layer:
+		_loading_layer.queue_free()
+		_loading_layer = null
+
+
+func _show_loading(scene_path: String) -> void:
+	if _loading_layer:
+		return
+	var names := {"tithelands": "the Tithelands", "highcrown": "Highcrown", "sallow_mire": "the Sallow Mire"}
+	var z := zone_of(scene_path)
+	_loading_layer = CanvasLayer.new()
+	_loading_layer.layer = 100
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.03, 0.035)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_layer.add_child(bg)
+	var label := Label.new()
+	label.text = ("Travelling to %s..." % names[z]) if names.has(z) else "Loading..."
+	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_color_override("font_color", Color(0.85, 0.8, 0.68))
+	label.set_anchors_preset(Control.PRESET_CENTER)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_loading_layer.add_child(label)
+	get_tree().root.add_child(_loading_layer)

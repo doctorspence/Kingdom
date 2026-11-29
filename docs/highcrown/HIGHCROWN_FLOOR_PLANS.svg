@@ -1,0 +1,364 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048" font-family="Georgia, 'Times New Roman', serif">
+<!-- HIGHCROWN KEEP: FLOOR PLANS (layout v4) - PLAN, NOT AS BUILT. Highcrown Architect, 2026-11-29.
+     Six panels. Inside each panel every number is in metres, zone-local (x east, z south), the same
+     as highcrown_layout.gd and HIGHCROWN_MASTER_PLAN.svg. Each panel's window is written in its title.
+     Panel 6 is a north-south section (z across, height y up) through x = 0. -->
+<defs>
+  <style>
+    .bg{fill:#26241e}
+    .ex{fill:#a79c82;stroke:#2b2722}
+    .mod{fill:#a79c82;stroke:#e08a1e;stroke-dasharray:2 1}
+    .new{fill:#5b8fc0;fill-opacity:0.6;stroke:#1c4c7c;stroke-dasharray:2 1}
+    .newl{stroke:#5b8fc0;fill:none}
+    .b1{fill:#7a3a2c;stroke:#c07060}
+    .wall{stroke:#5a5248;fill:none}
+    .walk{stroke:#c9bd9e;fill:none}
+    .lock{fill:none;stroke:#ff4a3a}
+    .shr{fill:#f2a83a}
+    .boss{fill:#c8302a}
+    .t{fill:#f4ecd8}
+    .tn{fill:#cfe6ff}
+    .grid{stroke:#ffffff;stroke-opacity:0.12}
+    .ttl{fill:#f4ecd8;font-size:26px;font-weight:bold}
+    .sub{fill:#d8ccb0;font-size:16px}
+  </style>
+</defs>
+<rect width="2048" height="2048" fill="#1a1915"/>
+<text x="24" y="44" font-size="34" fill="#f4ecd8" font-weight="bold">HIGHCROWN KEEP: FLOOR PLANS (v4)</text>
+<text x="660" y="74" font-size="22" fill="#ff8a70" font-weight="bold">PLAN, NOT AS BUILT (2026-11-29)</text>
+<text x="1110" y="44" font-size="16" fill="#d8ccb0">grey = existing, orange dashed = modified, blue = new, red circle = locked door, amber = shrine, red diamond = boss.</text>
+<text x="1110" y="64" font-size="16" fill="#d8ccb0">IDs match docs/highcrown/MASTER_PLAN.md. Metres, x east, z south, north up.</text>
+
+<!-- ================= PANEL 1: B1 ================= -->
+<rect x="16" y="80" width="1000" height="640" fill="#26241e" stroke="#c8b27a"/>
+<text x="30" y="108" class="ttl">B1: crypts, depths, culverts, gaol</text>
+<text x="30" y="130" class="sub">window x -125..165, z -120..62; floors -6 (depths), -1 (culverts); 10 m grid</text>
+<svg x="16" y="140" width="1000" height="580" viewBox="-125 -120 290 182">
+  <g class="grid" stroke-width="0.2">
+    <line x1="-100" y1="-120" x2="-100" y2="62"/><line x1="-50" y1="-120" x2="-50" y2="62"/><line x1="0" y1="-120" x2="0" y2="62" stroke-width="0.5"/><line x1="50" y1="-120" x2="50" y2="62"/><line x1="100" y1="-120" x2="100" y2="62"/><line x1="150" y1="-120" x2="150" y2="62"/>
+    <line x1="-125" y1="-100" x2="165" y2="-100"/><line x1="-125" y1="-50" x2="165" y2="-50"/><line x1="-125" y1="0" x2="165" y2="0" stroke-width="0.5"/><line x1="-125" y1="50" x2="165" y2="50"/>
+  </g>
+  <!-- surface outline (faint) -->
+  <g class="wall" stroke-opacity="0.35" stroke-width="1.2">
+    <line x1="-135" y1="-5.4" x2="135" y2="-5.4"/><line x1="100.8" y1="-5.4" x2="100.8" y2="-102.6"/><line x1="-100.8" y1="-5.4" x2="-100.8" y2="-102.6"/><line x1="-100.8" y1="-102.6" x2="100.8" y2="-102.6"/><line x1="135" y1="-5.4" x2="135" y2="62"/>
+  </g>
+  <!-- existing rooms -->
+  <rect x="101.7" y="39.6" width="12.6" height="10.8" class="b1" stroke-width="0.4"/>
+  <rect x="91.4" y="39.2" width="4.5" height="4.5" class="b1" stroke-width="0.4"/>
+  <rect x="-75.6" y="-40.5" width="14.4" height="27" class="b1" stroke-width="0.4"/>
+  <rect x="-25.2" y="-34.2" width="14.4" height="14.4" class="b1" stroke-width="0.4"/>
+  <rect x="12.6" y="-47.7" width="21.6" height="27" class="b1" stroke-width="0.4"/>
+  <rect x="-14.4" y="-86.4" width="28.8" height="27" class="b1" stroke-width="0.4"/>
+  <g fill="none" stroke="#7a3a2c" stroke-linejoin="round">
+    <polyline points="158,46.8 114.3,46.8" stroke-width="3.6"/>
+    <polyline points="101.7,41.4 95.9,41.4" stroke-width="3.4"/>
+    <polyline points="-61.2,-27 -25.2,-27" stroke-width="3.4"/>
+    <polyline points="-10.8,-27 12.6,-27" stroke-width="3.4"/>
+    <polyline points="23.4,-47.7 23.4,-54 0,-54 0,-59.4" stroke-width="3.4" stroke="#8a5a3c"/>
+    <polyline points="-59.4,-48.6 -59.4,-74 -68.4,-74 -68.4,-40.5" stroke-width="3.2"/>
+    <polyline points="0,-86.4 0,-114 18,-114 18,-84.5" stroke-width="3.2"/>
+  </g>
+  <!-- processional statues (re-dressed Depths South) -->
+  <g fill="#e8dcc0"><circle cx="21.4" cy="-50" r="0.5"/><circle cx="25.4" cy="-50" r="0.5"/><circle cx="18" cy="-52" r="0.5"/><circle cx="12" cy="-52" r="0.5"/><circle cx="6" cy="-52" r="0.5"/><circle cx="18" cy="-56" r="0.5"/><circle cx="6" cy="-56" r="0.5"/></g>
+  <!-- new rooms and tunnels -->
+  <g fill="none" stroke="#5b8fc0" stroke-opacity="0.85" stroke-linejoin="round">
+    <polyline points="104,39.6 104,22 88,22" stroke-width="3.4"/>
+    <polyline points="80,15 80,10 80,-4 80,-12 61,-12" stroke-width="3.4"/>
+    <polyline points="43,-12 30,-12 30,-20.7" stroke-width="3.4"/>
+    <polyline points="52,-18 52,-20" stroke-width="2.6"/>
+    <polyline points="-118,-27 -104,-27 -84,-27 -75.6,-27" stroke-width="3.2"/>
+    <polyline points="-43,-28.7 -43,-32" stroke-width="2.6"/>
+  </g>
+  <rect x="72" y="15" width="16" height="14" class="new" stroke-width="0.4"/>
+  <rect x="43" y="-18" width="18" height="12" class="new" stroke-width="0.4"/>
+  <g stroke="#1c4c7c" stroke-width="0.3"><line x1="46" y1="-18" x2="46" y2="-14"/><line x1="49" y1="-18" x2="49" y2="-14"/><line x1="52" y1="-18" x2="52" y2="-14"/><line x1="55" y1="-18" x2="55" y2="-14"/><line x1="58" y1="-18" x2="58" y2="-14"/><line x1="46" y1="-10" x2="46" y2="-6"/><line x1="49" y1="-10" x2="49" y2="-6"/><line x1="52" y1="-10" x2="52" y2="-6"/><line x1="55" y1="-10" x2="55" y2="-6"/><line x1="58" y1="-10" x2="58" y2="-6"/></g>
+  <rect x="48" y="-26" width="8" height="6" class="new" stroke-width="0.4"/>
+  <rect x="-48" y="-40" width="10" height="8" class="new" stroke-width="0.4"/>
+  <rect x="6" y="-64" width="10" height="8" class="new" stroke-width="0.4"/>
+  <circle cx="11" cy="-60" r="2.2" fill="none" stroke="#5aff7a" stroke-width="0.4"/>
+  <!-- locks, shrines, bosses -->
+  <g class="lock" stroke-width="0.5"><circle cx="99" cy="41.4" r="1.6"/><circle cx="43" cy="-12" r="1.6"/><circle cx="-75.6" cy="-27" r="1.6"/><circle cx="0" cy="-87.7" r="1.6"/></g>
+  <g stroke="#b25ae0" stroke-width="0.5" fill="none" stroke-dasharray="0.6 0.6"><circle cx="-43" cy="-29.2" r="1.6"/></g>
+  <circle cx="-18" cy="-21.6" r="1.8" class="shr"/>
+  <path d="M0,-75 l2.4,2.4 l-2.4,2.4 l-2.4,-2.4 Z" class="boss"/>
+  <g class="t" font-size="2.6">
+    <text x="102" y="53">B1-2 Culvert Chamber (-1)</text>
+    <text x="118" y="44.5">B1-1 Culverts A to the gorge</text>
+    <text x="86" y="38">B1-4 Shaft</text>
+    <text x="92" y="44.5" font-size="1.9">B1-3 grate</text>
+    <text x="-75" y="-10.5">B1-16 Crypt Hall</text>
+    <text x="-75" y="-7.5" font-size="2">gated door + hooded statues (W)</text>
+    <text x="-24.5" y="-36">B1-13 Vault + shrine</text>
+    <text x="13" y="-18.3">B1-11 Experiment Hall</text>
+    <text x="13" y="-15.6" font-size="2">alchemy lab, green tanks</text>
+    <text x="-14" y="-89">B1-21 RELIQUARY (Aubrecht)</text>
+    <text x="-14" y="-91.8" font-size="2">red-carpet altar, fallen stone head</text>
+    <text x="22" y="-104" font-size="2.2">B1-22 Reliquary Stair (to 24, keep postern)</text>
+    <text x="-60" y="-31" font-size="2.2">B1-14 Depths West</text>
+    <text x="-9" y="-30.5" font-size="2.2">B1-12 Depths Mid</text>
+    <text x="-56" y="-62" font-size="2.2">B1-18 Crypt Stair (from the chapel, 24)</text>
+    <text x="-12" y="-50" font-size="2.2">B1-19 Processional</text>
+  </g>
+  <g class="tn" font-size="2.6">
+    <text x="106" y="30">B1-5 Culverts C</text>
+    <text x="72.5" y="13.3">B1-6 CISTERN (flooded)</text>
+    <text x="82" y="-1">B1-7 Undercroft Stair -1 to -6</text>
+    <text x="82" y="2" font-size="2">(under the Rule Wall)</text>
+    <text x="43.5" y="-1.5">B1-8 GAOL: cells, stocks</text>
+    <text x="57" y="-23">B1-9 Gaoler's Room (lever)</text>
+    <text x="31" y="-9">B1-10 Gaol Passage + Cell-Block Gate</text>
+    <text x="-50" y="-42">B1-15 OSSUARY (secret)</text>
+    <text x="-122" y="-30">B1-17 Midden Drain 8 to -6</text>
+    <text x="-122" y="-22.5" font-size="2">from X6 Midden; grate opens from the crypt</text>
+    <text x="17" y="-66">B1-20 Ritual Chamber</text>
+  </g>
+</svg>
+
+<!-- ================= PANEL 2: L1 ================= -->
+<rect x="1032" y="80" width="1000" height="640" fill="#26241e" stroke="#c8b27a"/>
+<text x="1046" y="108" class="ttl">L1: Outer Bailey (12 m) and the cliffs</text>
+<text x="1046" y="130" class="sub">window x -155..160, z -15..105; walks 34 / Rule Wall 44; Gate Yard 6; Midden 8</text>
+<svg x="1032" y="140" width="1000" height="580" viewBox="-155 -15 315 183">
+  <g class="grid" stroke-width="0.3">
+    <line x1="-150" y1="-15" x2="-150" y2="105"/><line x1="-100" y1="-15" x2="-100" y2="105"/><line x1="-50" y1="-15" x2="-50" y2="105"/><line x1="0" y1="-15" x2="0" y2="105" stroke-width="0.6"/><line x1="50" y1="-15" x2="50" y2="105"/><line x1="100" y1="-15" x2="100" y2="105"/><line x1="150" y1="-15" x2="150" y2="105"/>
+    <line x1="-155" y1="0" x2="160" y2="0" stroke-width="0.6"/><line x1="-155" y1="50" x2="160" y2="50"/><line x1="-155" y1="100" x2="160" y2="100"/>
+  </g>
+  <rect x="-136.8" y="-6.3" width="273.6" height="92.7" fill="#3a372d"/>
+  <rect x="-150" y="-8" width="13" height="105" class="new" fill-opacity="0.25" stroke-width="0.4"/>
+  <rect x="-133" y="-15" width="27" height="7" fill="#47402f"/>
+  <g class="wall"><line x1="-135" y1="84.6" x2="135" y2="84.6" stroke-width="4"/><line x1="135" y1="84.6" x2="135" y2="-5.4" stroke-width="4"/><line x1="-135" y1="84.6" x2="-135" y2="-5.4" stroke-width="4"/><line x1="-135" y1="-5.4" x2="135" y2="-5.4" stroke-width="4"/><polyline points="-18,83.7 -18,54 18,54 18,83.7" stroke-width="2.4"/></g>
+  <g class="walk" stroke-width="0.8" stroke-dasharray="2 1"><line x1="-135" y1="84.6" x2="135" y2="84.6"/><line x1="135" y1="84.6" x2="135" y2="-5.4"/><line x1="-135" y1="84.6" x2="-135" y2="-5.4"/><line x1="-135" y1="-5.4" x2="135" y2="-5.4"/></g>
+  <rect x="133" y="6" width="4" height="6" fill="#26241e"/>
+  <g class="ex" stroke-width="0.4">
+    <circle cx="-135" cy="84.6" r="8"/><circle cx="135" cy="84.6" r="8"/><rect x="-73" y="79.1" width="11" height="11"/><rect x="62" y="79.1" width="11" height="11"/><rect x="-140.5" y="60.5" width="11" height="11"/><circle cx="-135" cy="-5.4" r="7"/><circle cx="135" cy="-5.4" r="7"/><rect x="-106.3" y="-10.9" width="11" height="11"/>
+    <rect x="-13.7" y="77.6" width="6.8" height="14"/><rect x="6.9" y="77.6" width="6.8" height="14"/>
+    <rect x="-132.6" y="22" width="12.6" height="36"/><rect x="-132.6" y="3" width="12.6" height="13"/><rect x="-96" y="46" width="16" height="12"/><rect x="81.9" y="-1.8" width="12.6" height="14.4"/>
+    <rect x="83.7" y="26.1" width="12.6" height="27" fill-opacity="0.5"/><rect x="50.4" y="65.7" width="10.8" height="9" fill-opacity="0.5"/><rect x="99" y="66" width="10" height="8" fill-opacity="0.5"/><rect x="-14" y="34" width="6" height="6" fill-opacity="0.5"/><rect x="8" y="34" width="6" height="6" fill-opacity="0.5"/>
+  </g>
+  <rect x="129.5" y="20.5" width="11" height="11" class="mod" stroke-width="0.7"/>
+  <rect x="95.3" y="-10.9" width="11" height="11" class="mod" stroke-width="0.7"/>
+  <circle cx="135" cy="26" r="3.6" fill="none" stroke="#5b8fc0" stroke-width="0.6"/>
+  <circle cx="100.8" cy="-5" r="3.6" fill="none" stroke="#5b8fc0" stroke-width="0.6"/>
+  <polyline points="145,99 145.5,84.6 142,72 141.8,50 142.5,32 142,26 142.5,20 141,12 136.5,9" stroke="#8a7350" stroke-width="2.4" fill="none"/>
+  <!-- stairs -->
+  <g stroke="#e8dcc0" stroke-width="2.4" stroke-opacity="0.7" fill="none">
+    <line x1="131.5" y1="73.5" x2="131.5" y2="39.5"/><line x1="-23.5" y1="81.1" x2="-57.5" y2="81.1"/><line x1="23.5" y1="81.1" x2="57.5" y2="81.1"/><line x1="-45" y1="-1.9" x2="-93" y2="-1.9"/><line x1="-15.6" y1="58.5" x2="-15.6" y2="77.5"/><line x1="-118.3" y1="30" x2="-118.3" y2="44"/><line x1="-131.8" y1="31" x2="-131.8" y2="53"/><line x1="-135" y1="21.5" x2="-135" y2="1.6"/>
+  </g>
+  <line x1="-126.3" y1="22.4" x2="-126.3" y2="15.6" stroke="#c89a60" stroke-width="2.4"/>
+  <g class="lock" stroke-width="0.7"><circle cx="0" cy="54" r="2"/><circle cx="0" cy="-5.4" r="2"/><circle cx="64.8" cy="-5.4" r="2"/><circle cx="129.5" cy="26" r="2"/><circle cx="95.3" cy="-9.1" r="2"/></g>
+  <circle cx="10.8" cy="59.4" r="2.2" class="shr"/><circle cx="77.4" cy="50.4" r="2.2" class="shr"/>
+  <circle cx="-124" cy="-12" r="2.2" class="shr" stroke="#1c4c7c" stroke-width="0.6" stroke-dasharray="1 0.6"/>
+  <path d="M0,66 l3,3 l-3,3 l-3,-3 Z" class="boss"/>
+  <g class="t" font-size="3.2">
+    <text x="-14" y="64">L1-2 Gate Yard (6)</text><text x="-30" y="25">L1-3 Drill Court</text>
+    <text x="-119" y="40">L1-4 Barracks (roof 20.4)</text><text x="-119" y="12">L1-5 Granary (roof)</text>
+    <text x="-95" y="62">L1-6 Mess Hall</text><text x="62" y="5">L1-7 Armoury</text><text x="70" y="58">L1-8 Stables</text>
+    <text x="40" y="64">L1-9 Smithy</text><text x="96" y="79">L1-10 Kennels</text>
+    <text x="-12" y="98">L1-1 Great Gate</text><text x="-60" y="-8.5">Rule Wall, walk 44</text>
+    <text x="-110" y="93">south walk 34</text><text x="138" y="62">X3 Cliff Path</text>
+  </g>
+  <g class="tn" font-size="3.2">
+    <text x="108" y="20">L1-12 GORGE TOWER (spiral 12-34)</text>
+    <text x="104" y="5">L1-13 ARMOURY TOWER</text><text x="104" y="9" font-size="2.6">spiral 12 to 24, gate opens from the ward</text>
+    <text x="-152" y="40" transform="rotate(-90 -152 40)">X5 WESTFOOT</text>
+    <text x="-132" y="-10">X6 Midden (north)</text>
+  </g>
+</svg>
+
+<!-- ================= PANEL 3: L2 ================= -->
+<rect x="16" y="740" width="1000" height="640" fill="#26241e" stroke="#c8b27a"/>
+<text x="30" y="768" class="ttl">L2: Inner Castle ground (24 m)</text>
+<text x="30" y="790" class="sub">window x -112..112, z -112..0; keep K1 Guardroom at 24</text>
+<svg x="16" y="800" width="1000" height="580" viewBox="-112 -112 224 116">
+  <g class="grid" stroke-width="0.2"><line x1="-100" y1="-112" x2="-100" y2="4"/><line x1="-50" y1="-112" x2="-50" y2="4"/><line x1="0" y1="-112" x2="0" y2="4" stroke-width="0.4"/><line x1="50" y1="-112" x2="50" y2="4"/><line x1="100" y1="-112" x2="100" y2="4"/><line x1="-112" y1="-100" x2="112" y2="-100"/><line x1="-112" y1="-50" x2="112" y2="-50"/><line x1="-112" y1="0" x2="112" y2="0" stroke-width="0.4"/></g>
+  <rect x="-102.6" y="-104.4" width="205.2" height="98.1" fill="#3a372d"/>
+  <g class="wall" stroke-width="3.6"><line x1="100.8" y1="-5.4" x2="100.8" y2="-102.6"/><line x1="-100.8" y1="-5.4" x2="-100.8" y2="-102.6"/><line x1="-100.8" y1="-102.6" x2="100.8" y2="-102.6"/><line x1="-102.6" y1="-5.4" x2="102.6" y2="-5.4" stroke-width="4"/></g>
+  <g class="ex" stroke-width="0.3">
+    <circle cx="-100.8" cy="-102.6" r="8"/><circle cx="100.8" cy="-102.6" r="8"/><rect x="-106.3" y="-59.5" width="11" height="11"/><rect x="95.3" y="-59.5" width="11" height="11"/><rect x="-106.3" y="-10.9" width="11" height="11"/><rect x="-41.5" y="-108.1" width="11" height="11"/>
+    <rect x="-66.6" y="-57.6" width="14.4" height="28.8"/><rect x="-67.5" y="-90.9" width="19.8" height="12.6"/>
+  </g>
+  <rect x="95.3" y="-10.9" width="11" height="11" class="mod" stroke-width="0.5"/>
+  <rect x="-106.3" y="-84.7" width="11" height="11" class="mod" stroke-width="0.5"/>
+  <rect x="-13.5" y="-67.5" width="27" height="41.4" class="mod" stroke-width="0.5"/>
+  <rect x="53.1" y="-60.3" width="16.2" height="30.6" class="mod" stroke-width="0.5"/>
+  <rect x="27" y="-26" width="12" height="10" class="mod" stroke-width="0.5"/>
+  <rect x="-39" y="-76" width="12" height="16" class="mod" stroke-width="0.5"/>
+  <rect x="-12.6" y="-97.1" width="25.2" height="25.2" class="new" stroke-width="0.5"/>
+  <rect x="69.6" y="-62" width="10" height="10" class="new" stroke-width="0.4"/>
+  <!-- great hall interior: pillars, dais, grand stair -->
+  <g fill="#6d6555"><circle cx="-7.3" cy="-60" r="0.7"/><circle cx="-7.3" cy="-50" r="0.7"/><circle cx="-7.3" cy="-40" r="0.7"/><circle cx="-7.3" cy="-30" r="0.7"/><circle cx="7.3" cy="-60" r="0.7"/><circle cx="7.3" cy="-50" r="0.7"/><circle cx="7.3" cy="-40" r="0.7"/><circle cx="7.3" cy="-30" r="0.7"/></g>
+  <rect x="-6" y="-66.5" width="12" height="6" fill="#8a3030"/>
+  <line x1="-11.5" y1="-29" x2="-11.5" y2="-45" stroke="#5b8fc0" stroke-width="2.4"/>
+  <!-- keep stairs -->
+  <line x1="-8.6" y1="-77" x2="-8.6" y2="-92.5" stroke="#5b8fc0" stroke-width="2.4"/>
+  <line x1="-15.6" y1="-71.9" x2="-9.6" y2="-71.9" stroke="#5b8fc0" stroke-width="0" />
+  <!-- other stairs -->
+  <g stroke="#e8dcc0" stroke-width="2.4" stroke-opacity="0.7"><line x1="-56" y1="-8.9" x2="-88" y2="-8.9"/><line x1="-97.5" y1="-14.5" x2="-97.5" y2="-46.5"/></g>
+  <line x1="40.8" y1="-15" x2="40.8" y2="-26" stroke="#5b8fc0" stroke-width="2.4"/>
+  <polyline points="-59.4,-48.6 -59.4,-57" stroke="#7a3a2c" stroke-width="3.2"/>
+  <polyline points="18,-89.1 18,-84.5" stroke="#7a3a2c" stroke-width="3.2"/>
+  <polyline points="64.8,-30.6 64.8,-6" stroke="#b25ae0" stroke-width="2.6" stroke-dasharray="1 1" fill="none"/>
+  <g class="lock" stroke-width="0.5"><circle cx="0" cy="-71.9" r="1.6"/><circle cx="12.6" cy="-84.5" r="1.6"/><circle cx="10" cy="-67.7" r="1.6"/><circle cx="27" cy="-21" r="1.6"/><circle cx="-95.3" cy="-79.2" r="1.6"/><circle cx="95.3" cy="-9.1" r="1.6"/><circle cx="36" cy="-102.6" r="1.6"/><circle cx="0" cy="-5.4" r="1.6"/></g>
+  <g stroke="#b25ae0" stroke-width="0.5" fill="none" stroke-dasharray="0.6 0.6"><circle cx="64.8" cy="-29.9" r="1.6"/><circle cx="69.3" cy="-57" r="1.6"/></g>
+  <circle cx="-45" cy="-23.4" r="1.8" class="shr"/>
+  <path d="M0,-50 l2.4,2.4 l-2.4,2.4 l-2.4,-2.4 Z" class="boss" opacity="0.55"/>
+  <g class="t" font-size="2.6">
+    <text x="-12.5" y="-45">L2-2 GREAT HALL</text><text x="-12.5" y="-42" font-size="2">marble, red runner; dais N</text>
+    <text x="-6" y="-56" font-size="1.8">boss today; owner item 1</text>
+    <text x="-66" y="-25.5">L2-3 Chapel</text><text x="-67" y="-75.5">L2-5 Guard Quarters</text>
+    <text x="54" y="-27">L2-4 Noble Wing</text><text x="22" y="-28">L2-6 Commandery</text><text x="-48" y="-78">L2-7 Archive</text>
+    <text x="-90" y="-30">Graves</text><text x="38" y="-99">N. Postern</text><text x="-5" y="-2">Rule Gate</text>
+  </g>
+  <g class="tn" font-size="2.6">
+    <text x="-11" y="-99">L2-8 KEEP GUARDROOM (K1, 24)</text>
+    <text x="70" y="-64">L2-9 Herald's Strongroom (secret)</text>
+    <text x="-10" y="-34.5" font-size="2">grand stair to 35</text>
+    <text x="43" y="-14" font-size="2">Commandery stair</text>
+    <text x="-95" y="-87">Scarp Tower</text><text x="80" y="-13">Armoury Tower</text>
+  </g>
+</svg>
+
+<!-- ================= PANEL 4: L3 ================= -->
+<rect x="1032" y="740" width="1000" height="640" fill="#26241e" stroke="#c8b27a"/>
+<text x="1046" y="768" class="ttl">L3: Upper Keep and high walls (30 to 46 m)</text>
+<text x="1046" y="790" class="sub">window x -112..112, z -112..0; numbers in brackets are floor heights</text>
+<svg x="1032" y="800" width="1000" height="580" viewBox="-112 -112 224 116">
+  <g class="grid" stroke-width="0.2"><line x1="-100" y1="-112" x2="-100" y2="4"/><line x1="-50" y1="-112" x2="-50" y2="4"/><line x1="0" y1="-112" x2="0" y2="4" stroke-width="0.4"/><line x1="50" y1="-112" x2="50" y2="4"/><line x1="100" y1="-112" x2="100" y2="4"/><line x1="-112" y1="-100" x2="112" y2="-100"/><line x1="-112" y1="-50" x2="112" y2="-50"/><line x1="-112" y1="0" x2="112" y2="0" stroke-width="0.4"/></g>
+  <!-- ring South (existing, reachable from the bailey) -->
+  <g stroke="#c9bd9e" stroke-width="2.4" fill="none">
+    <line x1="-112" y1="-5.4" x2="100.8" y2="-5.4"/><line x1="-100.8" y1="-5.4" x2="-100.8" y2="-102.6"/><line x1="-100.8" y1="-102.6" x2="-20" y2="-102.6"/><line x1="100.8" y1="-5.4" x2="100.8" y2="-12"/>
+  </g>
+  <!-- ring North (reachable by the rooftops or the keep) -->
+  <g stroke="#8fb8e0" stroke-width="2.4" fill="none">
+    <line x1="100.8" y1="-12" x2="100.8" y2="-102.6"/><line x1="100.8" y1="-102.6" x2="-20" y2="-102.6"/>
+  </g>
+  <g class="ex" stroke-width="0.3"><circle cx="-100.8" cy="-102.6" r="8"/><circle cx="100.8" cy="-102.6" r="8"/><rect x="-106.3" y="-59.5" width="11" height="11"/><rect x="95.3" y="-59.5" width="11" height="11"/><rect x="-41.5" y="-108.1" width="11" height="11"/><rect x="-106.3" y="-10.9" width="11" height="11"/><rect x="95.3" y="-10.9" width="11" height="11"/></g>
+  <rect x="-106.3" y="-84.7" width="11" height="11" class="mod" stroke-width="0.5"/>
+  <!-- great hall galleries -->
+  <rect x="-13.5" y="-67.5" width="27" height="41.4" fill="none" stroke="#a79c82" stroke-width="0.5"/>
+  <path d="M-13,-46.8 L-10,-46.8 L-10,-64 L10,-64 L10,-30 L13,-30 L13,-67 L-13,-67 Z" class="new" stroke-width="0.4"/>
+  <line x1="-11.5" y1="-33" x2="-11.5" y2="-46.8" stroke="#5b8fc0" stroke-width="2.4" stroke-opacity="0.6"/>
+  <!-- forebuilding bridge, keep K2/K3, north bridge -->
+  <rect x="-1.5" y="-72" width="3" height="4.6" class="new" stroke-width="0.3"/>
+  <rect x="-12.6" y="-97.1" width="25.2" height="25.2" class="new" stroke-width="0.5"/>
+  <line x1="-12.6" y1="-84.5" x2="12.6" y2="-84.5" stroke="#1c4c7c" stroke-width="0.4" stroke-dasharray="1 1"/>
+  <line x1="8.6" y1="-92.5" x2="8.6" y2="-77" stroke="#e8dcc0" stroke-width="2.4" stroke-opacity="0.7"/>
+  <line x1="-8.6" y1="-77" x2="-8.6" y2="-92.5" stroke="#e8dcc0" stroke-width="2.4" stroke-opacity="0.4"/>
+  <rect x="-1.2" y="-100.6" width="2.4" height="3.4" class="new" stroke-width="0.3"/>
+  <circle cx="3" cy="-86" r="1.8" class="shr" stroke="#1c4c7c" stroke-width="0.4" stroke-dasharray="0.8 0.5"/>
+  <!-- noble upper, archive upper -->
+  <rect x="53.6" y="-59.8" width="15.2" height="14.2" class="ex" stroke-width="0.3"/>
+  <rect x="52.7" y="-60.7" width="17" height="31.4" fill="none" stroke="#e08a1e" stroke-width="0.5" stroke-dasharray="2 1"/>
+  <rect x="-38.5" y="-75.5" width="11" height="7.5" class="new" stroke-width="0.3"/>
+  <rect x="-38.5" y="-75.5" width="11" height="3.5" fill="#b25ae0" fill-opacity="0.35"/>
+  <!-- roofs, noble tower, bridges -->
+  <rect x="26.6" y="-26.4" width="12.8" height="10.8" class="new" fill-opacity="0.35" stroke-width="0.3"/>
+  <rect x="35" y="-19" width="1.6" height="1.6" fill="#111"/>
+  <line x1="38.4" y1="-25.4" x2="54" y2="-31" stroke="#5b8fc0" stroke-width="2.4"/>
+  <rect x="69.6" y="-62" width="10" height="10" class="new" stroke-width="0.4"/>
+  <line x1="79.6" y1="-55" x2="95.3" y2="-54" stroke="#5b8fc0" stroke-width="2.4"/>
+  <g class="lock" stroke-width="0.5"><circle cx="100.8" cy="-12" r="1.6"/><circle cx="-20" cy="-102.6" r="1.6"/></g>
+  <g class="t" font-size="2.4">
+    <text x="-60" y="-1.5">Rule Wall walk (44): ring South</text><text x="-98" y="-65">inner west walk (46)</text>
+    <text x="-60" y="-106">north walk (46)</text><text x="54" y="-62.5">L3-6 Noble upper (30)</text>
+  </g>
+  <g class="tn" font-size="2.4">
+    <text x="-12.5" y="-36">L3-1 GALLERIES (35)</text>
+    <text x="3" y="-69.5" font-size="2">L3-2 bridge (35)</text>
+    <text x="-11" y="-88">L3-3 K2 Knights' Quarters (35)</text>
+    <text x="-11" y="-79">L3-4 K3 Command + Shrine (46)</text>
+    <text x="2" y="-98.5" font-size="2">L3-5 North Bridge</text>
+    <text x="-48" y="-79">L3-7 Upper Archive (30), cabinet</text>
+    <text x="22" y="-12">L3-8 Commandery roof (31.4), hatch</text>
+    <text x="54" y="-34">L3-9 Noble roof (36.4)</text>
+    <text x="70" y="-65">L3-10 Noble Tower</text><text x="78" y="-50">L3-11 SKY BRIDGE (46)</text>
+    <text x="66" y="-98">ring North (blue)</text><text x="102" y="-14" font-size="2">C16</text><text x="-24" y="-99" font-size="2">C17</text>
+    <text x="-98" y="-87">L3-14 Scarp Tower</text>
+  </g>
+</svg>
+
+<!-- ================= PANEL 5: L4 (keep zoom) ================= -->
+<rect x="16" y="1400" width="1000" height="630" fill="#26241e" stroke="#c8b27a"/>
+<text x="30" y="1428" class="ttl">L4: Throne Hall (57) and Spire Walk (78)</text>
+<text x="30" y="1450" class="sub">window x -24..24, z -106..-64 (the keep, 25.2 m square); 5 m grid</text>
+<svg x="16" y="1460" width="1000" height="565" viewBox="-30 -106 60 42">
+  <g class="grid" stroke-width="0.06"><line x1="-20" y1="-106" x2="-20" y2="-64"/><line x1="-15" y1="-106" x2="-15" y2="-64"/><line x1="-10" y1="-106" x2="-10" y2="-64"/><line x1="-5" y1="-106" x2="-5" y2="-64"/><line x1="0" y1="-106" x2="0" y2="-64" stroke-width="0.12"/><line x1="5" y1="-106" x2="5" y2="-64"/><line x1="10" y1="-106" x2="10" y2="-64"/><line x1="15" y1="-106" x2="15" y2="-64"/><line x1="20" y1="-106" x2="20" y2="-64"/><line x1="-30" y1="-100" x2="30" y2="-100"/><line x1="-30" y1="-95" x2="30" y2="-95"/><line x1="-30" y1="-90" x2="30" y2="-90"/><line x1="-30" y1="-85" x2="30" y2="-85"/><line x1="-30" y1="-80" x2="30" y2="-80"/><line x1="-30" y1="-75" x2="30" y2="-75"/><line x1="-30" y1="-70" x2="30" y2="-70"/></g>
+  <line x1="-30" y1="-102.6" x2="30" y2="-102.6" stroke="#5a5248" stroke-width="3.6"/>
+  <rect x="-13.5" y="-70" width="27" height="2.5" fill="#a79c82" opacity="0.4"/>
+  <!-- keep shell -->
+  <rect x="-12.6" y="-97.1" width="25.2" height="25.2" fill="#2f3a48" stroke="#1c4c7c" stroke-width="0.3"/>
+  <rect x="-11.2" y="-95.7" width="22.4" height="22.4" class="new" stroke-width="0.12"/>
+  <circle cx="-12.6" cy="-97.1" r="3.2" class="ex" stroke-width="0.1"/><circle cx="12.6" cy="-97.1" r="3.2" class="ex" stroke-width="0.1"/><circle cx="12.6" cy="-71.9" r="3.2" class="ex" stroke-width="0.1"/>
+  <circle cx="-12.6" cy="-71.9" r="4.0" class="new" stroke-width="0.12"/>
+  <path d="M-12.6,-71.9 m-2.6,0 a2.6,2.6 0 1,1 5.2,0 a2.6,2.6 0 1,1 -5.2,0" fill="none" stroke="#e8dcc0" stroke-width="0.12" stroke-dasharray="0.4 0.3"/>
+  <!-- throne dais and throne -->
+  <rect x="-6" y="-95.2" width="12" height="5" fill="#8a3030" opacity="0.8"/>
+  <rect x="-1" y="-94.8" width="2" height="1.5" fill="#c3a45b"/>
+  <rect x="-1.5" y="-90" width="3" height="16.5" fill="#8a3030" opacity="0.5"/>
+  <!-- stairwell from K3 with fog at top -->
+  <rect x="-9.8" y="-92.5" width="2.4" height="15.5" fill="#111" stroke="#e8dcc0" stroke-width="0.1"/>
+  <rect x="-10.1" y="-94.0" width="3" height="0.5" fill="#d8d0b0"/>
+  <!-- spire box on roof (dotted) -->
+  <rect x="-4.5" y="-89" width="9" height="9" fill="none" stroke="#e0d8c0" stroke-width="0.15" stroke-dasharray="0.5 0.4"/>
+  <rect x="-0.5" y="-76.6" width="1" height="1" fill="#f2a83a"/>
+  <path d="M0,-86.5 l1.4,1.4 l-1.4,1.4 l-1.4,-1.4 Z" class="boss"/>
+  <g class="tn" font-size="1.0">
+    <text x="-10.8" y="-74">L4-1 THRONE HALL, floor 57, ceiling 75 (22.4 x 22.4 interior)</text>
+    <text x="-9" y="-96.2" font-size="0.8">dais + throne (N)</text>
+    <text x="-16" y="-93.8" font-size="0.8">fog (C32)</text>
+    <text x="-18.4" y="-77.5" font-size="0.8">L4-2 Spire Stair</text><text x="-18.4" y="-76.5" font-size="0.8">57 to 78 (SW turret)</text>
+    <text x="-4.3" y="-81" font-size="0.8">spire above (roof 78)</text>
+    <text x="1" y="-77" font-size="0.8">Crown Chest (roof)</text>
+    <text x="14" y="-88" font-size="1.0">L4-3 SPIRE WALK (roof, 78):</text>
+    <text x="14" y="-86.6" font-size="0.9">ring round the spire,</text>
+    <text x="14" y="-85.3" font-size="0.9">view over the fortress</text>
+  </g>
+  <g class="t" font-size="0.9"><text x="-28" y="-103.6">inner north wall, walk 46</text><text x="-13" y="-68.3">Great Hall (north end)</text></g>
+</svg>
+
+<!-- ================= PANEL 6: section through x = 0 ================= -->
+<rect x="1032" y="1400" width="1000" height="630" fill="#26241e" stroke="#c8b27a"/>
+<text x="1046" y="1428" class="ttl">Section north-south through x = 0 (looking west)</text>
+<text x="1046" y="1450" class="sub">across: z from -120 (north, left) to -20 (south, right); up: height y from -10 to 112</text>
+<svg x="1032" y="1460" width="1000" height="565" viewBox="-122 -114 104 128">
+  <g transform="scale(1,-1)">
+    <g class="grid" stroke-width="0.15"><line x1="-122" y1="0" x2="-18" y2="0" stroke-width="0.3"/><line x1="-122" y1="24" x2="-18" y2="24"/><line x1="-122" y1="46" x2="-18" y2="46"/><line x1="-122" y1="57" x2="-18" y2="57"/><line x1="-122" y1="78" x2="-18" y2="78"/></g>
+    <!-- ground -->
+    <path d="M-122,-14 L-122,17.5 L-112,17.5 L-106,23.3 L-104.4,24 L-18,24 L-18,-14 Z" fill="#3a372d"/>
+    <!-- north wall -->
+    <rect x="-104.4" y="21" width="3.6" height="25" fill="#6d6555"/>
+    <!-- reliquary -->
+    <rect x="-86.4" y="-6" width="27" height="10" fill="#7a3a2c" stroke="#c07060" stroke-width="0.3"/>
+    <polyline points="-86.6,-6 -89.1,-6 -114,9" stroke="#7a3a2c" stroke-width="3" fill="none"/>
+    <!-- great hall -->
+    <rect x="-67.5" y="24" width="41.4" height="20" fill="#a79c82" fill-opacity="0.35" stroke="#e08a1e" stroke-width="0.4" stroke-dasharray="2 1"/>
+    <path d="M-67.5,44.4 L-46.8,53 L-26.1,44.4" fill="#5a5560"/>
+    <rect x="-67" y="34.6" width="3" height="0.4" fill="#5b8fc0"/>
+    <line x1="-29" y1="24" x2="-45" y2="35" stroke="#5b8fc0" stroke-width="1.2"/>
+    <rect x="-46.8" y="34.6" width="16.8" height="0.4" fill="#5b8fc0" opacity="0.6"/>
+    <!-- forebuilding bridge -->
+    <rect x="-72" y="34.6" width="4.6" height="0.4" fill="#5b8fc0"/>
+    <!-- keep: floors -->
+    <rect x="-97.1" y="24" width="25.2" height="54" fill="#2f3a48" stroke="#1c4c7c" stroke-width="0.4"/>
+    <g fill="#5b8fc0"><rect x="-95.7" y="23.8" width="22.4" height="0.4"/><rect x="-95.7" y="34.8" width="22.4" height="0.4"/><rect x="-95.7" y="45.8" width="22.4" height="0.4"/><rect x="-95.7" y="56.8" width="22.4" height="0.4"/><rect x="-97.1" y="77.6" width="25.2" height="0.6"/></g>
+    <rect x="-89" y="78" width="9" height="14" fill="#6d6555"/>
+    <path d="M-89,92 L-84.5,108 L-80,92 Z" fill="#5a5560"/>
+    <!-- keep stairs (drawn on the section for reading; they run at x +-8.6) -->
+    <g stroke="#e8dcc0" stroke-width="0.6" stroke-opacity="0.7"><line x1="-77" y1="24" x2="-92.5" y2="35"/><line x1="-92.5" y1="35" x2="-77" y2="46"/><line x1="-77" y1="46" x2="-92.5" y2="57"/></g>
+    <!-- north bridge to walk -->
+    <rect x="-100.6" y="45.8" width="3.4" height="0.4" fill="#5b8fc0"/>
+    <!-- throne -->
+    <rect x="-95" y="57" width="2" height="3" fill="#c3a45b"/>
+  </g>
+  <g class="t" font-size="2.2">
+    <text x="-121" y="-26">north shelf 23 (outside)</text>
+    <text x="-60" y="-28">Great Hall 24 (ceiling 44)</text><text x="-60" y="-37" fill="#cfe6ff">galleries 35</text>
+    <text x="-71" y="-37" fill="#cfe6ff" font-size="1.6">bridge</text>
+    <text x="-96.5" y="-27" fill="#cfe6ff">K1 Guardroom 24</text><text x="-96.5" y="-37.6" fill="#cfe6ff">K2 Knights' Qtrs 35</text><text x="-96.5" y="-48.6" fill="#cfe6ff">K3 Command 46</text><text x="-96.5" y="-60" fill="#cfe6ff">K4 THRONE HALL 57-75</text>
+    <text x="-96.5" y="-80" fill="#cfe6ff">Spire Walk 78</text><text x="-86" y="-104">spire about 108</text>
+    <text x="-118" y="-48">walk 46</text>
+    <text x="-85" y="-1">B1-21 Reliquary -6</text><text x="-120" y="-12">Reliquary Stair (outside the wall)</text>
+    <text x="-28" y="-1" font-size="1.8">y 0</text><text x="-28" y="-25" font-size="1.8">y 24</text><text x="-28" y="-47" font-size="1.8">y 46</text><text x="-28" y="-58" font-size="1.8">y 57</text><text x="-28" y="-79" font-size="1.8">y 78</text>
+  </g>
+</svg>
+</svg>

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3]
+
+[ext_resource type="PackedScene" path="res://game/enemies/hc_aldous_grey.tscn" id="1_d8k0d"]
+[ext_resource type="Script" path="res://game/enemies/spawn_table.gd" id="2_vwnny"]
+
+[resource]
+script = ExtResource("2_vwnny")
+scenes = Array[PackedScene]([ExtResource("1_d8k0d")])
+weights = PackedFloat32Array(1)
+counts = PackedVector2Array(1, 1)

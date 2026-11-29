@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_item"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_odo_gatebar.tres" id="2_ref"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_odo_gatebar.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item_odo_gatebar"
+display_name = "Odo Vane's Gatebar"
+flavor = "It held the Great Gate shut while the lower town burned. He never once lifted it."
+slot = 12
+grid_size = Vector2i(1, 4)
+weight = 11.0
+value = 700
+min_rarity = 4
+required_level = 10
+icon = ExtResource("3_icon")
+icon_color = Color(0.3, 0.29, 0.29, 1)
+armor = 0.0
+stats = {}
+weapon = ExtResource("2_ref")

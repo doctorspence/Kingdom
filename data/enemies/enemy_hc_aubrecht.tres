@@ -1,0 +1,236 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_qhhf0"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="2_owpkw"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_heater_shield.scn" id="3_g4roq"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_ky7ui"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/steel_sword.scn" id="5_55ybj"]
+
+[sub_resource type="Resource" id="Resource_gvrgu"]
+script = ExtResource("1_qhhf0")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.85
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 30.0
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_x581f"]
+script = ExtResource("1_qhhf0")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.7
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 24.0
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_fc0m5"]
+script = ExtResource("1_qhhf0")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.85
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 52.0
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_7s8cu"]
+script = ExtResource("1_qhhf0")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.935
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 36.0
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_rt2yi"]
+script = ExtResource("1_qhhf0")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.77
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 28.799999999999997
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_rsom8"]
+script = ExtResource("1_qhhf0")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.935
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 62.4
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_t1gsg"]
+script = ExtResource("1_qhhf0")
+display_name = "Black Shard spread (blockable, slows)"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.9
+windup_until = 0.2
+windup_speed_mult = 0.45
+hit_start = 0.24
+hit_end = 0.34
+end_time = 1.0
+track_until = 0.22
+extra_hits = PackedVector2Array()
+telegraph_time = 0.1
+base_damage = 18.2
+base_poise_damage = 6.0
+hit_stop = 0.04
+reach = 11.0
+arc_degrees = 85.0
+lunge_distance = 0.0
+lunge_end = 0.0
+parryable = false
+weight = 1.6
+max_use_distance = 9.0
+slow = 0.3
+min_use_distance = 4.6
+burst_damage = 49.4
+
+[sub_resource type="Resource" id="Resource_u8fus"]
+script = ExtResource("1_qhhf0")
+display_name = "Stone Eruption: three rings that chase you"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.85
+windup_until = 0.3
+windup_speed_mult = 0.5
+hit_start = 9.0
+hit_end = 9.1
+end_time = 2.0
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.4
+hit_stop = 0.0
+reach = 0.5
+arc_degrees = 0.0
+lunge_distance = 0.0
+lunge_end = 0.0
+parryable = false
+weight = 1.7
+max_use_distance = 8.0
+burst_radius = 2.4
+burst_delay = 1.15
+burst_damage = 52.0
+burst_waves = 3
+burst_gap = 0.8
+
+[resource]
+script = ExtResource("4_ky7ui")
+id = &"enemy_hc_aubrecht"
+display_name = "Lord Censor Aubrecht"
+max_health = 4600.0
+level = 14
+armor = 65.0
+xp = 7000
+loot_table = ExtResource("2_owpkw")
+poise = 400.0
+combo_chance = 0.4
+delay_chance = 0.35
+walk_speed = 1.5
+run_speed = 3.8
+sight_range = 24.0
+caller = true
+call_range = 20.0
+block_chance = 0.4
+martyr_fury = true
+named = true
+aggro_range = 18.0
+leash_range = 60.0
+attack_range = 2.6
+attack_cooldown_min = 0.7
+attack_cooldown_max = 1.5
+attacks = Array[ExtResource("1_qhhf0")]([SubResource("Resource_gvrgu"), SubResource("Resource_x581f"), SubResource("Resource_fc0m5")])
+calm_style = "disciplined"
+body_tint = Color(0.72, 0.7, 0.63, 1)
+scale = 1.5
+weapon_scene = ExtResource("5_55ybj")
+offhand_scene = ExtResource("3_g4roq")
+boss = true
+phase2_at = 0.5
+phase2_attacks = Array[ExtResource("1_qhhf0")]([SubResource("Resource_7s8cu"), SubResource("Resource_rt2yi"), SubResource("Resource_rsom8"), SubResource("Resource_t1gsg"), SubResource("Resource_u8fus")])
+phase2_speed_mult = 1.2
+kill_flag = &"hc_aubrecht_killed"
+call_family = &"white_knights"
+phase2_text = "He breaks the reliquary open!"

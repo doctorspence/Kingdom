@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_mdsva"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="2_uhqyu"]
+[ext_resource type="PackedScene" path="res://game/enemies/torch_offhand.tscn" id="3_5f7ye"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_inx6p"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Staves/mystic_staff.scn" id="5_gwtem"]
+
+[sub_resource type="Resource" id="Resource_s4b77"]
+script = ExtResource("1_mdsva")
+display_name = "Pick swing (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.6
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 39.6
+base_poise_damage = 20.0
+hit_stop = 0.08
+reach = 2.5
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_lcn1a"]
+script = ExtResource("1_mdsva")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.33
+windup_speed_mult = 0.25
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.2
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 54.0
+base_poise_damage = 28.0
+hit_stop = 0.1
+reach = 2.5
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_pkfd7"]
+script = ExtResource("1_mdsva")
+display_name = "Marsh-fire slam (unblockable, burning ground)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.55
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 60.0
+base_poise_damage = 55.0
+hit_stop = 0.1
+reach = 3.6
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+parryable = false
+unblockable = true
+weight = 1.4
+max_use_distance = 4.2
+fire_radius = 3.2
+fire_ahead = 3.0
+
+[resource]
+script = ExtResource("4_inx6p")
+id = &"enemy_bog_lantern"
+display_name = "The Bog Lantern"
+max_health = 1400.0
+level = 15
+armor = 35.0
+xp = 2500
+loot_table = ExtResource("2_uhqyu")
+poise = 160.0
+guard_after_hits = 3
+combo_chance = 0.35
+run_speed = 3.5
+hearing_range = 7.0
+named = true
+leash_range = 40.0
+attack_range = 2.6
+attack_cooldown_min = 0.9
+attack_cooldown_max = 1.9
+attacks = Array[ExtResource("1_mdsva")]([SubResource("Resource_s4b77"), SubResource("Resource_lcn1a"), SubResource("Resource_pkfd7")])
+body_tint = Color(0.38, 0.33, 0.28, 1)
+scale = 1.2
+weapon_scene = ExtResource("5_gwtem")
+offhand_scene = ExtResource("3_5f7ye")
+call_family = &"mire"

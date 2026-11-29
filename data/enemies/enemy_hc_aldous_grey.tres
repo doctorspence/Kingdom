@@ -1,0 +1,209 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="PackedScene" path="res://game/enemies/wk_recruit.tscn" id="1_1stn7"]
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="2_krjls"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="3_eajkc"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_lmaf0"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/TwoHandedSwords/steel_2h_sword.scn" id="5_x0rn8"]
+
+[sub_resource type="Resource" id="Resource_i7wo2"]
+script = ExtResource("2_krjls")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.85
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 34.5
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_ltu7k"]
+script = ExtResource("2_krjls")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.7
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 27.599999999999998
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_170jq"]
+script = ExtResource("2_krjls")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.85
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 59.8
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_sjn7m"]
+script = ExtResource("2_krjls")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.935
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 41.4
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_8wjoh"]
+script = ExtResource("2_krjls")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.77
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 33.12
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_63chd"]
+script = ExtResource("2_krjls")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.935
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 71.75999999999999
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_3ncmk"]
+script = ExtResource("2_krjls")
+display_name = "Purging fire (unblockable, burning ground)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.55
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 70.0
+base_poise_damage = 50.0
+hit_stop = 0.09
+reach = 3.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+parryable = false
+unblockable = true
+max_use_distance = 3.8
+fire_radius = 3.0
+fire_ahead = 2.6
+fire_time = 7.0
+
+[resource]
+script = ExtResource("4_lmaf0")
+id = &"enemy_hc_aldous_grey"
+display_name = "High Commander Aldous Grey"
+max_health = 3400.0
+level = 12
+armor = 60.0
+xp = 4500
+loot_table = ExtResource("3_eajkc")
+poise = 360.0
+combo_chance = 0.55
+delay_chance = 0.3
+walk_speed = 1.5
+run_speed = 4.2
+sight_range = 24.0
+caller = true
+call_range = 20.0
+martyr_fury = true
+named = true
+aggro_range = 18.0
+leash_range = 60.0
+attack_range = 2.6
+attack_cooldown_min = 0.7
+attack_cooldown_max = 1.5
+attacks = Array[ExtResource("2_krjls")]([SubResource("Resource_i7wo2"), SubResource("Resource_ltu7k"), SubResource("Resource_170jq")])
+calm_style = "disciplined"
+body_tint = Color(0.72, 0.7, 0.63, 1)
+scale = 1.45
+weapon_scene = ExtResource("5_x0rn8")
+boss = true
+phase2_at = 0.5
+phase2_attacks = Array[ExtResource("2_krjls")]([SubResource("Resource_sjn7m"), SubResource("Resource_8wjoh"), SubResource("Resource_63chd"), SubResource("Resource_3ncmk")])
+phase2_speed_mult = 1.2
+adds_scene = ExtResource("1_1stn7")
+kill_flag = &"hc_aldous_killed"
+call_family = &"white_knights"
+phase2_text = "For the Order! The hall burns!"

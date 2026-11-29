@@ -38,3 +38,11 @@ Format:
 - **Reasoning:** Several sessions share this working tree; unreviewed commits would mix their work.
 - **Systems affected:** git workflow.
 - **Recorded in:** `AGENT_STUDIO.md` section 7
+
+### D-004: Highcrown Keep redesign, the seven open questions settled
+- **Date:** 2026-11-29
+- **Owner of the decision:** Creative Director, on the owner's behalf (owner in chat: "keep going without asking, use other agents if you have a question"). Within the approved Highcrown legacy-dungeon redesign (`docs/highcrown/BRIEF.md`). The owner can overrule any item; each is easy to reverse.
+- **Decision:** (1) Aldous Grey moves to the Throne Hall as the final boss, new flag `hc_aldous_throne_killed`; the Great Hall becomes the GreatHallMuster elite fight and its back door a by-hand shortcut from the forecourt side. (2) Throne Hall stays 22.4 x 22.4 m, floor kept clear (wall-side columns, dais 2 m deep or less). (3) Keep top lowered to 78 m (Spire Walk), spire about 108 m. (4) Build the North Ravine. (5) Sewer (R5) and West (R3) routes stay full alternate routes; they may skip Odo, the bailey and the Rule Wall, never the keep. (6) Cell-Block Gate shut at first, opened by the Gaoler's lever (sewer side) or by hand from the experiment side. (7) Lore for the Gaol, the Gaoler ("Brother Crake", suggestion), the Ritual Chamber, the Ossuary relic and the Censor's Papers, as written in the plan; shown through dressing and readable objects only.
+- **Reasoning:** reuse existing bosses and code, keep the scope buildable, close the walk-round exploit, keep real alternate routes (the heart of a legacy dungeon) while every route still ends at the keep; lore stays inside existing canon (the Order uses what it condemns).
+- **Systems affected:** Highcrown layout, bosses and flags, encounters, lock and lever (K11), dressing and readable objects, the skyline (E4).
+- **Recorded in:** `docs/highcrown/MASTER_PLAN.md` section 11 (and sections 2, 3, 4, 6, 7, 10)

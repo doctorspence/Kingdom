@@ -78,6 +78,7 @@
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/watchtower.tscn" id="watchtower"]
 [ext_resource type="Material" path="res://levels/common/materials/water.tres" id="water_mat"]
 [ext_resource type="Resource" path="res://data/vendors/vendor_old_wenna.tres" id="wenna"]
+[ext_resource type="Script" path="res://game/world/zone_exit.gd" id="zone_exit"]
 
 [sub_resource type="BoxShape3D" id="edge_N"]
 size = Vector3(364, 80, 0.7)
@@ -569,7 +570,7 @@ transform = Transform3D(-0.6018151, 0, 0.7986355, 0, 1, 0, -0.7986355, 0, -0.601
 metadata/pad = Vector2(7.5, 6.5)
 
 [node name="Highcrown" parent="." unique_id=544538317 instance=ExtResource("highcrown")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.8, -205)
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 12.8, -205)
 
 [node name="Woods" type="Node3D" parent="." unique_id=1451982409 node_paths=PackedStringArray("terrain")]
 script = ExtResource("43_5qe01")
@@ -1334,3 +1335,32 @@ terrain = NodePath("../Terrain")
 
 [node name="EnemySleep" type="Node" parent="."]
 script = ExtResource("enemy_sleep")
+
+[node name="Arrivals" type="Node3D" parent="."]
+
+[node name="from_highcrown" type="Node3D" parent="Arrivals"]
+
+[node name="A0" type="Marker3D" parent="Arrivals/from_highcrown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 80, 14, -168)
+
+[node name="A1" type="Marker3D" parent="Arrivals/from_highcrown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 76, 14, -166)
+
+[node name="A2" type="Marker3D" parent="Arrivals/from_highcrown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 84, 14, -166)
+
+[node name="A3" type="Marker3D" parent="Arrivals/from_highcrown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 80, 14, -163)
+
+[node name="Exits" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("snap")
+terrain = NodePath("../Terrain")
+
+[node name="ToHighcrown" type="Node3D" parent="Exits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 14, -175)
+script = ExtResource("zone_exit")
+to_zone = "highcrown"
+arrival = "from_tithelands"
+place_name = "Highcrown (the Sluice)"
+size = Vector3(8, 5, 4)
+style = "culvert"

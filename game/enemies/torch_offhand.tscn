@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/enemies/hand_torch.gd" id="1_lluk3"]
+
+[node name="Torch" type="Node3D" unique_id=159294914]
+script = ExtResource("1_lluk3")

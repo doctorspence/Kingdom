@@ -14,6 +14,9 @@ static var raining := false
 static var cave := 0.0
 ## Below this height the camera counts as underground.
 const CAVE_BELOW := 0.0
+## Boxes that count as indoors (halls, tunnels, crypts; CastleWorks registers them):
+## [AABB, how indoor 0..1]. Cleared when a zone unloads.
+static var indoor_boxes: Array = []
 ## The open daytime look (tithelands_env.tres) is very dark and hard-edged. Where that
 ## turns to solid black (night, deep woods, chapel and barrow, underground) the picture
 ## settings ease toward these gentler ones.
@@ -188,6 +191,9 @@ func _process(delta: float) -> void:
 	var cave_target := 0.0
 	if cam:
 		cave_target = 1.0 if cam.global_position.y < CAVE_BELOW else QuarryDescent.depth_cave(cam.global_position)
+		for b: Array in indoor_boxes:
+			if (b[0] as AABB).has_point(cam.global_position):
+				cave_target = maxf(cave_target, b[1])
 	cave = move_toward(cave, cave_target, delta * 1.0)
 	# Under the trees: how thick the woods are where the camera is (land script woodland map).
 	_canopy_timer -= delta

@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/enemies/enemy.gd" id="1_80s0o"]
+[ext_resource type="Resource" path="res://data/enemies/enemy_wk_acolyte.tres" id="2_64e57"]
+[ext_resource type="Script" path="res://assets/characters/bandit/bandit_model.gd" id="3_vrgya"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_wk_acolyte.scn" id="4_ftgl8"]
+[ext_resource type="PackedScene" path="res://assets/characters/mannequin/UAL1_Standard.glb" id="5_1bupd"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.42
+
+[sub_resource type="SceneReplicationConfig" id="Sync_config"]
+properties/0/path = NodePath(".:net_pos")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:net_yaw")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:net_anim")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:net_anim_speed")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:net_anim_count")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:net_state")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:net_overlay")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:health")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath(".:max_health")
+properties/8/spawn = true
+properties/8/replication_mode = 2
+properties/9/path = NodePath(".:net_balance")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+
+[node name="WkAcolyte" type="CharacterBody3D" unique_id=1870939723]
+collision_layer = 4
+collision_mask = 7
+floor_snap_length = 0.5
+script = ExtResource("1_80s0o")
+data = ExtResource("2_64e57")
+patrol_points = PackedVector3Array()
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1994967968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1847518577]
+script = ExtResource("3_vrgya")
+outfit = ExtResource("4_ftgl8")
+
+[node name="Model" type="Node3D" parent="Visual" unique_id=1998534819 instance=ExtResource("5_1bupd")]
+
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2073518055]
+replication_config = SubResource("Sync_config")

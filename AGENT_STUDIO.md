@@ -41,7 +41,7 @@ Models are set in each agent's file (`model:` line). See section 8 to change the
 | 3 | Technical Architect (`kingdom-technical-architect`) | opus | Godot 4.7.2 / GDScript architecture, networking, data structures, performance, standards | No. Technical specs and reviews |
 | 4 | Gameplay Engineer (`kingdom-gameplay-engineer`) | sonnet | Combat, abilities, damage, stamina/mana, cooldowns, status effects, enemy AI hooks, classes | Yes: `game/combat/`, `game/classes/`, `game/player/` (gameplay parts), `game/enemies/` (behaviour), `data/` |
 | 5 | Character & Animation Engineer (`kingdom-character-animation`) | sonnet | Movement feel, animation, skeleton, IK modifiers, weapon/attack/cast/dodge/block animation, equipment attachment | Yes: `game/characters/`, `assets/characters/`, `assets/equipment/`, animation parts of `player.gd` / `enemy.gd` |
-| 6 | World & Level Designer (`kingdom-world-level`) | sonnet | Zones, dungeons, encounter placement, bosses' arenas, camps, settlements, pacing | Yes: `levels/`, `game/world/`, `data/spawns/` |
+| 6 | World & Level Designer (`kingdom-world-level`) | opus | Zones, dungeons, encounter placement, bosses' arenas, camps, settlements, pacing | Yes: `levels/`, `game/world/`, `data/spawns/` |
 | 7 | UI/UX Engineer (`kingdom-ui-ux`) | sonnet | HUD, menu book, inventory, character panel, hotbar, map, quest UI, combat feedback, accessibility | Yes: `game/ui/`, UI theme and fonts |
 | 8 | Technical Artist (`kingdom-technical-artist`) | sonnet | Materials, shaders, textures, lighting, fog, particles, spell/weapon VFX, asset optimisation | Yes: `levels/common/`, `assets/` (materials, textures, VFX), `game/combat/combat_fx.gd` |
 | 9 | QA & Playtest Engineer (`kingdom-qa-playtest`) | sonnet | Automated checks, regression, 3-player check, balance and performance checks, bug repro, acceptance | Only `tests/` |
@@ -112,7 +112,7 @@ One agent, no QA.
 - Godot console: `& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script res://tests/run.gd -- <check>`. Git: `C:\Program Files\Git\cmd\git.exe`.
 
 ## 8. Models (changeable)
-Default: Opus for the Creative Director, Game Designer and Technical Architect; Sonnet for the seven others. The aliases `opus` and `sonnet` always mean the newest model of that family.
+Default (owner, 2026-11-28): Opus for the Creative Director, Game Designer, Technical Architect and World & Level Designer; Sonnet for the six others. The aliases `opus` and `sonnet` always mean the newest model of that family.
 - **Change one agent:** edit the `model:` line in its `.claude/agents/kingdom-*.md` file (`opus`, `sonnet`, `haiku`, a full model id, or `inherit` to use the main session's model).
 - **Change for one run:** the orchestrator passes a `model` when it starts the agent (for a hard problem, use Opus for an engineer).
 - **Change all at once:** set the environment variable `CLAUDE_CODE_SUBAGENT_MODEL` before starting Claude Code; it overrides every agent's line.

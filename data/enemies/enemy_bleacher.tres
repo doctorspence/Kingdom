@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_7b0oj"]
+[ext_resource type="Resource" path="res://data/loot/loot_highcrown.tres" id="2_026l1"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_w44te"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Maces/bronze_mace.scn" id="4_lowha"]
+
+[sub_resource type="Resource" id="Resource_i48j6"]
+script = ExtResource("1_7b0oj")
+display_name = "Pick swing (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.6
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 24.200000000000003
+base_poise_damage = 20.0
+status = 2
+status_amount = 34.0
+hit_stop = 0.08
+reach = 2.5
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_55131"]
+script = ExtResource("1_7b0oj")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.33
+windup_speed_mult = 0.25
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.2
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 33.0
+base_poise_damage = 28.0
+status = 2
+status_amount = 34.0
+hit_stop = 0.1
+reach = 2.5
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[resource]
+script = ExtResource("3_w44te")
+id = &"enemy_bleacher"
+display_name = "Bleacher"
+max_health = 230.0
+level = 8
+armor = 18.0
+xp = 170
+loot_table = ExtResource("2_026l1")
+poise = 55.0
+guard_after_hits = 3
+combo_chance = 0.25
+walk_speed = 1.1
+run_speed = 2.8
+hearing_range = 7.0
+leash_range = 40.0
+attack_range = 2.6
+attack_cooldown_min = 0.9
+attack_cooldown_max = 1.9
+attacks = Array[ExtResource("1_7b0oj")]([SubResource("Resource_i48j6"), SubResource("Resource_55131")])
+body_tint = Color(0.38, 0.33, 0.28, 1)
+scale = 1.1
+weapon_scene = ExtResource("4_lowha")
+call_family = &"white_knights"

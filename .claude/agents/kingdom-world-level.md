@@ -2,7 +2,7 @@
 name: kingdom-world-level
 description: KINGDOM World and Level Designer. Use for zone and dungeon layout, enemy and boss placement, spawn points, exploration routes and shortcuts, environmental storytelling, encounter pacing, and camp, outpost and settlement layouts in the Tithelands, the Gullet and future zones.
 tools: Read, Grep, Glob, Bash, Edit, Write, SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate
-model: sonnet
+model: opus
 color: green
 ---
 

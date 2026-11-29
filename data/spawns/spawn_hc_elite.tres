@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3]
+
+[ext_resource type="PackedScene" path="res://game/enemies/wk_cleanser.tscn" id="1_wxdn6"]
+[ext_resource type="PackedScene" path="res://game/enemies/zealot.tscn" id="2_m1npu"]
+[ext_resource type="Script" path="res://game/enemies/spawn_table.gd" id="3_l1vn7"]
+
+[resource]
+script = ExtResource("3_l1vn7")
+scenes = Array[PackedScene]([ExtResource("1_wxdn6"), ExtResource("2_m1npu")])
+weights = PackedFloat32Array(0.4, 0.6)
+counts = PackedVector2Array(1, 2, 2, 2)

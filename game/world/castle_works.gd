@@ -1,0 +1,1973 @@
+class_name CastleWorks
+extends Node3D
+## Builds the fortress of HIGHCROWN_FORTRESS_PLAN.md from a layout script: curtain walls with
+## flat **walkable wall walks** and merlons, towers whose platforms are level with the walks
+## (some with a tall turret), gatehouses, breaches, **stairs**, **interiors** (halls with doors,
+## pillars, an upper floor), the keep, **underground rooms and tunnels** (open to the sky
+## where they come up through the ground), cliff **ledges**, the drawbridge, the siege camp
+## (palisades, stakes, ballistae, trebuchets, tents), graves, props, lights and smoke.
+## Built in code the same way on every machine, merged into a few meshes per material, with
+## collision. Interiors and tunnels are registered as indoor for DayNight. Positions are in
+## this node's space, which must match the terrain's (both at the zone origin).
+
+@export var layout: Script
+@export var terrain: ZoneTerrain
+
+const STONE := preload("res://assets/castle/materials/ashlar.tres")
+const DARK_STONE := preload("res://assets/castle/materials/ashlar_dark.tres")
+const SLATE := preload("res://assets/castle/materials/slate.tres")
+const FLAG := preload("res://assets/castle/materials/flagstone.tres")
+const IRON := preload("res://levels/common/materials/iron.tres")
+const WOOD := preload("res://levels/common/materials/dark_wood.tres")
+const PLANK := preload("res://levels/common/materials/wood.tres")
+const CLOTH := preload("res://levels/common/materials/cloth_white.tres")
+const RED := preload("res://levels/common/materials/cloth_red.tres")
+const PLASTER := preload("res://levels/common/materials/plaster.tres")
+const CANVAS := preload("res://levels/common/materials/canvas.tres")
+
+const PROP_SCENES := {
+	"barricade": "res://levels/tithelands/props/barricade.tscn",
+	"cart": "res://levels/tithelands/props/cart.tscn",
+	"brazier": "res://assets/outpost/castle_approach/CP05_standing_iron_brazier.scn",
+	"barrels": "res://assets/outpost/castle_approach/CP14_supply_barrels.scn",
+	"crates": "res://assets/outpost/castle_approach/CP15_supply_crates.scn",
+	"banner": "res://assets/outpost/castle_approach/CP03_banner_pole.scn",
+	"spears": "res://assets/outpost/castle_approach/CP11_spear_rack.scn",
+	"lantern": "res://assets/outpost/castle_approach/CP17_iron_lantern.scn",
+	"tent": "res://levels/tithelands/props/tent.tscn",
+}
+
+var L: Script
+var _batches := {}     # district key -> {Material -> SurfaceTool}
+## True while the underground rooms and tunnels are built: their meshes go in "underground"
+## batches, hidden while the camera is above ground and not near a stairwell.
+var _ug := false
+var _ug_nodes: Array = []
+var _ug_shown := true
+var _ug_timer := 0.0
+## Cell size (m) of the per-district mesh grid.
+const DISTRICT := 60.0
+## The height of a door gap in a wall (m).
+const DOOR_H := 4.2
+## Group of every underground mesh (also the Dressing node's), toggled together.
+const UG_GROUP := &"highcrown_underground"
+## The camera counts as "near a stairwell" within this distance (m) of an open well.
+const WELL_SHOW := 90.0
+var _body: StaticBody3D
+var _indoor: Array = []
+## Where a stair arrives beside a wall walk: [wall index, t from, t to, side (+1/-1)].
+var _walk_openings: Array = []
+## Open stairwells and shafts (tunnels and rooms coming up through the ground): [Rect2 in xz,
+## floor y]. Hall floors are cut there, and furniture is kept out of them.
+var _wells: Array = []
+## Hollow towers (K3): tower index in L.TOWERS -> its spec in L.HOLLOW_TOWERS.
+var _hollow := {}
+
+
+func _ready() -> void:
+	if layout == null or terrain == null:
+		return
+	L = layout
+	_body = StaticBody3D.new()
+	_body.name = "Collision"
+	add_child(_body)
+	_find_openings()
+	_find_wells()
+	for i in L.WALLS.size():
+		var w: Array = L.WALLS[i]
+		_wall_run(i, w[0], w[1], w[2], w[3])
+	for ht: Dictionary in _list("HOLLOW_TOWERS"):
+		_hollow[int(ht.tower)] = ht
+	for ti in L.TOWERS.size():
+		_tower(L.TOWERS[ti], ti)
+	for g: Array in L.GATES:
+		_gate(g)
+	for b: Array in L.BREACHES:
+		_breach(b)
+	for s: Array in L.STAIRS:
+		_layout_stair(s)
+	for b: Array in L.BRIDGES:
+		_bridge(b[0], b[1], b[2])
+	for h: Array in L.HALLS:
+		_hall(h)
+	_keep()
+	_ug = true
+	for r: Array in L.ROOMS:
+		_room(r)
+	for t: Array in L.TUNNELS:
+		_tunnel(t[1], t[2], t[3])
+	_ug = false
+	var ledge_opts := _list("LEDGE_OPTS")
+	for i in L.LEDGES.size():
+		_ledge(L.LEDGES[i], ledge_opts[i] if i < ledge_opts.size() else {})
+	_drawbridge()
+	_siege()
+	for c: Array in L.COVER:
+		_cover(c)
+	for p: Vector2 in L.GRAVES:
+		_grave(p)
+	_commit()
+	_props()
+	_smoke()
+	_ladders()
+	_water()
+	DayNight.indoor_boxes = _indoor
+	# Lights fade out with distance (there are hundreds), and never cast shadows.
+	for c in get_children():
+		var l := c as OmniLight3D
+		if l:
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 38.0
+			l.distance_fade_length = 12.0
+			l.shadow_enabled = false
+	set_process(not _ug_nodes.is_empty())
+
+
+## Underground meshes are drawn only while the camera is below the ground, or within
+## WELL_SHOW metres of an open stairwell or shaft (the only places you can see them from above).
+func _process(delta: float) -> void:
+	_ug_timer -= delta
+	if _ug_timer > 0.0:
+		return
+	_ug_timer = 0.2
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	var show_ug := p.y < _h(p.x, p.z) - 0.3
+	if not show_ug:
+		var q := Vector2(p.x, p.z)
+		for w: Array in _wells:
+			var r: Rect2 = w[0]
+			var near := Vector2(clampf(q.x, r.position.x, r.end.x), clampf(q.y, r.position.y, r.end.y))
+			if Vector3(near.x, _h(near.x, near.y), near.y).distance_to(p) < WELL_SHOW:
+				show_ug = true
+				break
+	if show_ug != _ug_shown:
+		_ug_shown = show_ug
+		for n in get_tree().get_nodes_in_group(UG_GROUP):
+			(n as Node3D).visible = show_ug
+
+
+func _exit_tree() -> void:
+	if DayNight.indoor_boxes == _indoor:
+		DayNight.indoor_boxes = []
+
+
+# ---- ground --------------------------------------------------------------------
+
+func _h(x: float, z: float) -> float:
+	return terrain.height_at(x, z)
+
+
+func _ground_range(c: Vector2, dir: Vector2, half_len: float, half_w: float) -> Vector2:
+	var lo := INF
+	var hi := -INF
+	var side := Vector2(-dir.y, dir.x)
+	for i in 5:
+		for j in 3:
+			var p := c + dir * lerpf(-half_len, half_len, i / 4.0) + side * lerpf(-half_w, half_w, j / 2.0)
+			var y := _h(p.x, p.y)
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	return Vector2(lo, hi)
+
+
+# ---- walls ---------------------------------------------------------------------
+
+func _on_run(p: Vector2, a: Vector2, dir: Vector2, total: float) -> float:
+	var t := (p - a).dot(dir)
+	if t < -1.0 or t > total + 1.0 or absf((p - a).cross(dir)) > 1.0:
+		return NAN
+	return t
+
+
+## A list from the layout that older layouts may not have.
+func _list(name_: String) -> Array:
+	var v: Variant = L.get(name_)
+	return v if v is Array else []
+
+
+## Options of a layout stair (its 4th entry, if any).
+func _stair_opts(s: Array) -> Dictionary:
+	return s[3] if s.size() > 3 and s[3] is Dictionary else {}
+
+
+## The wall walk a stair's top arrives beside: [wall index, t along it, side] or [] (a stair
+## standing on the wall itself, or not near one).
+func _stair_wall(top: Vector3, width: float) -> Array:
+	for i in L.WALLS.size():
+		var w: Array = L.WALLS[i]
+		if absf(float(w[2]) - top.y) > 0.6:
+			continue
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var dir := (b - a).normalized()
+		var p := Vector2(top.x, top.z)
+		var t := (p - a).dot(dir)
+		var off := (p - a).cross(dir)
+		if t < -1.0 or t > a.distance_to(b) + 1.0:
+			continue
+		if absf(off) > 0.5 and absf(off) < float(w[3]) * 0.5 + width * 0.5 + 0.6:
+			return [i, t, -signf(off)]
+	return []
+
+
+func _find_openings() -> void:
+	for s: Array in L.STAIRS:
+		var a: Vector3 = s[0]
+		var b: Vector3 = s[1]
+		var sw := _stair_wall(b, s[2])
+		if sw.is_empty():
+			continue
+		var w: Array = L.WALLS[sw[0]]
+		var dir := ((w[1] as Vector2) - (w[0] as Vector2)).normalized()
+		var sdir := Vector2(b.x - a.x, b.z - a.z).normalized()
+		# Open over the stair's last 2.6 m (where you step across) and a little past its top.
+		var t_top: float = sw[1]
+		var t_low := t_top - sdir.dot(dir) * 2.6
+		# (It ends just short of the top: the end rail across the stair closes the rest.)
+		var sg := signf(t_top - t_low)
+		var t_end := t_top - sg * 0.05
+		var t_start := t_low - sg * 0.3
+		_walk_openings.append([sw[0], minf(t_start, t_end), maxf(t_start, t_end), sw[2]])
+	# A bridge that arrives on a wall walk opens the parapet on the side it comes from.
+	for b: Array in L.BRIDGES:
+		for e in 2:
+			var end: Vector3 = b[e]
+			var other: Vector3 = b[1 - e]
+			for i in L.WALLS.size():
+				var w: Array = L.WALLS[i]
+				if absf(float(w[2]) - end.y) > 0.6:
+					continue
+				var wa: Vector2 = w[0]
+				var dir := ((w[1] as Vector2) - wa).normalized()
+				var t := (Vector2(end.x, end.z) - wa).dot(dir)
+				var off := (Vector2(end.x, end.z) - wa).cross(dir)
+				if t < -1.0 or t > wa.distance_to(w[1]) + 1.0 or absf(off) > float(w[3]) * 0.5 + 1.5:
+					continue
+				var half := float(b[2]) * 0.5 + 0.3
+				var side := -signf((Vector2(other.x, other.z) - wa).cross(dir))
+				_walk_openings.append([i, t - half, t + half, side])
+	# Openings the layout lists by hand: [wall index, t from, t to, side].
+	for o: Array in _list("WALK_OPENINGS"):
+		_walk_openings.append(o)
+
+
+## Is wall `wi`'s parapet on `side` open at t (a stair arrives there)?
+func _opening_at(wi: int, t: float, side: float) -> bool:
+	for o: Array in _walk_openings:
+		if o[0] == wi and o[3] == side and t >= o[1] and t <= o[2]:
+			return true
+	return false
+
+
+func _find_wells() -> void:
+	for t: Array in L.TUNNELS:
+		# The same pieces _tunnel builds: a piece with no ceiling that is below the ground is open.
+		var pts: Array = t[1]
+		var width: float = t[2]
+		var hw := width * 0.5
+		var height: float = t[3]
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var len_ := Vector2(b.x - a.x, b.z - a.z).length()
+			if len_ < 0.01:
+				continue
+			var d2 := Vector2(b.x - a.x, b.z - a.z) / len_
+			var side := Vector2(-d2.y, d2.x) * hw
+			var s0 := hw if i > 0 else 0.0
+			var s1 := len_ - (hw if i < pts.size() - 2 else 0.0)
+			if s1 - s0 < 0.05:
+				continue
+			var pa := a.lerp(b, s0 / len_)
+			var pb := a.lerp(b, s1 / len_)
+			pa.y = a.y
+			pb.y = b.y
+			var pieces := maxi(1, ceili((s1 - s0) / 1.5))
+			for k in pieces:
+				var q0 := pa.lerp(pb, float(k) / pieces)
+				var q1 := pa.lerp(pb, float(k + 1) / pieces)
+				var m := (q0 + q1) * 0.5
+				var lo := minf(q0.y, q1.y)
+				var hi := maxf(q0.y, q1.y) + height
+				var ground := minf(_h(m.x, m.z), minf(_h(q0.x, q0.z), _h(q1.x, q1.z)))  # the lowest ground over the piece
+				if not (hi < ground - 0.3) and lo < ground - 0.1:
+					var c0 := Vector2(q0.x, q0.z)
+					var c1 := Vector2(q1.x, q1.z)
+					_wells.append([Rect2(c0 + side, Vector2.ZERO).expand(c0 - side).expand(c1 + side).expand(c1 - side), lo])
+		for i in range(1, pts.size() - 1):
+			var p: Vector3 = pts[i]
+			var ground := _h(p.x, p.z)
+			if not (p.y + height < ground - 0.3) and p.y < ground - 0.1:
+				_wells.append([Rect2(p.x - hw, p.z - hw, width, width), p.y])
+	for r: Array in L.ROOMS:
+		var g := _h(r[1], r[2])
+		if r[3] < g - 0.2 and r[3] + r[6] > g - 0.5:
+			_wells.append([Rect2(r[1] - r[4] * 0.5, r[2] - r[5] * 0.5, r[4], r[5]), r[3]])
+
+
+## Is (x, z) within `margin` of an open stairwell or shaft whose floor is below `below_y`?
+func _in_well(x: float, z: float, margin: float, below_y := INF) -> bool:
+	for w: Array in _wells:
+		var r: Rect2 = w[0]
+		if float(w[1]) < below_y and r.grow(margin).has_point(Vector2(x, z)):
+			return true
+	return false
+
+
+## The doors of a hall or room as points (xz), to keep furniture out of doorways.
+func _door_points(c: Vector2, w: float, d: float, doors: Array) -> Array:
+	var out: Array = []
+	for dr: Array in doors:
+		match dr[0]:
+			"n": out.append(Vector2(c.x + dr[1], c.y - d * 0.5))
+			"s": out.append(Vector2(c.x + dr[1], c.y + d * 0.5))
+			"e": out.append(Vector2(c.x + w * 0.5, c.y + dr[1]))
+			_: out.append(Vector2(c.x - w * 0.5, c.y + dr[1]))
+	return out
+
+
+func _near_any(p: Vector2, pts: Array, r: float) -> bool:
+	for q: Vector2 in pts:
+		if p.distance_to(q) < r:
+			return true
+	return false
+
+
+func _wall_run(wi: int, a: Vector2, b: Vector2, top: float, thick: float) -> void:
+	var dir := (b - a).normalized()
+	var total := a.distance_to(b)
+	var gaps: Array = []
+	for g: Array in L.GATES:
+		var t := _on_run(Vector2(g[1], g[2]), a, dir, total)
+		if not is_nan(t):
+			var half: float = g[4] * 0.5 + (7.0 if g[5] == "great" else (1.4 if g[5] == "gate" else 0.0))
+			gaps.append(Vector2(t - half, t + half))
+	for tw: Array in L.TOWERS:
+		var t := _on_run(Vector2(tw[0], tw[1]), a, dir, total)
+		if not is_nan(t):
+			gaps.append(Vector2(t - tw[2] + 0.5, t + tw[2] - 0.5))
+	for br: Array in L.BREACHES:
+		var t := _on_run(Vector2(br[0], br[1]), a, dir, total)
+		if not is_nan(t):
+			gaps.append(Vector2(t - br[2] * 0.5, t + br[2] * 0.5))
+	# Stairs standing on the wall top: no merlons where they climb.
+	var on_top: Array = []
+	for s: Array in L.STAIRS:
+		var sa: Vector3 = s[0]
+		var sb: Vector3 = s[1]
+		if absf(sa.y - top) < 0.6 and absf((Vector2(sa.x, sa.z) - a).cross(dir)) < 0.5 and absf((Vector2(sb.x, sb.z) - a).cross(dir)) < 0.5:
+			var t0 := (Vector2(sa.x, sa.z) - a).dot(dir)
+			var t1 := (Vector2(sb.x, sb.z) - a).dot(dir)
+			on_top.append(Vector2(minf(t0, t1), maxf(t0, t1)))
+	# The run reaches half its thickness past both ends, so corners close.
+	var spans := [Vector2(-thick * 0.5, total + thick * 0.5)]
+	for gap: Vector2 in gaps:
+		var next := []
+		for s: Vector2 in spans:
+			if gap.y <= s.x or gap.x >= s.y:
+				next.append(s)
+				continue
+			if gap.x > s.x:
+				next.append(Vector2(s.x, gap.x))
+			if gap.y < s.y:
+				next.append(Vector2(gap.y, s.y))
+		spans = next
+	for s: Vector2 in spans:
+		var n := maxi(1, ceili((s.y - s.x) / 10.0))
+		var step := (s.y - s.x) / n
+		for i in n:
+			var c := a + dir * (s.x + step * (i + 0.5))
+			_wall_piece(wi, s.x + step * (i + 0.5), c, dir, step, top, thick, on_top)
+	# A breach: a heap of broken stone closes the walk at both sides of it.
+	for br: Array in L.BREACHES:
+		var t := _on_run(Vector2(br[0], br[1]), a, dir, total)
+		if is_nan(t):
+			continue
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		for sgn: float in [-1.0, 1.0]:
+			var c: Vector2 = a + dir * (t + sgn * (float(br[2]) * 0.5 + 0.5))
+			_box(STONE, Transform3D(basis.rotated(Vector3.UP, sgn * 0.2), Vector3(c.x, top + 0.6, c.y)), Vector3(thick - 0.2, 1.2, 1.0), true)
+
+
+func _wall_piece(wi: int, tc: float, c: Vector2, dir: Vector2, length: float, top: float, thick: float, on_top: Array) -> void:
+	var gr := _ground_range(c, dir, length * 0.5, thick * 0.5)
+	var base := gr.x - 2.5
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+	_box(STONE, Transform3D(basis, Vector3(c.x, (base + top) * 0.5, c.y)), Vector3(thick, top - base, length + 0.04), true)
+	_box(DARK_STONE, Transform3D(basis, Vector3(c.x, gr.x + 0.8, c.y)), Vector3(thick + 1.0, 3.6, length + 0.04), false)
+	_box(DARK_STONE, Transform3D(basis, Vector3(c.x, top - 0.3, c.y)), Vector3(thick + 0.4, 0.6, length + 0.04), false)
+	# Merlons and a low parapet on both sides of the walk, left open on the side where a
+	# stair arrives, and no merlons where a stair climbs the wall top itself.
+	for s: float in [-1.0, 1.0]:
+		# _stair_wall's side sign is the opposite of basis.x's.
+		var side := -s
+		var off := basis.x * s * (thick * 0.5 - 0.3)
+		var count := maxi(1, int(length / 2.6))
+		for k in count:
+			var f := lerpf(-length * 0.5 + 1.3, length * 0.5 - 1.3, (k + 0.5) / count if count > 1 else 0.5)
+			var t := tc + f
+			if _opening_at(wi, t, side) or _opening_at(wi, t - 0.75, side) or _opening_at(wi, t + 0.75, side) or _in_spans(t, on_top, 0.8):
+				continue
+			var at := Vector3(c.x, top + 0.75, c.y) + off + basis.z * f
+			_box(STONE, Transform3D(basis, at), Vector3(0.6, 1.5, 1.4), true)
+		var t0 := tc - length * 0.5
+		var seg_from := t0
+		var steps := maxi(1, ceili(length / 0.5))
+		for k in steps + 1:
+			var t := t0 + length * k / steps
+			var open := k < steps and _opening_at(wi, t + length / steps * 0.5, side)
+			if open or k == steps:
+				if t - seg_from > 0.05:
+					var m := (seg_from + t) * 0.5 - tc
+					_box(STONE, Transform3D(basis, Vector3(c.x, top + 0.3, c.y) + off + basis.z * m), Vector3(0.6, 0.6, t - seg_from + 0.02), true)
+				seg_from = t + length / steps
+
+		# Corbels under the walk's edge, arrow slits lower down, a banner on every third piece.
+		var face := basis.x * s * (thick * 0.5)
+		var nc := maxi(1, int(length / 1.8))
+		for k in nc:
+			var along := basis.z * lerpf(-length * 0.5 + 0.9, length * 0.5 - 0.9, (k + 0.5) / nc if nc > 1 else 0.5)
+			_box(DARK_STONE, Transform3D(basis, Vector3(c.x, top - 1.1, c.y) + face * 1.08 + along), Vector3(0.5, 0.9, 0.45), false)
+		var slit_y := top - 6.0
+		if slit_y > gr.y + 2.5:
+			_box(_dark_mat(), Transform3D(basis, Vector3(c.x, slit_y, c.y) + face * 1.01), Vector3(0.05, 1.6, 0.25), false)
+		if int(absf(c.x * 0.37 + c.y * 0.61)) % 3 == 0 and top - gr.y > 12.0:
+			_banner(basis.rotated(Vector3.UP, PI * 0.5 * s), Vector3(c.x, top - 1.8, c.y) + face * 1.03, 2.0, 7.0)
+
+
+func _in_spans(t: float, spans: Array, margin: float) -> bool:
+	for s: Vector2 in spans:
+		if t > s.x - margin and t < s.y + margin:
+			return true
+	return false
+
+
+# ---- towers --------------------------------------------------------------------
+
+func _tower(t: Array, idx := -1) -> void:
+	var p := Vector2(t[0], t[1])
+	var r: float = t[2]
+	var top: float = t[3]
+	var turret: float = t[4]
+	var gr := _ground_range(p, Vector2(0, 1), r, r)
+	var base := gr.x - 3.0
+	var spec: Dictionary = _hollow.get(idx, {})
+	var ways := _tower_ways(p, r, top)
+	if t[5] == "round":
+		_cylinder(STONE, Vector3(p.x, base, p.y), r, top - base, 22, true)
+		_cylinder(DARK_STONE, Vector3(p.x, gr.x - 0.5, p.y), r + 0.6, 3.2, 22, false)
+		_cylinder(DARK_STONE, Vector3(p.x, top - 0.6, p.y), r + 0.45, 0.7, 22, false)
+		# A low parapet ring, merlons on every other piece, open where a walk or a stair comes in.
+		var count := int(TAU * r / 1.1)
+		for k in count:
+			var a := TAU * (k + 0.5) / count
+			var q := Vector2(cos(a), sin(a)) * (r - 0.3)
+			if _tower_way_at(ways, q, 0.4):
+				continue
+			var xf := Transform3D(Basis(Vector3.UP, -a), Vector3(p.x + q.x, top + 0.3, p.y + q.y))
+			_box(STONE, xf, Vector3(0.6, 0.6, TAU * (r - 0.3) / count + 0.08), true)
+			if k % 4 == 0:
+				_box(STONE, xf.translated(Vector3.UP * 0.5), Vector3(0.6, 1.6, 1.2), true)
+	else:
+		var s := r * 2.0
+		if spec.is_empty():
+			_box(STONE, Transform3D(Basis(), Vector3(p.x, (base + top) * 0.5, p.y)), Vector3(s, top - base, s), true)
+		else:
+			_hollow_tower(p, r, top, base, spec)
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, gr.x + 0.8, p.y)), Vector3(s + 1.0, 3.6, s + 1.0), false)
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, top - 0.3, p.y)), Vector3(s + 0.5, 0.6, s + 0.5), false)
+		var n := int(s / 0.55)
+		for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var along := Vector2(-side.y, side.x)
+			for k in n:
+				var f := lerpf(-s * 0.5 + 0.3, s * 0.5 - 0.3, (k + 0.5) / n)
+				var q := side * (s * 0.5 - 0.3) + along * f
+				if _tower_way_at(ways, q, 0.4):
+					continue
+				var basis := Basis(Vector3.UP, atan2(along.x, along.y))
+				var xf := Transform3D(basis, Vector3(p.x + q.x, top + 0.3, p.y + q.y))
+				_box(STONE, xf, Vector3(0.6, 0.6, (s - 0.6) / n + 0.06), true)
+				if k % 4 == 1:
+					_box(STONE, xf.translated(Vector3.UP * 0.5), Vector3(0.6, 1.6, 1.1), true)
+	if turret > top:
+		var tr := r * 0.45
+		_cylinder(STONE, Vector3(p.x, top, p.y), tr, turret - top, 16, true)
+		_cylinder(DARK_STONE, Vector3(p.x, turret - 0.5, p.y), tr + 0.4, 0.6, 16, false)
+		_cone(SLATE, Vector3(p.x, turret, p.y), tr + 0.7, tr * 2.6, 16)
+		_banner(Basis(), Vector3(p.x, turret - 1.0, p.y + tr + 0.08), 1.6, 6.0)
+		for k in 3:
+			_box(_window_mat(), Transform3D(Basis(), Vector3(p.x, top + 3.0 + k * 4.0, p.y + tr + 0.02)), Vector3(0.5, 1.2, 0.06), false)
+	for k in 3:
+		var y := gr.y + 4.0 + k * 6.0
+		if y > top - 2.0:
+			break
+		for d: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]:
+			_box(IRON, Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(p.x + d.x * (r + 0.02), y, p.y + d.y * (r + 0.02))), Vector3(0.3, 1.7, 0.1), false)
+
+
+## Where you can walk onto a tower's top: [direction from its center, half width] for every
+## wall walk of the same height running into it and every stair arriving on it.
+func _tower_ways(p: Vector2, r: float, top: float) -> Array:
+	var ways: Array = []
+	for w: Array in L.WALLS:
+		if absf(float(w[2]) - top) > 0.6:
+			continue
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var dir := (b - a).normalized()
+		if absf((p - a).cross(dir)) > 1.0:
+			continue
+		var t := (p - a).dot(dir)
+		var total := a.distance_to(b)
+		# Open between the walk's own parapets only (they run on into the tower).
+		if t > 1.0 and t < total + 1.0:
+			ways.append([-dir, float(w[3]) * 0.5 - 0.95])
+		if t < total - 1.0 and t > -1.0:
+			ways.append([dir, float(w[3]) * 0.5 - 0.95])
+	for s: Array in L.STAIRS:
+		for end: Vector3 in [s[1], s[0]]:
+			var q := Vector2(end.x, end.z) - p
+			if absf(end.y - top) < 0.6 and q.length() < r + 1.5 and q.length() > 0.5:
+				ways.append([q.normalized(), float(s[2]) * 0.5 + 0.3])
+	# A bridge that lands on the tower top, from either end.
+	for b: Array in L.BRIDGES:
+		for end: Vector3 in [b[0], b[1]]:
+			var q := Vector2(end.x, end.z) - p
+			if absf(end.y - top) < 0.6 and q.length() < r + 1.5 and q.length() > 0.5:
+				# (Narrower than a stair's opening: _tower_way_at adds 0.4 m to each side, so with this the
+				# parapet stops 0.1 m from the bridge's rail and nobody steps off the tower beside the plank.)
+				ways.append([q.normalized(), float(b[2]) * 0.5 - 0.3])
+	return ways
+
+
+func _tower_way_at(ways: Array, q: Vector2, margin: float) -> bool:
+	for w: Array in ways:
+		var d: Vector2 = w[0]
+		if q.dot(d) > 0.0 and absf(q.cross(d)) < float(w[1]) + margin:
+			return true
+	return false
+
+
+# ---- hollow towers and spiral stairs (K3, K4) --------------------------------------------
+
+## A square tower made hollow: a solid plinth up to its floor, four shell walls (with the doors of
+## `spec`), a spiral stair inside (_spiral) and the platform at `top` (the wall walk's level) with an
+## opening over the stair's top turn. The caller adds the parapet, turret and trim as for a solid tower.
+func _hollow_tower(p: Vector2, r: float, top: float, base: float, spec: Dictionary) -> void:
+	var wall: float = spec.get("wall", 1.0)
+	var floor_y: float = spec.get("floor", 12.0)
+	var s := r * 2.0
+	_box(STONE, Transform3D(Basis(), Vector3(p.x, (base + floor_y) * 0.5, p.y)), Vector3(s, floor_y - base, s), true)
+	var doors: Array = spec.get("doors", [])
+	var ring_doors: Array = []
+	for side: String in ["n", "s", "e", "w"]:
+		var along_x := side == "n" or side == "s"
+		var length := s if along_x else s - wall * 2.0 + 0.04
+		var sgn := 1.0 if (side == "s" or side == "e") else -1.0
+		var line := Vector2(p.x, p.y + (r - wall * 0.5) * sgn) if along_x else Vector2(p.x + (r - wall * 0.5) * sgn, p.y)
+		var gaps: Array = []
+		for dr: Array in doors:
+			if dr[0] == side:
+				var sill: float = float(dr[3]) - floor_y
+				gaps.append([dr[1] - dr[2] * 0.5, dr[1] + dr[2] * 0.5, sill, sill + DOOR_H])
+				# The same door through the stair's own wall: the angle of the side (east 0, south 90, west 180, north 270).
+				# (Doors are on the middle of a side: an offset is not turned into an angle.)
+				# An offset door (the Armoury Tower's ward door) faces the angle of its own centre.
+				var mid_r := r - wall * 0.5
+				var off: float = dr[1]
+				var ang := 0.0
+				match side:
+					"e": ang = rad_to_deg(atan2(off, mid_r))
+					"s": ang = rad_to_deg(atan2(mid_r, off))
+					"w": ang = rad_to_deg(atan2(off, -mid_r))
+					_: ang = rad_to_deg(atan2(-mid_r, off))
+				ring_doors.append([fposmod(ang, 360.0), dr[2], dr[3], DOOR_H])
+		_wall_with_gaps(line, along_x, length, wall, floor_y, top - floor_y, gaps, STONE)
+	var sp: Dictionary = (spec.spiral as Dictionary).duplicate()
+	sp.doors = ring_doors
+	_spiral(p, sp)
+	# The platform outside the stair's wall: everything in the room's square beyond the stair's circle.
+	var inner := r - wall
+	# The platform is level with the stair's top (the tower's top for most towers).
+	_grid_fill(Rect2(p.x - inner, p.y - inner, inner * 2.0, inner * 2.0), float(sp.to), float(sp.get("slab", 0.6)), p, float(sp.bore) + float(sp.get("ring", 0.5)), STONE)
+	# Solid stone inside the shell (stage 4/5): "fills" [[y from, y to]] over the whole inside, "blocks"
+	# [[x0, z0, x1, z1, y from, y to]] in world metres (a stair's stone column, a buttress).
+	for fl: Array in spec.get("fills", []):
+		_box(STONE, Transform3D(Basis(), Vector3(p.x, (float(fl[0]) + float(fl[1])) * 0.5, p.y)), Vector3(inner * 2.0, float(fl[1]) - float(fl[0]), inner * 2.0), true)
+	for bl: Array in spec.get("blocks", []):
+		_box(STONE, Transform3D(Basis(), Vector3((float(bl[0]) + float(bl[2])) * 0.5, (float(bl[4]) + float(bl[5])) * 0.5, (float(bl[1]) + float(bl[3])) * 0.5)),
+			Vector3(float(bl[2]) - float(bl[0]), float(bl[5]) - float(bl[4]), float(bl[3]) - float(bl[1])), true)
+	_indoor.append([AABB(Vector3(p.x - inner, floor_y - 0.5, p.y - inner), Vector3(inner * 2.0, top - floor_y + 0.5, inner * 2.0)), 0.8])
+
+
+## Seen from above: angle phi runs from +x toward +z (x east, z south), radius r from the centre c.
+func _pol(c: Vector2, r: float, phi: float, y: float) -> Vector3:
+	return Vector3(c.x + r * cos(phi), y, c.y + r * sin(phi))
+
+
+## A wedge of a ring (radii r0 to r1, angles a to b with a < b, bottom and top heights at each end):
+## its stone and (as a convex shape) its collision.
+func _wedge(mat: Material, c: Vector2, r0: float, r1: float, a: float, b: float, yb_a: float, yt_a: float, yb_b: float, yt_b: float, collide: bool) -> void:
+	var q: Array = [
+		_pol(c, r0, a, yb_a), _pol(c, r1, a, yb_a), _pol(c, r1, a, yt_a), _pol(c, r0, a, yt_a),
+		_pol(c, r0, b, yb_b), _pol(c, r1, b, yb_b), _pol(c, r1, b, yt_b), _pol(c, r0, b, yt_b),
+	]
+	if mat != null:
+		var st := _st(mat, q[0])
+		_quad(st, q[4], q[5], q[6], q[7])
+		_quad(st, q[1], q[0], q[3], q[2])
+		_quad(st, q[5], q[1], q[2], q[6])
+		_quad(st, q[0], q[4], q[7], q[3])
+		_quad(st, q[7], q[6], q[2], q[3])
+		_quad(st, q[0], q[1], q[5], q[4])
+	if collide:
+		var cs := CollisionShape3D.new()
+		var sh := ConvexPolygonShape3D.new()
+		sh.points = PackedVector3Array(q)
+		cs.shape = sh
+		_body.add_child(cs)
+
+
+## A spiral stair round a central post, inside a round wall (K4). Keys of `sp`: from, to (y of the
+## floor at its foot and of the platform at its top), post (radius of the central post), bore (the
+## radius of the room: the stair runs from the post out to it), ring (thickness of the outer wall),
+## turns (how many turns from foot to top; the pitch is (to - from) / turns), phi0 (degrees: the angle
+## of the foot, from +x toward +z), turn (+1 the angle grows going up, -1 it shrinks), head (clear
+## height to keep under the platform), slab (the platform's thickness), floor (lay a floor disc at
+## `from`), wall_top (top of the outer wall, default `to`), collar (height above `to` of the wall where
+## it borders the opening in the platform), doors: [[angle deg, width, floor y, height]] gaps in the
+## outer wall. The walkable surface is a helical slope (convex wedges), the steps are the picture.
+## The platform ring (post to bore) covers every angle except the last turn's stretch where the stair
+## is closer than `head` + `slab` under it; a 1.1 m wall stands on the platform at that stretch's far end.
+func _spiral(c: Vector2, sp: Dictionary) -> void:
+	var y0: float = sp.from
+	var y1: float = sp.to
+	var rp: float = sp.post
+	var ro: float = sp.bore
+	var ring: float = sp.get("ring", 0.5)
+	var dirn := float(sp.get("turn", 1))
+	var phi0 := deg_to_rad(float(sp.get("phi0", 0.0)))
+	var turns: float = sp.turns
+	var total := turns * TAU
+	var rise := y1 - y0
+	var pitch := rise / turns
+	var slab: float = sp.get("slab", 0.6)
+	var head: float = sp.get("head", 2.0)
+	var n_steps := maxi(8, ceili(rise / 0.27))
+	var dth := total / n_steps
+	# The post, and a floor disc under the foot.
+	_cylinder(STONE, Vector3(c.x, y0 - 0.1, c.y), rp, rise + 0.1, 20, true)
+	if sp.get("floor", false):
+		_cylinder(FLAG, Vector3(c.x, y0 - 0.6, c.y), ro + 0.05, 0.6, 28, true)
+	# The steps (a picture).
+	for i in n_steps:
+		var top_i := y0 + rise * (i + 1) / n_steps
+		var a := phi0 + dirn * dth * i
+		var b := phi0 + dirn * dth * (i + 1)
+		_wedge(STONE, c, rp - 0.05, ro + 0.05, minf(a, b), maxf(a, b), top_i - 0.6, top_i, top_i - 0.6, top_i, false)
+	# The walking surface: a slope along the step noses (it starts one step before the foot, flush with
+	# the floor, and is level for the last step), as the straight stairs do.
+	var nc := ceili((total + dth) / deg_to_rad(7.5))
+	for k in nc:
+		var t0 := -dth + (total + dth) * k / nc
+		var t1 := -dth + (total + dth) * (k + 1) / nc
+		var h0 := y0 + rise * clampf((t0 + dth) / total, 0.0, 1.0)
+		var h1 := y0 + rise * clampf((t1 + dth) / total, 0.0, 1.0)
+		var a := phi0 + dirn * t0
+		var b := phi0 + dirn * t1
+		if b > a:
+			_wedge(null, c, rp, ro, a, b, h0 - 0.4, h0, h1 - 0.4, h1, true)
+		else:
+			_wedge(null, c, rp, ro, b, a, h1 - 0.4, h1, h0 - 0.4, h0, true)
+	# The platform over the post and the stair, open over the last stretch of the stair.
+	var open_arc := (slab + head + rise / n_steps) / pitch * TAU   # (the walking line leads the steps by one rise)
+	var plat_to := total + (TAU - open_arc)
+	var np := ceili((plat_to - total) / deg_to_rad(7.5))
+	for k in np:
+		var t0 := total + (plat_to - total) * k / np
+		var t1 := total + (plat_to - total) * (k + 1) / np
+		var a := phi0 + dirn * t0
+		var b := phi0 + dirn * t1
+		_wedge(STONE, c, rp, ro, minf(a, b), maxf(a, b), y1 - slab, y1, y1 - slab, y1, true)
+	var rm := (rp + ro) * 0.5
+	var cut := phi0 + dirn * plat_to - dirn * 0.15 / rm
+	_box(STONE, Transform3D(Basis(Vector3.UP, -cut), _pol(c, rm, cut, y1 + 0.55)), Vector3(ro - rp, 1.1, 0.3), true)
+	# The outer wall: 48 segments, a gap for each door, taller (the collar) along the opening.
+	var seg := 48
+	var rc := ro + ring * 0.5
+	var arc_len := 2.0 * rc * tan(PI / seg) + 0.08
+	var wtop: float = sp.get("wall_top", y1)
+	var collar: float = sp.get("collar", 0.0)
+	var y_end := phi0 + dirn * total
+	var doors: Array = sp.get("doors", [])
+	var wbot: float = sp.get("wall_bottom", y0 - 0.5)
+	for k in seg:
+		var phi := TAU * (k + 0.5) / seg
+		var top_k := wtop
+		if collar > 0.0 and wtop <= y1 + 0.01 and fposmod(dirn * (y_end - phi), TAU) <= open_arc + 0.12:
+			top_k = y1 + collar
+		var cuts: Array = []
+		for dr: Array in doors:
+			if absf(wrapf(phi - deg_to_rad(float(dr[0])), -PI, PI)) <= float(dr[1]) * 0.5 / rc + PI / seg - 0.001:
+				cuts.append(Vector2(dr[2], float(dr[2]) + float(dr[3])))
+		cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var cur := wbot
+		var pieces: Array = []
+		for cu: Vector2 in cuts:
+			if cu.x > cur:
+				pieces.append(Vector2(cur, cu.x))
+			cur = maxf(cur, cu.y)
+		if cur < top_k:
+			pieces.append(Vector2(cur, top_k))
+		for pc: Vector2 in pieces:
+			_box(STONE, Transform3D(Basis(Vector3.UP, -phi), _pol(c, rc, phi, (pc.x + pc.y) * 0.5)), Vector3(ring, pc.y - pc.x, arc_len), true)
+
+
+## Fill a rectangle with a platform slab of thickness `thick` (top at y_top) except the disc of radius
+## `r_excl` round `c`: small cells, merged along x. (The stair's own platform ring covers the disc.)
+func _grid_fill(rect: Rect2, y_top: float, thick: float, c: Vector2, r_excl: float, mat: Material) -> void:
+	var cell := 0.25
+	var nx := ceili(rect.size.x / cell)
+	var nz := ceili(rect.size.y / cell)
+	for iz in nz:
+		var z := rect.position.y + (iz + 0.5) * cell
+		var start := -1
+		for ix in nx + 1:
+			var inc := false
+			if ix < nx:
+				inc = Vector2(rect.position.x + (ix + 0.5) * cell, z).distance_to(c) >= r_excl - 0.18
+			if inc and start < 0:
+				start = ix
+			elif not inc and start >= 0:
+				var x0 := rect.position.x + start * cell
+				var x1 := minf(rect.position.x + ix * cell, rect.end.x)
+				_box(mat, Transform3D(Basis(), Vector3((x0 + x1) * 0.5, y_top - thick * 0.5, z)), Vector3(x1 - x0, thick, cell + 0.02), true)
+				start = -1
+
+
+## A stone rail (a balustrade) from `a` to `b` (the floor's height at both), 1.1 m high.
+func _rail(a: Vector3, b: Vector3, mat: Material = STONE) -> void:
+	var flat := Vector2(b.x - a.x, b.z - a.z)
+	var dir := flat.normalized()
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+	_box(mat, Transform3D(basis, (a + b) * 0.5 + Vector3.UP * 0.55), Vector3(0.3, 1.1, flat.length() + 0.3), true)
+
+
+## A timber partition: {"from", "to" (Vector2), "y" (the floor), "h", "gaps": [[t0, t1]] (metres from "from"), "thick"}.
+func _partition(pt: Dictionary) -> void:
+	var a: Vector2 = pt["from"]
+	var b: Vector2 = pt["to"]
+	var len_ := a.distance_to(b)
+	var dir := (b - a) / len_
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+	var edges: Array = [0.0, len_]
+	for g: Array in pt.get("gaps", []):
+		edges.append(clampf(g[0], 0.0, len_))
+		edges.append(clampf(g[1], 0.0, len_))
+	edges.sort()
+	for i in edges.size() - 1:
+		var t0: float = edges[i]
+		var t1: float = edges[i + 1]
+		if t1 - t0 < 0.01:
+			continue
+		var gap := false
+		for g: Array in pt.get("gaps", []):
+			if (t0 + t1) * 0.5 > g[0] and (t0 + t1) * 0.5 < g[1]:
+				gap = true
+		if gap:
+			continue
+		var m := a + dir * ((t0 + t1) * 0.5)
+		_box(WOOD, Transform3D(basis, Vector3(m.x, float(pt.y) + float(pt.h) * 0.5, m.y)), Vector3(float(pt.get("thick", 0.2)), float(pt.h), t1 - t0), true)
+
+
+# ---- gates and breaches ------------------------------------------------------------------
+
+func _gate(g: Array) -> void:
+	var p := Vector2(g[1], g[2])
+	var basis := Basis(Vector3.UP, deg_to_rad(g[3]))
+	var w: float = g[4]
+	var kind: String = g[5]
+	var ground := _h(p.x, p.y)
+	var run_top := ground + 10.0
+	var run_thick := 4.0
+	for wl: Array in L.WALLS:
+		var a: Vector2 = wl[0]
+		var b: Vector2 = wl[1]
+		if not is_nan(_on_run(p, a, (b - a).normalized(), a.distance_to(b))):
+			run_top = wl[2]
+			run_thick = wl[3]
+	var thick := 4.6
+	if kind != "great":
+		# The walk goes on over the arch: its parapets (and a merlon each side) go on too.
+		var span: float = w + (2.8 if kind == "gate" else 0.0) + 0.1
+		for s: float in [-1.0, 1.0]:
+			var off := basis.z * s * (run_thick * 0.5 - 0.3)
+			_box(STONE, Transform3D(basis, Vector3(p.x, run_top + 0.3, p.y) + off), Vector3(span, 0.6, 0.6), true)
+			_box(STONE, Transform3D(basis, Vector3(p.x, run_top + 0.75, p.y) + off), Vector3(1.4, 1.5, 0.6), true)
+	match kind:
+		"great":
+			var plat := run_top + 4.0
+			for s: float in [-1.0, 1.0]:
+				var c := Vector3(p.x, 0, p.y) + basis.x * s * (w * 0.5 + 3.4)
+				var cg := _ground_range(Vector2(c.x, c.z), Vector2(0, 1), 3.4, 7.0)
+				_box(STONE, Transform3D(basis, Vector3(c.x, (cg.x - 3.0 + plat) * 0.5, c.z)), Vector3(6.8, plat - cg.x + 3.0, 14.0), true)
+				_box(DARK_STONE, Transform3D(basis, Vector3(c.x, plat - 0.3, c.z)), Vector3(7.3, 0.6, 14.5), false)
+				for k in 4:
+					var along := basis.z * lerpf(-6.0, 6.0, k / 3.0)
+					_box(STONE, Transform3D(basis, Vector3(c.x, plat + 0.8, c.z) + along + basis.x * s * 3.1), Vector3(0.6, 1.6, 1.4), true)
+				_banner(basis, Vector3(c.x, plat - 2.0, c.z) + basis.z * 7.05, 2.4, 10.0)
+				for k in 3:
+					_box(IRON, Transform3D(basis, Vector3(c.x, ground + 6.0 + k * 6.0, c.z) + basis.z * 7.03), Vector3(0.3, 1.8, 0.1), false)
+			# The arch, with a projecting gallery over the gate (murder holes underneath).
+			var clear := 7.0
+			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + plat) * 0.5, p.y)), Vector3(w + 0.2, plat - ground - clear, 14.0), true)
+			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y) + basis.z * 7.0), Vector3(w + 1.0, 0.7, 0.6), false)
+			_box(STONE, Transform3D(basis, Vector3(p.x, run_top - 2.0, p.y) + basis.z * 7.8), Vector3(w + 10.0, 3.0, 1.8), false)
+			for k in 7:
+				_box(_dark_mat(), Transform3D(basis, Vector3(p.x - (w + 8.0) * 0.5 + k * (w + 8.0) / 6.0, run_top - 3.52, p.y) + basis.z * 7.8), Vector3(0.8, 0.05, 1.2), false)
+			# The raised portcullis showing under the arch, and the open doors folded back.
+			_portcullis(basis, Vector3(p.x, ground + clear - 1.6, p.y) + basis.z * 4.0, w, 1.6, false)
+			for s: float in [-1.0, 1.0]:
+				_box(WOOD, Transform3D(basis.rotated(Vector3.UP, s * 1.4), Vector3(p.x, ground + clear * 0.42, p.y) + basis.x * s * (w * 0.5 - 0.3) - basis.z * 5.0), Vector3(w * 0.5, clear * 0.84, 0.3), false)
+		"gate":
+			var clear := 5.4
+			for s: float in [-1.0, 1.0]:
+				var c := Vector3(p.x, 0, p.y) + basis.x * s * (w * 0.5 + 0.7)
+				var cg := _ground_range(Vector2(c.x, c.z), Vector2(0, 1), 1.0, 2.4)
+				_box(DARK_STONE, Transform3D(basis, Vector3(c.x, (cg.x - 2.0 + run_top) * 0.5, c.z)), Vector3(1.4, run_top - cg.x + 2.0, thick + 0.6), true)
+			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + run_top) * 0.5, p.y)), Vector3(w + 0.2, run_top - ground - clear, thick), true)
+			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y)), Vector3(w + 1.6, 0.6, thick + 0.4), false)
+			_banner(basis, Vector3(p.x, ground + clear + 4.0, p.y) + basis.z * (thick * 0.5 + 0.1), 1.8, 3.4)
+		"door":
+			var clear := 3.4
+			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + run_top) * 0.5, p.y)), Vector3(w + 0.2, run_top - ground - clear, thick), true)
+			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.2, p.y)), Vector3(w + 0.8, 0.4, thick + 0.3), false)
+
+
+func _breach(b: Array) -> void:
+	var p := Vector2(b[0], b[1])
+	var y := _h(p.x, p.y)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(p.x * 13.0 + p.y * 7.0)
+	for k in 16:
+		var off := Vector3(rng.randf_range(-3.0, 3.0), 0, rng.randf_range(-b[2] * 0.6, b[2] * 0.6))
+		var s := rng.randf_range(0.5, 1.5)
+		_box(STONE, Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)), Vector3(p.x, y + s * 0.2, p.y) + off), Vector3(s * 1.4, s, s * 1.1), false)
+
+
+func _portcullis(basis: Basis, foot: Vector3, w: float, h: float, collide: bool) -> void:
+	var bars := int(w / 0.5)
+	for i in bars:
+		var x := lerpf(-w * 0.5 + 0.25, w * 0.5 - 0.25, float(i) / maxf(bars - 1, 1))
+		_box(IRON, Transform3D(basis, foot + basis.x * x + Vector3.UP * (h * 0.5)), Vector3(0.09, h, 0.09), false)
+	for k in 2:
+		_box(IRON, Transform3D(basis, foot + Vector3.UP * (0.3 + k * (h - 0.6))), Vector3(w, 0.1, 0.1), false)
+	if collide:
+		_collision_box(Transform3D(basis, foot + Vector3.UP * (h * 0.5)), Vector3(w, h, 0.4))
+
+
+# ---- stairs ----------------------------------------------------------------------
+
+## A stair of the layout: rails on its open sides, an end rail past its top unless you walk
+## straight on there.
+func _layout_stair(s: Array) -> void:
+	var a: Vector3 = s[0]
+	var b: Vector3 = s[1]
+	var width: float = s[2]
+	var o := _stair_opts(s)
+	if o.get("keep", false):
+		# Inside the keep (K5): open under, balustrades on both sides, walk straight on at the top.
+		_stairs(a, b, width, false, [-1.0, 1.0], false, false, 0.0, true)
+		return
+	var dir := Vector2(b.x - a.x, b.z - a.z).normalized()
+	var right := Vector2(dir.y, -dir.x)   # the stair basis' x (see _stairs)
+	var sides: Array = [-1.0, 1.0]
+	var cap := false
+	var sw := _stair_wall(b, width)
+	if not sw.is_empty():
+		# Beside a wall walk: the wall is on one side; you step across onto the walk at the top.
+		var w: Array = L.WALLS[sw[0]]
+		var wa: Vector2 = w[0]
+		var wdir := ((w[1] as Vector2) - wa).normalized()
+		var foot := wa + wdir * float(sw[1])
+		var to_wall := foot - Vector2(b.x, b.z)
+		sides = [-signf(to_wall.dot(right))]
+		cap = true
+	elif o.has("exit"):
+		var ex: Vector3 = o.exit
+		var lat := (Vector2(ex.x, ex.z) - Vector2(b.x, b.z)).dot(right)
+		if absf(lat) > width * 0.5:
+			sides = [-signf(lat)]
+			cap = true
+	# Where you step off sideways, the top is a flat landing 1.8 m long (no slope beside the walk or roof edge).
+	var landing := 1.8 if cap else 0.0
+	_stairs(a, b, width, not o.get("wood", false), sides, cap, o.get("wood", false), landing, false, o.get("flight_rails", []))
+
+
+## A straight flight from `a` (bottom) to `b` (top): steps you see, a smooth slope you walk
+## on along the step noses, a flat landing at the top, and a stone side under it. `support`
+## fills the space under it down to the ground (stone), else timber posts hold it up (`wood`)
+## or it is a tunnel's floor. `rails`: the sides (-1 left, +1 right of the climb) that get a
+## balustrade; `cap`: a rail across past the top.
+func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array = [], cap := false, wood := false, landing := 0.0, top_open := false, flight_rails: Array = []) -> void:
+	if landing > 0.0:
+		# A flat top landing, then the flight below it ends where the landing starts.
+		var d3 := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var b2 := b - d3 * landing
+		var lb := Basis(Vector3.UP, atan2(d3.x, d3.z))
+		var mid := (b2 + b) * 0.5
+		var low := (_h(mid.x, mid.z) - 0.5) if support else b.y - (0.12 if wood else 0.6)
+		_box(PLANK if wood else STONE, Transform3D(lb, Vector3(mid.x, (b.y + low) * 0.5, mid.z)), Vector3(width, b.y - low, landing + 0.02), false)
+		_collision_box(Transform3D(lb, mid - Vector3.UP * 0.15), Vector3(width, 0.3, landing + 0.02))
+		if wood:
+			for sx: float in [-1.0, 1.0]:
+				var pc := mid + lb.x * sx * (width * 0.5 - 0.1)
+				var g := _ground_under(pc)
+				if b.y - g > 0.3:
+					_box(WOOD, Transform3D(Basis(), Vector3(pc.x, (b.y + g) * 0.5 - 0.1, pc.z)), Vector3(0.2, b.y - g, 0.2), false)
+		var rail_mat2: Material = WOOD if wood else STONE
+		for side: float in rails:
+			_box(rail_mat2, Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.3 if not wood else 0.12, 1.1, landing + 0.3), true)
+			if wood:
+				_collision_box(Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.3, 1.1, landing + 0.3))
+		if cap:
+			_box(rail_mat2, Transform3D(lb, b + d3 * 0.15 + Vector3.UP * 0.55), Vector3(width + 0.6, 1.1, 0.3), true)
+		_stairs(a, b2, width, support, rails + flight_rails, false, wood, 0.0)
+		return
+	var flat := Vector2(b.x - a.x, b.z - a.z)
+	var run := flat.length()
+	var rise := b.y - a.y
+	var dir := flat / run
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+	var steps := maxi(2, int(absf(rise) / 0.28))
+	var tread := run / steps
+	var mat: Material = PLANK if wood else STONE
+	for i in steps:
+		var c := Vector2(a.x, a.z) + dir * (tread * (i + 0.5))
+		var y := a.y + rise * (i + 1) / steps
+		var bottom := (_h(c.x, c.y) - 0.5) if support else y - (0.12 if wood else 0.6)
+		bottom = minf(bottom, y - 0.1)
+		_box(mat, Transform3D(basis, Vector3(c.x, (y + bottom) * 0.5, c.y)), Vector3(width, y - bottom, tread + 0.02), false)
+	if wood:
+		# Stringers and posts down to the ground.
+		for sx: float in [-1.0, 1.0]:
+			var k := 0.0
+			while k <= run:
+				var c := Vector2(a.x, a.z) + dir * k + Vector2(basis.x.x, basis.x.z) * sx * (width * 0.5 - 0.1)
+				var y := a.y + rise * k / run
+				var g := _ground_under(Vector3(c.x, y, c.y))
+				if y - g > 0.3:
+					_box(WOOD, Transform3D(Basis(), Vector3(c.x, (y + g) * 0.5 - 0.1, c.y)), Vector3(0.2, y - g, 0.2), false)
+				k += 2.5
+	# The walking surface: a slope along the step noses (one tread back from the steps'
+	# fronts, so it starts on the floor in front of the first step and meets the top floor
+	# exactly where the last step is), then the flat top landing. Nothing sticks up at either end.
+	var a0 := a - Vector3(dir.x, 0, dir.y) * tread
+	var b0 := b - Vector3(dir.x, 0, dir.y) * tread
+	var slope := basis * Basis(Vector3.RIGHT, -atan2(rise, run))
+	var hyp := sqrt(run * run + rise * rise)
+	var ext := 0.4  # buried below the bottom floor
+	var along := slope.z
+	var center := (a0 + b0) * 0.5 - along * (ext * 0.5) - slope.y * 0.15
+	_collision_box(Transform3D(slope, center), Vector3(width, 0.3, hyp + ext))
+	_collision_box(Transform3D(basis, (b0 + b) * 0.5 + Vector3(dir.x, 0, dir.y) * 0.05 - Vector3.UP * 0.15), Vector3(width, 0.3, tread + 0.12))
+	# Balustrades on the open sides, a rail across past the top.
+	var rail_mat: Material = WOOD if wood else STONE
+	for side: float in rails:
+		var off := basis.x * side * (width * 0.5 + 0.15)
+		var c := (a0 + b) * 0.5 + off + Vector3.UP * 0.55
+		var len_ := sqrt((run + tread) * (run + tread) + rise * rise)
+		var rb := basis * Basis(Vector3.RIGHT, -atan2(rise, run + tread))
+		# top_open: the rails stop short of the top (their tilted ends would stick out past the top step), so you can turn off the stair there.
+		var trim := 0.9 if top_open else 0.0
+		var rc := c - rb.z * (trim * 0.5)
+		_box(rail_mat, Transform3D(rb, rc), Vector3(0.3 if not wood else 0.12, 1.1, len_ + 0.2 - trim), true)
+		if wood:
+			_collision_box(Transform3D(rb, rc), Vector3(0.3, 1.1, len_ + 0.2 - trim))
+	if cap:
+		_box(rail_mat, Transform3D(basis, b + Vector3(dir.x, 0, dir.y) * 0.15 + Vector3.UP * 0.55), Vector3(width + 0.6, 1.1, 0.3), true)
+
+
+## The highest floor under a point (the ground, a roof...), for posts.
+func _ground_under(p: Vector3) -> float:
+	var g := _h(p.x, p.z)
+	for h: Array in L.HALLS:
+		if (h[8] as Array).has("flatroof"):
+			var top := _h(h[1], h[2]) + float(h[6]) + 0.4
+			if top < p.y + 0.05 and Rect2(h[1] - h[4] * 0.5 - 0.4, h[2] - h[5] * 0.5 - 0.4, h[4] + 0.8, h[5] + 0.8).has_point(Vector2(p.x, p.z)):
+				g = maxf(g, top)
+	return g
+
+
+## A plank bridge from `a` to `b` (both ends on a roof or a walk), rails both sides.
+func _bridge(a: Vector3, b: Vector3, width: float) -> void:
+	var flat := Vector2(b.x - a.x, b.z - a.z)
+	var run := flat.length()
+	var dir := flat / run
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis(Vector3.RIGHT, -atan2(b.y - a.y, run))
+	var mid := (a + b) * 0.5
+	var len_ := sqrt(run * run + (b.y - a.y) * (b.y - a.y))
+	if absf(b.y - a.y) > 0.05:
+		# A sloping bridge: the plank runs exactly from end to end, and a level pad 0.7 m long at each end's own
+		# height goes on into the roof or walk (a plank that went on up past the high end would stand above the
+		# roof there, and the low end's would be buried).
+		_box(PLANK, Transform3D(basis, mid - basis.y * 0.1), Vector3(width, 0.2, len_ + 0.1), true)
+		var fd := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		var d3 := Vector3(dir.x, 0, dir.y)
+		_box(PLANK, Transform3D(fd, a - d3 * 0.35 - Vector3.UP * 0.1), Vector3(width, 0.2, 0.7), true)
+		_box(PLANK, Transform3D(fd, b + d3 * 0.35 - Vector3.UP * 0.1), Vector3(width, 0.2, 0.7), true)
+	else:
+		_box(PLANK, Transform3D(basis, mid - basis.y * 0.1), Vector3(width, 0.2, len_ + 1.2), true)
+	for s: float in [-1.0, 1.0]:
+		var off := basis.x * s * (width * 0.5 - 0.06)
+		_box(WOOD, Transform3D(basis, mid + off + Vector3.UP * 1.0), Vector3(0.1, 0.1, len_ + 1.2), false)
+		_collision_box(Transform3D(basis, mid + off + Vector3.UP * 0.55), Vector3(0.12, 1.1, len_))
+		for k in 3:
+			_box(WOOD, Transform3D(basis, a.lerp(b, k / 2.0) + off + Vector3.UP * 0.5), Vector3(0.1, 1.0, 0.1), false)
+	for k in 4:
+		_box(WOOD, Transform3D(basis, a.lerp(b, k / 3.0) - Vector3.UP * 0.25), Vector3(width + 0.2, 0.12, 0.2), false)
+
+
+# ---- halls (interiors) -------------------------------------------------------------------
+
+func _hall(h: Array) -> void:
+	var name_: String = h[0]
+	var c := Vector2(h[1], h[2])
+	var w: float = h[4]
+	var d: float = h[5]
+	var hh: float = h[6]
+	var doors: Array = h[7]
+	var extras: Array = h[8]
+	## K6 options (the 10th entry): upper_doors, galleries, stairs, partitions, hatch, upper_y.
+	var opts: Dictionary = h[9] if h.size() > 9 else {}
+	var floor_y := _h(c.x, c.y)
+	var basis := Basis()
+	var open := extras.has("open")
+	var door_pts := _door_points(c, w, d, doors)
+	if open:
+		# A shed: posts every few meters and a roof.
+		for sx: float in [-1.0, 1.0]:
+			var count := maxi(2, int(d / 5.0) + 1)
+			for k in count:
+				var z := lerpf(-d * 0.5, d * 0.5, float(k) / (count - 1))
+				_box(WOOD, Transform3D(basis, Vector3(c.x + sx * w * 0.5, floor_y + hh * 0.5, c.y + z)), Vector3(0.35, hh, 0.35), true)
+		_roof(WOOD, basis, Vector3(c.x, floor_y + hh, c.y), w + 1.4, d + 1.0, w * 0.35, false)
+	else:
+		var t := 1.0
+		for side: String in ["n", "s", "e", "w"]:
+			var along_x := side == "n" or side == "s"
+			# The north and south walls run on over the corners, so no slit is left there.
+			var length := (w + t) if along_x else d
+			var line := Vector2(c.x, c.y + (d * 0.5 if side == "s" else -d * 0.5)) if along_x else Vector2(c.x + (w * 0.5 if side == "e" else -w * 0.5), c.y)
+			var gaps: Array = []
+			for dr: Array in doors:
+				if dr[0] == side:
+					gaps.append(Vector2(dr[1] - dr[2] * 0.5, dr[1] + dr[2] * 0.5))
+			# Upper doors (K6): a gap above a sill at the given floor y.
+			for ud: Array in opts.get("upper_doors", []):
+				if ud[0] == side:
+					var sill: float = float(ud[3]) - floor_y
+					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, PLASTER if name_ != "Chapel" else STONE)
+		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
+		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
+		var ceil_rects := [Rect2(c.x - (w + 0.8) * 0.5, c.y - (d + 0.8) * 0.5, w + 0.8, d + 0.8)]
+		for hatch: Rect2 in opts.get("hatch", []):
+			ceil_rects = _rects_minus(ceil_rects, hatch)
+		for cr: Rect2 in ceil_rects:
+			_box(DARK_STONE, Transform3D(basis, Vector3(cr.get_center().x, floor_y + hh + 0.2, cr.get_center().y)), Vector3(cr.size.x, 0.4, cr.size.y), true)
+		if extras.has("flatroof"):
+			var roof_y := floor_y + hh + 0.4
+			_flat_roof(c, w + 0.8, d + 0.8, roof_y, opts.get("roof_ways", []))
+			# A roof hatch gets a timber coaming 0.6 m high: nobody walks into it by accident
+			# (you jump in on purpose), and it shows where it is.
+			for hatch: Rect2 in opts.get("hatch", []):
+				for sd: Array in [[Vector3(hatch.position.x + hatch.size.x * 0.5, 0, hatch.position.y - 0.1), Vector3(hatch.size.x + 0.4, 0.6, 0.2)],
+						[Vector3(hatch.position.x + hatch.size.x * 0.5, 0, hatch.end.y + 0.1), Vector3(hatch.size.x + 0.4, 0.6, 0.2)],
+						[Vector3(hatch.position.x - 0.1, 0, hatch.position.y + hatch.size.y * 0.5), Vector3(0.2, 0.6, hatch.size.y)],
+						[Vector3(hatch.end.x + 0.1, 0, hatch.position.y + hatch.size.y * 0.5), Vector3(0.2, 0.6, hatch.size.y)]]:
+					var hc: Vector3 = sd[0]
+					_box(WOOD, Transform3D(basis, Vector3(hc.x, roof_y + 0.3, hc.z)), sd[1], true)
+		else:
+			_roof(SLATE, basis, Vector3(c.x, floor_y + hh + 0.4, c.y), w + 1.6, d + 1.4, minf(w, d) * 0.45, w > d)
+		# The floor: flagstones laid flush with the ground (the land keeps it flat here), cut
+		# open over a stairwell going down from inside the hall.
+		var slab := [Rect2(c.x - w * 0.5 + 0.1, c.y - d * 0.5 + 0.1, w - 0.2, d - 0.2)]
+		for wl: Array in _wells:
+			if float(wl[1]) < floor_y - 0.5:
+				var r: Rect2 = wl[0]
+				slab = _rects_minus(slab, r)
+		for r: Rect2 in slab:
+			if r.size.x > 0.05 and r.size.y > 0.05:
+				_box(FLAG, Transform3D(basis, Vector3(r.get_center().x, floor_y - 0.05, r.get_center().y)), Vector3(r.size.x, 0.16, r.size.y), true)
+		_indoor.append([AABB(Vector3(c.x - w * 0.5 + 0.6, floor_y - 1.0, c.y - d * 0.5 + 0.6), Vector3(w - 1.2, hh + 0.8, d - 1.2)), 0.75])
+		for s: float in [-1.0, 1.0]:
+			for k in maxi(2, int(d / 6.0)):
+				var z := lerpf(-d * 0.38, d * 0.38, float(k) / maxf(int(d / 6.0) - 1, 1))
+				_box(_window_mat(), Transform3D(basis, Vector3(c.x + s * (w * 0.5 + 0.52), floor_y + hh * 0.62, c.y + z)), Vector3(0.06, 2.2, 0.7), false)
+	for e: String in extras:
+		match e:
+			"pillars":
+				for sx: float in [-1.0, 1.0]:
+					for k in int(d / 7.0):
+						var z := lerpf(-d * 0.4, d * 0.4, float(k) / maxf(int(d / 7.0) - 1, 1))
+						_cylinder(STONE, Vector3(c.x + sx * w * 0.27, floor_y, c.y + z), 0.7, hh, 10, true)
+			"upper":
+				# A floor over the back (north) half, reached by a stair along the west wall;
+				# a rail along its open edge, up to the stair.
+				var up := float(opts.get("upper_y", floor_y + 6.0))
+				_box(PLANK, Transform3D(basis, Vector3(c.x, up - 0.2, c.y - d * 0.25)), Vector3(w - 1.0, 0.4, d * 0.5 - 1.0), true)
+				_box(WOOD, Transform3D(basis, Vector3(c.x + 1.4, up + 0.55, c.y - 0.6)), Vector3(w - 3.8, 1.1, 0.12), true)
+				_stairs(Vector3(c.x - w * 0.5 + 2.0, floor_y, c.y + 10.0), Vector3(c.x - w * 0.5 + 2.0, up, c.y - 0.4), 2.4, false, [-1.0], false, true)
+				for k in 4:
+					_cylinder(WOOD, Vector3(c.x + lerpf(-w * 0.35, w * 0.35, k / 3.0), floor_y, c.y - 0.8), 0.25, up - floor_y, 8, true)
+	# Galleries (K6): plank floors along the walls with stone rails on their open edges.
+	for g: Dictionary in opts.get("galleries", []):
+		var gr: Rect2 = g.rect
+		var gy: float = g.y
+		_box(PLANK, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.25, gr.get_center().y)), Vector3(gr.size.x, 0.5, gr.size.y), true)
+		_box(DARK_STONE, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.75, gr.get_center().y)), Vector3(gr.size.x - 0.2, 0.5, gr.size.y - 0.2), false)
+		for rl: Array in g.get("rails", []):
+			_rail(Vector3(rl[0], gy, rl[1]), Vector3(rl[2], gy, rl[3]))
+	# The hall's own stairs (K6): [bottom, top, width, {"landing", "rails"}].
+	for hs: Array in opts.get("stairs", []):
+		var so: Dictionary = hs[3]
+		_stairs(hs[0], hs[1], hs[2], false, so.get("rails", []), false, false, float(so.get("landing", 0.0)))
+	# Partitions (K6): a timber wall on a line with gaps: {"from", "to" (Vector2), "y" (floor), "h", "gaps": [[t0, t1]], "thick"}.
+	for pt: Dictionary in opts.get("partitions", []):
+		_partition(pt)
+
+
+## Rectangles minus a rectangle (each one split into up to four around it).
+func _rects_minus(rects: Array, hole: Rect2) -> Array:
+	var out: Array = []
+	for r: Rect2 in rects:
+		if not r.intersects(hole):
+			out.append(r)
+			continue
+		var i := r.intersection(hole)
+		if i.position.y > r.position.y + 0.001:
+			out.append(Rect2(r.position.x, r.position.y, r.size.x, i.position.y - r.position.y))
+		if i.end.y < r.end.y - 0.001:
+			out.append(Rect2(r.position.x, i.end.y, r.size.x, r.end.y - i.end.y))
+		if i.position.x > r.position.x + 0.001:
+			out.append(Rect2(r.position.x, i.position.y, i.position.x - r.position.x, i.size.y))
+		if i.end.x < r.end.x - 0.001:
+			out.append(Rect2(i.end.x, i.position.y, r.end.x - i.end.x, i.size.y))
+	return out
+
+
+## A flat roof you can walk on (the ceiling slab is its floor): a parapet round it, open
+## where a stair or a bridge arrives, and left off along a higher wall it leans on.
+func _flat_roof(c: Vector2, w: float, d: float, top: float, extra_ways: Array = []) -> void:
+	# Openings: [from, to, half width] segments; a parapet piece within that of one is left out.
+	# `extra_ways` (the hall option "roof_ways": [[x0, z0, x1, z1, half width]]) are doors onto the roof
+	# from a tower or a stair that the roof cannot find by itself.
+	var ways: Array = []
+	for ew: Array in extra_ways:
+		ways.append([Vector2(ew[0], ew[1]), Vector2(ew[2], ew[3]), float(ew[4])])
+	for s: Array in L.STAIRS:
+		var o := _stair_opts(s)
+		var sb: Vector3 = s[1]
+		if absf(sb.y - top) < 0.6 and o.has("exit"):
+			# A stair arriving beside the roof: open along its top landing.
+			var d3 := (sb - Vector3(s[0])) * Vector3(1, 0, 1)
+			d3 = d3.normalized()
+			var lo := sb - d3 * 1.8
+			ways.append([Vector2(lo.x, lo.z), Vector2(sb.x, sb.z), float(s[2]) * 0.5 + 0.7])
+	for b: Array in L.BRIDGES:
+		var ba: Vector3 = b[0]
+		var bb: Vector3 = b[1]
+		# Open at whichever end rests on this roof (the far end may be higher or lower).
+		if absf(ba.y - top) < 0.6:
+			ways.append([Vector2(ba.x, ba.z), Vector2(bb.x, bb.z), float(b[2]) * 0.5 - 0.1])
+		elif absf(bb.y - top) < 0.6:
+			ways.append([Vector2(bb.x, bb.z), Vector2(ba.x, ba.z), float(b[2]) * 0.5 - 0.1])
+	var corners := [Vector2(c.x - w * 0.5, c.y - d * 0.5), Vector2(c.x + w * 0.5, c.y - d * 0.5), Vector2(c.x + w * 0.5, c.y + d * 0.5), Vector2(c.x - w * 0.5, c.y + d * 0.5)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		var dir := (b - a).normalized()
+		var inward := Vector2(-dir.y, dir.x)
+		if (c - a).dot(inward) < 0.0:
+			inward = -inward
+		var leans := false
+		for wl: Array in L.WALLS:
+			var wa: Vector2 = wl[0]
+			var wb: Vector2 = wl[1]
+			var wd := (wb - wa).normalized()
+			if float(wl[2]) > top + 1.0 and absf(wd.dot(dir)) > 0.95 and absf((a.lerp(b, 0.5) - wa).cross(wd)) < float(wl[3]) * 0.5 + 1.5:
+				leans = true
+		if leans:
+			continue
+		var len_ := a.distance_to(b)
+		var n := maxi(1, ceili(len_ / 0.5))
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		for k in n:
+			var m := a + dir * (len_ * (k + 0.5) / n) + inward * 0.15
+			var open := false
+			for wy: Array in ways:
+				var s0: Vector2 = wy[0]
+				var s1: Vector2 = wy[1]
+				var tt := (m - s0).dot(s1 - s0) / maxf((s1 - s0).length_squared(), 0.001)
+				if tt > -0.05 and tt < 1.05 and (s0 + (s1 - s0) * tt).distance_to(m) < float(wy[2]):
+					open = true
+			if open:
+				continue
+			_box(STONE, Transform3D(basis, Vector3(m.x, top + 0.5, m.y)), Vector3(0.3, 1.0, len_ / n + 0.02), true)
+
+
+## A straight wall (thickness t) from floor_y up hh, along x or z, centered on `line`, with
+## door gaps [from, to] along it (relative to its center). Lintels over the doors.
+## A gap is a Vector2 (from, to: a door from the floor, DOOR_H high) or [from, to, sill, top] with the
+## heights above `floor_y` (an upper door has a sill; the keep's turret bore has a very high top).
+func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material) -> void:
+	var g4: Array = []
+	for g: Variant in gaps:
+		if g is Vector2:
+			g4.append([g.x, g.y, 0.0, DOOR_H])
+		else:
+			g4.append(g)
+	var xs: Array = [-length * 0.5, length * 0.5]
+	for g: Array in g4:
+		xs.append(clampf(g[0], -length * 0.5, length * 0.5))
+		xs.append(clampf(g[1], -length * 0.5, length * 0.5))
+	xs.sort()
+	var basis := Basis() if along_x else Basis(Vector3.UP, PI * 0.5)
+	for i in xs.size() - 1:
+		var x0: float = xs[i]
+		var x1: float = xs[i + 1]
+		if x1 - x0 < 0.001:
+			continue
+		var mid := (x0 + x1) * 0.5
+		# The heights blocked by gaps over this stretch; the wall stands in what is left.
+		var cuts: Array = []
+		for g: Array in g4:
+			if mid > g[0] and mid < g[1]:
+				cuts.append(Vector2(g[2], g[3]))
+		cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var cur := -1.0
+		var pieces: Array = []
+		for cu: Vector2 in cuts:
+			if cu.x > cur:
+				pieces.append(Vector2(cur, cu.x))
+			cur = maxf(cur, cu.y)
+		if cur < hh:
+			pieces.append(Vector2(cur, hh))
+		for pc: Vector2 in pieces:
+			var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + (pc.x + pc.y) * 0.5, line.y + (0.0 if along_x else mid))
+			_box(mat, Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t), true)
+	for g: Array in g4:
+		if g[3] >= hh - 0.1:
+			continue
+		var mid: float = (g[0] + g[1]) * 0.5
+		var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + g[3] + 0.2, line.y + (0.0 if along_x else mid))
+		_box(DARK_STONE, Transform3D(basis, at), Vector3(g[1] - g[0] + 0.6, 0.4, t + 0.2), false)
+
+
+# ---- the keep -----------------------------------------------------------------------
+
+func _keep() -> void:
+	var p: Vector2 = L.KEEP
+	var s: Vector3 = L.KEEP_SIZE
+	var wt: float = L.KEEP_WALL
+	var gr := _ground_range(p, Vector2(0, 1), s.x * 0.5, s.z * 0.5)
+	var base := gr.x - 3.0
+	var top := gr.y + s.y
+	var basis := Basis()
+	var floors: Array = L.KEEP_FLOORS
+	var f0: float = floors[0][0]
+	var x0 := p.x - s.x * 0.5
+	var x1 := p.x + s.x * 0.5
+	var z0 := p.y - s.z * 0.5
+	var z1 := p.y + s.z * 0.5
+	var interior := Rect2(x0 + wt, z0 + wt, s.x - wt * 2.0, s.z - wt * 2.0)
+	var tspec: Dictionary = L.KEEP_TURRET
+	var tc := Vector2(x0, z1)   # the south-west turret is centred on the keep's corner
+	var t_bore: float = tspec.bore
+	var t_out: float = t_bore + float(tspec.ring)
+	var t_floor: float = tspec.from
+	# The plinth, then the four walls (the south-west turret's bore cuts the south and west walls above
+	# its floor) with the doors of every floor.
+	_box(STONE, Transform3D(basis, Vector3(p.x, (base + f0 - 0.2) * 0.5, p.y)), Vector3(s.x, f0 - 0.2 - base, s.z), true)
+	for side: String in ["n", "s", "e", "w"]:
+		var along_x := side == "n" or side == "s"
+		var line := Vector2(p.x, z0 + wt * 0.5) if side == "n" else (Vector2(p.x, z1 - wt * 0.5) if side == "s" else (Vector2(x1 - wt * 0.5, p.y) if side == "e" else Vector2(x0 + wt * 0.5, p.y)))
+		var gaps: Array = []
+		for fl: Array in floors:
+			for dr: Array in fl[1]:
+				if dr[0] == side:
+					var sill: float = float(fl[0]) - f0
+					gaps.append([dr[1] - dr[2] * 0.5, dr[1] + dr[2] * 0.5, sill, sill + DOOR_H])
+		if side == "s":
+			gaps.append([x0 - 0.1 - p.x, tc.x + t_bore - p.x, t_floor - f0, 1000.0])
+		elif side == "w":
+			gaps.append([tc.y - t_bore - p.y, z1 + 0.1 - p.y, t_floor - f0, 1000.0])
+		_wall_with_gaps(line, along_x, s.x if along_x else s.z, wt, f0, top - f0, gaps, STONE)
+	# Floors: a flagstone floor on the ground, then 1 m slabs, each cut over the top of the stair that
+	# comes up through it (a wall 1.1 m high stands round the cut, open where you step off).
+	var holes := _keep_holes()
+	for i in floors.size():
+		var fy: float = floors[i][0]
+		var thick := 0.2 if i == 0 else 1.0
+		var rects: Array = [interior]
+		for hd: Dictionary in holes:
+			if absf(float(hd.y) - fy) < 0.1:
+				rects = _rects_minus(rects, hd.rect)
+		for r: Rect2 in rects:
+			if r.size.x > 0.05 and r.size.y > 0.05:
+				_box(FLAG, Transform3D(basis, Vector3(r.get_center().x, fy - thick * 0.5, r.get_center().y)), Vector3(r.size.x, thick, r.size.y), true)
+		var ceil_y: float = (float(floors[i + 1][0]) - 1.0) if i + 1 < floors.size() else top - 3.0
+		_indoor.append([AABB(Vector3(interior.position.x, fy - 0.5, interior.position.y), Vector3(interior.size.x, ceil_y - fy + 0.5, interior.size.y)), 0.85])
+	for hd: Dictionary in holes:
+		var d3 := Vector3(hd.dir.x, 0, hd.dir.y)
+		var hb := Basis(Vector3.UP, atan2(hd.dir.x, hd.dir.y))
+		var mid: Vector2 = (hd.lo + hd.end) * 0.5
+		var fy: float = hd.y
+		var w: float = hd.w
+		for sgn: float in [-1.0, 1.0]:
+			_box(STONE, Transform3D(hb, Vector3(mid.x, fy + 0.55, mid.y) + hb.x * sgn * (w * 0.5 + 0.15)), Vector3(0.3, 1.1, float(hd.len) + 0.3), true)
+		_box(STONE, Transform3D(hb, Vector3(hd.lo.x, fy + 0.55, hd.lo.y) - d3 * 0.15), Vector3(w + 0.6, 1.1, 0.3), true)
+	# The roof terrace (the Spire Walk): a 3 m slab over the Throne Hall, except the turret's corner.
+	var corner := Rect2(x0, z1 - t_out, t_out, t_out)
+	for r: Rect2 in _rects_minus([Rect2(x0, z0, s.x, s.z)], corner):
+		_box(STONE, Transform3D(basis, Vector3(r.get_center().x, top - 1.5, r.get_center().y)), Vector3(r.size.x, 3.0, r.size.y), true)
+	_grid_fill(corner, top, 3.0, tc, t_out, STONE)
+	# The terrace's edge: a continuous low wall (merlons stand on it), clear of the turret.
+	var pe := t_out + 0.4
+	_box(STONE, Transform3D(basis, Vector3(p.x, top + 0.5, z0 + 0.3)), Vector3(s.x, 1.0, 0.6), true)
+	_box(STONE, Transform3D(basis, Vector3((x0 + pe + x1) * 0.5, top + 0.5, z1 - 0.3)), Vector3(x1 - x0 - pe, 1.0, 0.6), true)
+	_box(STONE, Transform3D(basis, Vector3(x1 - 0.3, top + 0.5, p.y)), Vector3(0.6, 1.0, s.z), true)
+	_box(STONE, Transform3D(basis, Vector3(x0 + 0.3, top + 0.5, (z0 + z1 - pe) * 0.5)), Vector3(0.6, 1.0, z1 - z0 - pe), true)
+	# Dark bands round the outside and a rim at the top (strips: the keep is hollow now).
+	for yb: float in [gr.y + 18.0, gr.y + 30.0, gr.y + 42.0]:
+		_edge_strips(p, s, yb, 0.6, 0.25)
+	_edge_strips(p, s, top - 0.4, 0.8, 0.5)
+	# The corner turrets: three solid, the south-west one hollow (the Spire Stair).
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var c := Vector3(p.x + sx * s.x * 0.5, 0, p.y + sz * s.z * 0.5)
+			if sx < 0.0 and sz > 0.0:
+				_keep_turret(tc, base, top, tspec)
+				continue
+			_cylinder(STONE, Vector3(c.x, base, c.z), 3.2, top + 8.0 - base, 16, true)
+			_cylinder(DARK_STONE, Vector3(c.x, top + 7.4, c.z), 3.6, 0.7, 16, false)
+			_cone(SLATE, Vector3(c.x, top + 8.0, c.z), 4.0, 8.0, 16)
+	for s2: float in [-1.0, 1.0]:
+		for k in 8:
+			var t := lerpf(-0.42, 0.42, k / 7.0)
+			var m1 := Vector3(p.x + t * s.x, top + 0.8, p.y + s2 * (s.z * 0.5 - 0.3))
+			if Vector2(m1.x, m1.z).distance_to(tc) > t_out + 0.8:
+				_box(STONE, Transform3D(basis, m1), Vector3(1.4, 1.6, 0.6), true)
+			var m2 := Vector3(p.x + s2 * (s.x * 0.5 - 0.3), top + 0.8, p.y + t * s.z)
+			if Vector2(m2.x, m2.z).distance_to(tc) > t_out + 0.8:
+				_box(STONE, Transform3D(basis, m2), Vector3(0.6, 1.6, 1.4), true)
+	# A tall spire tower on top: the landmark seen from the Tithelands.
+	_box(STONE, Transform3D(basis, Vector3(p.x, top + 7.0, p.y)), Vector3(9.0, 14.0, 9.0), true)
+	_cone(SLATE, Vector3(p.x, top + 14.0, p.y), 7.0, 16.0, 4)
+	for sx: float in [-1.0, 1.0]:
+		_banner(basis, Vector3(p.x + sx * 6.5, top - 4.0, p.y + s.z * 0.5 + 0.12), 3.0, 14.0)
+	for y: float in [12.0, 24.0, 36.0, 48.0]:
+		for k in 4:
+			for side: float in [-1.0, 1.0]:
+				_box(_window_mat(), Transform3D(basis, Vector3(p.x + lerpf(-7.5, 7.5, k / 3.0), gr.y + y, p.y + side * (s.z * 0.5 + 0.03))), Vector3(0.9, 2.0, 0.06), false)
+				_box(_window_mat(), Transform3D(basis, Vector3(p.x + side * (s.x * 0.5 + 0.03), gr.y + y, p.y + lerpf(-7.5, 7.5, k / 3.0))), Vector3(0.06, 2.0, 0.9), false)
+
+
+## The south-west turret: a solid pier up to the Throne Hall's floor, then the Spire Stair inside a
+## round wall up to the roof terrace and a little above it (a doorway to the terrace), a cap and a cone.
+func _keep_turret(tc: Vector2, base: float, top: float, spec: Dictionary) -> void:
+	var r_out: float = float(spec.bore) + float(spec.ring)
+	var t_floor: float = spec.from
+	_cylinder(STONE, Vector3(tc.x, base, tc.y), r_out, t_floor - base, 24, true)
+	_spiral(tc, spec)
+	_cylinder(DARK_STONE, Vector3(tc.x, top + 7.4, tc.y), r_out + 0.4, 0.7, 20, false)
+	_cone(SLATE, Vector3(tc.x, top + 8.0, tc.y), r_out + 0.8, 8.0, 20)
+	_indoor.append([AABB(Vector3(tc.x - spec.bore, t_floor - 0.5, tc.y - spec.bore), Vector3(float(spec.bore) * 2.0, float(spec.wall_top) - t_floor, float(spec.bore) * 2.0)), 0.85])
+
+
+## The cuts in the keep's floors over the tops of its inner stairs: [{rect, y (the floor cut), dir (xz,
+## up the stair), lo (the low end of the cut), end (the stair's top), len, w}]. A stair passes under the
+## 1 m slab with 2.2 m to spare; the cut covers the stretch where it does not (and a little more).
+func _keep_holes() -> Array:
+	var out: Array = []
+	for st: Array in L.STAIRS:
+		if not _stair_opts(st).get("keep", false):
+			continue
+		var a: Vector3 = st[0]
+		var b: Vector3 = st[1]
+		var w: float = st[2]
+		var flat := Vector2(b.x - a.x, b.z - a.z)
+		var run := flat.length()
+		var dir := flat / run
+		var frac := clampf((b.y - 1.0 - 2.2 - a.y) / (b.y - a.y), 0.0, 1.0)
+		var len_ := run * (1.0 - frac) + 0.3
+		var end := Vector2(b.x, b.z)
+		var lo := end - dir * len_
+		var perp := Vector2(-dir.y, dir.x) * w * 0.5
+		var rect := Rect2(lo + perp, Vector2.ZERO).expand(lo - perp).expand(end + perp).expand(end - perp)
+		out.append({"rect": rect, "y": b.y, "dir": dir, "lo": lo, "end": end, "len": len_, "w": w})
+	return out
+
+
+## Four strips round the keep's outside (a band of stone): centre y, height, how far they stand out.
+func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float) -> void:
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, y, p.y - s.z * 0.5 - out * 0.5 + 0.02)), Vector3(s.x + out * 2.0, h, out), false)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, y, p.y + s.z * 0.5 + out * 0.5 - 0.02)), Vector3(s.x + out * 2.0, h, out), false)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x - s.x * 0.5 - out * 0.5 + 0.02, y, p.y)), Vector3(out, h, s.z), false)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x + s.x * 0.5 + out * 0.5 - 0.02, y, p.y)), Vector3(out, h, s.z), false)
+
+
+# ---- underground rooms and tunnels -------------------------------------------------------
+
+func _room(r: Array) -> void:
+	var c := Vector2(r[1], r[2])
+	var floor_y: float = r[3]
+	var w: float = r[4]
+	var d: float = r[5]
+	var hh: float = r[6]
+	var doors: Array = r[7]
+	var t := 1.2
+	for side: String in ["n", "s", "e", "w"]:
+		var along_x := side == "n" or side == "s"
+		var length := (w if along_x else d) + t * 2.0
+		var line := Vector2(c.x, c.y + (d * 0.5 + t * 0.5 if side == "s" else -d * 0.5 - t * 0.5)) if along_x else Vector2(c.x + (w * 0.5 + t * 0.5 if side == "e" else -w * 0.5 - t * 0.5), c.y)
+		var gaps: Array = []
+		for dr: Array in doors:
+			if dr[0] == side:
+				gaps.append(Vector2(dr[1] - dr[2] * 0.5, dr[1] + dr[2] * 0.5))
+		_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, DARK_STONE)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(c.x, floor_y - 0.5, c.y)), Vector3(w + t * 2.0, 1.0, d + t * 2.0), true)
+	var ground := _h(c.x, c.y)
+	if floor_y + hh < ground - 0.3:
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(c.x, floor_y + hh + 0.5, c.y)), Vector3(w + t * 2.0, 1.0, d + t * 2.0), true)
+		_indoor.append([AABB(Vector3(c.x - w * 0.5, floor_y - 1.0, c.y - d * 0.5), Vector3(w, hh + 1.0, d)), 1.0])
+	# Pillars in the big rooms (the sconces and furniture are CastleDressing's).
+	if w >= 20.0 and d >= 20.0:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				_cylinder(STONE, Vector3(c.x + sx * w * 0.25, floor_y, c.y + sz * d * 0.25), 0.9, hh, 10, true)
+
+
+
+## A tunnel along `pts` (floor centerline): straight pieces between corner cells; the floor
+## steps where it climbs; walls and a ceiling, left open above ground (a stairwell).
+func _tunnel(pts: Array, width: float, height: float) -> void:
+	var hw := width * 0.5
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var flat := Vector2(b.x - a.x, b.z - a.z)
+		var len_ := flat.length()
+		if len_ < 0.01:
+			continue
+		var dir := flat / len_
+		var s0 := hw if i > 0 else 0.0
+		var s1 := len_ - (hw if i < pts.size() - 2 else 0.0)
+		if s1 - s0 < 0.05:
+			continue
+		# The flight runs between the corner cells, from one point's floor height to the next
+		# (the corner cells are flat at their point's height).
+		var pa := a.lerp(b, s0 / len_)
+		var pb := a.lerp(b, s1 / len_)
+		pa.y = a.y
+		pb.y = b.y
+		var pieces := maxi(1, ceili((s1 - s0) / 1.5))
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		if absf(pb.y - pa.y) > 0.05:
+			_stairs(pa, pb, width, false) if pb.y > pa.y else _stairs(pb, pa, width, false)
+		else:
+			var mid := (pa + pb) * 0.5
+			_box(DARK_STONE, Transform3D(basis, mid - Vector3(0, 0.3, 0)), Vector3(width + 2.4, 0.6, s1 - s0 + 0.02), true)
+		var was_under: Variant = null
+		var prev_hi := 0.0
+		for k in pieces:
+			var q0 := pa.lerp(pb, float(k) / pieces)
+			var q1 := pa.lerp(pb, float(k + 1) / pieces)
+			var m := (q0 + q1) * 0.5
+			var lo := minf(q0.y, q1.y)
+			var hi := maxf(q0.y, q1.y) + height
+			var ground := minf(_h(m.x, m.z), minf(_h(q0.x, q0.z), _h(q1.x, q1.z)))  # the lowest ground over the piece
+			var under := hi < ground - 0.3
+			# Open to the sky (a stairwell): its walls stand a meter above the ground round it.
+			var wall_top := hi if under else ground + 1.0
+			if was_under != null and bool(was_under) != under:
+				# Where the stairwell's opening ends, a wall across closes it above the roof.
+				var yb := hi if under else prev_hi
+				var yt := _h(q0.x, q0.z) + 1.0
+				if yt > yb + 0.1:
+					_box(DARK_STONE, Transform3D(basis, Vector3(q0.x, (yb + yt) * 0.5, q0.z)), Vector3(width + 2.4, yt - yb, 0.4), true)
+			was_under = under
+			prev_hi = hi
+			var seg := q0.distance_to(q1) if false else Vector2(q1.x - q0.x, q1.z - q0.z).length()
+			for s: float in [-1.0, 1.0]:
+				var at := Vector3(m.x, (lo - 0.6 + wall_top) * 0.5, m.z) + basis.x * s * (hw + 0.6)
+				_box(DARK_STONE, Transform3D(basis, at), Vector3(1.2, maxf(wall_top - lo + 0.6, 0.2), seg + 0.04), true)
+			if under:
+				# The roof never pokes up through the ground (or a hall's floor) above it.
+				var th := clampf(ground - hi - 0.03, 0.2, 1.0)
+				_box(DARK_STONE, Transform3D(basis, Vector3(m.x, hi + th * 0.5, m.z)), Vector3(width + 2.4, th, seg + 0.04), true)
+				_indoor.append([AABB(Vector3(m.x - hw - 0.5, lo - 1.0, m.z - hw - 0.5), Vector3(width + 1.0, hi - lo + 1.0, width + 1.0)).merge(
+					AABB(Vector3(q0.x, lo - 1.0, q0.z), Vector3.ZERO)).merge(AABB(Vector3(q1.x, hi, q1.z), Vector3.ZERO)), 1.0])
+	# Corner cells: floor, ceiling, and walls on the sides no piece comes in from.
+	for i in range(1, pts.size() - 1):
+		var p: Vector3 = pts[i]
+		var dir_in := Vector2((pts[i - 1] as Vector3).x - p.x, (pts[i - 1] as Vector3).z - p.z).normalized()
+		var dir_out := Vector2((pts[i + 1] as Vector3).x - p.x, (pts[i + 1] as Vector3).z - p.z).normalized()
+		# Only as big as the corridor: a bigger slab would stick up into the flights that start here.
+		_box(DARK_STONE, Transform3D(Basis(), p - Vector3(0, 0.3, 0)), Vector3(width + 0.04, 0.6, width + 0.04), true)
+		var ground := _h(p.x, p.z)
+		var under := p.y + height < ground - 0.3
+		var top := p.y + height if under else ground + 1.0
+		if under:
+			var th := clampf(ground - p.y - height - 0.03, 0.2, 1.0)
+			_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, p.y + height + th * 0.5, p.z)), Vector3(width + 2.4, th, width + 2.4), true)
+		for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			if d.dot(dir_in) > 0.7 or d.dot(dir_out) > 0.7:
+				continue
+			var at := Vector3(p.x + d.x * (hw + 0.6), (p.y - 0.6 + top) * 0.5, p.z + d.y * (hw + 0.6))
+			_box(DARK_STONE, Transform3D(Basis(), at), Vector3(1.2 if d.x != 0.0 else width + 2.4, maxf(top - p.y + 0.6, 0.2), width + 2.4 if d.x != 0.0 else 1.2), true)
+
+
+# ---- ledges, drawbridge, siege camp ----------------------------------------------------
+
+## A ledge along a cliff. `opts["drop"]` is the side the cliff falls away on ("east" by default,
+## or "west", "north", "south"): the rope and the posts down to the cliff go on that side.
+func _ledge(pts: Array, opts: Dictionary = {}) -> void:
+	var drop_dir := Vector3(1, 0, 0)
+	match String(opts.get("drop", "east")):
+		"west": drop_dir = Vector3(-1, 0, 0)
+		"north": drop_dir = Vector3(0, 0, -1)
+		"south": drop_dir = Vector3(0, 0, 1)
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var flat := Vector2(b.x - a.x, b.z - a.z)
+		var run := flat.length()
+		var dir := flat / run
+		var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
+		var slope := basis * Basis(Vector3.RIGHT, -atan2(b.y - a.y, run))
+		var mid := (a + b) * 0.5
+		var hyp := sqrt(run * run + (b.y - a.y) * (b.y - a.y))
+		_box(PLANK, Transform3D(slope, mid - slope.y * 0.15), Vector3(2.4, 0.3, hyp + 0.4), true)
+		# Rails you can't see (the rope is the one you see): nobody walks off the ledge by accident.
+		# They run a little past each kink, so no gap is left at the outside of a bend.
+		var cut0 := 0.0 if i == 0 else -0.5
+		var cut1 := 0.0 if i == pts.size() - 2 else -0.5
+		var rail_len := hyp - cut0 - cut1
+		if rail_len > 0.2:
+			var rc := mid + slope.z * ((cut0 - cut1) * 0.5) + Vector3.UP * 0.55
+			var gaps: Array = opts.get("rail_gaps", [])
+			for sx: float in [-1.0, 1.0]:
+				if gaps.is_empty():
+					_collision_box(Transform3D(slope, rc + basis.x * sx * 1.25), Vector3(0.12, 1.1, rail_len))
+					continue
+				# With gaps (a door on the ledge): the rail in pieces, the ones near a gap's centre left out
+				# on the side of the gap's x (the cliff side's rail stays).
+				var pieces := maxi(1, ceili(rail_len / 1.0))
+				for pk in pieces:
+					var pc := rc + slope.z * ((pk + 0.5) / pieces - 0.5) * rail_len + basis.x * sx * 1.25
+					var skip := false
+					for gp: Array in gaps:
+						var gc: Vector2 = gp[0]
+						if Vector2(pc.x, pc.z).distance_to(gc) < float(gp[1]) and pc.x < gc.x + 1.0:
+							skip = true
+					if not skip:
+						_collision_box(Transform3D(slope, pc), Vector3(0.12, 1.1, rail_len / pieces + 0.02))
+		# Posts down to the cliff, a rope rail on the open (drop) side.
+		for k in int(run / 3.0) + 1:
+			var p := a.lerp(b, k * 3.0 / run)
+			var pf := p + drop_dir * 0.9
+			var g := _h(pf.x, pf.z)
+			if p.y - g > 0.4:
+				_box(WOOD, Transform3D(Basis(), Vector3(pf.x, (p.y + g) * 0.5 - 0.2, pf.z)), Vector3(0.22, p.y - g, 0.22), false)
+			_box(WOOD, Transform3D(Basis(), p + drop_dir * 1.1 + Vector3(0, 0.5, 0)), Vector3(0.1, 1.0, 0.1), false)
+		_box(_rope(), Transform3D(slope, mid + drop_dir * 1.1 + Vector3(0, 0.95, 0)), Vector3(0.05, 0.05, run + 0.4), false)
+
+
+func _drawbridge() -> void:
+	var a: Vector3 = L.DRAWBRIDGE[0]
+	var b: Vector3 = L.DRAWBRIDGE[1]
+	var w: float = L.DRAWBRIDGE[2]
+	var mid := (a + b) * 0.5
+	_box(PLANK, Transform3D(Basis(), mid - Vector3(0, 0.2, 0)), Vector3(w, 0.4, absf(a.z - b.z) + 0.5), true)
+	# Bevelled ends down to the road and the gate passage: no lip to trip on.
+	for e: Vector3 in [a, b]:
+		var out := signf(e.z - mid.z)
+		var edge := Vector3(e.x, e.y, e.z + out * 0.25)
+		var drop := 0.45
+		var run := 1.4
+		var tilt := Basis(Vector3.RIGHT, out * atan2(drop, run))
+		var c := edge + Vector3(0, -drop * 0.5, out * run * 0.5) - tilt.y * 0.12
+		_box(PLANK, Transform3D(tilt, c), Vector3(w, 0.24, sqrt(run * run + drop * drop)), true)
+	for s: float in [-1.0, 1.0]:
+		_box(IRON, Transform3D(Basis(), mid + Vector3(s * (w * 0.5 - 0.3), 0.06, 0)), Vector3(0.2, 0.12, absf(a.z - b.z)), false)
+		var top := Vector3(s * (w * 0.5 + 0.5), b.y + 16.0, b.z - 0.5)
+		var foot := Vector3(s * (w * 0.5 - 0.3), a.y + 0.2, a.z)
+		var len_ := top.distance_to(foot)
+		var bs := Basis.looking_at((top - foot).normalized(), Vector3.RIGHT)
+		_box(IRON, Transform3D(bs, (top + foot) * 0.5), Vector3(0.12, 0.12, len_), false)
+
+
+func _siege() -> void:
+	for pr: Array in L.PALISADES:
+		var a: Vector2 = pr[0]
+		var b: Vector2 = pr[1]
+		var dir := (b - a).normalized()
+		var n := int(a.distance_to(b) / 0.55)
+		for k in n:
+			var p := a.lerp(b, (k + 0.5) / n)
+			var y := _h(p.x, p.y)
+			var hgt := 2.6 + 0.4 * sin(k * 1.7)
+			_cylinder(WOOD, Vector3(p.x, y - 0.4, p.y), 0.26, hgt + 0.4, 6, false)
+			_cone(WOOD, Vector3(p.x, y + hgt, p.y), 0.26, 0.45, 6)
+		for k in ceili(a.distance_to(b) / 8.0):
+			var p := a.lerp(b, (k + 0.5) / ceili(a.distance_to(b) / 8.0))
+			_collision_box(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(p.x, _h(p.x, p.y) + 1.4, p.y)), Vector3(0.6, 3.0, a.distance_to(b) / ceili(a.distance_to(b) / 8.0) + 0.1))
+	for sr: Array in L.STAKES:
+		var a: Vector2 = sr[0]
+		var b: Vector2 = sr[1]
+		var n := int(a.distance_to(b) / 1.6)
+		for k in n:
+			var p := a.lerp(b, (k + 0.5) / n)
+			var y := _h(p.x, p.y)
+			var tilt := Basis(Vector3.UP, sin(k * 2.1) * 0.2) * Basis(Vector3.RIGHT, -0.6)
+			_box(WOOD, Transform3D(tilt, Vector3(p.x, y + 0.6, p.y)), Vector3(0.14, 0.14, 2.2), false)
+			_box(WOOD, Transform3D(Basis(Vector3.UP, 0.8) * tilt, Vector3(p.x + 0.4, y + 0.6, p.y)), Vector3(0.12, 0.12, 2.0), false)
+		var mid := (a + b) * 0.5
+		var dir := (b - a).normalized()
+		_collision_box(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(mid.x, _h(mid.x, mid.y) + 0.8, mid.y)), Vector3(1.2, 1.6, a.distance_to(b)))
+	for e: Array in L.ENGINES:
+		_engine(e[0], Vector2(e[1], e[2]), deg_to_rad(e[3]))
+
+
+func _engine(kind: String, p: Vector2, yaw: float) -> void:
+	var y := _h(p.x, p.y)
+	var basis := Basis(Vector3.UP, yaw)
+	var at := Vector3(p.x, y, p.y)
+	var on_wall := false
+	for w: Array in L.WALLS:
+		var wa: Vector2 = w[0]
+		var wb: Vector2 = w[1]
+		if not is_nan(_on_run(p, wa, (wb - wa).normalized(), wa.distance_to(wb))):
+			at.y = w[2]  # on the wall walk
+			on_wall = true
+	if kind == "ballista":
+		if not on_wall:
+			_box(PLANK, Transform3D(basis, at + Vector3.UP * 0.9), Vector3(4.0, 1.8, 4.0), true)
+			at.y += 1.8
+		_box(WOOD, Transform3D(basis, at + Vector3.UP * 0.6), Vector3(0.5, 1.2, 0.5), false)
+		_box(WOOD, Transform3D(basis, at + Vector3.UP * 1.3), Vector3(0.4, 0.3, 3.4), false)
+		for s: float in [-1.0, 1.0]:
+			_box(WOOD, Transform3D(basis.rotated(Vector3.UP, s * 0.5), at + Vector3.UP * 1.35 + basis.z * -1.2 + basis.x * s * 0.9), Vector3(0.14, 0.14, 2.0), false)
+		_box(IRON, Transform3D(basis, at + Vector3.UP * 1.5), Vector3(0.08, 0.08, 3.0), false)
+	else:
+		for s: float in [-1.0, 1.0]:
+			_box(WOOD, Transform3D(basis, at + basis.x * s * 1.6 + Vector3.UP * 3.0), Vector3(0.4, 6.0, 0.4), true)
+			_box(WOOD, Transform3D(basis, at + basis.x * s * 1.6 + Vector3.UP * 0.2), Vector3(0.5, 0.4, 7.0), false)
+		_box(WOOD, Transform3D(basis, at + Vector3.UP * 6.0), Vector3(3.6, 0.4, 0.4), false)
+		var arm := basis * Basis(Vector3.RIGHT, 0.9)
+		_box(WOOD, Transform3D(arm, at + Vector3.UP * 6.0 + basis.z * 1.0), Vector3(0.3, 0.3, 11.0), false)
+		_box(IRON, Transform3D(basis, at + Vector3.UP * 3.2 - basis.z * 2.2), Vector3(1.8, 1.8, 1.8), false)
+
+
+# ---- graves, props, lights, smoke, ladders, water ------------------------------------
+
+func _grave(p: Vector2) -> void:
+	var y := _h(p.x, p.y)
+	var basis := Basis(Vector3.UP, sin(p.x * 3.1 + p.y * 1.7) * 0.12)
+	_box(STONE, Transform3D(basis, Vector3(p.x, y + 0.45, p.y)), Vector3(0.7, 0.9, 0.18), false)
+	_box(DARK_STONE, Transform3D(basis, Vector3(p.x, y + 0.08, p.y + 1.0)), Vector3(0.9, 0.18, 1.9), false)
+	var pole := Vector3(p.x - 0.6, y, p.y - 0.4)
+	_box(WOOD, Transform3D(Basis(), pole + Vector3.UP * 1.4), Vector3(0.08, 2.8, 0.08), false)
+	_box(CLOTH, Transform3D(basis, pole + Vector3.UP * 1.95), Vector3(0.8, 1.1, 0.03), false)
+	_box(RED, Transform3D(basis, pole + Vector3.UP * 2.0 + basis.z * 0.02), Vector3(0.12, 0.7, 0.03), false)
+
+
+## Cover a fight is built around (layout COVER): crate stacks and wagon rows that block sight,
+## low walls bolts fly over, tall screens that hide what is behind them.
+func _cover(cv: Array) -> void:
+	var kind: String = cv[0]
+	var p := Vector2(cv[1], cv[2])
+	var yaw := deg_to_rad(cv[3])
+	var length: float = cv[4]
+	var basis := Basis(Vector3.UP, yaw)
+	var ax := Vector2(basis.x.x, basis.x.z)
+	var y := minf(_h(p.x, p.y), minf(_h(p.x + ax.x * length * 0.5, p.y + ax.y * length * 0.5), _h(p.x - ax.x * length * 0.5, p.y - ax.y * length * 0.5)))
+	var at := Vector3(p.x, y, p.y)
+	match kind:
+		"crates":
+			_box(PLANK, Transform3D(basis, at + Vector3.UP * 0.6), Vector3(2.4, 1.2, 2.4), true)
+			_box(WOOD, Transform3D(basis.rotated(Vector3.UP, 0.3), at + Vector3.UP * 1.7 + basis.x * 0.4), Vector3(1.2, 1.0, 1.2), true)
+			_box(PLANK, Transform3D(basis.rotated(Vector3.UP, -0.2), at + Vector3.UP * 1.65 - basis.x * 0.6 + basis.z * 0.4), Vector3(1.0, 0.9, 1.0), true)
+			_cylinder(WOOD, at + basis.x * 1.8 + basis.z * 0.6, 0.45, 1.1, 8, true)
+			_cylinder(WOOD, at + basis.x * 1.9 - basis.z * 0.5, 0.45, 1.1, 8, true)
+		"wagons":
+			var n := maxi(1, int(length / 4.0))
+			for k in n:
+				var c := at + basis.x * lerpf(-length * 0.5 + 2.0, length * 0.5 - 2.0, (k + 0.5) / n if n > 1 else 0.5)
+				var wb := basis.rotated(Vector3.UP, sin(k * 1.9) * 0.12)
+				_box(PLANK, Transform3D(wb, c + Vector3.UP * 1.0), Vector3(3.4, 0.7, 1.7), true)
+				_box(CANVAS, Transform3D(wb, c + Vector3.UP * 1.75), Vector3(3.2, 0.9, 1.6), true)
+				for sx: float in [-1.0, 1.0]:
+					for sz: float in [-1.0, 1.0]:
+						_box(WOOD, Transform3D(wb, c + wb.x * sx * 1.1 + wb.z * sz * 0.9 + Vector3.UP * 0.45), Vector3(0.9, 0.9, 0.12), false)
+		"lowwall", "screen":
+			var hgt := 1.1 if kind == "lowwall" else 2.6
+			var thick := 0.7 if kind == "lowwall" else 0.6
+			_box(STONE, Transform3D(basis, at + Vector3.UP * (hgt * 0.5 - 0.3)), Vector3(length, hgt + 0.6, thick), true)
+			_box(DARK_STONE, Transform3D(basis, at + Vector3.UP * (hgt + 0.05)), Vector3(length + 0.2, 0.15, thick + 0.15), false)
+
+
+func _props() -> void:
+	for p: Array in L.PROPS:
+		_place(PROP_SCENES.get(p[0], ""), Vector3(p[1], _h(p[1], p[2]), p[2]), p[3])
+	for t: Array in L.TENTS:
+		_place(PROP_SCENES.tent, Vector3(t[0], _h(t[0], t[1]), t[1]), t[2])
+
+
+func _place(path: String, pos: Vector3, yaw_deg: float) -> void:
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var inst: Node3D = (load(path) as PackedScene).instantiate()
+	inst.position = pos
+	inst.rotation.y = deg_to_rad(yaw_deg)
+	add_child(inst)
+
+
+func _smoke() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.22, 0.21, 0.2, 0.35)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	for s: Vector3 in L.SMOKE:
+		var parts := GPUParticles3D.new()
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3(0.25, 1, 0)
+		pm.spread = 12.0
+		pm.initial_velocity_min = 2.0
+		pm.initial_velocity_max = 3.5
+		pm.gravity = Vector3(0.6, 0.4, 0)
+		pm.scale_min = 3.0
+		pm.scale_max = 6.0
+		var curve := CurveTexture.new()
+		var c := Curve.new()
+		c.add_point(Vector2(0, 0.4))
+		c.add_point(Vector2(1, 1.6))
+		curve.curve = c
+		pm.scale_curve = curve
+		var ramp := GradientTexture1D.new()
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.0))
+		g.add_point(0.15, Color(1, 1, 1, 0.8))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0.0))
+		ramp.gradient = g
+		pm.color_ramp = ramp
+		parts.process_material = pm
+		var quad := QuadMesh.new()
+		quad.material = mat
+		parts.draw_pass_1 = quad
+		parts.amount = 40
+		parts.lifetime = 14.0
+		parts.visibility_aabb = AABB(Vector3(-30, -5, -30), Vector3(60, 90, 60))
+		parts.position = Vector3(s.x, s.z if s.z > 0.0 else _h(s.x, s.y), s.y)
+		add_child(parts)
+
+
+## Ladders of the layout (LADDERS): [name, foot, height (NAN = up to the ground above, plus 0.2),
+## top exit (relative to the foot; a NAN y = the ladder's height)].
+func _ladders() -> void:
+	for l: Array in _list("LADDERS"):
+		var lad := Ladder.new()
+		lad.name = l[0]
+		var foot: Vector3 = l[1]
+		var height: float = l[2]
+		lad.height = (_h(foot.x, foot.z) - foot.y + 0.2) if is_nan(height) else height
+		lad.position = foot
+		var ex: Vector3 = l[3]
+		lad.top_exit = Vector3(ex.x, lad.height if is_nan(ex.y) else ex.y, ex.z)
+		add_child(lad)
+
+
+## Still water (WATERS): [name, centre of the surface, size x z].
+func _water() -> void:
+	for w: Array in _list("WATERS"):
+		var mi := MeshInstance3D.new()
+		mi.name = w[0]
+		var pm := PlaneMesh.new()
+		pm.size = w[2]
+		mi.mesh = pm
+		mi.material_override = load("res://levels/common/materials/water.tres")
+		mi.position = w[1]
+		add_child(mi)
+
+
+# ---- mesh helpers ------------------------------------------------------------------
+
+var _win_mat: StandardMaterial3D
+var _dark: StandardMaterial3D
+var _rope_mat: StandardMaterial3D
+
+
+func _window_mat() -> StandardMaterial3D:
+	if _win_mat == null:
+		_win_mat = StandardMaterial3D.new()
+		_win_mat.albedo_color = Color(0.05, 0.04, 0.035)
+		_win_mat.emission_enabled = true
+		_win_mat.emission = Color(1.0, 0.6, 0.3)
+		_win_mat.emission_energy_multiplier = 0.45
+	return _win_mat
+
+
+func _dark_mat() -> StandardMaterial3D:
+	if _dark == null:
+		_dark = StandardMaterial3D.new()
+		_dark.albedo_color = Color(0.01, 0.01, 0.01)
+	return _dark
+
+
+func _rope() -> StandardMaterial3D:
+	if _rope_mat == null:
+		_rope_mat = StandardMaterial3D.new()
+		_rope_mat.albedo_color = Color(0.36, 0.3, 0.2)
+	return _rope_mat
+
+
+## The batch for a material in the district of `at`: one mesh per material per 60 m grid
+## cell, and a separate set for the underground rooms and tunnels (see `_ug`).
+func _st(mat: Material, at: Vector3) -> SurfaceTool:
+	var key := "%s%d_%d" % ["ug_" if _ug else "", floori(at.x / DISTRICT), floori(at.z / DISTRICT)]
+	if not _batches.has(key):
+		_batches[key] = {}
+	var d: Dictionary = _batches[key]
+	if not d.has(mat):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		d[mat] = st
+	return d[mat]
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var n := (b - a).cross(c - a).normalized()
+	st.set_normal(n)
+	st.add_vertex(a)
+	st.set_normal(n)
+	st.add_vertex(b)
+	st.set_normal(n)
+	st.add_vertex(c)
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_tri(st, a, b, c)
+	_tri(st, a, c, d)
+
+
+func _box(mat: Material, xf: Transform3D, size: Vector3, collide: bool) -> void:
+	var st := _st(mat, xf.origin)
+	var h := size * 0.5
+	var c := [
+		xf * Vector3(-h.x, -h.y, -h.z), xf * Vector3(h.x, -h.y, -h.z), xf * Vector3(h.x, h.y, -h.z), xf * Vector3(-h.x, h.y, -h.z),
+		xf * Vector3(-h.x, -h.y, h.z), xf * Vector3(h.x, -h.y, h.z), xf * Vector3(h.x, h.y, h.z), xf * Vector3(-h.x, h.y, h.z),
+	]
+	_quad(st, c[4], c[5], c[6], c[7])
+	_quad(st, c[1], c[0], c[3], c[2])
+	_quad(st, c[5], c[1], c[2], c[6])
+	_quad(st, c[0], c[4], c[7], c[3])
+	_quad(st, c[7], c[6], c[2], c[3])
+	_quad(st, c[0], c[1], c[5], c[4])
+	if collide:
+		_collision_box(xf, size)
+
+
+func _collision_box(xf: Transform3D, size: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	cs.transform = xf
+	_body.add_child(cs)
+
+
+func _cylinder(mat: Material, foot: Vector3, r: float, h: float, segs: int, collide: bool) -> void:
+	var st := _st(mat, foot)
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var p0 := Vector3(cos(a0) * r, 0, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, 0, sin(a1) * r)
+		_quad(st, foot + p1, foot + p0, foot + p0 + Vector3.UP * h, foot + p1 + Vector3.UP * h)
+		_tri(st, foot + Vector3.UP * h, foot + p1 + Vector3.UP * h, foot + p0 + Vector3.UP * h)
+	if collide:
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = r
+		cyl.height = h
+		cs.shape = cyl
+		cs.position = foot + Vector3.UP * h * 0.5
+		_body.add_child(cs)
+
+
+func _cone(mat: Material, foot: Vector3, r: float, h: float, segs: int) -> void:
+	var st := _st(mat, foot)
+	var tip := foot + Vector3.UP * h
+	var off := PI / 4.0 if segs == 4 else 0.0
+	for i in segs:
+		var a0 := TAU * i / segs + off
+		var a1 := TAU * (i + 1) / segs + off
+		_tri(st, foot + Vector3(cos(a1) * r, 0, sin(a1) * r), foot + Vector3(cos(a0) * r, 0, sin(a0) * r), tip)
+
+
+func _roof(mat: Material, basis: Basis, eave_center: Vector3, w: float, d: float, rise: float, along_x: bool) -> void:
+	var st := _st(mat, eave_center)
+	var ax := basis.x
+	var az := basis.z
+	if along_x:
+		var t := ax
+		ax = az
+		az = t
+		var tw := w
+		w = d
+		d = tw
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var e := eave_center
+	var r0 := e + Vector3.UP * rise - az * hd
+	var r1 := e + Vector3.UP * rise + az * hd
+	var a0 := e - ax * hw - az * hd
+	var a1 := e - ax * hw + az * hd
+	var b0 := e + ax * hw - az * hd
+	var b1 := e + ax * hw + az * hd
+	_quad(st, a0, a1, r1, r0)
+	_quad(st, b1, b0, r0, r1)
+	_quad(st, r0, r1, a1, a0)
+	_quad(st, r1, r0, b0, b1)
+	_tri(st, a1, b1, r1)
+	_tri(st, b0, a0, r0)
+
+
+func _banner(basis: Basis, top_center: Vector3, w: float, h: float) -> void:
+	_box(CLOTH, Transform3D(basis, top_center - Vector3.UP * h * 0.5), Vector3(w, h, 0.05), false)
+	_box(RED, Transform3D(basis, top_center - Vector3.UP * h * 0.45 + basis.z * 0.03), Vector3(w * 0.22, h * 0.7, 0.05), false)
+	_box(RED, Transform3D(basis, top_center - Vector3.UP * h * 0.35 + basis.z * 0.03), Vector3(w * 0.7, h * 0.12, 0.05), false)
+
+
+func _commit() -> void:
+	for key: String in _batches:
+		var d: Dictionary = _batches[key]
+		var under := key.begins_with("ug_")
+		for mat: Material in d:
+			var st: SurfaceTool = d[mat]
+			var mi := MeshInstance3D.new()
+			mi.name = "District_" + key
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			add_child(mi)
+			if under:
+				mi.add_to_group(UG_GROUP)
+				_ug_nodes.append(mi)
+	_batches.clear()

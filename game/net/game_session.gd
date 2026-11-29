@@ -18,6 +18,8 @@ const AUTOSAVE_INTERVAL := 300.0
 
 
 func _ready() -> void:
+	add_to_group(&"game_session")
+	_this_zone()
 	if Net.mode == Net.Mode.JOIN:
 		Net.start_connection()
 		return
@@ -34,6 +36,7 @@ func _ready() -> void:
 
 func _on_peer_connected(id: int) -> void:
 	_net_world_name.rpc_id(id, Net.world_name)
+	Net.tell_zone(id)
 	_spawn_player(id)
 
 
@@ -50,11 +53,19 @@ func _spawn_player(id: int) -> void:
 	var p := PLAYER_SCENE.instantiate()
 	p.name = str(id)  # the name is the owner's network id; see Player._enter_tree
 	var points := spawn_points.get_children() if spawn_points else []
+	# Just came from another zone: appear at the way in from there.
+	var arrivals := get_parent().get_node_or_null(NodePath("Arrivals/" + Net.arrival)) if Net.arrival != "" else null
+	if arrivals and arrivals.get_child_count() > 0:
+		points = arrivals.get_children()
 	var index := players_root.get_child_count()
 	var where: Node3D = points[index % points.size()] if not points.is_empty() else null
 	if where:
 		# Sent to the new player's machine along with the character.
-		p.set(&"net_pos", where.global_position)
+		var pos := where.global_position
+		var terrain := get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
+		if terrain and points != (spawn_points.get_children() if spawn_points else []):
+			pos.y = terrain.height_at(pos.x, pos.z) + 0.1  # arrival markers stand on the ground
+		p.set(&"net_pos", pos)
 		p.set(&"spawn_yaw", where.global_rotation.y)
 	players_root.add_child(p, true)
 	_update_party_size.call_deferred()
@@ -95,7 +106,30 @@ func apply_world(data: Dictionary) -> void:
 	var dn := _day_night()
 	if dn and data.has("time"):
 		dn.load_dict(data.time)
-	Loot.restore_piles.call_deferred(data.get("piles", []))
+	# Death piles belong to one zone (older saves: all in the Tithelands). Only
+	# this zone's are put back; the others are kept for the save.
+	var here: Array = []
+	_other_piles = []
+	for pile in data.get("piles", []):
+		if String(pile.get("zone", "tithelands")) == _this_zone():
+			here.append(pile)
+		else:
+			_other_piles.append(pile)
+	Loot.restore_piles.call_deferred(here)
+
+
+## Death piles saved in other zones (kept as they were).
+var _other_piles: Array = []
+var _zone := ""
+
+
+## The zone this map is (fixed when it loads, even while the party travels on).
+func _this_zone() -> String:
+	if _zone == "":
+		_zone = Net.zone_of(Net.world_scene)
+		if _zone == "":
+			_zone = "tithelands"
+	return _zone
 
 
 func world_data() -> Dictionary:
@@ -103,11 +137,17 @@ func world_data() -> Dictionary:
 	var flags := {}
 	for key in WorldState.flags:
 		flags[String(key)] = WorldState.flags[key]
+	var piles: Array = []
+	for pile in Loot.save_piles():
+		pile["zone"] = _this_zone()
+		piles.append(pile)
+	piles.append_array(_other_piles)
 	return {
 		"name": Net.world_name,
+		"zone": Net.zone_of(Net.world_scene),  # where the party is (or is going)
 		"flags": flags,
 		"time": dn.to_dict() if dn else {},
-		"piles": Loot.save_piles(),
+		"piles": piles,
 	}
 
 
@@ -125,3 +165,15 @@ func save_world() -> void:
 func _exit_tree() -> void:
 	save_world()
 	Loot.clear_piles()
+
+
+## Test key (editor and debug builds only): F9 takes the whole party to the next zone,
+## Tithelands -> Highcrown -> the Sallow Mire -> back to the Tithelands.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("debug_zone") or not multiplayer.is_server():
+		return
+	var order := ["tithelands", "highcrown", "sallow_mire"]
+	var here := order.find(_this_zone())
+	var next: String = order[(here + 1) % order.size()]
+	Net.system_message("Travelling to %s (F9 test key)." % next)
+	Net.travel(next, "")

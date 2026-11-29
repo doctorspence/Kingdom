@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/bandit/textures/bandit_da_berserker.png" id="1_wtd5j"]
+
+[resource]
+resource_name = "bandit_da_berserker"
+cull_mode = 2
+albedo_texture = ExtResource("1_wtd5j")
+metallic_specular = 0.08
+roughness = 0.96
+texture_filter = 5

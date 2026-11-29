@@ -261,7 +261,7 @@ func _bake() -> void:
 # Exported builds (no script source) simply bake every time.
 
 func _cache_path() -> String:
-	return "user://terrain_cache_%s.bin" % name
+	return "user://terrain_cache_%s_%s.bin" % [zone_id, name]  # one per zone (CASTLE_SWAMP_PLAN.md)
 
 
 func _cache_key() -> String:
@@ -663,7 +663,7 @@ func _rebuild() -> void:
 	var lods: Array = [1] if DisplayServer.get_name() == "headless" else [1, 2, 4]
 	var gk := _cache_key()
 	var mkey := "" if gk == "" else BakeCache.key([], [gk, lods, LOD1_FROM, LOD2_FROM])
-	var saved: Variant = BakeCache.fetch("terrain_mesh_" + name, mkey)
+	var saved: Variant = BakeCache.fetch("terrain_mesh_%s_%s" % [zone_id, name], mkey)
 	var from_cache := saved is Array
 	var made: Array = []
 	if not from_cache:
@@ -696,7 +696,7 @@ func _rebuild() -> void:
 			r0 += chunk
 		c0 += chunk
 	if not from_cache:
-		BakeCache.store("terrain_mesh_" + name, mkey, made)
+		BakeCache.store("terrain_mesh_%s_%s" % [zone_id, name], mkey, made)
 	# Collision: a height field (fast and exact for this grid).
 	var body := StaticBody3D.new()
 	var hs := HeightMapShape3D.new()
