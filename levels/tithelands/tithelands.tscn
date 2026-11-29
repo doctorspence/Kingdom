@@ -631,15 +631,14 @@ radius = 2.5
 patrol = PackedVector3Array(0, 0, 0, 2, 0, 30, 1, 0, -22)
 
 [node name="Checkpoint" type="Marker3D" parent="EnemySpawns" unique_id=1608220689]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -166)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -20, 0, -170)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="CheckpointExtra" type="Marker3D" parent="EnemySpawns" unique_id=1780423741]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -162)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -171)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
@@ -647,47 +646,36 @@ patrol = PackedVector3Array()
 min_players = 3
 
 [node name="OutpostGate" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -175.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -176)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_trio")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
 
-[node name="OutpostBarrierW" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.5, 0, -165)
+
+[node name="OutpostEastPost" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 19, 0, -167)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
-
-[node name="OutpostBarrierE" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.5, 0, -165)
-script = ExtResource("spawnpt")
-table = ExtResource("spawn_zealot_pair")
-radius = 2.5
-patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGateBowW" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.5, 0, -176)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 0, -177)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_wk_crossbow")
 radius = 1.0
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGateBowE" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.5, 0, -176)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0, -177)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_wk_crossbow")
 radius = 1.0
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGapWatch" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -140)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -132)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
@@ -695,7 +683,7 @@ patrol = PackedVector3Array()
 post = "watch"
 
 [node name="OutpostMarket" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -155)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -148)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
@@ -716,18 +704,18 @@ radius = 2.5
 patrol = PackedVector3Array()
 
 [node name="OutpostStable" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, -165)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -157)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
 patrol = PackedVector3Array()
 
 [node name="OutpostPatrol" type="Marker3D" parent="EnemySpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -116)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_trio")
 radius = 2.5
-patrol = PackedVector3Array(0, 0, 0, 0, 0, 26, -2, 0, 12)
+patrol = PackedVector3Array(0, 0, 0, 0, 0, 18, -2, 0, 9)
 
 [node name="TowerBowW1" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.5, 38.85, -196.4)
