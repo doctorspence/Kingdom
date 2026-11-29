@@ -92,6 +92,26 @@ func _run() -> void:
 	var all := zone.get_node("Enemies").get_children()
 	var knights := all.filter(func(e: Node3D) -> bool: return "white_knight" in String((e as Enemy).data.id) and e.global_position.z < -130.0)
 	_check("the outpost is held by many White Knights (%d)" % knights.size(), knights.size() >= 20)
+	# ...but spread out in posts, so walking into one doesn't pull them all (owner, 2026-11-28).
+	var posts := ["Checkpoint", "OutpostGate", "OutpostEastPost", "OutpostGapWatch", "OutpostMarket", "OutpostInn", "OutpostForge", "OutpostStable"]
+	var close_pairs := []
+	for i in posts.size():
+		for j in range(i + 1, posts.size()):
+			var a: Vector3 = (zone.get_node("EnemySpawns/" + posts[i]) as Node3D).global_position
+			var b: Vector3 = (zone.get_node("EnemySpawns/" + posts[j]) as Node3D).global_position
+			if Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)) < 15.0:
+				close_pairs.append("%s-%s" % [posts[i], posts[j]])
+	_check("the outpost's guard posts stand at least 15 m apart %s" % [close_pairs], close_pairs.is_empty())
+	await _go_to(Vector3(-12, 0, -143))
+	await _seconds(5.0)
+	var market := (zone.get_node("EnemySpawns/OutpostMarket") as Node3D).global_position
+	var pulled := knights.filter(func(e: Node3D) -> bool: return is_instance_valid(e) and (e as Enemy).target != null and e.global_position.distance_to(market) > 22.0)
+	for e in pulled:
+		print("  pulled: %s at %s, %.0f m from you, state %s" % [(e as Enemy).data.id, e.global_position.round(), e.global_position.distance_to(player.global_position), Enemy.State.keys()[(e as Enemy).state]])
+	_check("walking into the market guards doesn't pull the rest (%d others came)" % pulled.size(), pulled.size() <= 1)
+	(zone.get_node("Places/MillShrine") as Shrine).rest(player)
+	await _frames(5)
+	all = zone.get_node("Enemies").get_children()
 	var perched := all.filter(func(e: Node3D) -> bool: return e.get_meta(&"perched", false))
 	var heights := perched.map(func(e: Node3D) -> float: return e.global_position.y)
 	await _go_to(Vector3(0, 0, -172))
