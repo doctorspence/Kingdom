@@ -11,7 +11,7 @@ const SHIELD := "res://assets/equipment/Weapons/Shields/iron_shield.scn"
 const SETS := {
 	"chain": {"chest": "Chainmail/chainmail_body", "legs": "Chainmail/chainmail_legs", "hands": "Leather/leather_gloves", "feet": "Leather/leather_boots"},
 	"plate": {"chest": "Plate/platebody", "legs": "Plate/plate_legs", "hands": "Leather/leather_gloves"},
-	"leather": {"chest": "Leather/leather_body", "legs": "Leather/leather_breeches", "feet": "Leather/leather_boots", "hands": "Leather/leather_gloves"},
+	"leather": {"chest": "Leather/leather_body", "legs": "Leather/leather_breeches", "feet": "Leather/leather_boots", "hands": "Leather/leather_gloves", "head": "Leather/leather_hood", "shoulders": "Leather/leather_pauldrons"},
 	"wizard": {"chest": "Wizard/wizard_robe_top", "legs": "Wizard/wizard_robe_bottom", "cloak": "Wizard/wizard_cloak", "head": "Wizard/wizard_hat"},
 }
 

@@ -586,7 +586,10 @@ static func chainmail_legs() -> Node3D:
 	return _root("Armor_chainmail_legs", m)
 
 
-## Leather jerkin: a laced front, layered spaulders, a hip skirt of strips, long sleeves with bracers, a belted pouch.
+## Leather jerkin (armor sheet 2026-11-29: plain and practical): a plain jerkin to the top of the thighs
+## with a stitched front seam and a little lacing at the neck, short leather cap sleeves over undyed
+## cloth sleeves, plain leather bracers, one belt and one strap across the chest. No skirt, no pouch,
+## no spaulders (shoulders are their own item now: leather_pauldrons).
 static func leather_body() -> Node3D:
 	var m = _new_mesh([TORSO_BONES, ARM_BONES_L, ARM_BONES_R])
 	_hold_hem(m)
@@ -595,66 +598,86 @@ static func leather_body() -> Node3D:
 	var iron = Kit.get_mat("iron")
 	var cloth = Kit.get_mat("cloth_coarse")
 	var ar := _ar([-0.002, -0.003, -0.008])
-	# jerkin, a little fuller over the chest, with a rolled collar
-	torso_tube(m, leather, 0.9, 1.54, 0.022, 14, 22, 2.4, func(y): return 0.022 * smoothstep(1.0, 0.9, y) + _chest(y, 0.012))
-	_collar(m, dark, 1.49, 1.57, 0.03)
-	# lacing down the chest: a dark panel strip and cross bars
-	var zf: float = tk(1.3)[1] + 0.022 + _chest(1.3, 0.012)
-	m.box(dark, Vector3(0, 1.34, zf + 0.002), Vector3(0.034, 0.2, 0.008))
-	for i in 5:
-		var y := 1.43 - i * 0.04
-		var zy: float = tk(y)[1] + 0.022 + _chest(y, 0.012)
-		m.box(leather, Vector3(0, y, zy + 0.006), Vector3(0.07, 0.01, 0.006))
-	# stitched bands across the chest and waist
-	for y in [1.2, 1.28]:
-		var rg: Array = []
-		for dy in [0.0, 0.012]:
-			var k := tk(y + dy)
-			var mg := 0.028 + _chest(y + dy, 0.012)
-			rg.append(_ring(y + dy, k[0] + mg, k[1] + mg, k[2] - mg, 22, 2.4))
-		m.loft(dark, rg, false, false, false)
-	# sleeves
+	var flare := func(y): return 0.024 + 0.03 * smoothstep(1.0, 0.84, y) + _chest(y, 0.01)
+	# the jerkin, flaring a little over the hips, with a low rolled collar
+	torso_tube(m, leather, 0.84, 1.54, 0.0, 14, 22, 2.4, flare)
+	_collar(m, dark, 1.49, 1.56, 0.03)
+	# a band of darker leather round the hem
+	var hem: Array = []
+	for y in [0.84, 0.875]:
+		var k := tk(y)
+		var mg: float = flare.call(y) + 0.003
+		hem.append(_ring(y, k[0] + mg, k[1] + mg, k[2] - mg, 22, 2.4))
+	m.loft(dark, hem, false, false, false)
+	# stitched seam down the front, three laces at the neck
+	var seam: Array = []
+	for i in 12:
+		var y := lerpf(0.86, 1.5, i / 11.0)
+		seam.append(Vector3(0.0, y, _surface_z(0.0, y, flare.call(y)) + 0.002))
+	_strap(m, dark, seam, 0.014, 0.006)
+	for y in [1.40, 1.44, 1.48]:
+		var z := _surface_z(0.0, y, flare.call(y)) + 0.006
+		m.box(dark, Vector3(0, y, z), Vector3(0.05, 0.008, 0.005))
+	# one strap across the chest, left shoulder to right hip, front and back
+	for back in [false, true]:
+		var pts: Array = []
+		for i in 9:
+			var t := i / 8.0
+			var x := lerpf(0.10, -0.16, t)
+			var y := lerpf(1.50, 1.08, t)
+			var z := _surface_z(x, y, flare.call(y) + 0.004, back)
+			pts.append(Vector3(x, y, z))
+		_strap(m, dark, pts, 0.042, 0.008, back)
+	_belt(m, dark, iron, 1.03, 0.045)
+	# sleeves: undyed cloth to the wrist, a short leather cap over the shoulder, a plain bracer
 	for s in [1.0, -1.0]:
 		var sh := bp("upperarm_l")
 		var c := Vector3(sh.x * s, sh.y, sh.z)
 		m.sphere(leather, c + Vector3(0, 0.01, 0), ar[0] + 0.01, 10, 7)
 		sleeve(m, cloth, s, 0.0, 0.98, ar[0], ar[1], ar[2], 10, false, false, 0.0)
-		sleeve(m, leather, s, 0.6, 0.95, ar[0], ar[1], ar[2], 10, false, false, 0.0, 0.008)
-		for t in [0.68, 0.84]:
-			sleeve(m, dark, s, t, t + 0.04, ar[0], ar[1], ar[2], 10, false, false, 0.0, 0.015)
-		# layered spaulder: two leather shells and a strap
-		var dir := Vector3(s * 0.55, 1.0, 0.0)
-		_dome(m, leather, c + Vector3(s * 0.012, 0.02, 0), dir, 0.1, 0.07)
-		_dome(m, dark, c + Vector3(s * 0.024, -0.012, 0), dir, 0.112, 0.06)
-	# skirt of hanging strips round the hips, and the belt with a pouch
-	var k0 := tk(0.9)
-	var ring := _ring(0.9, k0[0] + 0.04, k0[1] + 0.04, k0[2] - 0.04, 14, 2.4)
-	for i in 14:
-		var p: Vector3 = ring[i]
-		var n := Vector3(p.x / (k0[0] + 0.04), 0, (p.z + 0.02) / ((k0[1] if p.z > 0 else -k0[2]) + 0.04)).normalized()
-		var th := atan2(n.x, n.z)
-		var mat = leather if i % 2 == 0 else dark
-		m.box(mat, Vector3(p.x, 0.82, p.z) + n * 0.006, Vector3(0.062, 0.14, 0.01), Basis(Vector3.UP, th) * Basis(Vector3.RIGHT, -0.08))
-	_belt(m, dark, iron, 1.06, 0.04)
-	m.box(leather, Vector3(0.17, 1.0, tk(1.0)[1] + 0.04), Vector3(0.075, 0.09, 0.04))
-	m.box(dark, Vector3(0.17, 1.045, tk(1.0)[1] + 0.056), Vector3(0.075, 0.02, 0.012))
+		sleeve(m, leather, s, 0.0, 0.2, ar[0], ar[1], ar[2], 10, false, false, 0.012, 0.01)
+		sleeve(m, leather, s, 0.62, 0.95, ar[0], ar[1], ar[2], 10, false, false, 0.0, 0.009)
+		sleeve(m, dark, s, 0.6, 0.63, ar[0], ar[1], ar[2], 10, false, false, 0.0, 0.013)
 	return _root("Armor_leather_body", m)
 
 
+## z of the torso's front (or back) surface at x, y, pushed out by margin (the shape _ring draws).
+static func _surface_z(x: float, y: float, margin: float, back := false) -> float:
+	var k := tk(y)
+	var hx: float = k[0] + margin
+	var u := clampf(absf(x) / hx, 0.0, 0.999)
+	var f := pow(1.0 - pow(u, 2.4), 1.0 / 2.4)
+	return (k[2] - margin) * f if back else (k[1] + margin) * f
+
+
+## A flat strap laid along a path of points on the body (boxes end to end, facing out the front or back).
+static func _strap(m, mat, pts: Array, width: float, thick: float, back := false) -> void:
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := b - a
+		var yv := d.normalized()
+		var out := Vector3(0, 0, -1.0 if back else 1.0)
+		var zv := (out - yv * out.dot(yv)).normalized()
+		var xv := yv.cross(zv)
+		m.box(mat, (a + b) * 0.5, Vector3(width, d.length() + 0.012, thick), Basis(xv, yv, zv))
+
+
+## Leather legs: plain dark trousers with a waistband. The boots cover the ankles.
 static func leather_legs() -> Node3D:
 	var m = _new_mesh([LEG_BONES_L, LEG_BONES_R])
-	var leather = Kit.get_mat("leather")
-	var dark = Kit.get_mat("leather_dark")
 	var cloth = Kit.get_mat("leather_dark")
 	_hip_band(m, cloth, 0.02, [0.86, 0.95, 1.04])
 	var lr := _lr([0.008, 0.004, 0.0])
 	for s in [1.0, -1.0]:
 		leg(m, cloth, s, 0.0, 1.0, lr[0], lr[1], lr[2], 10, false, 0.0)
-		# leather knee wrap and shin wraps
-		leg(m, leather, s, 0.42, 0.6, lr[0], lr[1], lr[2], 10, false, 0.0, 0.008)
-		for t in [0.68, 0.78, 0.88]:
-			leg(m, dark, s, t, t + 0.035, lr[0], lr[1], lr[2], 10, false, 0.0, 0.009)
-	_belt(m, dark, Kit.get_mat("iron"), 1.0, 0.03 + P.hip_extra)
+	# waistband
+	var band: Array = []
+	for y in [1.0, 1.045]:
+		var k := tk(y)
+		var mg: float = 0.026 + P.hip_extra
+		band.append(_ring(y, k[0] + mg, k[1] + mg, k[2] - mg, 18, 2.4))
+	m.loft(Kit.get_mat("leather"), band, false, false, false)
 	return _root("Armor_leather_legs", m)
 
 
@@ -875,8 +898,8 @@ static func leather_gloves() -> Node3D:
 		var wr := bp("hand_l")
 		var w := Vector3(wr.x * s, wr.y, wr.z)
 		var dx := Vector3(s, 0, 0)
-		# cuff
-		tube(m, dark, [w - dx * 0.09, w - dx * 0.03, w + dx * 0.02], [0.04, 0.043, 0.047], 10, true, false, false, Vector2(1.0, 1.0))
+		# a short cuff, flaring a little at the top
+		tube(m, dark, [w - dx * 0.08, w - dx * 0.03, w + dx * 0.02], [0.046, 0.044, 0.046], 10, true, false, false, Vector2(1.0, 1.0))
 		if P.get("gloves", "") == "fingers":
 			_gloved_hand(m, leather, dark, s)
 			continue
@@ -911,8 +934,6 @@ static func _gloved_hand(m, leather, dark, s: float) -> void:
 	for k in [-0.005, 0.03, 0.075, 0.105, 0.125]:
 		pts.append(w + dx * k)
 	tube(m, leather, pts, [0.050, 0.059, 0.063, 0.060, 0.052], 10, true, false, true, Vector2(1.0, 0.56))
-	# a dark strap across the back of the hand
-	tube(m, dark, [w + dx * 0.05, w + dx * 0.068], [0.066, 0.066], 10, true, false, false, Vector2(1.0, 0.6))
 	for f in ["index", "middle", "ring", "pinky"]:
 		var fp: Array = []
 		var base := bp(f + "_01_l")
@@ -966,7 +987,8 @@ static func leather_boots() -> Node3D:
 		# shoe: cross-sections from heel (0) to toe (1)
 		for layer in 2:
 			var rings: Array = []
-			for st in [[0.0, 0.5, 0.085], [0.1, 0.92, 0.13], [0.28, 1.0, 0.135], [0.5, 1.0, 0.105], [0.76, 0.95, 0.078], [0.93, 0.72, 0.06], [1.0, 0.4, 0.04]]:
+			# a plain, low toe (the sheet's worn boots), not a rounded clog
+			for st in [[0.0, 0.5, 0.085], [0.1, 0.92, 0.13], [0.28, 1.0, 0.13], [0.5, 0.97, 0.092], [0.76, 0.9, 0.066], [0.93, 0.68, 0.05], [1.0, 0.38, 0.034]]:
 				var z: float = lerpf(zb, zf, st[0])
 				var top: float = st[2] + lift
 				var bot := 0.022 if layer == 1 else 0.004
@@ -983,6 +1005,88 @@ static func leather_boots() -> Node3D:
 				rings.append(ring)
 			m.loft(dark if layer == 1 else leather, rings, true, true, true)
 	return _root("Armor_leather_boots", m)
+
+
+## Leather hood (head slot): a plain hood, open round the face, coming to a soft point at the back of
+## the head, with a short cowl over the shoulders. Weights follow the body, so it turns with the head
+## and the cowl stays on the shoulders. Head armor hides the hair.
+static func leather_hood() -> Node3D:
+	var m = _new_mesh([["spine_03", "neck_01", "Head", "clavicle_l", "clavicle_r"]])
+	var leather = Kit.get_mat("leather")
+	var dark = Kit.get_mat("leather_dark")
+	var dz: float = P.head_dz
+	# [height, kind, margin, half-angle of the hood from the back of the head, in degrees]
+	var rows := [
+		[1.44, "torso", 0.036, 180.0], [1.48, "torso", 0.034, 180.0], [1.52, "neck", 0.045, 180.0],
+		[1.56, "neck", 0.04, 180.0], [1.60, "head", 0.032, 152.0], [1.65, "head", 0.03, 128.0],
+		[1.72, "head", 0.03, 124.0], [1.78, "head", 0.031, 132.0], [1.83, "head", 0.033, 162.0],
+		[1.87, "head", 0.03, 180.0],
+	]
+	var n := 22
+	var rings: Array = []
+	for r in rows:
+		var y: float = r[0]
+		var mg: float = r[2]
+		var hx: float
+		var cz: float
+		var hz: float
+		match r[1]:
+			"torso":
+				var k := tk(y)
+				hx = k[0] + mg
+				cz = (k[1] + k[2]) * 0.5
+				hz = (k[1] - k[2]) * 0.5 + mg
+			"neck":
+				var k := _neck_key(y)
+				hx = k[0] + mg + 0.03
+				cz = (k[1] + k[2]) * 0.5
+				hz = (k[1] - k[2]) * 0.5 + mg + 0.02
+			_:
+				var t := clampf((y - 1.70) / 0.15, -1.0, 1.0)
+				var sc := sqrt(maxf(1.0 - t * t, 0.0))
+				hx = P.head_hx * sc + mg
+				hz = P.head_hz * sc + mg
+				cz = dz - 0.008
+		var amax := deg_to_rad(r[3])
+		var ring := PackedVector3Array()
+		for i in n + 1:
+			var a := lerpf(-amax, amax, float(i) / n)
+			var sn := sin(a)
+			var cs := cos(a)
+			ring.append(Vector3(hx * signf(sn) * pow(absf(sn), 2.0 / 2.4), y, cz - hz * signf(cs) * pow(absf(cs), 2.0 / 2.4)))
+		rings.append(ring)
+	# the soft point at the back of the crown
+	var tip := PackedVector3Array()
+	for i in n + 1:
+		tip.append(Vector3(0.0, 1.905, dz - 0.075))
+	rings.append(tip)
+	m.loft(leather, rings, true, false, false, false)
+	# a dark stitched edge round the face opening
+	var edge: Array = []
+	for i in range(4, 10):
+		edge.append(rings[i][0])
+	edge.reverse()
+	for i in range(4, 10):
+		edge.append(rings[i][n])
+	for i in edge.size() - 1:
+		m.rod(dark, edge[i], edge[i + 1], 0.007, 0.007, 5)
+	return _root("Armor_leather_hood", m)
+
+
+## Leather pauldrons (shoulder slot): a rounded leather cap over each shoulder with one lame under it.
+static func leather_pauldrons() -> Node3D:
+	var m = _new_mesh([ARM_BONES_L, ARM_BONES_R])
+	var leather = Kit.get_mat("leather")
+	var dark = Kit.get_mat("leather_dark")
+	var ar := _ar()
+	for s in [1.0, -1.0]:
+		var sh := bp("upperarm_l")
+		var c := Vector3(sh.x * s, sh.y, sh.z)
+		var dir := Vector3(s * 0.6, 1.0, 0.0)
+		# sits out far enough to clear a hood's cowl or a mail shirt under it
+		_dome(m, leather, c + Vector3(s * 0.02, 0.034, 0.0), dir, ar[0] + 0.07, 0.085, 14)
+		_dome(m, dark, c + Vector3(s * 0.045, -0.02, 0.0), Vector3(s * 0.9, 1.0, 0.0), ar[0] + 0.058, 0.055, 14)
+	return _root("Armor_leather_pauldrons", m)
 
 
 ## Wizard cloak: a cape over the shoulders with the hood bunched at the neck, open at the front, falling to the calves.
@@ -1053,6 +1157,11 @@ static func catalog() -> Array:
 			"grid": Vector2i(2, 2), "weight": 0.5, "value": 8, "level": 1, "armor": 2.0, "stats": {}, "flavor": "Cracked at the knuckles, soft in the palm."})
 	out.append({"id": "item_leather_boots", "name": "Leather Boots", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 6, "tier": "leather", "build": "leather_boots",
 			"grid": Vector2i(2, 2), "weight": 1.2, "value": 12, "level": 1, "armor": 3.0, "stats": {}, "flavor": "Resoled more than once."})
+	# data-only items until now: they get models (stats and names stay as they are in data/items/armor)
+	out.append({"id": "item_leather_hood", "name": "Leather Hood", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 1, "tier": "leather", "build": "leather_hood",
+			"grid": Vector2i(2, 2), "weight": 1.5, "value": 8, "level": 1, "armor": 4.0, "stats": {"agility": 1}, "flavor": ""})
+	out.append({"id": "item_leather_pauldrons", "name": "Leather Pauldrons", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 2, "tier": "leather", "build": "leather_pauldrons",
+			"grid": Vector2i(2, 2), "weight": 1.5, "value": 10, "level": 1, "armor": 3.0, "stats": {}, "flavor": ""})
 	out.append({"id": "item_wizard_cloak", "name": "Wizard Cloak", "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 7, "tier": "cloth", "build": "wizard_cloak",
 			"grid": Vector2i(2, 3), "weight": 1.2, "value": 24, "level": 1, "armor": 1.0, "stats": {"intellect": 1}, "flavor": "Deep blue, with a clasp that has seen better years."})
 	for c in [["blue", "Wizard Hat", "item_wizard_hat", 18], ["grey", "Grey Wizard Hat", "item_wizard_hat_grey", 18], ["red", "Red Wizard Hat", "item_wizard_hat_red", 18]]:
@@ -1075,6 +1184,8 @@ static func build(name: String, profile := "outcast") -> Node3D:
 		"wizard_robe_bottom": return wizard_robe_bottom()
 		"leather_gloves": return leather_gloves()
 		"leather_boots": return leather_boots()
+		"leather_hood": return leather_hood()
+		"leather_pauldrons": return leather_pauldrons()
 		"wizard_cloak": return wizard_cloak()
 		"wizard_hat_blue": return wizard_hat("blue")
 		"wizard_hat_grey": return wizard_hat("grey")

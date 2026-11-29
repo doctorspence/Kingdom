@@ -202,6 +202,7 @@ var net_main := &""
 var net_off := &""
 ## Worn armor item IDs (head / chest / legs), so friends see your armor too.
 var net_head := &""
+var net_shoulders := &""
 var net_chest := &""
 var net_legs := &""
 var net_hands := &""
@@ -311,6 +312,7 @@ func _refresh_gear() -> void:
 		net_main = main.base.id if main and main.base.weapon else &""
 		net_off = off.base.id if off and off.base.shield else &""
 		net_head = _worn_id("head")
+		net_shoulders = _worn_id("shoulders")
 		net_chest = _worn_id("chest")
 		net_legs = _worn_id("legs")
 		net_hands = _worn_id("hands")
@@ -334,7 +336,7 @@ func _on_gear_changed() -> void:
 
 
 func _apply_look() -> void:
-	var key := "%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_body, net_color, net_main, net_off, net_head, net_chest, net_legs, net_hands, net_feet, net_cloak]
+	var key := "%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
 	if key == _shown_look:
 		return
 	_shown_look = key
@@ -345,7 +347,7 @@ func _apply_look() -> void:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1)
-	for pair in [["head", net_head], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
+	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
 		model.set_armor(pair[0], worn.model_scene if worn else null)
 	model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])

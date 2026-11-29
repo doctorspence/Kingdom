@@ -87,6 +87,9 @@ properties/22/replication_mode = 2
 properties/23/path = NodePath(".:net_stealth")
 properties/23/spawn = true
 properties/23/replication_mode = 2
+properties/24/path = NodePath(".:net_shoulders")
+properties/24/spawn = true
+properties/24/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
