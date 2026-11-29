@@ -18,8 +18,9 @@ const STYLES := {
 	"dark_steel": ["steel", Color(0.55, 0.56, 0.64), 0.4, 0.45],
 	"iron": ["iron", Color(0.6, 0.56, 0.52), 0.4, 0.55],
 	"bronze": ["gold", Color(1, 0.8, 0.5), 0.45, 0.4],
-	"leather": ["leather", Color(0.3, 0.18, 0.1), 0.0, 0.72],
-	"leather_dark": ["leather", Color(0.17, 0.11, 0.075), 0.0, 0.72],
+	# a deep, not orange, brown (armor sheet 2026-11-29), with pale worn scuffs painted in _paint
+	"leather": ["leather", Color(0.25, 0.16, 0.105), 0.0, 0.72],
+	"leather_dark": ["leather", Color(0.14, 0.095, 0.07), 0.0, 0.72],
 	"cloth_coarse": ["cloth", Color(0.5, 0.42, 0.32), 0.0, 0.92],
 	"cloth_blue": ["cloth", Color(0.15, 0.22, 0.5), 0.0, 0.9],
 	"cloth_grey": ["cloth", Color(0.4, 0.4, 0.44), 0.0, 0.9],
@@ -562,10 +563,13 @@ static func _paint(kind: Array, P: Vector3, N: Vector3, hi: float, lo: float, ri
 		"leather":
 			var grain := nz.a.get_noise_3d(P.x * 190.0, P.y * 190.0, P.z * 190.0)
 			var blot := nz.b.get_noise_3d(P.x * 9.0, P.y * 9.0, P.z * 9.0)
-			var shadow := base * Color(0.55, 0.5, 0.7)
-			var light := base * Color(1.5, 1.32, 1.05)
+			var shadow := base * Color(0.5, 0.47, 0.62)
+			var light := base * Color(1.55, 1.48, 1.35)
 			col = _mix(shadow, light, smoothstep(0.1, 0.95, shade))
 			col *= 1.0 + 0.16 * grain + 0.2 * blot
+			# pale scuffs where the leather has been rubbed (drybrushed patches)
+			var scuff := smoothstep(0.3, 0.62, nz.c.get_noise_3d(P.x * 34.0, P.y * 34.0, P.z * 34.0) + grain * 0.25)
+			col = _mix(col, light * Color(1.3, 1.22, 1.12), scuff * 0.4 * (0.5 + 0.5 * shade))
 			col = _mix(col, light * Color(1.35, 1.25, 1.1), hi * 0.85)    # worn edges go pale
 			col = _mix(col, shadow * 0.35, lo * 0.9)
 			if rim > 0.0:
