@@ -358,12 +358,34 @@ func play(anim_name: StringName, blend := 0.15, speed := 1.0, restart := false) 
 		return
 	_current = anim_name
 	_anim.play(anim_name, blend)
+	_offset_loop(anim_name)
 	play_count += 1
 	anim_started.emit(anim_name)
 
 
 ## Counts every animation start, so other players' screens can copy them.
 var play_count := 0
+
+## Where in a loop (0-1) this character starts its looping clips (walk, run, idle...),
+## so a group that sets off together doesn't step in lockstep. Taken from the
+## character's node name, so every machine picks the same one.
+var loop_phase := -1.0
+
+
+func _offset_loop(anim_name: StringName) -> void:
+	var a := _anim.get_animation(anim_name)
+	if a == null or a.loop_mode == Animation.LOOP_NONE or a.length <= 0.0:
+		return
+	if loop_phase < 0.0:
+		# The character's body (enemy, player), not a wrapper such as "Visual".
+		var body: Node = self
+		while body.get_parent() and not body is CharacterBody3D:
+			body = body.get_parent()
+		if not body is CharacterBody3D:
+			body = get_parent() if get_parent() else self
+		# Names like Spawn_1 / Spawn_2 hash to neighbouring numbers: spread them over the loop.
+		loop_phase = fposmod(float(hash(String(body.name))) * 0.6180339887, 1.0)
+	_anim.seek(fmod(loop_phase, 1.0) * a.length, true)
 
 
 func get_speed() -> float:
@@ -378,6 +400,7 @@ func mirror(anim_name: StringName, speed: float, count: int) -> void:
 			_current = anim_name
 			_anim.play(anim_name, 0.1)
 			_anim.seek(0.0, true)
+			_offset_loop(anim_name)
 			anim_started.emit(anim_name)
 	if _anim:
 		_anim.speed_scale = speed
