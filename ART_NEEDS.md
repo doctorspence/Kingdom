@@ -97,7 +97,7 @@ The art and sound shopping list, grouped by the phase that needs it. We use **gr
 | Rain | Rain particles, splashes, wet-surface look | Particles + shader | | 🟨 streaks only |
 | White Knight Zealot | Wears the White Knight character, red-cross heater shield, steel sword | `assets/characters/white_knight/` | ⭐ textures | ✅ (horn still missing) |
 | White Knight (character) | Great helm, mail, ivory tabard with the red cross, pauldrons, boots (owner's sheet, `docs/white_knight/`) | Code, textured from the owner's sheet (`assets/characters/white_knight/`) | ⭐⭐ | ✅ (the Zealot wears it) |
-| Gaunt Hound | Starved wolf-like dog, rigged (run, bite, lunge, howl) | Quaternius animals | ⭐ textures | 🟨 box body |
+| Gaunt Hound | Starved wolf-like dog, rigged (run, bite, lunge, howl) | **Forest Wolf** (TRELLIS from `docs/concept/wolf/`, own quadruped rig) | ⭐ final | ✅ rigged wolf, 12 clips (2026-11-27) |
 | Hobb the Unhanged | Bandit chief with a noose around his neck | Humanoid + outfits | ⭐ | ⬜ |
 | Map | Parchment map art, icons (shrine, party, you) | n/a | ⭐⭐ | 🟨 shaded terrain |
 | **Music** | 2–3 ambient zone loops (day, night), a combat sting | OpenGameArt (CC0) or commissioned | | ⬜ |

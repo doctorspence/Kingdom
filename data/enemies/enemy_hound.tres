@@ -46,6 +46,28 @@ lunge_end = 0.5
 weight = 0.8
 max_use_distance = 4.5
 
+[sub_resource type="Resource" id="Attack_claw"]
+script = ExtResource("2_attack")
+display_name = "Claw swipe"
+anim = &"claw"
+hit_start = 0.33
+hit_end = 0.47
+end_time = 0.9
+track_until = 0.3
+extra_hits = null
+telegraph_time = 0.08
+base_damage = 8.0
+base_poise_damage = 10.0
+status = 1
+status_amount = 10.0
+reach = 1.7
+arc_degrees = 110.0
+lunge_distance = 0.3
+lunge_start = 0.25
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.2
+
 [resource]
 script = ExtResource("1_enemy")
 id = &"enemy_gaunt_hound"
@@ -72,7 +94,7 @@ leash_range = 45.0
 attack_range = 4.5
 attack_cooldown_min = 0.5
 attack_cooldown_max = 1.1
-attacks = Array[ExtResource("2_attack")]([SubResource("Attack_bite"), SubResource("Attack_lunge")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Attack_bite"), SubResource("Attack_lunge"), SubResource("Attack_claw")])
 body_tint = Color(0.22, 0.2, 0.18, 1)
 scale = 1.0
 lock_height = 0.8
