@@ -6,10 +6,16 @@ const Shape := preload("res://assets/characters/bandit/bandit_shape.gd")
 
 ## Head cross-sections: [height, half width, front, back, half width of the flat face].
 ## Front and back are measured from HEAD_Z.
+## Close to a real man's head (2026-11-28, owner: "too much like cavemen"): about 16 cm wide and
+## 22 cm deep, an upright forehead, a brow ridge only about a centimetre proud of the eyes, cheekbones
+## and jaw narrowing to a chin that sits a little behind the brow, and a rounder skull behind.
+## (The first, heavier head was 20 cm wide with the jaw as far forward as the brow.)
 const HEAD := [
-	[1.566, 0.034, 0.096, 0.006, 0.026], [1.586, 0.066, 0.108, -0.044, 0.044], [1.618, 0.082, 0.108, -0.078, 0.052],
-	[1.652, 0.090, 0.108, -0.098, 0.058], [1.690, 0.094, 0.098, -0.110, 0.064], [1.714, 0.098, 0.114, -0.114, 0.068],
-	[1.748, 0.096, 0.104, -0.116, 0.062], [1.790, 0.080, 0.080, -0.102, 0.048], [1.818, 0.044, 0.040, -0.062, 0.026],
+	[1.566, 0.028, 0.066, 0.000, 0.018], [1.586, 0.048, 0.090, -0.040, 0.026], [1.612, 0.062, 0.096, -0.074, 0.034],
+	[1.640, 0.070, 0.098, -0.094, 0.040], [1.668, 0.077, 0.094, -0.106, 0.046], [1.692, 0.080, 0.090, -0.112, 0.050],
+	[1.712, 0.081, 0.100, -0.116, 0.052], [1.748, 0.082, 0.097, -0.120, 0.050], [1.780, 0.077, 0.087, -0.116, 0.044],
+	[1.804, 0.064, 0.068, -0.100, 0.036],
+	[1.822, 0.040, 0.040, -0.066, 0.022], [1.830, 0.014, 0.012, -0.030, 0.008],
 ]
 const HEAD_Z := -0.004
 
@@ -64,7 +70,7 @@ static func head_ring(y: float, margin := 0.0) -> Array:
 	var k: Array = Shape.lerp_rows(HEAD, y)
 	var front: float = k[1]
 	if y > 1.690 and y < 1.748:
-		var plain := lerpf(0.098, 0.104, (y - 1.690) / 0.058)
+		var plain := lerpf(0.090, 0.097, (y - 1.690) / 0.058)
 		front = plain + (front - plain) * float(F.ridge)
 	var jaw := lerpf(float(F.jaw), 1.0, smoothstep(1.586, 1.660, y)) * float(F.head_w)
 	var hw: float = k[0] * jaw + margin
@@ -73,7 +79,7 @@ static func head_ring(y: float, margin := 0.0) -> Array:
 	var fw: float = k[3] * jaw + margin * 0.6
 	var right := [
 		Vector2(0.0, b), Vector2(hw * 0.62, b * 0.88), Vector2(hw * 0.94, b * 0.42), Vector2(hw, f * 0.08),
-		Vector2(hw * 0.92, f * 0.56), Vector2(fw, f * 0.93), Vector2(0.0, f),
+		Vector2(hw * 0.90, f * 0.60), Vector2(fw, f * 0.91), Vector2(0.0, f),
 	]
 	var out := []
 	for i in 7:
@@ -231,7 +237,7 @@ static func _face(m, masked: bool) -> void:
 			var outer := Vector3(bl * s, bo, face_z(bl, bo) + lift * 0.62)
 			m.bar("brow", inner, outer, float(F.brow_w), float(F.brow_t), Vector3.BACK, w)
 		# ears
-		var e := Vector3(0.098 * s, 1.668, -0.018)
+		var e := Vector3(((head_ring(1.668)[3] as Vector3).x - 0.002) * s, 1.668, -0.018)
 		var ear := [e + Vector3(0, 0.030, 0.012), e + Vector3(0.016 * s, 0.034, -0.014), e + Vector3(0.014 * s, -0.004, -0.024),
 				e + Vector3(0.002 * s, -0.030, -0.002), e + Vector3(0, -0.012, 0.016)]
 		m.poly("ear", ear, w, e + Vector3(-0.03 * s, 0, 0))

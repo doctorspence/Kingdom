@@ -60,7 +60,9 @@ static func armor_entries() -> Array:
 	return A.catalog()
 
 
-static func build_model(e: Dictionary, profile := "outcast") -> Node3D:
+static func build_model(e: Dictionary, profile := "") -> Node3D:
+	if profile == "":
+		profile = A.male_profile()
 	var t: String = e.tier
 	match e.build:
 		"dagger": return W.sword_like("dagger", t)

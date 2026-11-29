@@ -185,7 +185,7 @@ static func _mesh_path(e: Dictionary) -> String:
 ## Run again without "bake" after an --import to assemble the scenes.
 func _bake(e: Dictionary) -> void:
 	A.paint_size = 1024
-	var model := A.build(e.build, "outcast")
+	var model := A.build(e.build, A.male_profile())
 	A.paint_size = 0
 	if model == null:
 		push_error("no model for " + String(e.id))

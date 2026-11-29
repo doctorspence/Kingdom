@@ -45,6 +45,28 @@ const PROFILES := {
 		"leg": [Vector3(0.12, 0.93, -0.035), Vector3(0.165, 0.50, -0.06), Vector3(0.19, 0.12, -0.09)],
 		"leg_r": [0.12, 0.086, 0.062], "arm_r": [0.092, 0.07, 0.048], "hip_extra": 0.03,
 	},
+	# The player built like the bandits (assets/characters/hero/): the shirt body (bandit_shape.gd TORSO,
+	# 6 mm out for its boxier cross-section), the trousers round the hips, the bare skull (head armor
+	# hides the hair), the skin of the arms (chest armor hides the sleeves and bracers) and the trouser
+	# legs and boot cuffs. Its legs run down the skeleton's own joints. Armor copies its skin weights
+	# from the same body ("weights", tools/build_hero.gd), and the plate sculpts, fitted to the old
+	# Outcast, are moved onto it (_fit_sculpt).
+	"hero": {
+		"torso": [
+			[0.86, 0.201, 0.111, -0.136], [0.95, 0.186, 0.111, -0.136], [1.05, 0.152, 0.112, -0.118], [1.15, 0.152, 0.118, -0.116],
+			[1.22, 0.166, 0.129, -0.125], [1.30, 0.187, 0.143, -0.144], [1.38, 0.205, 0.147, -0.161], [1.46, 0.200, 0.123, -0.159],
+			[1.52, 0.134, 0.080, -0.128], [1.57, 0.076, 0.054, -0.092],
+		],
+		"neck": [[1.40, 0.205, 0.145, -0.16], [1.48, 0.18, 0.11, -0.15], [1.52, 0.134, 0.08, -0.128], [1.60, 0.068, 0.093, -0.087], [1.65, 0.074, 0.093, -0.102], [1.70, 0.081, 0.092, -0.120]],
+		"head_dz": -0.015, "head_hx": 0.084, "head_hz": 0.110,
+		"leg": null, "leg_r": [0.11, 0.1, 0.072], "arm_r": [0.085, 0.07, 0.05], "hip_extra": 0.02,
+		"weights": "res://assets/characters/hero/hero_weights.res", "from_outcast": true,
+		# boots: where the shaft starts (fraction down the leg: the trousers tuck in at 0.40 m), and the shoe
+		"boot_t": 0.58, "shoe": [0.094, -0.128, 0.192, 0.072],
+		"gloves": "fingers",
+		# plate greaves shrink this much where they go into the boots
+		"tuck": 0.62,
+	},
 }
 
 ## The profile the pieces are built for right now (set by use_profile / build).
@@ -60,6 +82,12 @@ static var P: Dictionary = PROFILES["outcast"]
 
 static func use_profile(name: String) -> void:
 	P = PROFILES[name]
+
+
+## The body the broad (male) armor is fitted to: the bandit-style player once it is built
+## (tools/build_hero.gd), the old Outcast model before that.
+static func male_profile() -> String:
+	return "hero" if ResourceLoader.exists(PROFILES["hero"].weights) else "outcast"
 
 
 ## [half width, front z, back z] of the body at height y.
@@ -121,11 +149,78 @@ const ARM_BONES_R := ["spine_03", "clavicle_r", "upperarm_r", "lowerarm_r", "han
 
 
 static var _src := {}
+static var _own_src := {}
+
+
+## A sculpt fitted to the old Outcast (tools/prepare_glb_armor.gd), moved onto the current profile's
+## body: the torso by its cross-sections (centre, width and depth at each height), the legs from the
+## Outcast's splayed legs onto this body's, scaled by the leg radii. Arms and head stay put.
+static func _fit_sculpt(mesh: ArrayMesh) -> ArrayMesh:
+	if not P.get("from_outcast", false):
+		return mesh
+	var O: Dictionary = PROFILES["outcast"]
+	var arr := mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var hero_leg := _leg_path(1.0)
+	for i in vs.size():
+		var p := vs[i]
+		var q := p
+		# torso: by cross-section, fading out along the arms
+		var yt := clampf(p.y, 0.86, 1.57)
+		var ko := _lerp_key(O.torso, yt)
+		var kh := _lerp_key(P.torso, yt)
+		var czo: float = (ko[1] + ko[2]) * 0.5
+		var hdo: float = (ko[1] - ko[2]) * 0.5
+		var czh: float = (kh[1] + kh[2]) * 0.5
+		var hdh: float = (kh[1] - kh[2]) * 0.5
+		var torso := Vector3(p.x * kh[0] / ko[0], p.y, czh + (p.z - czo) * hdh / hdo)
+		var on_body := smoothstep(ko[0] + 0.16, ko[0] - 0.02, absf(p.x))
+		q = p.lerp(torso, on_body)
+		# legs: from the Outcast's leg line onto this body's
+		if p.y < 1.0:
+			var s := signf(p.x) if absf(p.x) > 0.001 else 1.0
+			var lo := _path_at(O.leg, p.y, s)
+			var lh := _path_at(hero_leg, p.y, s)
+			var tl := clampf((0.93 - p.y) / 0.81, 0.0, 1.0)
+			var ro := _limb_r(O.leg_r, tl)
+			var rh := _limb_r(P.leg_r, tl)
+			var d := Vector3(p.x - lo.x, 0.0, p.z - lo.z) * (rh / ro)
+			# below the knee the greaves tuck into the body's boots instead of hiding them
+			d *= lerpf(1.0, P.get("tuck", 1.0), smoothstep(0.48, 0.40, p.y))
+			var leg_p := Vector3(lh.x + d.x, p.y, lh.z + d.z)
+			q = q.lerp(leg_p, smoothstep(1.0, 0.86, p.y))
+		vs[i] = q
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+
+## The point at height y on a hip-knee-ankle line (left leg numbers, mirrored by s).
+static func _path_at(path: Array, y: float, s: float) -> Vector3:
+	var a: Vector3 = path[0]
+	var b: Vector3 = path[1]
+	var c: Vector3 = path[2]
+	var p: Vector3
+	if y >= b.y:
+		p = a.lerp(b, clampf((a.y - y) / (a.y - b.y), 0.0, 1.0))
+	else:
+		p = b.lerp(c, clampf((b.y - y) / (b.y - c.y), 0.0, 1.0))
+	return Vector3(absf(p.x) * s, y, p.z)
 
 
 ## The mannequin's own skinned vertices (positions, bone indices mapped to the skeleton, weights): armor
 ## copies its weights from here (eq_mesh.gd weight_src) so it bends exactly like a body.
 static func body_source() -> Dictionary:
+	var own: String = P.get("weights", "")
+	if own != "" and ResourceLoader.exists(own):
+		# a body built on this skeleton (bone indices are already the skeleton's)
+		if not _own_src.has(own):
+			var arr := (load(own) as ArrayMesh).surface_get_arrays(0)
+			_own_src[own] = {"v": arr[Mesh.ARRAY_VERTEX], "b": arr[Mesh.ARRAY_BONES], "w": arr[Mesh.ARRAY_WEIGHTS]}
+		return _own_src[own]
 	if not _src.is_empty():
 		return _src
 	var scene: Node = (load(RIG_SCENE) as PackedScene).instantiate()
@@ -650,7 +745,7 @@ static func platebody() -> Node3D:
 	var dark = Kit.get_mat("dark_steel")
 	var mail = Kit.get_mat("chainmail")
 	var leather = Kit.get_mat("leather_dark")
-	m.add_sculpt(load(PLATE_SCULPT), func(c: Vector3):
+	m.add_sculpt(_fit_sculpt(load(PLATE_SCULPT)), func(c: Vector3):
 		if absf(c.x) > 0.215 and c.y > 1.26:
 			return mail
 		if c.y < 1.09:
@@ -742,7 +837,7 @@ static func plate_legs() -> Node3D:
 	var steel = Kit.get_mat("steel")
 	var dark = Kit.get_mat("dark_steel")
 	var leather = Kit.get_mat("leather_dark")
-	m.add_sculpt(load(PLATE_LEGS_SCULPT), func(c: Vector3):
+	m.add_sculpt(_fit_sculpt(load(PLATE_LEGS_SCULPT)), func(c: Vector3):
 		if c.y > 1.0:
 			return leather
 		if absf(c.y - 0.56) < 0.07:
@@ -782,6 +877,9 @@ static func leather_gloves() -> Node3D:
 		var dx := Vector3(s, 0, 0)
 		# cuff
 		tube(m, dark, [w - dx * 0.09, w - dx * 0.03, w + dx * 0.02], [0.04, 0.043, 0.047], 10, true, false, false, Vector2(1.0, 1.0))
+		if P.get("gloves", "") == "fingers":
+			_gloved_hand(m, leather, dark, s)
+			continue
 		# mitt over the hand (flat: wide in z, thin in y)
 		var pts: Array = []
 		var rad: Array = []
@@ -802,6 +900,36 @@ static func leather_gloves() -> Node3D:
 	return _root("Armor_leather_gloves", m)
 
 
+## A glove with real fingers, a little bigger than the hand under it: each finger and the thumb follow
+## their own bones (weights copied from the body), so the glove closes round a weapon like the hand.
+static func _gloved_hand(m, leather, dark, s: float) -> void:
+	var wr := bp("hand_l")
+	var w := Vector3(wr.x * s, wr.y + 0.003, wr.z - 0.002)
+	var dx := Vector3(s, 0, 0)
+	# back and palm, flat and wide
+	var pts: Array = []
+	for k in [-0.005, 0.03, 0.075, 0.105, 0.125]:
+		pts.append(w + dx * k)
+	tube(m, leather, pts, [0.050, 0.059, 0.063, 0.060, 0.052], 10, true, false, true, Vector2(1.0, 0.56))
+	# a dark strap across the back of the hand
+	tube(m, dark, [w + dx * 0.05, w + dx * 0.068], [0.066, 0.066], 10, true, false, false, Vector2(1.0, 0.6))
+	for f in ["index", "middle", "ring", "pinky"]:
+		var fp: Array = []
+		var base := bp(f + "_01_l")
+		fp.append(Vector3((base.x - 0.018) * s, base.y + 0.004, base.z))
+		for j in ["_01_l", "_02_l", "_03_l", "_04_leaf_l"]:
+			var b := bp(f + j)
+			fp.append(Vector3(b.x * s, b.y + 0.004, b.z))
+		var tip: Vector3 = fp[fp.size() - 1]
+		fp[fp.size() - 1] = tip + dx * 0.004
+		tube(m, leather, fp, [0.020, 0.020, 0.019, 0.017, 0.013], 6, true, false, true, Vector2(0.82, 1.0))
+	var tp: Array = []
+	for j in ["thumb_01_l", "thumb_02_l", "thumb_03_l", "thumb_04_leaf_l"]:
+		var t := bp(j)
+		tp.append(Vector3(t.x * s, t.y + 0.004, t.z))
+	tube(m, leather, tp, [0.031, 0.026, 0.021, 0.015], 7, true, false, true)
+
+
 ## A boot: a shaft up the leg to mid-shin with a folded cuff, and a shoe shape over the foot.
 static func leather_boots() -> Node3D:
 	var m = _new_mesh([["calf_l", "foot_l"], ["calf_r", "foot_r"]])
@@ -811,7 +939,15 @@ static func leather_boots() -> Node3D:
 	var zb: float
 	var zf: float
 	var hw: float
-	if P.leg == null:
+	var lift := 0.0
+	if P.has("shoe"):
+		# [x, heel z, toe z, half width] round the profile's own boots, a little taller
+		cx = P.shoe[0]
+		zb = P.shoe[1]
+		zf = P.shoe[2]
+		hw = P.shoe[3]
+		lift = 0.016
+	elif P.leg == null:
 		cx = 0.089
 		zb = -0.095
 		zf = 0.2
@@ -824,14 +960,15 @@ static func leather_boots() -> Node3D:
 	var lr := _lr()
 	for s in [1.0, -1.0]:
 		# shaft: from the shin (t 0.72) to the ankle, a little wider than the plain leg
-		leg(m, leather, s, 0.72, 1.0, lr[0], lr[1] + 0.003, lr[2], 12, false, 0.004, 0.012)
-		leg(m, dark, s, 0.69, 0.74, lr[0], lr[1] + 0.003, lr[2], 12, false, 0.0, 0.02)   # folded cuff
+		var bt: float = P.get("boot_t", 0.72)
+		leg(m, leather, s, bt, 1.0, lr[0], lr[1] + 0.003, lr[2], 12, false, 0.004, 0.012)
+		leg(m, dark, s, bt - 0.03, bt + 0.02, lr[0], lr[1] + 0.003, lr[2], 12, false, 0.0, 0.02)   # folded cuff
 		# shoe: cross-sections from heel (0) to toe (1)
 		for layer in 2:
 			var rings: Array = []
 			for st in [[0.0, 0.5, 0.085], [0.1, 0.92, 0.13], [0.28, 1.0, 0.135], [0.5, 1.0, 0.105], [0.76, 0.95, 0.078], [0.93, 0.72, 0.06], [1.0, 0.4, 0.04]]:
 				var z: float = lerpf(zb, zf, st[0])
-				var top: float = st[2]
+				var top: float = st[2] + lift
 				var bot := 0.022 if layer == 1 else 0.004
 				var topl: float = (0.024 if layer == 1 else top)
 				var yc := (topl + bot) * 0.5

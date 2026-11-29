@@ -62,12 +62,41 @@ static func _regions(name_: String) -> Array:
 	return out
 
 
+## The player built like the bandits (assets/characters/hero/, tools/build_hero.gd). When it exists the
+## broad body wears it in place of everything below: split into pieces that hide under armor.
+const HERO_SCENE := "res://assets/characters/hero/hero_male.scn"
+const HeroParts := preload("res://assets/characters/hero/hero_parts.gd")
+
+
+static func has_hero(female: bool) -> bool:
+	return not female and ResourceLoader.exists(HERO_SCENE)
+
+
+## Whether an outfit piece is hidden while the armor slots in `worn` are filled.
+static func is_hidden(piece: String, female: bool, worn: Dictionary) -> bool:
+	if has_hero(female):
+		for slot: String in HeroParts.PIECES.get(piece, []):
+			if worn.has(slot):
+				return true
+		return false
+	var by: String = HIDDEN_BY.get(piece, "")
+	return (by != "" and worn.has(by)) or (piece == "cloak" and not worn.is_empty())
+
+
 ## piece name -> Array of [ArrayMesh, Skin], built once per body type.
 static func parts(female: bool) -> Dictionary:
 	if _cache.has(female):
 		return _cache[female]
 	var skin := A.make_skin()
 	var out := {}
+	if has_hero(female):
+		var inst: Node = (load(HERO_SCENE) as PackedScene).instantiate()
+		for mi in inst.get_children():
+			if mi is MeshInstance3D:
+				out[String(mi.name)] = [[(mi as MeshInstance3D).mesh, (mi as MeshInstance3D).skin]]
+		inst.free()
+		_cache[female] = out
+		return out
 	if has_model(female):
 		# The fitted model is split into named regions (tools/fit_outcast.gd). With a no-cloak body
 		# model, the body comes from that and only the cloak from the cloaked one, so chest armor

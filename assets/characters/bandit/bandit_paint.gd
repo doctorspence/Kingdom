@@ -284,9 +284,9 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 				var socket := Vector2((ax - 0.033) / 0.030, (p.y - 1.690) / 0.017).length()
 				col = _mix(col, Color(0.33, 0.18, 0.13), (1.0 - smoothstep(0.55, 1.15, socket)) * float(F.socket))
 				# cheekbone light and hollow cheeks
-				var bone := Vector2((ax - 0.060) / 0.028, (p.y - 1.664) / 0.011).length()
+				var bone := Vector2((ax - 0.055) / 0.024, (p.y - 1.664) / 0.011).length()
 				col = _mix(col, Color(0.86, 0.62, 0.42), (1.0 - smoothstep(0.4, 1.0, bone)) * float(F.cheek))
-				var hollow := Vector2((ax - 0.062) / 0.026, (p.y - 1.634) / 0.016).length()
+				var hollow := Vector2((ax - 0.055) / 0.022, (p.y - 1.634) / 0.016).length()
 				col = _mix(col, Color(0.45, 0.29, 0.19), (1.0 - smoothstep(0.4, 1.0, hollow)) * float(F.hollow))
 				# frown lines
 				col = _mix(col, Color(0.40, 0.24, 0.16), _line(a, Vector2(0.011, 1.718), Vector2(0.015, 1.732), 0.0028) * 0.4 * float(F.frown))

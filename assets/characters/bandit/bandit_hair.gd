@@ -146,8 +146,8 @@ static func _beard(m) -> void:
 	for c in cols:
 		var a := deg_to_rad(c[0])
 		top.append(_jaw(a, c[1], 0.003))
-		upper.append(_jaw(a, lerpf(c[1], c[2], 0.5), 0.014))
-		lower.append(_jaw(a, c[2], 0.016))
+		upper.append(_jaw(a, lerpf(c[1], c[2], 0.5), 0.010))
+		lower.append(_jaw(a, c[2], 0.011))
 		var b := _jaw(a, maxf(c[3], 1.575), 0.004)
 		b.y = c[3]
 		bottom.append(b)
@@ -157,7 +157,7 @@ static func _beard(m) -> void:
 		throat.append(Vector3(p.x * 0.7, p.y + 0.030, lerpf(p.z, 0.0, 0.45)))
 	m.loft("beard", [top, upper, lower, bottom, throat], W, {"closed": false, "inside": Vector3(0, 1.62, -0.02)})
 	# mouth, showing through the beard
-	var z := Body.face_z(0.0, 1.624) + 0.019
+	var z := Body.face_z(0.0, 1.624) + 0.012
 	m.poly("lip", [Vector3(-0.030, 1.620, z - 0.007), Vector3(-0.012, 1.628, z), Vector3(0.012, 1.628, z),
 			Vector3(0.030, 1.620, z - 0.007), Vector3(0.0, 1.616, z - 0.001)], W, Vector3(0, 1.62, 0.0))
 	# drooping moustache
@@ -165,7 +165,7 @@ static func _beard(m) -> void:
 		var root := Vector3(0.002 * s, 1.646, z + 0.004)
 		var under := Vector3(0.006 * s, 1.630, z + 0.006)
 		var end := Vector3(0.052 * s, 1.602, z - 0.014)
-		_lock_beard(m, root, under, end, Vector3(0.006 * s, 0.006, 0.014))
+		_lock_beard(m, root, under, end, Vector3(0.006 * s, 0.004, 0.005))
 
 
 static func _lock_beard(m, a: Vector3, b: Vector3, tip: Vector3, bulge: Vector3) -> void:
