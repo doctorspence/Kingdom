@@ -215,3 +215,21 @@ func _run() -> void:
 	var err := ResourceSaver.save(mesh, DIR + name_ + ".res")
 	print("fit: saved %s (err %d), texture %s" % [DIR + name_ + ".res", err, tex_path])
 	quit()
+
+
+## Smooth normals from the triangles (the raw file may carry none).
+static func _normals(v: PackedVector3Array, idx: PackedInt32Array) -> PackedVector3Array:
+	var n := PackedVector3Array()
+	n.resize(v.size())
+	var count := idx.size() if not idx.is_empty() else v.size()
+	for t in range(0, count, 3):
+		var a := idx[t] if not idx.is_empty() else t
+		var b := idx[t + 1] if not idx.is_empty() else t + 1
+		var c := idx[t + 2] if not idx.is_empty() else t + 2
+		var fn := (v[c] - v[a]).cross(v[b] - v[a])   # Godot front faces are clockwise
+		n[a] += fn
+		n[b] += fn
+		n[c] += fn
+	for i in n.size():
+		n[i] = n[i].normalized() if n[i].length_squared() > 0.0 else Vector3.UP
+	return n

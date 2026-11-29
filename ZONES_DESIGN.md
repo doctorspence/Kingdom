@@ -7,7 +7,8 @@
 |---|---|
 | `ZONES_OVERVIEW.png` / `.svg` | All three zones stacked as they join up, the elevation along the main route, one card per zone |
 | `ZONE1_TITHELANDS_MAP.png` / `.svg` | Zone 1, redrawn from the real `tithelands.tscn` positions and terrain settings |
-| `ZONE2_HIGHCROWN_MAP.png` / `.svg` | Zone 2, the city of Highcrown |
+| `ZONE2_HIGHCROWN_MAP_V2.png` / `.svg` | Zone 2, the city of Highcrown, **layout v2** (current; hand-drawn) |
+| `ZONE2_HIGHCROWN_MAP.png` / `.svg` | Zone 2 layout v1 (old; still the one the map tool draws) |
 | `ZONE3_BARROW_FELLS_MAP.png` / `.svg` | Zone 3, the high moor |
 | `heightmaps/zone*_height.png` + `heightmaps.json` | 16-bit heightmaps (1 pixel = 1 m) of the exact ground drawn on the maps, for building the terrain |
 | `tools/zone_maps/` | The Python script that makes the maps and heightmaps (`python render.py out`), so the layout can be changed and redrawn |
@@ -45,42 +46,53 @@ The Gullet already says the black stone existed before either faction, and its l
 
 Low, wet farm valley. The road runs north from the Crossroads over the broken bridge, past the tithe barn and the Knights' checkpoint, and ends at the zone's north edge with Highcrown's walls in the fog. Nothing about zone 1 has to change, except two small fixes so it joins zone 2 cleanly (see section 6).
 
-**2026-11-25:** the **White Knights Outpost** (`OUTPOST_PLAN.md`) replaced the Knights' checkpoint in Knight's Gap, and the **Highcrown backdrop moved south to z -205** (wall face at -202, the gate at -195) behind a moat (z -183 to -194) and a lowered drawbridge (owner's choice). So the zone 2 join in section 6 (Highcrown at -255, the Tithe Causeway and Mudside in front of it) must be redrawn when zone 2 is built: the city now starts 50 m further south.
+**2026-11-25:** the **White Knights Outpost** (`OUTPOST_PLAN.md`) replaced the Knights' checkpoint in Knight's Gap, and the **Highcrown backdrop moved south to z -205** (wall face at -202, the gate at -195) behind a moat (z -183 to -194) and a lowered drawbridge (owner's choice). So the zone 2 join in section 6 (Highcrown at -255, the Tithe Causeway and Mudside in front of it) was redrawn the same day as zone 2 layout v2 (section 4): the city starts 50 m further south and the way in is the Reedgap, east of the gate.
 
 ---
 
 ## 4. Zone 2: Highcrown
 
-*The White Knights' city on a granite spur. Sealed for the Cleansing, so you come in the back way.*
+*The White Knights' city on a granite spur. Sealed for the Cleansing, and its front gate is held hard, so you come in the back way.*
 
-**Lay of the land.** A long tongue of granite (the **Crown spur**) runs south from a 40 m cliff (the **Scarp**). The city covers the spur in **terraces 6 m apart**, climbing from 12 m at the gate to 72 m at the cathedral crag. The Crown Water cuts a **gorge** down the city's east side, 8 m deep at the bottom and 25 m deep near the top, stepping down in waterfalls. West of the city a narrow ridge (the **Hill of Tabards**) climbs to the Scarp; east, the old quarry (**the Cutting**) is cut into the cliff in big 8 m steps. South of the walls the ground falls to a fen (the Lees) and the shanty town of Mudside.
+**Layout draft v2 (2026-11-25).** v1 (in git history) put the city's south wall at z +140, with a causeway, Mudside and the Lees in front of it. Since then the Outpost placed Highcrown's wall right at the Tithelands' north edge (world z -202, the gate at -195, the moat at -183 to -194), held by about 29 Knights and 6 crossbowmen. So v2 moves the whole city **50 m south**, its south wall now on the castle wall the Tithelands already shows, and the Scarp **40 m south**, so the Upland gets bigger. All heights stay as in v1. The way in moves to the **east**: the gate can't be forced, so you slip round through a cleft in the Tithelands' north-east hills. Map: `ZONE2_HIGHCROWN_MAP_V2.png` / `.svg` (hand-drawn: this PC has no Python for `tools/zone_maps`, so `ZONE2_HIGHCROWN_MAP.png`, `ZONES_OVERVIEW` and the zone 2 heightmap are still v1).
 
-**Main route (first time, about 900 m):** Causeway → Mudside (shrine; the gate is barred) → along the wall to the **Sluice** → wade in through the broken grate and the **Culverts** (a short tunnel) → up the gorge past the Lower Falls → across **Kingsbridge** into the burned **Lower Town** (the Walled Shrine) → **Rule Gate** → **Upper Ward** (Bellfoot Shrine) → the **Reliquary** under the cathedral (dungeon) → out the **West Postern** and up the spine of the Hill of Tabards → the **Pilgrim Stair** switchbacks up the Scarp → **Weathergate**, into zone 3.
+Coordinates are zone-local: x = east, z = south, centre (0, 0); the south edge z +210 is the Tithelands' north edge (world z -182). World x is the same as zone 1's.
+
+**Lay of the land.** A long tongue of granite (the **Crown spur**) runs south from a 40 m cliff (the **Scarp**, its foot at about z -55 to -90). The city covers the spur in **terraces 6 m apart**, climbing from 14 m at the gate (z +190) to 72 m at the cathedral crag (z +4). Its south wall is the 140 m wall seen from the Tithelands; the walls flare out north of it. The Crown Water cuts a **gorge** down the city's east side, stepping down in waterfalls, and leaves through the **Sluice** in the south-east corner tower into the moat. The moat drains east through the **Moat Drain** into a reed fen (**the Lees**), where the Outcasts turned away at the gate live in **Mudside**. West of the city a ridge (the **Hill of Tabards**) climbs to the Scarp; east, the old quarry (**the Cutting**) is cut into the cliff in 8 m benches.
+
+**Main route (first time, about 950 m):** from the Tithelands' Raider camp, a track north through the **Reedgap** → the Lees → **Mudside** (shrine) → down to the **Moat Drain** and west along it, under the wall's crossbowmen (a stealth beat: crouch in the reeds, or run for it) → in through the broken grate of the **Sluice** and the short **Culverts** → up the gorge past the Lower Falls → across **Kingsbridge** into the burned **Lower Town** (the Walled Shrine) → **Rule Gate** → **Upper Ward** (Bellfoot Shrine) → the **Reliquary** under the cathedral (dungeon) → out the **West Postern** and up the spine of the Hill of Tabards → the **Pilgrim Stair** switchbacks up the Scarp → across the Upland to **Weathergate**, into zone 3.
 
 | # | Area | Center (x, z) | Ground | What happens here | Mood |
 |---|---|---|---|---|---|
-| 1 | Tithe Causeway | 0, 190 | 7 m | Raised road over the fen from the Tithelands. Gibbets, carts left in the queue | Wet, grey, crows |
-| 2 | Mudside | −118, 160 | 8 m | Outcast shanty against the wall, turned away at the gate. **Hub:** Mudside Shrine, a fence (vendor), rumors. Drinks from the Pale Runnel and is sick | Smoke, coughing, the only warm fires |
-| 3 | The Lees | 150, 180 | 3 to 5 m | Reed fen where the Crown Water spreads out. Slow wading, drowned carts, hound packs. Optional loot | Mist low on the water |
-| 4 | The Sluice & Culverts | 75, 139 | 12 m | The water gate under the wall. Its grate is broken: wade in. A short, dark culvert under the city | Echoes, dripping |
-| 5 | Crown Gorge | 66, 80 | 17 to 40 m | Walkways and waterwheels along the gorge. Lower Falls (8 m), Middle Falls (9 m), Upper Falls (12 m). Kingsbridge (stone arch) and a rope walk cross it | Roar of water, spray, wet rock |
-| 6 | Lower Town | −40, 105 | 12 to 30 m | Burned terraces, chalk-marked doors, plague carts, barricaded streets. **Cleanser** patrols with torches. The **Walled Shrine**: an old shrine the Knights bricked up and couldn't destroy; break in | Ash falling, embers, bells |
-| 7 | The Bleachery | −76, 60 | 34 m | Lye vats on the spur's west edge. Pale runoff stains the cliff white and runs down to Mudside as the Pale Runnel. Lore clue: stone dust in the lye | Bleach-white, steam |
-| 8 | Charnel Pits | 140, 80 | 15 to 20 m | Lime pits outside the east wall where the Cleansing's dead went. Optional, grim, good loot | Lime-white, silence, flies |
-| 9 | Upper Ward | −30, 10 | 42 to 60 m | Behind the inner Rule Wall: barracks, drill yard, the Hall of Rules (archive). Heavy Knight patrols. **Bellfoot Shrine** | Clean, white, orderly, hostile |
-| 10 | Crown Crag | 4, −46 | 66 to 72 m | Granite top of the spur: the cathedral and chapter house. Entrance to the **Reliquary** | Wind, banners, organ |
-| 11 | Hill of Tabards | −140, 0 | 40 to 70 m | Knights' cemetery on a ridge: graves marked by tabards on poles, an ossuary. **Named rare** | Fog in the graves, flapping cloth |
-| 12 | Pilgrim Stair | −100, −110 | 60 to 106 m | Up the ridge's spine to the cliff, then switchbacks cut into the Scarp face | Exposed, wind, long views back over the city |
-| 13 | The Cutting | 150, −40 | 30 to 100 m | Optional second way up: Highcrown's old quarry, climbed bench by bench. Leads to the **Hermit's ledge** (secret) on top | Dusty, ledges, falling stone |
-| 14 | Crownpool & the Veil | 43, −94 | 55 m | Behind the cathedral the Crown Water falls 40 m off the Scarp into a pool. A postern from the cathedral opens down to it (shortcut) | Thunder of the fall, rainbows in sun |
-| 15 | The Upland | 40, −170 | 100 to 108 m | Top of the Scarp: open heath where the Crown Water runs to the cliff edge. Weathergate post at the north edge | First open sky, wind |
+| 1 | The Reedgap | 150, 200 | 6 m | **The way in.** A cleft through the Tithelands' north-east hills (world x 150, z -182), reached by a track from the Raider camp. Bandit smugglers use it to trade with Mudside | Narrow, dripping, alder roots |
+| 2 | The Lees | 165, 160 | 3 to 5 m | Reed fen fed by the Moat Drain. Slow wading, drowned carts, hound packs. Optional loot | Mist low on the water |
+| 3 | Mudside | 122, 138 | 8 m | Outcast shanty on a gravel bank under the east wall, turned away at the gate. **Hub:** Mudside Shrine, a fence (vendor), rumors. Drinks the moat water, which carries the Bleachery's lye, and is sick | Smoke, coughing, the only warm fires |
+| 4 | Moat Drain & the Sluice | 90, 198 | 5 to 12 m | Wade west along the drain to the Sluice, the water gate in the south-east corner tower. The wall's crossbowmen can see the drain: the zone's first stealth test. The grate is broken: in through the short, dark **Culverts** | Echoes, dripping, bolts thudding into mud |
+| 5 | Crown Gorge | 66, 130 | 17 to 40 m | Walkways and waterwheels along the gorge. Lower Falls (8 m), Middle Falls (9 m), Upper Falls (12 m). Kingsbridge (stone arch) and a rope walk cross it | Roar of water, spray, wet rock |
+| 6 | Lower Town | −40, 155 | 14 to 30 m | Burned terraces, chalk-marked doors, plague carts, barricaded streets. **Cleanser** patrols with torches. The **Walled Shrine**: an old shrine the Knights bricked up and couldn't destroy; break in. **Tithe Square** behind the main gate | Ash falling, embers, bells |
+| 7 | The Bleachery & Pale Pools | −76, 108 | 34 m | Lye vats on the spur's west edge. Pale runoff spills through a crack in the west wall down to the **Pale Pools** (optional, outside the wall, a secret there). Lore clue: stone dust in the lye | Bleach-white, steam |
+| 8 | Charnel Pits | 136, 84 | 15 to 20 m | Lime pits outside the east wall where the Cleansing's dead went, just north of Mudside. Optional, grim, good loot. The foot of the Cutting's stair | Lime-white, silence, flies |
+| 9 | Upper Ward | −30, 55 | 42 to 60 m | Behind the inner Rule Wall (z +80): barracks, drill yard, the Hall of Rules (archive). Heavy Knight patrols. **Bellfoot Shrine** | Clean, white, orderly, hostile |
+| 10 | Crown Crag | 4, 4 | 66 to 72 m | Granite top of the spur: the cathedral and chapter house. Entrance to the **Reliquary** | Wind, banners, organ |
+| 11 | Hill of Tabards | −140, 50 | 40 to 70 m | Knights' cemetery on a ridge: graves marked by tabards on poles, an ossuary. **Named rare** | Fog in the graves, flapping cloth |
+| 12 | Pilgrim Stair | −100, −70 | 60 to 106 m | Up the ridge's spine to the cliff, then switchbacks cut into the Scarp face | Exposed, wind, long views back over the city and the Tithelands |
+| 13 | The Cutting | 150, 0 | 30 to 100 m | Optional second way up: Highcrown's old quarry, climbed bench by bench from the Charnel Pits. Leads to the **Hermit's ledge** (secret) on top | Dusty, ledges, falling stone |
+| 14 | Crownpool & the Veil | 43, −52 | 55 m | Behind the cathedral the Crown Water falls 40 m off the Scarp into a pool. A postern from the cathedral opens down to it (shortcut) | Thunder of the fall, rainbows in sun |
+| 15 | The Upland | 40, −140 | 100 to 108 m | Top of the Scarp: open heath (now 140 m deep) where the Crown Water runs to the cliff edge. Weathergate post at the north edge | First open sky, wind |
 
-**Shrines:** Mudside (8 m), the Walled Shrine (24 m), Bellfoot (50 m), and one halfway through the Reliquary.
+**Shrines:** Mudside (8 m), the Walled Shrine (26 m), Bellfoot (50 m), Weathergate (106 m, where zone 3 begins), and one halfway through the Reliquary.
 
 **Shortcuts:**
-- **Penitents' Gate**, barred from inside; open it from Tithe Square to link the Causeway straight to the Lower Town.
+- **The gate winch** in Tithe Square: open the main gate from inside for a way straight back to the Tithelands (through the Outpost, whose Knights are still hostile). Replaces v1's Penitents' Gate.
 - **Cathedral postern** down to the Crownpool (opens after the Reliquary's boss).
 - Kingsbridge or the rope walk: two ways across the gorge.
+- **The Cutting:** a second way up the Scarp, from the Charnel Pits to the Upland.
+
+**What zone 1 needs for v2:** a cleft through the north-east edge hills at about world (150, -182), cut down to about 6 m, and a track to it from the Raider camp (120, -81) through the East Woods. The moat's east end needs an outflow there (the Moat Drain starts at x 74). Nothing else in the Tithelands moves.
+
+**Open questions for v2** (as well as section 7):
+- The way in: the **Reedgap** (above; recommended: outdoors, uses the new stealth, no new tech) or **the Gullet's sealed lower passage** (the ledger's "We were ordered to seal the lower passage" would turn out to lead under Highcrown, which ties the zones' stories together but means a long new tunnel).
+- Should the Sluice be stealth-only (the wall crossbowmen can't be reached, like at the Outpost), or can a good player shoot them down?
 
 **Dungeon: the Reliquary** (levels 9 to 12, about 10 to 12 minutes). Vaults under the cathedral where the Knights keep "confiscated heresies": shelves of sealed blackstone, ossuaries, a chapel lit by stone that doesn't burn. Halfway shrine. **Boss (suggestion): Lord Censor Aubrecht**, the Knight who ordered the Gullet sealed and ran the Cleansing. Phase 1 is a disciplined sword-and-shield Knight (reuses the Captain's block, bash and red overhead). In phase 2 he cracks a reliquary open and fights with blackstone, the hypocrisy shown. Readable objects: the Cleansing order and the letter to the quarry foreman.
 
@@ -133,7 +145,7 @@ Low, wet farm valley. The road runs north from the Crossroads over the broken br
 
 ## 6. Building notes (for Claude Code)
 
-- **Zone 1 needs one small change to join zone 2:** move the Highcrown backdrop (`Highcrown` node, now at z = −238) to about **z = −255**, so its wall stands where zone 2's south wall is (world z = −252). The north road already stays at about 7 m right to the edge, which matches zone 2's causeway.
+- **Zone 1 join (v2, 2026-11-25):** the Highcrown backdrop already stands at world z -205 (wall face -202) with the moat in front, which is exactly zone 2 v2's south wall (local z +190). What zone 1 still needs: the Reedgap cleft and its track (end of section 4). The north road ends at the drawbridge.
 - **World placement:** zone 2's center is at world z = −392 and zone 3's at z = −842 (zone 1 at 0). All three share x. Zones can still load separately; this is only so their edges match.
 - **Terrain:** `ZoneTerrain` today can make noise hills, round hills and pits, one river and flat roads. These zones also need **ridges, cliffs (the Scarp), terraces (city streets and the Cutting), a deep chasm (the Rive), several rivers with waterfalls, and lakes**. The simplest way: add a "load a heightmap" option to `ZoneTerrain` and use `heightmaps/zone2_height.png` and `zone3_height.png` (16-bit; `heightmaps.json` gives each one's min and max height). The painted ground types (grass, mud, road, rock) can stay as they work now.
 - **Water** is a list of points with a bed height at each point (`Z2_CROWN_WATER`, `Z2_PALE_RUNNEL`, `Z3_CROWN_WATER` in `tools/zone_maps/zones.py`). Waterfalls are where the bed height drops sharply.

@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1010" width="1400" height="1010" font-family="Georgia, 'Times New Roman', serif">
+  <!-- Zone 2 Highcrown, layout draft v2 (2026-11-25). Hand-drawn from the numbers in ZONES_DESIGN.md section 4.
+       Map units inside the map group are meters in zone-local coordinates: x = east, z = south (north is up),
+       origin at the zone centre, zone is 420 x 420 m. Zone-local z +210 = world z -182 (the Tithelands' north edge). -->
+  <defs>
+    <pattern id="reeds" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M2 7 L2 4 M4 7 L5 3 M6 7 L6 5" stroke="#3f5a45" stroke-width="0.5" fill="none"/>
+    </pattern>
+    <pattern id="benches" width="10" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 8 L10 8" stroke="#6b6248" stroke-width="0.6"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#d8e6ee"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="1010" fill="#e8e0cf"/>
+
+  <text x="50" y="52" font-size="34" font-weight="bold" fill="#2a2420">ZONE 2: HIGHCROWN  (layout draft v2)</text>
+  <text x="50" y="80" font-size="15" font-style="italic" fill="#4a4038">The White Knights' city on a granite spur. The front gate is held hard, so you come in the back way.  ·  Levels 6 – 11 (Reliquary 9 – 12)  ·  420 × 420 m  ·  ground 3 to 108 m</text>
+
+  <!-- ===================== MAP (meters) ===================== -->
+  <g transform="translate(470,530) scale(2)">
+    <!-- lowland base -->
+    <rect x="-210" y="-210" width="420" height="420" fill="#6f7a52"/>
+    <!-- foothills, slightly higher toward the scarp -->
+    <rect x="-210" y="-210" width="420" height="230" fill="#7f8458"/>
+    <!-- upland heath above the scarp -->
+    <path d="M-210,-210 L210,-210 L210,-75.2 L200,-70.2 L190,-64.9 L180,-59.9 L170,-56 L160,-53.5 L150,-52.7 L140,-53.5 L130,-55.7 L120,-58.7 L110,-61.8 L100,-64.6 L90,-66.4 L80,-67 L70,-66.5 L60,-65 L50,-63.1 L40,-61.3 L30,-60.2 L20,-60.4 L10,-62.1 L0,-65.3 L-10,-69.7 L-20,-74.9 L-30,-80.2 L-40,-85 L-50,-88.5 L-60,-90.6 L-70,-90.9 L-80,-89.7 L-90,-87.2 L-100,-84.2 L-110,-81.2 L-120,-78.8 L-130,-77.4 L-140,-77.3 L-150,-78.3 L-160,-80 L-170,-82 L-180,-83.7 L-190,-84.4 L-200,-83.8 L-210,-81.7 Z" fill="#9c9470"/>
+    <!-- the Scarp (cliff face) -->
+    <path d="M-210,-81.7 L-200,-83.8 L-190,-84.4 L-180,-83.7 L-170,-82 L-160,-80 L-150,-78.3 L-140,-77.3 L-130,-77.4 L-120,-78.8 L-110,-81.2 L-100,-84.2 L-90,-87.2 L-80,-89.7 L-70,-90.9 L-60,-90.6 L-50,-88.5 L-40,-85 L-30,-80.2 L-20,-74.9 L-10,-69.7 L0,-65.3 L10,-62.1 L20,-60.4 L30,-60.2 L40,-61.3 L50,-63.1 L60,-65 L70,-66.5 L80,-67 L90,-66.4 L100,-64.6 L110,-61.8 L120,-58.7 L130,-55.7 L140,-53.5 L150,-52.7 L160,-53.5 L170,-56 L180,-59.9 L190,-64.9 L200,-70.2 L210,-75.2" fill="none" stroke="#4a3f30" stroke-width="4.5" stroke-linejoin="round" opacity="0.85"/>
+    <text x="-200" y="-92" font-size="5" font-style="italic" fill="#3a3226">THE SCARP: 40 m cliff</text>
+
+    <!-- Hill of Tabards ridge -->
+    <path d="M-150,120 L-135,55 L-118,-5 L-105,-55 L-94,-88" fill="none" stroke="#8e8a62" stroke-width="40" stroke-linecap="round" opacity="0.8"/>
+    <!-- The Cutting (quarry benches) -->
+    <path d="M105,60 L175,50 L185,-55 L150,-95 L110,-70 L100,0 Z" fill="#a39a78"/>
+    <path d="M105,60 L175,50 L185,-55 L150,-95 L110,-70 L100,0 Z" fill="url(#benches)" stroke="#5e5540" stroke-width="0.8"/>
+
+    <!-- The Lees: fen east and south-east of the city -->
+    <path d="M84,105 Q120,95 160,100 Q200,100 210,110 L210,210 L80,210 L80,200 Q90,150 84,105 Z" fill="#53664e"/>
+    <path d="M84,105 Q120,95 160,100 Q200,100 210,110 L210,210 L80,210 L80,200 Q90,150 84,105 Z" fill="url(#reeds)"/>
+    <!-- Pale ground west (bleach runoff) -->
+    <path d="M-100,112 Q-112,150 -135,180 Q-160,205 -190,210 L-140,210 Q-120,190 -100,160 Z" fill="#d9d6c4" opacity="0.75"/>
+
+    <!-- City: the Crown spur inside the walls -->
+    <path d="M-70,190 L70,190 L98,40 L40,-12 L-35,-12 L-98,40 Z" fill="#8a8466"/>
+    <!-- terrace hints (6 m treads) -->
+    <g stroke="#6e684e" stroke-width="0.5" fill="none" opacity="0.7">
+      <path d="M-74,170 L74,170"/><path d="M-78,150 L78,150"/><path d="M-82,130 L81,130"/><path d="M-86,110 L85,110"/>
+      <path d="M-90,90 L89,90"/><path d="M-94,70 L93,70"/><path d="M-97,50 L96,50"/><path d="M-85,30 L86,30"/><path d="M-62,10 L66,10"/>
+    </g>
+    <!-- Crown Crag -->
+    <ellipse cx="4" cy="4" rx="26" ry="20" fill="#9b9474"/>
+
+    <!-- Buildings (city texture) -->
+    <g fill="#57504a">
+      <!-- Lower Town (burned) -->
+      <rect x="-60" y="172" width="8" height="6"/><rect x="-46" y="174" width="7" height="6"/><rect x="-32" y="173" width="8" height="6"/><rect x="18" y="174" width="8" height="6"/><rect x="32" y="172" width="7" height="6"/><rect x="44" y="175" width="7" height="5"/>
+      <rect x="-66" y="156" width="7" height="6"/><rect x="-52" y="154" width="8" height="7"/><rect x="-38" y="157" width="6" height="6"/><rect x="-14" y="155" width="7" height="6"/><rect x="14" y="156" width="8" height="6"/><rect x="28" y="154" width="7" height="7"/><rect x="42" y="157" width="7" height="6"/>
+      <rect x="-70" y="136" width="8" height="6"/><rect x="-56" y="135" width="7" height="7"/><rect x="-42" y="137" width="7" height="6"/><rect x="12" y="135" width="8" height="7"/><rect x="26" y="137" width="7" height="6"/><rect x="40" y="134" width="7" height="6"/>
+      <rect x="-74" y="116" width="7" height="6"/><rect x="-60" y="117" width="8" height="6"/><rect x="-44" y="115" width="7" height="7"/><rect x="-28" y="118" width="7" height="6"/><rect x="10" y="116" width="8" height="6"/><rect x="24" y="115" width="7" height="6"/><rect x="36" y="117" width="6" height="6"/>
+      <rect x="-56" y="95" width="8" height="6"/><rect x="-40" y="96" width="7" height="6"/><rect x="-26" y="94" width="8" height="7"/><rect x="12" y="95" width="7" height="6"/><rect x="26" y="96" width="8" height="6"/><rect x="40" y="94" width="6" height="6"/>
+      <!-- Upper Ward -->
+      <rect x="-41" y="55" width="22" height="10"/><rect x="26" y="56" width="16" height="12"/>
+      <rect x="-80" y="58" width="8" height="6"/><rect x="-66" y="70" width="8" height="6"/><rect x="-52" y="72" width="7" height="6"/><rect x="-26" y="70" width="8" height="6"/>
+      <rect x="12" y="72" width="8" height="6"/><rect x="48" y="70" width="7" height="6"/><rect x="-70" y="42" width="7" height="6"/><rect x="-54" y="38" width="8" height="6"/><rect x="-36" y="36" width="7" height="6"/>
+      <rect x="22" y="36" width="8" height="6"/><rect x="36" y="40" width="7" height="6"/><rect x="-24" y="20" width="7" height="6"/><rect x="30" y="20" width="7" height="6"/>
+      <!-- Cathedral and chapter house -->
+      <rect x="-4" y="-11" width="16" height="30" fill="#3f3a35"/><rect x="0" y="-11" width="8" height="-1"/>
+      <rect x="18" y="-8" width="10" height="8" fill="#3f3a35"/>
+      <!-- Bleachery sheds and vats -->
+      <rect x="-84" y="102" width="14" height="10" fill="#cfcab6" stroke="#57504a" stroke-width="0.6"/><rect x="-74" y="90" width="8" height="8" fill="#cfcab6" stroke="#57504a" stroke-width="0.6"/>
+      <!-- Mudside shanty -->
+      <rect x="108" y="128" width="4" height="3"/><rect x="115" y="126" width="3" height="4"/><rect x="121" y="131" width="4" height="3"/><rect x="128" y="127" width="3" height="3"/><rect x="113" y="136" width="4" height="3"/>
+      <rect x="125" y="138" width="3" height="4"/><rect x="132" y="134" width="4" height="3"/><rect x="119" y="143" width="4" height="3"/><rect x="136" y="142" width="3" height="3"/><rect x="128" y="148" width="4" height="3"/><rect x="110" y="146" width="3" height="3"/>
+    </g>
+
+    <!-- Water -->
+    <g fill="none" stroke="#46708a" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Crown Water: upland, then the Veil into the Crownpool -->
+      <path d="M40,-210 L38,-160 L40,-66" stroke-width="5"/>
+      <path d="M43,-40 L52,-8 L57,16 L59,23 L63,60 L65,90 L66,97 L67,130 L67,158 L66,164 L66,190" stroke-width="7"/>
+      <!-- Pale Runnel -->
+      <path d="M-78,102 L-96,130 L-110,160 L-130,185 L-160,200" stroke-width="3" stroke="#a9b8bc"/>
+      <!-- Moat Drain: moat's east end out to the Lees -->
+      <path d="M74,204 Q100,201 120,193 Q150,184 175,184 L210,180" stroke-width="5"/>
+    </g>
+    <path d="M38,-150 L38.5,-130" stroke="#d8e6ee" stroke-width="1" marker-end="url(#arr)"/>
+    <path d="M66,130 L66.5,148" stroke="#d8e6ee" stroke-width="1" marker-end="url(#arr)"/>
+    <path d="M160,184 L180,183.5" stroke="#d8e6ee" stroke-width="1" marker-end="url(#arr)"/>
+    <!-- Moat (in front of the south wall; the Tithelands' outpost stands south of it) -->
+    <rect x="-74" y="198" width="148" height="11" fill="#46708a"/>
+    <circle cx="43" cy="-52" r="12" fill="#46708a"/>
+    <ellipse cx="-165" cy="198" rx="15" ry="9" fill="#a9b8bc"/>
+    <!-- Pools in the Lees -->
+    <ellipse cx="165" cy="160" rx="10" ry="5" fill="#46708a" opacity="0.8"/><ellipse cx="190" cy="140" rx="7" ry="4" fill="#46708a" opacity="0.8"/><ellipse cx="140" cy="200" rx="8" ry="3.5" fill="#46708a" opacity="0.8"/>
+    <!-- Charnel pits -->
+    <g fill="#e4e1d4" stroke="#8e8a7a" stroke-width="0.6"><circle cx="128" cy="72" r="5"/><circle cx="142" cy="82" r="5"/><circle cx="136" cy="96" r="5"/></g>
+
+    <!-- Waterfalls -->
+    <g stroke="#ffffff" stroke-width="1.4">
+      <path d="M35,-66 L46,-66 M35,-63 L46,-63 M35,-60 L46,-60"/>
+      <path d="M53,22 L65,22 M53,25 L65,25"/>
+      <path d="M59,96 L72,96 M59,99 L72,99"/>
+      <path d="M60,163 L73,163 M60,166 L73,166"/>
+    </g>
+    <g font-size="4.2" font-style="italic" fill="#1e2e38">
+      <text x="48" y="-70">The Veil, 40 m fall</text>
+      <text x="74" y="23">Upper Falls 12 m</text>
+      <text x="74" y="98">Middle Falls 9 m</text>
+      <text x="76" y="167">Lower Falls 8 m</text>
+    </g>
+
+    <!-- Walls -->
+    <g stroke="#2e2924" stroke-width="2" fill="none" stroke-linecap="square">
+      <path d="M-70,190 L-10,190 M10,190 L62,190 M70,190 L98,40 L40,-12 L-35,-12 L-98,40 L-70,190"/>
+      <path d="M-86,80 L-5,80 M5,80 L91,80"/>
+    </g>
+    <!-- gatehouse and corner towers -->
+    <rect x="-10" y="184" width="20" height="13" fill="#2e2924"/>
+    <rect x="-74" y="186" width="8" height="8" fill="#2e2924"/><rect x="66" y="186" width="8" height="8" fill="#2e2924"/>
+    <!-- drawbridge -->
+    <rect x="-5" y="197" width="10" height="13" fill="#8a6a44" stroke="#2e2924" stroke-width="0.6"/>
+
+    <!-- Paths -->
+    <!-- main street -->
+    <path d="M0,184 L-6,160 L4,130 L-2,100 L0,80 L6,55 L2,30 L4,20" fill="none" stroke="#d9c7a0" stroke-width="3"/>
+    <!-- tracks -->
+    <g fill="none" stroke="#4a3f30" stroke-width="0.9" stroke-dasharray="4 3">
+      <path d="M150,210 L142,182 L124,150"/>
+      <path d="M118,150 L104,176 L92,196"/>
+      <path d="M-6,100 L-40,104 L-70,104"/>
+      <path d="M40,-210 L38,-160"/>
+      <path d="M-40,-208 L-20,-180 L20,-165 L39,-150"/>
+      <path d="M-84,112 L-100,140 L-130,178"/>
+    </g>
+    <!-- cliff stairs -->
+    <g fill="none" stroke="#2e2924" stroke-width="2.2" stroke-dasharray="1.2 1.2">
+      <path d="M112,100 L128,70 L140,30 L160,-10 L150,-60 L125,-86 L100,-110"/>
+    </g>
+    <!-- shortcuts -->
+    <g fill="none" stroke="#3f8a3f" stroke-width="1.6" stroke-dasharray="4 2.5">
+      <path d="M0,176 L0,184"/>
+      <path d="M14,-8 L36,-44"/>
+    </g>
+    <!-- MAIN ROUTE -->
+    <path d="M150,209 L142,182 L124,150 L118,150 L104,176 L92,196 L74,200 L66,192 L66,176 L64,150 L64,118 L62,112 L30,114 L0,126 L-24,142 L-6,120 L-2,100 L0,80 L6,55 L16,50 L2,30 L4,22 L-30,24 L-80,26 L-100,10 L-118,-5 L-114,-30 L-106,-50 L-96,-65 L-84,-75 L-94,-85 L-78,-95 L-66,-115 L-50,-160 L-40,-206" fill="none" stroke="#2a2420" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M150,209 L142,182 L124,150 L118,150 L104,176 L92,196 L74,200 L66,192 L66,176 L64,150 L64,118 L62,112 L30,114 L0,126 L-24,142 L-6,120 L-2,100 L0,80 L6,55 L16,50 L2,30 L4,22 L-30,24 L-80,26 L-100,10 L-118,-5 L-114,-30 L-106,-50 L-96,-65 L-84,-75 L-94,-85 L-78,-95 L-66,-115 L-50,-160 L-40,-206" fill="none" stroke="#f0a83a" stroke-width="2.2" stroke-dasharray="5 2.5" stroke-linejoin="round"/>
+
+    <!-- POIs -->
+    <!-- shrines (diamond) -->
+    <g fill="#f0a83a" stroke="#2a2420" stroke-width="0.8">
+      <path d="M112,140 l5,5 l-5,5 l-5,-5 z"/>
+      <path d="M-26,141 l5,5 l-5,5 l-5,-5 z"/>
+      <path d="M18,47 l5,5 l-5,5 l-5,-5 z"/>
+      <path d="M-40,-196 l5,5 l-5,5 l-5,-5 z"/>
+    </g>
+    <!-- dungeon -->
+    <path d="M-1,22 L9,22 L4,31 Z" fill="#b8262a" stroke="#2a2420" stroke-width="0.8"/>
+    <!-- named rare -->
+    <path d="M-138,63 l1.8,4 4.4,.4 -3.3,2.9 1,4.3 -3.9,-2.3 -3.9,2.3 1,-4.3 -3.3,-2.9 4.4,-.4 z" fill="#7a4fc0" stroke="#2a2420" stroke-width="0.6"/>
+    <!-- gates / water gates -->
+    <g fill="#5a5450" stroke="#2a2420" stroke-width="0.6">
+      <circle cx="0" cy="190" r="3"/><circle cx="66" cy="190" r="3"/><circle cx="0" cy="80" r="3"/><circle cx="-80" cy="26" r="3"/>
+    </g>
+    <!-- White Knight posts (squares) -->
+    <g fill="#f4f0e4" stroke="#a37a2a" stroke-width="1">
+      <rect x="-3" y="173" width="6" height="6"/><rect x="-33" y="57" width="6" height="6"/><rect x="-4" y="74" width="6" height="6"/><rect x="-12" y="187" width="5" height="5"/><rect x="7" y="187" width="5" height="5"/><rect x="-3" y="-20" width="6" height="6"/>
+    </g>
+    <!-- crossbowmen on the wall (small red ticks) -->
+    <g fill="#b8262a"><circle cx="-7" cy="186" r="1.3"/><circle cx="-2.5" cy="186" r="1.3"/><circle cx="2.5" cy="186" r="1.3"/><circle cx="7" cy="186" r="1.3"/><circle cx="-40" cy="189" r="1.3"/><circle cx="40" cy="189" r="1.3"/></g>
+    <!-- outcast camp -->
+    <circle cx="124" cy="136" r="3" fill="#8a6440" stroke="#2a2420" stroke-width="0.6"/>
+    <!-- secret -->
+    <path d="M118,-104 l3,5 l-3,5 l-3,-5 z" fill="#4f9a5a" stroke="#2a2420" stroke-width="0.6"/>
+    <path d="M-168,186 l3,5 l-3,5 l-3,-5 z" fill="#4f9a5a" stroke="#2a2420" stroke-width="0.6"/>
+    <!-- bridges -->
+    <g fill="none" stroke="#2a2420" stroke-width="1.6"><path d="M56,108 Q62,103 70,108"/><path d="M52,38 Q58,35 66,38"/></g>
+
+    <!-- Exits -->
+    <path d="M144,210 L156,210 L150,220 Z" fill="#f0a83a" stroke="#2a2420" stroke-width="0.8" transform="translate(0,-6)"/>
+    <path d="M-46,-200 L-34,-200 L-40,-210 Z" fill="#f0a83a" stroke="#2a2420" stroke-width="0.8"/>
+    <path d="M-6,210 L6,210 L0,218 Z" fill="#7a7468" stroke="#2a2420" stroke-width="0.8" transform="translate(0,-5)"/>
+
+    <!-- POI labels -->
+    <g font-size="4.6" fill="#1f1a16" font-family="Arial, Helvetica, sans-serif">
+      <text x="120" y="150" dx="2">Mudside Shrine</text>
+      <text x="-50" y="138">The Walled Shrine</text>
+      <text x="24" y="50">Bellfoot Shrine</text>
+      <text x="-40" y="-188" dx="7">Weathergate Shrine</text>
+      <text x="10" y="30">The Reliquary (dungeon)</text>
+      <text x="-131" y="68">Sir Gaspard (5%)</text>
+      <text x="6" y="178">Tithe Square</text>
+      <text x="-74" y="196" font-size="4.2">Main gate: barred, crossbows above</text>
+      <text x="44" y="196" font-size="4.2">The Sluice</text>
+      <text x="5" y="78">Rule Gate</text>
+      <text x="-84" y="20">West Postern</text>
+      <text x="72" y="113">Kingsbridge</text>
+      <text x="68" y="37">Rope walk</text>
+      <text x="124" y="-104">Hermit's ledge</text>
+      <text x="-205" y="182">Pale Pools (optional)</text>
+      <text x="-34" y="53">Barracks</text>
+      <text x="26" y="74">Hall of Rules</text>
+      <text x="30" y="-2">Chapter house</text>
+      <text x="80" y="206" font-size="4.2" font-style="italic">Moat Drain</text>
+      <text x="20" y="-34" font-size="4.2" font-style="italic" fill="#2b6a2b">postern (shortcut)</text>
+      <text x="-66" y="181" font-size="4.2" font-style="italic" fill="#2b6a2b">winch: open the gate from inside</text>
+      <text x="160" y="198" font-weight="bold">From the Tithelands</text>
+      <text x="160" y="204">via the Reedgap (new)</text>
+      <text x="-34" y="-204" font-weight="bold">To the Barrow Fells (zone 3)</text>
+      <text x="9" y="218" font-size="4.2" fill="#2a2420">Outpost and drawbridge (zone 1): about 29 Knights</text>
+    </g>
+
+    <!-- Area numbers -->
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="bold">
+      <g fill="#2a2420"><circle cx="170" cy="188" r="6"/><circle cx="172" cy="120" r="6"/><circle cx="140" cy="122" r="6"/><circle cx="96" cy="186" r="6"/><circle cx="84" cy="140" r="6"/><circle cx="-44" cy="164" r="6"/><circle cx="-86" cy="124" r="6"/><circle cx="154" cy="84" r="6"/><circle cx="-60" cy="44" r="6"/><circle cx="-24" cy="-2" r="6"/><circle cx="-160" cy="30" r="6"/><circle cx="-150" cy="-110" r="6"/><circle cx="166" cy="-20" r="6"/><circle cx="72" cy="-46" r="6"/><circle cx="80" cy="-150" r="6"/></g>
+      <g fill="#f4efe2" font-size="6" text-anchor="middle">
+        <text x="170" y="190">1</text><text x="172" y="122">2</text><text x="140" y="124">3</text><text x="96" y="188">4</text><text x="84" y="142">5</text><text x="-44" y="166">6</text><text x="-86" y="126">7</text><text x="154" y="86">8</text><text x="-60" y="46">9</text><text x="-24" y="0">10</text><text x="-160" y="32">11</text><text x="-150" y="-108">12</text><text x="166" y="-18">13</text><text x="72" y="-44">14</text><text x="80" y="-148">15</text>
+      </g>
+    </g>
+
+    <!-- map frame -->
+    <rect x="-210" y="-210" width="420" height="420" fill="none" stroke="#2a2420" stroke-width="1.5"/>
+    <!-- scale bar -->
+    <g transform="translate(-200,-198)"><rect width="50" height="3" fill="#2a2420"/><rect x="50" width="50" height="3" fill="#f4efe2" stroke="#2a2420" stroke-width="0.5"/><text y="-2" font-size="4.5" font-family="Arial">0</text><text x="92" y="-2" font-size="4.5" font-family="Arial">100 m</text></g>
+    <!-- north arrow -->
+    <g transform="translate(196,-186)"><path d="M0,-14 L6,6 L0,2 L-6,6 Z" fill="#2a2420"/><text y="-17" font-size="7" text-anchor="middle" font-weight="bold">N</text></g>
+  </g>
+
+  <!-- ===================== LEGEND ===================== -->
+  <g font-family="Arial, Helvetica, sans-serif" fill="#2a2420">
+    <text x="920" y="125" font-size="20" font-family="Georgia, serif" font-weight="bold">AREAS</text>
+    <g font-size="14">
+      <text x="920" y="152"><tspan font-weight="bold">1 </tspan> The Reedgap (way in, from zone 1)</text>
+      <text x="920" y="174"><tspan font-weight="bold">2 </tspan> The Lees (fen)</text>
+      <text x="920" y="196"><tspan font-weight="bold">3 </tspan> Mudside (Outcast hub)</text>
+      <text x="920" y="218"><tspan font-weight="bold">4 </tspan> Moat Drain and the Sluice</text>
+      <text x="920" y="240"><tspan font-weight="bold">5 </tspan> Crown Gorge</text>
+      <text x="920" y="262"><tspan font-weight="bold">6 </tspan> Lower Town (burned)</text>
+      <text x="920" y="284"><tspan font-weight="bold">7 </tspan> The Bleachery and Pale Pools</text>
+      <text x="920" y="306"><tspan font-weight="bold">8 </tspan> Charnel Pits</text>
+      <text x="920" y="328"><tspan font-weight="bold">9 </tspan> Upper Ward</text>
+      <text x="920" y="350"><tspan font-weight="bold">10</tspan> Crown Crag (cathedral)</text>
+      <text x="920" y="372"><tspan font-weight="bold">11</tspan> Hill of Tabards</text>
+      <text x="920" y="394"><tspan font-weight="bold">12</tspan> Pilgrim Stair</text>
+      <text x="920" y="416"><tspan font-weight="bold">13</tspan> The Cutting (optional climb)</text>
+      <text x="920" y="438"><tspan font-weight="bold">14</tspan> Crownpool and the Veil</text>
+      <text x="920" y="460"><tspan font-weight="bold">15</tspan> The Upland</text>
+    </g>
+    <text x="920" y="505" font-size="20" font-family="Georgia, serif" font-weight="bold">KEY</text>
+    <g font-size="13">
+      <path d="M930,522 l7,7 l-7,7 l-7,-7 z" fill="#f0a83a" stroke="#2a2420"/><text x="950" y="534">Shrine</text>
+      <path d="M923,548 L937,548 L930,560 Z" fill="#b8262a" stroke="#2a2420"/><text x="950" y="558">Dungeon entrance</text>
+      <rect x="924" y="570" width="12" height="12" fill="#f4f0e4" stroke="#a37a2a" stroke-width="2"/><text x="950" y="581">White Knight post</text>
+      <circle cx="930" cy="600" r="3" fill="#b8262a"/><text x="950" y="604">Crossbowman on the wall (never moves)</text>
+      <circle cx="930" cy="622" r="6" fill="#8a6440" stroke="#2a2420"/><text x="950" y="627">Outcast camp / hub</text>
+      <circle cx="930" cy="645" r="6" fill="#5a5450" stroke="#2a2420"/><text x="950" y="650">Gate or water gate</text>
+      <path d="M923,668 l7,-8 l7,8 l-7,8 z" fill="#4f9a5a" stroke="#2a2420"/><text x="950" y="673">Secret / optional</text>
+      <path d="M924,697 l3,6 6,.6 -4.6,4 1.4,6 -5.4,-3.2 -5.4,3.2 1.4,-6 -4.6,-4 6,-.6 z" fill="#7a4fc0" stroke="#2a2420"/><text x="950" y="704">Named rare (5%)</text>
+      <path d="M918,724 L944,724" stroke="#2a2420" stroke-width="6.8"/><path d="M918,724 L944,724" stroke="#f0a83a" stroke-width="4.4" stroke-dasharray="10 5"/><text x="950" y="728">Main route (first time through)</text>
+      <path d="M918,748 L944,748" stroke="#d9c7a0" stroke-width="6"/><text x="950" y="752">Main street</text>
+      <path d="M918,772 L944,772" stroke="#4a3f30" stroke-width="1.8" stroke-dasharray="8 6"/><text x="950" y="776">Track</text>
+      <path d="M918,796 L944,796" stroke="#2e2924" stroke-width="4.4" stroke-dasharray="2.4 2.4"/><text x="950" y="800">Cliff stair</text>
+      <path d="M918,820 L944,820" stroke="#3f8a3f" stroke-width="3.2" stroke-dasharray="8 5"/><text x="950" y="824">Shortcut (opens from the far side)</text>
+      <path d="M918,844 L944,844" stroke="#46708a" stroke-width="7"/><text x="950" y="848">Water (arrow = flow) · white bars = falls</text>
+      <rect x="924" y="860" width="14" height="12" fill="#57504a"/><text x="950" y="871">Buildings · dark lines = walls</text>
+    </g>
+    <text x="920" y="910" font-size="12" font-style="italic" fill="#4a4038">v2 changes from v1: the city moved 50 m south to meet the</text>
+    <text x="920" y="926" font-size="12" font-style="italic" fill="#4a4038">castle wall placed in zone 1; the way in is now the Reedgap,</text>
+    <text x="920" y="942" font-size="12" font-style="italic" fill="#4a4038">the Lees, Mudside and the Moat Drain; the Causeway is gone.</text>
+    <text x="920" y="958" font-size="12" font-style="italic" fill="#4a4038">Draft: hand-drawn, heights as in ZONES_DESIGN.md.</text>
+    <text x="470" y="985" font-size="12" text-anchor="middle" fill="#4a4038">x (m, east) · zone-local; the south edge (z +210) is the Tithelands' north edge (world z −182)</text>
+  </g>
+</svg>

@@ -274,12 +274,16 @@ func _add_lod_group(xfs: Array, near_mmis: Array, far: MultiMeshInstance3D) -> v
 	var pos := PackedVector2Array()
 	var center := Vector2.ZERO
 	var chunks: Array = []
-	var buf: PackedFloat32Array = far.multimesh.buffer
 	for i in xfs.size():
-		var o: Vector3 = (xfs[i] as Transform3D).origin + global_position
+		var t: Transform3D = xfs[i]
+		var o: Vector3 = t.origin + global_position
 		pos.append(Vector2(o.x, o.z))
 		center += Vector2(o.x, o.z)
-		chunks.append(buf.slice(i * 12, i * 12 + 12))
+		# Built from the transform, not read back from the MultiMesh: reading the buffer back
+		# returns nothing without a GPU (headless checks), which broke every later swap.
+		var b := t.basis
+		chunks.append(PackedFloat32Array([b.x.x, b.y.x, b.z.x, t.origin.x,
+				b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z]))
 	center /= maxf(1.0, xfs.size())
 	var reach := 0.0
 	for p in pos:
