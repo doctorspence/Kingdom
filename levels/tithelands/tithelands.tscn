@@ -631,12 +631,11 @@ radius = 2.5
 patrol = PackedVector3Array(0, 0, 0, 2, 0, 30, 1, 0, -22)
 
 [node name="Checkpoint" type="Marker3D" parent="EnemySpawns" unique_id=1608220689]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -19, 0, -168)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -20, 0, -170)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="CheckpointExtra" type="Marker3D" parent="EnemySpawns" unique_id=1780423741]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -171)
@@ -652,7 +651,6 @@ script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_trio")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
 
 
 [node name="OutpostEastPost" type="Marker3D" parent="EnemySpawns"]
@@ -661,7 +659,6 @@ script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_pair")
 radius = 2.5
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGateBowW" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5, 0, -177)
@@ -669,7 +666,6 @@ script = ExtResource("spawnpt")
 table = ExtResource("spawn_wk_crossbow")
 radius = 1.0
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGateBowE" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5, 0, -177)
@@ -677,7 +673,6 @@ script = ExtResource("spawnpt")
 table = ExtResource("spawn_wk_crossbow")
 radius = 1.0
 patrol = PackedVector3Array()
-post = "watch"
 
 [node name="OutpostGapWatch" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -132)
