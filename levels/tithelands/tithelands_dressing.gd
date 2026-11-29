@@ -4,6 +4,27 @@ extends RefCounted
 
 const HAY := "res://levels/tithelands/props/hay_bale.tscn"
 
+# Starting-zone props (assets/props, 2026-11-29): lights on the Knights' road and at the quarry,
+# gear at the camps, bones where something died.
+const P := "res://assets/props/%s.scn"
+const FIRE_BASKET := "res://assets/props/lighting/LT01_fire_basket.scn"
+const PLINTH := "res://assets/props/lighting/LT03_plinth_brazier.scn"
+const LAMP_POST := "res://assets/props/lighting/LT04_lantern_post.scn"
+const SHRINE_CANDLES := "res://assets/props/lighting/LT07_shrine_candles.scn"
+const LEANTO := "res://assets/props/camp/CM01_leanto_tent.scn"
+const CAULDRON := "res://assets/props/camp/CM02_cauldron_tripod.scn"
+const PACK := "res://assets/props/camp/CM03_travel_pack.scn"
+const PACKS := "res://assets/props/camp/CM04_pack_pile.scn"
+const SKIN := "res://assets/props/camp/CM05_water_skin.scn"
+const SKELETON := "res://assets/props/bones/BN01_skeleton_lying.scn"
+const SKULLS := "res://assets/props/bones/BN02_skulls.scn"
+const BONES := "res://assets/props/bones/BN03_scattered_bones.scn"
+const RIBS := "res://assets/props/bones/BN04_rib_cage.scn"
+const BONE_PILE := "res://assets/props/bones/BN05_bone_pile.scn"
+const STAG := "res://assets/props/bones/BN06_stag_skull.scn"
+const BODY := "res://assets/props/bones/BN07_body_under_cloth.scn"
+const SLUMPED := "res://assets/props/bones/BN08_skeleton_slumped.scn"
+
 var items := [
 	# The alehouse on the green (VillageW): a trestle table and stools outside, a torch.
 	["Camp_Equipment/table_trestle", -18.5, 100.0, 51.0],
@@ -107,4 +128,57 @@ var items := [
 	["Environmental_Props/weapon_rack", 110.0, 23.0, -90.0, 1.0, -0.53],
 	["Storage_Containers/barrel_water", 99.0, 22.0, 0.0],
 	["Storage_Containers/crate_small", 100.2, 20.8, 20.0],
+	# --- Starting-zone props. The Knights' road: lantern posts, plinth braziers, fire baskets.
+	[LAMP_POST, -6.6, -150.0, 0.0],
+	[LAMP_POST, 6.6, -150.0, 180.0],
+	[LAMP_POST, -6.6, -120.0, 0.0],
+	[LAMP_POST, 6.6, -120.0, 180.0],
+	[PLINTH, -8.2, -132.0, 0.0],
+	[PLINTH, 8.2, -132.0, 0.0],
+	[FIRE_BASKET, 7.5, -107.0, 0.0],
+	[FIRE_BASKET, -7.5, -107.0, 0.0],
+	# The quarry floor: two fire baskets and the workers' gear by their fire.
+	[FIRE_BASKET, -148.5, -100.5, 0.0],
+	[FIRE_BASKET, -160.0, -99.0, 0.0],
+	[PACK, -152.0, -85.2, 20.0],
+	[SKIN, -156.5, -86.0, 60.0],
+	# The burned hamlet's bandit camp: a lean-to open to the fire, packs, a water skin.
+	[LEANTO, -60.0, 41.5, -90.0],
+	[PACKS, -62.0, 49.8, 200.0],
+	[SKIN, -66.8, 46.6, 40.0],
+	[PACK, -68.6, 47.4, 70.0],
+	# Hobb's hollow: a pot on the fire, a pile of gear, and what he has eaten.
+	[CAULDRON, -111.8, 31.8, 0.0],
+	[PACKS, -112.5, 36.5, 30.0],
+	[BONE_PILE, -105.5, 24.0, 0.0],
+	[STAG, -107.0, 21.5, 60.0],
+	[BONES, -104.0, 29.0, 20.0],
+	# The raiders' farmstead camp.
+	[LEANTO, 112.0, -83.0, 90.0],
+	[CAULDRON, 122.5, -84.5, 0.0],
+	[PACKS, 119.5, -77.0, 160.0],
+	# The ford camp.
+	[CAULDRON, 28.6, -33.4, 0.0],
+	[PACK, 28.2, -28.6, 40.0],
+	[SKIN, 29.4, -29.9, 100.0],
+	# The Camp Hearth: a traveller's gear by the shrine.
+	[PACKS, 36.5, 131.5, 90.0],
+	[SKIN, 37.8, 125.5, 30.0],
+	# Gallows next to the spawn, and the hamlet's: bones under them, the dead left lying.
+	[BONES, -6.8, 143.6, 10.0],
+	[SKULLS, -11.5, 140.8, 40.0],
+	[BONE_PILE, -73.8, 75.8, 0.0],
+	[BODY, -80.2, 76.2, 30.0],
+	[SKELETON, -73.0, 70.0, 100.0],
+	[SKULLS, -81.6, 55.4, 20.0],
+	[RIBS, -61.0, 62.0, 20.0],
+	# The crossroads shrine's candles.
+	[SHRINE_CANDLES, -6.6, 114.6, 30.0],
+	# The ruined chapel: candles on the altar, someone who died against the west wall.
+	[SHRINE_CANDLES, -41.7, 160.0, 90.0],
+	[SLUMPED, -54.5, 161.6, 90.0],
+	[SKULLS, -47.0, 157.4, 70.0],
+	# The old barrow: what was left at its mouth.
+	[BONE_PILE, 142.0, -133.0, 0.0],
+	[SKULLS, 144.5, -130.5, 30.0],
 ]

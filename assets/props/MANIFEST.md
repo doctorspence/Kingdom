@@ -31,4 +31,11 @@ Reuse, don't duplicate: hideout `Storage_Containers`, outpost `CP14/CP15` (barre
 | BN08 | Skeleton slumped | sitting against a wall (wall at z = 0), dagger on the floor |
 
 **Still to do from the sheet:** Tableware, Tools, Farm, Religious, Execution, Market, Reading, Nature, Signs, Cloth, Misc, Interactables (most overlap the outpost library: check first). Bones are stand-ins made from simple shapes; the stag skull and the packs are the weakest, and sculpted GLBs from the asset studio would be better.
-**Not yet done:** none are placed in the zone, no colliders on bones (walk-over by design), and the older hideout/outpost props are not repainted to the darker look.
+**Placed in the Tithelands (2026-11-29)**, in `levels/tithelands/tithelands_dressing.gd` (the "Starting-zone props" block and the end of the list):
+- Knights' road: lantern posts (4), plinth braziers (2), fire baskets (2).
+- Quarry floor: 2 fire baskets, a pack and a water skin by the workers' fire.
+- Camps: burned-hamlet bandit camp (lean-to, pack pile, skin, pack), Hobb's hollow (cauldron, pack pile, bone pile, stag skull, scattered bones), raider farmstead (lean-to, cauldron, pack pile), ford camp (cauldron, pack, skin), Camp Hearth (pack pile, skin).
+- Dead places: both gallows (bones, skulls, body under cloth, skeleton), the burned hamlet (skulls, rib cage), the barrow (bone pile, skulls), the ruined chapel (altar candles, slumped skeleton, skulls), candles at the crossroads shrine.
+Check with `tests/visual_props_zone.gd` (free camera, `x,z,side,dist,name`).
+
+**Not placed:** LT02 hanging fire basket (needs a beam to hang from), LT05/LT06 lanterns (meant for tables and walls), BN04 only one rib cage. Chapel interior and the barrow mouth could not be judged from the free camera (walls in the way): worth a look in the game. **Not yet done:** the older hideout/outpost props are not repainted to the darker look; Highcrown and the Gullet have no props from this set.
