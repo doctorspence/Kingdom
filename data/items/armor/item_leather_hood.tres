@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bu8534ss76vpe"]
 
 [ext_resource type="PackedScene" path="res://assets/equipment/Armor/Leather/leather_hood.scn" id="1_6uu88"]
 [ext_resource type="Script" path="res://game/items/item_data.gd" id="1_item"]

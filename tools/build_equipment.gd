@@ -70,9 +70,20 @@ func _run() -> void:
 	for e in all:
 		if not _only.is_empty() and not (String(e.id) in _only):
 			continue
+		var kit_built: bool = e.get("kit", "") == "hero"
 		if bake:
-			if e.kind == "armor":
+			if e.kind == "armor" and not kit_built:
 				_bake(e)
+			continue
+		if kit_built:
+			# built by tools/build_hero_armor.gd: keep that scene, only make the slender fit and the item
+			var kpath := scene_path(e)
+			if not ResourceLoader.exists(kpath):
+				push_error("run tools/build_hero_armor.gd first: no " + kpath)
+				continue
+			_save_slender(e, kpath)
+			_make_definitions(e, load(kpath))
+			report.append("%s  (character kit)" % e.id)
 			continue
 		var model: Node3D = null
 		if e.kind == "armor":
@@ -94,19 +105,25 @@ func _run() -> void:
 			push_error("scene %s: %d" % [path, err])
 			continue
 		if e.kind == "armor":
-			# the slender body still wears the mannequin fit: saved next to it as <id>_f.scn
-			var fm := Catalog.build_model(e, "mannequin")
-			var fpath := path.replace(".scn", "_f.scn")
-			_own(fm, fm)
-			var fps := PackedScene.new()
-			fps.pack(fm)
-			ResourceSaver.save(fps, fpath)
-			fm.free()
+			_save_slender(e, path)
 		_make_definitions(e, load(path) if ResourceLoader.exists(path) else ps)
 		report.append("%s  %d tris" % [e.id, tris])
 	print("\n".join(report))
 	print("built ", report.size(), " items")
 	quit()
+
+
+## The slender body still wears the mannequin fit: saved next to the item's scene as <id>_f.scn.
+func _save_slender(e: Dictionary, path: String) -> void:
+	var fm := Catalog.build_model(e, "mannequin")
+	if fm == null:
+		return
+	var fpath := path.replace(".scn", "_f.scn")
+	_own(fm, fm)
+	var fps := PackedScene.new()
+	fps.pack(fm)
+	ResourceSaver.save(fps, fpath)
+	fm.free()
 
 
 func _make_definitions(e: Dictionary, scene: PackedScene) -> void:

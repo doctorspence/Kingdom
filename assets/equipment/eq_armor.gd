@@ -1179,23 +1179,25 @@ static func catalog() -> Array:
 			"grid": Vector2i(2, 3), "weight": 14.0, "value": 240, "level": 10, "armor": 28.0, "stats": {"strength": 1, "vitality": 2}, "flavor": "Plain steel plate. It will do."})
 	out.append({"id": "item_plate_legs", "name": "Plate Legs", "cat": "Plate", "folder": "Armor", "kind": "armor", "slot": 5, "tier": "steel", "build": "plate_legs",
 			"grid": Vector2i(2, 3), "weight": 9.0, "value": 160, "level": 10, "armor": 15.0, "stats": {"vitality": 1}, "flavor": "Plate over mail, from hip to ankle."})
-	# the project already has these three leather items: reuse their ids, give them the new model + icon
-	out.append({"id": "item_leather_body", "name": "Leather Body", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 3, "tier": "leather", "build": "leather_body",
+	# the project already has these three leather items: reuse their ids, give them the new model + icon.
+	# "kit": "hero" = the broad body's model comes from tools/build_hero_armor.gd (hero_armor.gd), the
+	# character kit the player's own clothes are made with; the builders below only make the slender fit.
+	out.append({"id": "item_leather_body", "kit": "hero", "name": "Leather Body", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 3, "tier": "leather", "build": "leather_body",
 			"grid": Vector2i(2, 3), "weight": 5.0, "value": 28, "level": 1, "armor": 9.0, "stats": {}, "flavor": ""})
-	out.append({"id": "item_leather_breeches", "name": "Leather Legs", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 5, "tier": "leather", "build": "leather_legs",
+	out.append({"id": "item_leather_breeches", "kit": "hero", "name": "Leather Legs", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 5, "tier": "leather", "build": "leather_legs",
 			"grid": Vector2i(2, 2), "weight": 3.0, "value": 10, "level": 1, "armor": 4.0, "stats": {"agility": 1}, "flavor": ""})
 	out.append({"id": "item_wizard_robe_top", "name": "Wizard Robe Top", "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 3, "tier": "cloth", "build": "wizard_robe_top",
 			"grid": Vector2i(2, 3), "weight": 2.0, "value": 30, "level": 1, "armor": 3.0, "stats": {"intellect": 2}, "flavor": "Blue wool, mended twice."})
 	out.append({"id": "item_wizard_robe_bottom", "name": "Wizard Robe Bottom", "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 5, "tier": "cloth", "build": "wizard_robe_bottom",
 			"grid": Vector2i(2, 3), "weight": 1.6, "value": 22, "level": 1, "armor": 2.0, "stats": {"intellect": 1}, "flavor": "Wide in the leg, for walking and for dignity."})
-	out.append({"id": "item_leather_gloves", "name": "Leather Gloves", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 4, "tier": "leather", "build": "leather_gloves",
+	out.append({"id": "item_leather_gloves", "kit": "hero", "name": "Leather Gloves", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 4, "tier": "leather", "build": "leather_gloves",
 			"grid": Vector2i(2, 2), "weight": 0.5, "value": 8, "level": 1, "armor": 2.0, "stats": {}, "flavor": "Cracked at the knuckles, soft in the palm."})
-	out.append({"id": "item_leather_boots", "name": "Leather Boots", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 6, "tier": "leather", "build": "leather_boots",
+	out.append({"id": "item_leather_boots", "kit": "hero", "name": "Leather Boots", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 6, "tier": "leather", "build": "leather_boots",
 			"grid": Vector2i(2, 2), "weight": 1.2, "value": 12, "level": 1, "armor": 3.0, "stats": {}, "flavor": "Resoled more than once."})
 	# data-only items until now: they get models (stats and names stay as they are in data/items/armor)
-	out.append({"id": "item_leather_hood", "name": "Leather Hood", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 1, "tier": "leather", "build": "leather_hood",
+	out.append({"id": "item_leather_hood", "kit": "hero", "name": "Leather Hood", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 1, "tier": "leather", "build": "leather_hood",
 			"grid": Vector2i(2, 2), "weight": 1.5, "value": 8, "level": 1, "armor": 4.0, "stats": {"agility": 1}, "flavor": ""})
-	out.append({"id": "item_leather_pauldrons", "name": "Leather Pauldrons", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 2, "tier": "leather", "build": "leather_pauldrons",
+	out.append({"id": "item_leather_pauldrons", "kit": "hero", "name": "Leather Pauldrons", "cat": "Leather", "folder": "Armor", "kind": "armor", "slot": 2, "tier": "leather", "build": "leather_pauldrons",
 			"grid": Vector2i(2, 2), "weight": 1.5, "value": 10, "level": 1, "armor": 3.0, "stats": {}, "flavor": ""})
 	out.append({"id": "item_wizard_cloak", "name": "Wizard Cloak", "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 7, "tier": "cloth", "build": "wizard_cloak",
 			"grid": Vector2i(2, 3), "weight": 1.2, "value": 24, "level": 1, "armor": 1.0, "stats": {"intellect": 1}, "flavor": "Deep blue, with a clasp that has seen better years."})
