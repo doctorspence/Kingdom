@@ -1079,14 +1079,16 @@ func _st(mat: Material, at: Vector3) -> SurfaceTool:
 	return d[mat]
 
 
+## A triangle seen from the side where a, b, c run counter-clockwise: the normal points that way.
+## Godot draws the CLOCKWISE side, so the vertices go in as a, c, b.
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	var n := (b - a).cross(c - a).normalized()
 	st.set_normal(n)
 	st.add_vertex(a)
 	st.set_normal(n)
-	st.add_vertex(b)
-	st.set_normal(n)
 	st.add_vertex(c)
+	st.set_normal(n)
+	st.add_vertex(b)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
