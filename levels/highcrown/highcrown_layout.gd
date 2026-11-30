@@ -573,9 +573,18 @@ static var LADDERS := [
 ]
 
 ## Still water: [name, centre (the surface), size x z].
+## The sewer stands ankle deep (its floors are at -1): one level everywhere the floor is flat, so the
+## water only ends where it laps a rising step, or pours away down the Undercroft stair.
+const SEWER_WATER_Y := -0.78
 static var WATERS := [
-	["CulvertWater", Vector3(108.0, -0.4, 45.0), Vector2(12.6, 10.8)],
-	["CisternWater", Vector3(80.0, -0.4, 22.0), Vector2(16.0, 14.0)],
+	["CulvertWater", Vector3(108.0, SEWER_WATER_Y, 45.0), Vector2(12.6, 10.8)],
+	["CulvertAWater", Vector3(125.75, SEWER_WATER_Y, 46.8), Vector2(22.9, 3.6)],      # up to the first step of the mouth stair
+	["CulvertBWater", Vector3(98.775, SEWER_WATER_Y, 41.4), Vector2(5.85, 3.4)],
+	["StablesShaftWater", Vector3(93.6, SEWER_WATER_Y, 41.4), Vector2(4.5, 4.5)],
+	["CulvertCWater", Vector3(104.0, SEWER_WATER_Y, 31.65), Vector2(3.4, 15.9)],
+	["CulvertCBendWater", Vector3(96.85, SEWER_WATER_Y, 22.0), Vector2(17.7, 3.4)],
+	["CisternWater", Vector3(80.0, SEWER_WATER_Y, 22.0), Vector2(16.0, 14.0)],
+	["UndercroftWater", Vector3(80.0, SEWER_WATER_Y, 11.65), Vector2(3.4, 6.7)],      # to the lip of the stair down
 ]
 
 ## Wall walk parapet openings the builder can't find from stairs and bridges: [wall index, t from, t to, side (+1 or -1)].

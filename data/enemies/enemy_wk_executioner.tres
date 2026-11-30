@@ -80,7 +80,7 @@ min_use_distance = 4.0
 [resource]
 script = ExtResource("3_iw5hw")
 id = &"enemy_wk_executioner"
-display_name = "The Executioner"
+display_name = "Executioner"
 max_health = 1300.0
 level = 11
 armor = 40.0

@@ -170,7 +170,7 @@ func _factions(zealot: String) -> void:
 		"weapon": W + "Swords/steel_sword.scn",
 	})
 	_enemy("wk_executioner", pick, EN + "bandit_pick.tscn", {
-		"display_name": "The Executioner", "max_health": 1300.0, "level": 11, "armor": 40.0, "xp": 1600,
+		"display_name": "Executioner", "max_health": 1300.0, "level": 11, "armor": 40.0, "xp": 1600,
 		"loot": "loot_zone_named", "named": true, "outfit": "wk_executioner", "weapon": W + "TwoHandedSwords/steel_2h_sword.scn",
 		"poise": 190.0, "scale": 1.25, "dmg": 2.4, "anim_speed": 1.0, "combo_chance": 0.45, "guard_after_hits": 2, "run_speed": 4.3,
 		"perception": 1.3, "attack_cooldown_min": 0.5, "attack_cooldown_max": 1.2, "delay_chance": 0.4,
