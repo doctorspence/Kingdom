@@ -26,6 +26,14 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 
 ## Waiting
 
+### 2026-11-30: World Bible foundation and Highcrown crypt lore boundaries
+- **Area:** world lore / Highcrown / factions / other
+- **Decision:** Create and use `WORLD_BIBLE.md` as the dedicated source of truth for world history, factions, mythology, regions and narrative mysteries. Keep `DESIGN.md` focused on game design and implementation-facing decisions. Claude must read the World Bible before authoring story-critical content and preserve the distinction between established facts, proposals and open questions.
+- **Details:** The foundation document has been created on GitHub. It records existing supported lore and clearly labels unapproved ideas. The Highcrown crypt is discussed as a possible burial place for White Knights and/or important figures, with possible reliquaries, concealed rooms and a forbidden experiment area. The green glow/corruption, the crypt's history, the identity of those buried, any experiments and the relationship to blackstone or forbidden magic are **idea, not decided yet**. The bailey culverts connecting physically into the crypt and from there to keep spaces are a proposed level-design direction; exact entrances, exits and route topology are not approved. Do not invent canon or build narrative content from these proposals. The owner must approve specific lore before it is treated as established.
+- **Status:** World Bible foundation created; crypt-specific story and route details are **idea, not decided yet**.
+- **Replaces:** Nothing. Adds a dedicated lore reference without overriding SPEC.md or existing zone documents.
+- **Claude follow-up:** Read `WORLD_BIBLE.md`; check `CLAUDE.md` now points to it; identify any existing Highcrown/crypt/culvert lore in `CASTLE_SWAMP_PLAN.md`, `ZONES_DESIGN.md` and related docs. Report conflicts or missing links to the owner. Do not silently rewrite established documents or implement the proposed crypt lore/routes.
+
 ### 2026-11-23: KINGDOM inventory and character panel UI standard
 - **Area:** UI / loot
 - **Decision:** Adopt the approved Champions of Norrath-inspired combined character and spatial inventory screen, with Oblivion-inspired top navigation. Owner supplied an actual in-game screenshot on 2026-11-25; it is now the visual reference for the implemented composition and styling, rather than relying only on the earlier concept. The clarified equipment layout is authoritative for the UI: one ring slot, no belt slot, and one Utility slot that also equips the cloak. Keep the existing two weapon sets and their swap behavior; the character panel shows the currently active main-hand and off-hand slots.
@@ -70,7 +78,7 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 ### 2026-11-25: Shobek and Kimbah recurring story characters
 - **Area:** world lore / characters / classes / quests
 - **Decision:** Include the owner's friends' gaming personas as major recurring KINGDOM characters. Every player encounters and defeats both as main-story boss encounters, regardless of class. Afterward they become allies and recur throughout the campaign. Class-specialization quests branch from those shared story encounters, so players who are not pursuing Rogue, Druid or Shaman specializations still experience and benefit from both characters' stories.
-- **Details:** **Shobek** (spelling confirmed by the owner, 2026-11-25; earlier written "Showback") is a legendary rogue inspired by the friend's WoW Rogue and streamer persona. Signature battle cry: **“BANKAI!”**, shouted immediately before a lethal attack or decisive opening. After defeat, he becomes a recurring ally and leader/center of an underground network of rogues, spies, thieves and informants. Potential later roles include intelligence/infiltration/assassination contracts, Rogue specialization trials, covert operations against traitors or faction forces, and a late-campaign allied appearance. **Kimbah** (K-I-M-B-A-H) is a forest guardian inspired by the friend's Warcraft druid/shaman persona. He protects the forest, its animals and creatures from destructive forces, including armies and those clearing or exploiting woodland. Signature phrase: **“Do it for them”**, referring to the forest animals. His initial boss conflict should arise from his fierce defense of a threatened place or creatures, not simple villainy. After defeat, he becomes a recurring ally and guide; potential later roles include rallying forest creatures, defending/restoring woodland, guiding wilderness missions, Druid/Shaman specialization trials, and joining a late-campaign battle. These later roles are story proposals to develop, not finished quests. Keep the recognizable phrases and broad personas but create original KINGDOM designs, dialogue, abilities and encounters; do not copy Warcraft IP. Confirm public use of real names/likenesses/personal details with the friends.
+- **Details:** **Shobek** (spelling confirmed by the owner, 2026-11-25; earlier written "Showback") is a legendary rogue inspired by the friend's WoW Rogue and streamer persona. Signature battle cry: **“BANKAI!”**, shouted immediately before a lethal attack or decisive opening. After defeat, he becomes a recurring ally and leader/center of an underground network of rogues, spies, thieves and informants. Potential later roles include intelligence/infiltration/assassination contracts, Rogue specialization trials, covert operations against traitors or faction forces, and a late-campaign allied appearance. **Kimbah** (K-I-M-B-A-H) is a forest guardian inspired by the friend's Warcraft druid/shaman persona. He protects the forest, its animals and creatures from destructive forces, including armies and those clearing or exploiting woodland. Signature phrase: **“Do it for them”**, referring to the forest animals. His initial boss conflict should arise from his fierce defense of a threatened place or creatures, not simple villainy. After defeat, he becomes a recurring ally and guide; potential later roles include rallying forest creatures, defending/restoring woodland, guiding wilderness missions, Druid/Shaman specialization trials, and joining a late-campaign battle. These later roles are story proposals to develop, not finished quests. Keep the recognizable phrases and broad personas but create original KINGDOM IP. Confirm public use of real names/likenesses/personal details with the friends.
 - **Status:** decided that both characters are included and follow the shared boss-first, ally-afterward structure; specific questlines, designs and later appearances are **idea, not decided yet**.
 - **Replaces:** nothing.
 - **Filed (2026-11-25):** DESIGN.md section 2 ("Player-inspired recurring characters"), name corrected to Shobek everywhere. Questlines, looks and later appearances stay ideas until the quest system exists.
@@ -78,16 +86,15 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 ### 2026-11-25: Character style, a cross between OSRS, WoW and WAR
 - **Area:** art direction / characters
 - **Decision:** Characters should be a cross between Old School RuneScape, World of Warcraft and Warhammer Online, with higher poly counts. The current bandits are liked and stay for now.
-- **Details:** Owner, in chat: "I'd like higher poly on the characters but I like this for now. Cross between osrs and wow and WAR" ("WAR" read as Warhammer Online). Style references only; designs stay original.
+- **Details:** Owner, in chat: "I'd like higher poly on the characters but I like this for now. Cross between osrs and wow and WAR" ("WAR" read as Warhammer Online). Reference styles only; designs stay original.
 - **Status:** decided (owner, in chat).
 - **Replaces:** nothing; adds to DESIGN.md 12.1 and answers the question in the bandit entry below.
 - **Filed (2026-11-25):** DESIGN.md 12.1; the bandit detail upgrade is in TODO.md under Later.
-- **Confirmed again (owner, in Claude Code, 2026-11-25):** "Characters will be a little more polygons than the bandits."
 
 ### 2026-11-25: Bandits in an Old School RuneScape-inspired style
 - **Area:** art direction / characters
-- **Decision:** Bandits use chunky low-poly shapes, low-resolution hand-painted textures and strong equipment silhouettes, as an original design (no assets, names or designs copied). Weapon variants: sword, mace, dagger, crossbow.
-- **Details:** Built 2026-11-25 (see `HANDOFF.md`, "Bandit characters"). Reference sheet: `docs/bandit/reference_bandit_sheet.webp`; the hooded dagger and crossbow sheets were pasted into chat and are not saved as files. Muted earth palette: dirty olive, dark brown, weathered leather, muted grey, dull iron.
+- **Decision:** Bandits use chunky low-poly shapes, low-resolution hand-painted textures and strong equipment silhouettes, as an original design. Weapon variants: sword, mace, dagger, crossbow.
+- **Details:** Built 2026-11-25 (see HANDOFF.md, "Bandit characters"). Reference sheet: `docs/bandit/reference_bandit_sheet.webp`; the hooded dagger and crossbow sheets were pasted into chat and are not saved as files. Muted earth palette: dirty olive, dark brown, weathered leather, muted grey, dull iron.
 - **Status:** decided for the bandits (owner, in chat).
 - **Replaces:** nothing.
 - **Filed (2026-11-25):** built; HANDOFF.md. The wider style question is answered in the entry above.
@@ -110,7 +117,7 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 ### 2026-11-25: The outpost's White Knights are hostile, but can be won over
 - **Area:** factions / zone 1 / quests
 - **Decision:** The White Knights at the outpost start hostile. A quest or storyline can make them friendly and give the player access to the outpost.
-- **Details:** Needs a quest system (not built yet; PRIORITIES P4) and a saved "truce" flag. Until then the outpost is simply hostile. Open: does the truce belong to one character or to the whole world; what access gives (the inn, smith and market as vendors, resting, passage toward the castle); can it be lost; does it change Knights elsewhere?
+- **Details:** Needs a quest system (not built yet) and a saved "truce" flag. Until then the outpost is simply hostile. Open: does the truce belong to one character or to the whole world; what access gives (the inn, smith and market as vendors, resting, passage toward the castle); can it be lost; does it change Knights elsewhere?
 - **Status:** decided (the owner, in chat, 2026-11-25).
 - **Replaces:** nothing. It refines SPEC.md's "both factions are enemies of the players" for this outpost (SPEC.md itself is not edited).
 - **Filed (2026-11-25):** OUTPOST_PLAN.md sections 2 and 7; DESIGN.md section 2; PRIORITIES.md P4 (quest system).
@@ -118,65 +125,7 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 ### 2026-11-25: White Knights Outpost (north end of the Tithelands, in front of Highcrown's moat)
 - **Area:** zone 1 / art direction / factions
 - **Decision:** A small permanent medieval settlement just outside Highcrown's gate (inn, civilian blacksmith, stables and farrier, market, carpenter, cottages, well), with a White Knights checkpoint at the drawbridge. It replaces the Knights' checkpoint (banner poles, tents, stalls) in Knight's Gap. Built as a reusable library of 228 modular assets with a manifest. Hand-painted look; 12th-13th century England. The castle itself is not part of this job.
-- **Details:** White Knights palette ivory `#E5E0CE`, dark red `#A52F35`, tarnished gold `#C3A45B`, charcoal iron `#292B30`. Emblem (owner, 2026-11-25): white field with a red Templar cross (cross pattee), the same on everything; the gold lion in the in-game concept picture is not used. Size targets: road and drawbridge 12 m, checkpoint 14 m, market about 28 x 24 m, outpost about 160 x 120 m. Brief word for word: `docs/outpost/OUTPOST_BRIEF.md` (the paste stops partway through section 9).
-- **Status:** decided (pasted by the owner into Claude Code, 2026-11-25; location and emblem confirmed in chat the same day).
+- **Details:** White Knights palette ivory `#E5E0CE`, dark red `#A52F35`, tarnished gold `#C3A45B`, charcoal iron `#292B30`. Emblem (owner, 2026-11-25): white field with a red Templar cross (cross pattee), the same on everything; the gold lion in the in-game concept picture is not used. Size targets: road and drawbridge 12 m, checkpoint 14 m, market about 28 x 24 m, outpost about 160 x 120 m. Brief: `docs/outpost/OUTPOST_BRIEF.md`.
+- **Status:** decided (owner, in chat, 2026-11-25).
 - **Replaces:** the gold cross on the White Knight banners; DESIGN.md 12.1's "off-white and tarnished gold" line for the Knights.
-- **Filed (2026-11-25):** `OUTPOST_PLAN.md` (decisions, what exists, layout proposal, stages, asset rules, open questions); `assets/outpost/MANIFEST.md` (all 228 assets); DESIGN.md 12.1 (palette, emblem, hand-painted outpost); ZONES_DESIGN.md section 3; ART_NEEDS.md; PRIORITIES.md P4; TODO.md. Stage 1 (the White Knights set, WK01-WK12) is built. Still open, in OUTPOST_PLAN.md section 7: scale, who lives there, moving the castle closer, GLBs, hand-painted everywhere, the rest of the brief.
-
-### 2026-11-23: Female base player character, the Outcast
-- **Area:** art direction / classes
-- **Decision:** The female base player is the same Outcast as the male: same art standard, scale, UAL1 skeleton, modular clothes and hand-painted texture quality. An adult woman from the medieval English countryside, a playable adventurer, not a noblewoman, faction NPC or armored warrior. **No armor.**
-- **Details:**
-  - Body and face: slim, naturally athletic, feminine proportions with a naturally fuller bust worked realistically into the clothes; attractive but believable face, natural complexion, light freckles, no makeup; auburn or dark-brown hair in loose braids or tied back; confident expression. A real medieval traveler, not a fantasy princess or pin-up.
-  - Upper body: fitted but practical cream linen blouse, rolled sleeves, worn fabric. **Neckline: low and open, laced, as on her concept sheet** (owner, 2026-11-23; this replaces the brief's "without excessive exposure").
-  - Cloak: dark olive-green wool, attached hood, simple bronze or iron clasp, weathered edges.
-  - Lower body: dark-brown wool trousers (or practical medieval divided garment), leather belt, small pouches, faded red cloth.
-  - Feet: simple brown leather boots with cloth leg wraps.
-  - Kit: small leather satchel, utility knife, rope or travel supplies, simple wrist wraps.
-  - Avoid: chainmail, breastplate, metal shoulders, armored gloves; Viking/Norse, Renaissance, pirate, modern fantasy, anime, photoreal, pixel art.
-  - Sheet: front, back, T-pose (arms level, palms down, legs straight, symmetrical), three-quarter, face close-up, clothing close-ups, modular clothing breakdown.
-- **Status:** decided (pasted by the owner into Claude Code chat)
-- **Replaces:** nothing. Matches the male Outcast entry below and the owner's answers there (base look under gear, hand-painted characters).
-- **Filed:** `DESIGN.md` 12.1 ("The base Outcast look"); `ART_NEEDS.md` "Player body" row. Concept sheet: `docs/concept/outcast_female_sheet.jpg`.
-
-### 2026-11-23: Base player character, "the English Outcast"
-- **Area:** art direction / classes
-- **Decision:** The base playable human is an Outcast: an ordinary 12th–13th century English countryside wanderer or displaced villager, not a knight, soldier or faction member. He wears **no armor at all**, only worn, handmade civilian clothes. Look: chunky hand-painted MMORPG style (Warhammer Online, classic-era World of Warcraft as style references only), not photoreal, not pixel art.
-- **Details:**
-  - Body: adult male, athletic but ordinary, slightly chunky MMORPG proportions, messy medium dark-brown hair, short beard, weathered but approachable face. No superhero muscles.
-  - Upper body: loose off-white linen shirt, oversized sleeves rolled up, short laced neckline, dirty and stained.
-  - Cloak: dark olive / forest-green wool with attached hood, simple iron or bronze clasp, torn weathered hem.
-  - Lower body: loose dark-brown or charcoal wool trousers, plain leather belt, small pouches, optional faded red cloth hanging from the belt.
-  - Feet: worn brown leather boots, cloth or leather leg wraps, mud.
-  - Kit: small leather satchel, rope, utility knife, pouches, optional bedroll. A plain, worn iron/steel sword at the waist.
-  - Avoid: chainmail, plate, metal shoulders, armored gloves or boots, uniforms; Viking/Norse, Renaissance, pirate and modern-fantasy styling.
-  - Production sheet: front, side, back, three-quarter, face close-up, material close-ups, separate clothing pieces, belt and accessory breakdown; dark neutral background.
-  - Tech: existing UAL1 skeleton (don't change it), modular clothing, Godot 4.7.2, ~30–60k triangles equipped, animation-friendly, hand-painted textures.
-  - Reference: the owner's concept sheet "Player Character: Outcast (Level 1)" (front, back, T-pose, head, cloak/shirt/belt/boot details, palette: olive, leather brown, rust red, dark brown, gray).
-- **Status:** decided (pasted by the owner into Claude Code chat)
-- **Replaces:** nothing directly. Touches `DESIGN.md` 12.1 (PBR materials; levels 1–10 armor) and the "Player body" row in `ART_NEEDS.md`.
-- **Owner's answers (2026-11-23):** hand-painted textures for characters first; once one stands in Zone 1, decide whether the world follows (scanned world textures stay for now). This outfit is the **base under gear** (empty slots); starting armor is unchanged. A **female** version is wanted too: the owner already has a matching sheet (same clothes, long braid).
-- **Filed:** `DESIGN.md` 12.1 ("The base Outcast look", "Characters are hand-painted"); `ART_NEEDS.md` "Player body" row; male sheet saved as `docs/concept/outcast_male_sheet.webp`.
-
-### 2026-11-23: Movement redesign (grounded, "Gloria Victis" weight), hybrid
-- **Area:** combat / movement
-- **Decision:** Hybrid. Exploring stays camera-relative (push a direction and you turn and go that way). In **combat stance** (locked on, or guard raised) your body faces the foe (or the camera's direction when guarding with no target) and WASD moves relative to the body: real sidesteps and a slower backpedal. Getting going, stopping and turning all take noticeably longer than before.
-- **Details:** walk 1.5 (first 2.0; owner chose the realistic pace once the feet were matched to the animation), run 5.8, sprint 8.0 m/s. In combat stance backward is 0.7× and sideways became a slow side-step, 1.1 then 1.3 m/s in fighting stance (owner, same day: "side step slowly while strafing") (locked on 5.0 → back 3.5). Full run in ~0.35 s, stop in ~0.3 s, direction changes and body turns at about a third of the old rate. Backpedalling plays the walk/jog in reverse until proper backward and sidestep animations exist (`ART_NEEDS.md`).
-- **Status:** decided (owner pasted a brief into Claude Code chat; it was cut off after "Exploration movement". The owner picked the hybrid with tuned speeds over the brief's fully character-relative controls and 5.0 run)
-- **Replaces:** `DESIGN.md` 5.2 speeds (walk 2.6, run 6.8, sprint 9.6) and the near-instant acceleration.
-- **Filed:** `DESIGN.md` 5.2; `game/player/player_tuning.gd`, `player.gd`; `ART_NEEDS.md` directional locomotion row.
-
-### 2026-11-23: Inventory and character equipment screen
-- **Area:** UI
-- **Decision:** One combined screen, laid out like the owner's reference image: spatial backpack grid on the left, the player's 3D character on a pedestal in the middle with equipment slots around it, level, attributes, combat stats and resources on the right. A horizontal tab bar on top (Character, Inventory, Map, Talents, Quests, System) with a gold underline and glow on the current tab; L1/R1 cycle tabs.
-- **Details:**
-  - Left slots, top to bottom: Helmet, Shoulders (directly under the helmet), Chest, Gloves, Belt, Legs, Boots. Right slots: Necklace, Ring (one slot only), Main hand, Off hand (shields, secondary weapons, other off-hand gear), Utility / accessory. Every slot shows the equipped item's icon.
-  - Backpack: items take their real size (potion 1×1, ring 1×1, dagger 1×2, sword 1×4, shield 2×2, helmet 2×2, chest 2×3, boots 2×2), no overlap, nothing outside the grid, rotation where it makes sense, drag and drop, stack counts, weight / carrying capacity, rarity border colors, auto-sort, category filter tabs (L2/R2).
-  - Item details: name, rarity, damage or defense, attack speed, weight, value, special bonuses, required level; actions Equip, Compare, Drop, Mark Junk.
-  - Right panel: level and XP bar, Strength, Intelligence, Willpower, Agility, Endurance, Personality, Luck, Attack, Defense, Spell Power, Spell Resistance, Health, Mana, Stamina.
-  - Look: dark medieval, ornate aged-gold frames, stone and weathered metal, warm torchlight, ivory serif text, subtle gold highlights, detailed readable icons. "A premium early-2000s fantasy RPG, remastered."
-  - Tech: functional grid, data-driven item sizes, slot validation, equipping updates the character's look and stats, resolution-independent, mouse/keyboard and controller, data kept separate from the UI.
-- **Status:** decided (pasted by the owner into Claude Code chat)
-- **Replaces:** the old plain inventory panel (`game/ui/inventory_panel.gd`, removed). Clashes, settled with the owner 2026-11-23: gear slots in `DESIGN.md` 9.2 (cloak, 2 rings, 2 weapon sets, no belt), stats in `DESIGN.md` 7 (Strength, Agility, Intellect, Vitality, Armor; class resources instead of mana), sword size 1×3 in `DESIGN.md` 9.3, and "crafting materials" (SPEC: no crafting or gathering).
-- **Owner's answers (2026-11-23):** show the game's real stats (Strength, Agility, Intellect, Vitality; Attack, Defense, Ability Power, Critical; Health, Stamina, class resource) in the reference layout, no new attributes or mana. Cloaks go in the Utility slot; **no belt slot for now**. Keep both weapon sets (the slots show the active set, with a switch). Keep item sizes (one-handed swords 1×3); no crafting materials.
-- **Filed:** built (`game/ui/character_screen.gd`, `ui_style.gd`, `character_preview.gd`); `DESIGN.md` 9.2, 9.3, 12.3; `TODO.md` "Inventory and character screen"; `ART_NEEDS.md` Phase 6 rows.
+- **Filed (2026-11-25):** `OUTPOST_PLAN.md`; `assets/outpost/MANIFEST.md`; DESIGN.md 12.1; ZONES_DESIGN.md section 3; ART_NEEDS.md; PRIORITIES.md P4; TODO.md.
