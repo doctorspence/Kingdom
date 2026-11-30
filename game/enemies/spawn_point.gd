@@ -22,8 +22,10 @@ extends Marker3D
 ## What its enemies do before a fight (ENEMY_LIFE_PLAN.md). "auto": groups stand
 ## together facing each other (lookouts keep watch, patrols walk). "watch": keep
 ## watch the way the point faces (its -Z, the blue arrow's back), scanning left and
-## right, and see farther in that direction.
-@export_enum("auto", "watch") var post := "auto"
+## right, and see farther in that direction. "sneak": crouch low, huddled (or creep
+## along their patrol), like a party about to slip in somewhere. "sneak_watch": a
+## crouched lookout for them.
+@export_enum("auto", "watch", "sneak", "sneak_watch") var post := "auto"
 ## Watchers lean on a rail or palisade in front of them.
 @export var watch_rail := false
 ## Its enemies stand on a tower, wall top or ledge and never move from it (they turn, shoot

@@ -20,6 +20,10 @@
 [ext_resource type="Resource" path="res://data/spawns/spawn_hc_wk_recruit_3.tres" id="18_o0k70"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_hc_wk_recruit_2.tres" id="19_oa65g"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_hc_zealot_2.tres" id="20_hgcph"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_hc_bandit_sword_2.tres" id="90_bsw2"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_hc_bandit_pick_1.tres" id="91_bpk1"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_hc_bandit_lookout_1.tres" id="92_blk1"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_hc_bandit_sword_1.tres" id="93_bsw1"]
 [ext_resource type="PackedScene" path="res://game/enemies/wk_sergeant.tscn" id="21_pcx4r"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_hc_wk_crossbowman_1.tres" id="22_d30ow"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_hc_zealot_3.tres" id="23_n7ttb"]
@@ -309,6 +313,38 @@ table = ExtResource("22_d30ow")
 radius = 0.5
 patrol = PackedVector3Array()
 post = "watch"
+
+[node name="GorgeSneaks" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.2, 0, 74)
+script = ExtResource("14_siaqr")
+table = ExtResource("90_bsw2")
+radius = 1.6
+patrol = PackedVector3Array()
+post = "sneak"
+
+[node name="GorgeSneaks_1" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151, 0, 76.2)
+script = ExtResource("14_siaqr")
+table = ExtResource("91_bpk1")
+radius = 0.5
+patrol = PackedVector3Array()
+post = "sneak"
+
+[node name="GorgeLookout" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 152.8, 0, 82)
+script = ExtResource("14_siaqr")
+table = ExtResource("92_blk1")
+radius = 0.5
+patrol = PackedVector3Array()
+post = "sneak_watch"
+
+[node name="GorgeScout" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151.4, 0, 63)
+script = ExtResource("14_siaqr")
+table = ExtResource("93_bsw1")
+radius = 0.5
+patrol = PackedVector3Array(0, 0, -6, 0.8, 0, 5)
+post = "sneak"
 
 [node name="TrenchPatrol" type="Marker3D" parent="EnemySpawns" unique_id=91811688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 128)

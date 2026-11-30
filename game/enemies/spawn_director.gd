@@ -83,7 +83,7 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 		r = minf(sp.radius, 0.75 + 0.3 * count) * _rng.randf_range(0.85, 1.15)
 		a += _rng.randf_range(-0.35, 0.35)
 	var off := Vector3(cos(a), 0, sin(a)) * (r if count > 1 else 0.0)
-	if sp.post == "watch":
+	if sp.post.ends_with("watch"):
 		# Watchers stand in a line across the way they look, 1.6 m apart.
 		var across := (-sp.global_basis.z).cross(Vector3.UP)
 		across.y = 0.0
@@ -114,8 +114,9 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 					q.y = terrain.height_at(q.x, q.z) + 0.05
 				e.position = q
 				e.basis = Basis.looking_at(dir, Vector3.UP)
-	if sp.post == "watch":
-		e.set_meta(&"post_kind", "watch")
+	if sp.post != "auto":
+		e.set_meta(&"post_kind", sp.post)
+	if sp.post.ends_with("watch"):
 		e.set_meta(&"watch_dir", -sp.global_basis.z)
 		e.set_meta(&"watch_rail", sp.watch_rail)
 	if sp.perch:

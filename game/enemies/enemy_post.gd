@@ -44,12 +44,19 @@ const STYLES := {
 }
 const LISTEN := [&"Idle", &"ual2/Idle_FoldArms", &"ual2/Yes"]
 const WALK := {"loose": &"Walk", "disciplined": &"Walk_Formal"}
+## Sneaking (spawn point "sneak" / "sneak_watch"): low and quiet, creeping on patrol.
+const SNEAK_IDLE := &"Crouch_Idle"
+const SNEAK_WALK := &"Crouch_Fwd"
+const SNEAK_SPEED := 0.7        # of the usual patrol walk
+const SNEAK_ANIM_SPEED := 2.2   # meters a second the creeping animation covers at speed 1
 
 var enemy: Enemy
 ## False: this enemy keeps the old behavior (bosses, hounds, ambushers, raiders).
 var enabled := false
 var mates: Array[Enemy] = []
 var _style := "loose"
+## True: crouches at its post and creeps on patrol.
+var sneaking := false
 var _set_up := false
 var _rescan := 0.0
 var _anim := &""
@@ -65,7 +72,8 @@ func _init(e: Enemy) -> void:
 	enabled = _wanted()
 	# Keeping watch: set by the spawn point ("watch"), or any lookout on its own.
 	var kind: String = e.get_meta(&"post_kind", "")
-	watching = enabled and (kind == "watch" or (kind == "" and "lookout" in String(e.data.id)))
+	sneaking = enabled and kind.begins_with("sneak") and e.model.has_anim(SNEAK_IDLE)
+	watching = enabled and (kind.ends_with("watch") or (kind == "" and "lookout" in String(e.data.id)))
 	if watching:
 		_rail = e.get_meta(&"watch_rail", false)
 		e.sight_scale = WATCH_SIGHT
@@ -84,7 +92,7 @@ func _first_look() -> void:
 		_watch_dir = _choose_watch_dir()
 		enemy.set_home_facing(_watch_dir)
 		enemy.model.face_instantly(_watch_dir)
-	elif not is_patrolling() and not _claim_spot():
+	elif not is_patrolling() and (sneaking or not _claim_spot()):  # (sneaks take no seats or jobs)
 		_find_mates(true)
 
 
@@ -344,7 +352,7 @@ var _torch: HandTorch
 
 
 func _torch_time() -> bool:
-	return DayNight.night >= REST_AT and enemy.model.has_anim(TORCH_ANIM)
+	return not sneaking and DayNight.night >= REST_AT and enemy.model.has_anim(TORCH_ANIM)  # no light when sneaking
 
 
 ## Every machine, every frame: a torch in hand while the torch animation plays on
@@ -387,6 +395,8 @@ func _keep_watch(delta: float) -> void:
 		var anim := RAIL_ANIM
 		if not (_rail and enemy.model.has_anim(RAIL_ANIM)):
 			anim = _pick(WATCH_ANIMS.get(_style, WATCH_ANIMS["loose"]).map(func(o: Array) -> Array: return [o[0], o[1], 5.0, 10.0]))[0]
+		if sneaking:
+			anim = SNEAK_IDLE
 		if anim == &"ual2/Consume":
 			_time_left = 2.6
 		else:
@@ -795,6 +805,8 @@ func patrol(delta: float) -> void:
 	# Don't run off from friends who are still catching up.
 	if _ahead_of_mates():
 		speed *= 0.6
+	if sneaking:
+		speed *= SNEAK_SPEED
 	enemy._move(to.normalized() * speed, delta)
 	walk(Vector3(enemy.velocity.x, 0, enemy.velocity.z).length())
 
@@ -818,8 +830,9 @@ func _look_around(delta: float) -> void:
 	if _look_timer <= 0.0:
 		_look_timer = _rng.randf_range(1.2, 2.0)
 		_look_step += 1
-		enemy.model.play(&"Idle", 0.4, _rng.randf_range(0.9, 1.1))
-		_anim = &"Idle"
+		var anim := SNEAK_IDLE if sneaking else &"Idle"
+		enemy.model.play(anim, 0.4, _rng.randf_range(0.9, 1.1))
+		_anim = anim
 	var angles := [0.0, -65.0, 65.0, 0.0]
 	var want := _base_dir.rotated(Vector3.UP, deg_to_rad(angles[_look_step % angles.size()]))
 	if enemy._facing_error(want) > 4.0:
@@ -874,11 +887,12 @@ func _ahead_of_mates() -> bool:
 
 ## The patrol walk at ease.
 func walk(speed: float) -> void:
-	var anim: StringName = WALK.get(_style, &"Walk")
+	var anim: StringName = SNEAK_WALK if sneaking else WALK.get(_style, &"Walk")
 	if speed < 0.15:
-		enemy.model.play(&"Idle", 0.3)
+		enemy.model.play(SNEAK_IDLE if sneaking else &"Idle", 0.3)
 	else:
-		enemy.model.play(anim, 0.3, clampf(speed / enemy.model.walk_anim_speed, 0.5, 2.0))
+		var covers := SNEAK_ANIM_SPEED if sneaking else enemy.model.walk_anim_speed
+		enemy.model.play(anim, 0.3, clampf(speed / covers, 0.5, 2.0))
 	_anim = &""
 
 
@@ -911,6 +925,15 @@ func _find_mates(snap: bool) -> void:
 
 
 func _choose() -> void:
+	if sneaking:
+		# Down on their haunches, heads together; no chatting or stretching.
+		_look = _center()
+		_time_left = _rng.randf_range(5.0, 10.0)
+		enemy.model.play(SNEAK_IDLE, 0.5, _rng.randf_range(0.85, 1.1), SNEAK_IDLE != _anim)
+		if _anim != SNEAK_IDLE:
+			enemy.model.seek(_rng.randf() * 0.6)
+		_anim = SNEAK_IDLE
+		return
 	var options: Array = STYLES.get(_style, STYLES["loose"])
 	var speaker := _speaker()
 	var pick: Array

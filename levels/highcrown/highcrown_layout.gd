@@ -627,6 +627,11 @@ static var PACKS := [
 	["BallistaW", -30.6, 126.0, {"y": 7.85, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["BallistaE", 30.6, 126.0, {"y": 7.85, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["Bridgehead", 0.0, 104.0, {"post": "watch", "yaw": 180.0, "named": "wk_templar", "named_chance": 0.12}, [["zealot", 3, 0, 0]]],
+	# Bandits on the Gorge Path, getting ready to slip into the castle by the sewer: a crouched
+	# huddle, a lookout watching back up the path (south), and a scout creeping toward the mouth.
+	["GorgeSneaks", 152.2, 74.0, {"post": "sneak"}, [["bandit_sword", 2, 0, 0], ["bandit_pick", 1, -1.2, 2.2]]],
+	["GorgeLookout", 152.8, 82.0, {"post": "sneak_watch", "yaw": 180.0}, [["bandit_lookout", 1, 0, 0]]],
+	["GorgeScout", 151.4, 63.0, {"post": "sneak", "patrol": [Vector2(0, -6), Vector2(0.8, 5)]}, [["bandit_sword", 1, 0, 0]]],
 	# 2. The outer walls and the Gate Yard.
 	["WallBowW", -45.0, 84.6, {"y": 34.0, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["WallBowE", 45.0, 84.6, {"y": 34.0, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
