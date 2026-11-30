@@ -26,6 +26,7 @@ const LEATHER_COLORS := {
 	"trousers": Color(0.165, 0.128, 0.098),
 	"boot": Color(0.290, 0.190, 0.105), "boot_cuff": Color(0.320, 0.212, 0.115), "boot_foot": Color(0.250, 0.165, 0.092),
 	"hood_up": Color(0.235, 0.152, 0.092), "hood_edge": Color(0.165, 0.105, 0.062),
+	"cowl": Color(0.225, 0.146, 0.088),
 	"grip": Color(0.205, 0.132, 0.078),
 	# a dull, dark buckle (no bright or gold metal)
 	"metal": Color(0.330, 0.312, 0.290),
@@ -52,7 +53,7 @@ static func build_leather(m) -> void:
 		if m.charts[i].style in ["hand", "finger"]:
 			m.charts[i].style = "grip"
 	m.group = "leather_hood"
-	Clothes._hood(m)
+	Clothes._hood(m, true)
 	m.group = "leather_pauldrons"
 	for s in [1.0, -1.0]:
 		Armor._shoulder(m, s, "pauldron")
