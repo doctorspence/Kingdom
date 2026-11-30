@@ -1861,15 +1861,32 @@ func _ladders() -> void:
 		add_child(lad)
 
 
-## Still water (WATERS): [name, centre of the surface, size x z].
+const SewerSlime := preload("res://game/world/sewer_slime.gd")
+## The one material of all the sewer water, and where slime pours into it (CastleDressing adds those).
+var _sewer_water: ShaderMaterial
+var _inflows := PackedVector2Array()
+
+
+## Slime lands in the water at `at` (x, z): the water shows a green plume and rings there.
+func add_inflow(at: Vector2) -> void:
+	if _sewer_water == null or _inflows.size() >= 24:
+		return
+	_inflows.append(at)
+	_sewer_water.set_shader_parameter("inflows", _inflows)
+	_sewer_water.set_shader_parameter("inflow_count", _inflows.size())
+
+
+## Sewer water (WATERS): [name, centre of the surface, size x z]. The rects meet edge to edge.
 func _water() -> void:
+	_sewer_water = SewerSlime.water_material()
 	for w: Array in _list("WATERS"):
 		var mi := MeshInstance3D.new()
 		mi.name = w[0]
 		var pm := PlaneMesh.new()
 		pm.size = w[2]
 		mi.mesh = pm
-		mi.material_override = load("res://levels/common/materials/water.tres")
+		mi.material_override = _sewer_water
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = w[1]
 		add_child(mi)
 

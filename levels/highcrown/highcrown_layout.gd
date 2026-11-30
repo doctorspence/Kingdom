@@ -573,9 +573,18 @@ static var LADDERS := [
 ]
 
 ## Still water: [name, centre (the surface), size x z].
+## The sewer stands ankle deep (its floors are at -1): one level everywhere the floor is flat, so the
+## water only ends where it laps a rising step, or pours away down the Undercroft stair.
+const SEWER_WATER_Y := -0.78
 static var WATERS := [
-	["CulvertWater", Vector3(108.0, -0.4, 45.0), Vector2(12.6, 10.8)],
-	["CisternWater", Vector3(80.0, -0.4, 22.0), Vector2(16.0, 14.0)],
+	["CulvertWater", Vector3(108.0, SEWER_WATER_Y, 45.0), Vector2(12.6, 10.8)],
+	["CulvertAWater", Vector3(125.75, SEWER_WATER_Y, 46.8), Vector2(22.9, 3.6)],      # up to the first step of the mouth stair
+	["CulvertBWater", Vector3(98.775, SEWER_WATER_Y, 41.4), Vector2(5.85, 3.4)],
+	["StablesShaftWater", Vector3(93.6, SEWER_WATER_Y, 41.4), Vector2(4.5, 4.5)],
+	["CulvertCWater", Vector3(104.0, SEWER_WATER_Y, 31.65), Vector2(3.4, 15.9)],
+	["CulvertCBendWater", Vector3(96.85, SEWER_WATER_Y, 22.0), Vector2(17.7, 3.4)],
+	["CisternWater", Vector3(80.0, SEWER_WATER_Y, 22.0), Vector2(16.0, 14.0)],
+	["UndercroftWater", Vector3(80.0, SEWER_WATER_Y, 11.65), Vector2(3.4, 6.7)],      # to the lip of the stair down
 ]
 
 ## Wall walk parapet openings the builder can't find from stairs and bridges: [wall index, t from, t to, side (+1 or -1)].
@@ -627,6 +636,11 @@ static var PACKS := [
 	["BallistaW", -30.6, 126.0, {"y": 7.85, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["BallistaE", 30.6, 126.0, {"y": 7.85, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["Bridgehead", 0.0, 104.0, {"post": "watch", "yaw": 180.0, "named": "wk_templar", "named_chance": 0.12}, [["zealot", 3, 0, 0]]],
+	# Bandits on the Gorge Path, getting ready to slip into the castle by the sewer: a crouched
+	# huddle, a lookout watching back up the path (south), and a scout creeping toward the mouth.
+	["GorgeSneaks", 152.2, 74.0, {"post": "sneak"}, [["bandit_sword", 2, 0, 0], ["bandit_pick", 1, -1.2, 2.2]]],
+	["GorgeLookout", 152.8, 82.0, {"post": "sneak_watch", "yaw": 180.0}, [["bandit_lookout", 1, 0, 0]]],
+	["GorgeScout", 151.4, 63.0, {"post": "sneak", "patrol": [Vector2(0, -6), Vector2(0.8, 5)]}, [["bandit_sword", 1, 0, 0]]],
 	# 2. The outer walls and the Gate Yard.
 	["WallBowW", -45.0, 84.6, {"y": 34.0, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["WallBowE", 45.0, 84.6, {"y": 34.0, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
