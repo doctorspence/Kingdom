@@ -7,7 +7,9 @@ extends RefCounted
 ## The map is a GRID x GRID grid of cells over the zone, one bit each.
 const GRID := 128
 
-## key ("world/zone") -> {"fog": PackedByteArray, "shrines": Array[String], "last_shrine": String}
+## key ("world/zone") -> {"fog": PackedByteArray, "shrines": Array[String], "last_shrine": String,
+##   "info": {shrine id: [name, x, z]}, "size": zone size}. "info" and "size" let the map
+##   show (and fast travel to) shrines in zones you aren't standing in.
 var worlds := {}
 
 
@@ -15,7 +17,7 @@ func _entry(key: String) -> Dictionary:
 	if not worlds.has(key):
 		var fog := PackedByteArray()
 		fog.resize(GRID * GRID / 8)
-		worlds[key] = {"fog": fog, "shrines": [], "last_shrine": ""}
+		worlds[key] = {"fog": fog, "shrines": [], "last_shrine": "", "info": {}, "size": 0.0}
 	return worlds[key]
 
 
@@ -84,6 +86,32 @@ func discover_shrine(key: String, id: StringName) -> bool:
 	return true
 
 
+## Remember where a found shrine is and what it is called (the map uses this
+## for zones you are not in), and how big its zone is.
+func note_shrine(key: String, id: StringName, shrine_name: String, pos: Vector3, zone_size: float) -> void:
+	var e := _entry(key)
+	e.info[String(id)] = [shrine_name, pos.x, pos.z]
+	e.size = zone_size
+
+
+## A found shrine's [name, x, z], or [] if it was found before this was kept.
+func shrine_info(key: String, id: String) -> Array:
+	return (_entry(key).info as Dictionary).get(id, [])
+
+
+func zone_size(key: String) -> float:
+	return float(_entry(key).size) if worlds.has(key) else 0.0
+
+
+## The zone ids (in `world`) where you have found at least one shrine.
+func zones_with_shrines(world: String) -> Array[String]:
+	var out: Array[String] = []
+	for key: String in worlds:
+		if key.begins_with(world + "/") and not (worlds[key].shrines as Array).is_empty():
+			out.append(key.substr(world.length() + 1))
+	return out
+
+
 func last_shrine(key: String) -> String:
 	return _entry(key).last_shrine
 
@@ -105,6 +133,8 @@ func to_dict() -> Dictionary:
 			"fog": Marshalls.raw_to_base64((w.fog as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE)),
 			"shrines": w.shrines.duplicate(),
 			"last_shrine": w.last_shrine,
+			"info": (w.info as Dictionary).duplicate(true),
+			"size": w.size,
 		}
 	return out
 
@@ -122,3 +152,9 @@ func load_dict(d: Dictionary) -> void:
 		for s in w.get("shrines", []):
 			e.shrines.append(String(s))
 		e.last_shrine = String(w.get("last_shrine", ""))
+		var info: Dictionary = w.get("info", {})
+		for id in info:
+			var v: Array = info[id]
+			if v.size() >= 3:
+				e.info[String(id)] = [String(v[0]), float(v[1]), float(v[2])]
+		e.size = float(w.get("size", 0.0))
