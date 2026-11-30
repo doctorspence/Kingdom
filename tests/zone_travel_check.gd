@@ -119,6 +119,9 @@ func _fast_travel_between_zones(p: Player) -> void:
 	await _secs(0.2)
 	var names := map.travel_buttons().map(func(b: Button) -> String: return b.text)
 	_ok(names.has("The Crossroads"), "the map offers the Tithelands' Crossroads from Highcrown (%s)" % [names])
+	# This character has never been in the Sallow Mire (checks keep no save): it isn't on the map.
+	var tabs := (map.get(&"_tabs") as Node).get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion()).map(func(b: Node) -> String: return (b as Button).text)
+	_ok(tabs.has("The Tithelands") and not tabs.has("The Sallow Mire"), "a zone you've never been to isn't on the map (%s)" % [tabs])
 	map.call(&"_zoom_by", 1.0 / MapPanel.ZOOM_STEP, Vector2(300, 300))
 	_ok(map.view == MapPanel.REALM_VIEW, "zooming out past the zone shows the whole realm")
 	map.call(&"_zoom_by", MapPanel.ZOOM_STEP, Vector2(300, 300))

@@ -35,8 +35,9 @@ const REALM := {
 	"tithelands": [0.0, 0.0, 364.0],
 }
 const REALM_VIEW := ""
-## How dark unexplored ground is: the lie of the land shows faintly through it.
-const FOG := 0.62
+## Unexplored ground is hidden completely: a zone's map is only what you've uncovered,
+## and a zone you've never set foot in isn't on the map at all (no name, no ground).
+const FOG := 1.0
 
 var player: Player
 ## True when opened from a shrine's "Travel" button.
@@ -239,13 +240,14 @@ func _refresh() -> void:
 	_drawing.queue_redraw()
 
 
-## One tab for the realm, and one per zone (unexplored ground stays under the fog).
+## One tab for the realm, and one per zone you've been to.
 func _build_tabs() -> void:
 	for c in _tabs.get_children():
 		c.queue_free()
 	var zones: Array[String] = [REALM_VIEW]
 	for id: String in Net.ZONES:
-		zones.append(id)
+		if _visited(id):
+			zones.append(id)
 	for id in zones:
 		var b := Button.new()
 		b.toggle_mode = true
@@ -321,7 +323,7 @@ func _zoom_by(factor: float, about: Vector2) -> void:
 	if view == REALM_VIEW:
 		if factor > 1.0:
 			var id := _zone_at(about)
-			if id == "":
+			if id == "" or not _visited(id):
 				id = _here() if _here() != "" else "tithelands"
 			_show_zone(id)
 		return
@@ -357,10 +359,12 @@ func _to_map(pos: Vector3, zone_id := "") -> Vector2:
 func _zone_rect(zone_id: String) -> Rect2:
 	if view != REALM_VIEW:
 		return Rect2(_pan, Vector2.ONE * MAP_PX * _zoom)
-	# The realm: fit every zone in the canvas, north at the top.
+	# The realm: fit the zones you've been to in the canvas, north at the top.
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for id: String in REALM:
+		if not _visited(id) and _here() != "":
+			continue
 		var r: Array = REALM[id]
 		lo = lo.min(Vector2(r[0] - r[2] * 0.5, r[1] - r[2] * 0.5))
 		hi = hi.max(Vector2(r[0] + r[2] * 0.5, r[1] + r[2] * 0.5))
@@ -393,6 +397,8 @@ func _draw_zone(zone_id: String, small: bool) -> void:
 	var c := _drawing
 	var font: Font = ThemeDB.fallback_font
 	var r := _zone_rect(zone_id)
+	if not _visited(zone_id):
+		return  # never been there: nothing on the map, not even its name
 	var ground: Texture2D = _ground.get(zone_id)
 	if ground:
 		c.draw_texture_rect(ground, r, false)
@@ -401,8 +407,7 @@ func _draw_zone(zone_id: String, small: bool) -> void:
 	if _fog.has(zone_id):
 		c.draw_texture_rect(_fog[zone_id], r, false)
 	if small:
-		c.draw_rect(r, Color(0.6, 0.55, 0.4, 0.8), false, 1.5)
-		var label := _zone_name(zone_id) if _visited(zone_id) else _zone_name(zone_id) + " (unexplored)"
+		var label := _zone_name(zone_id)
 		c.draw_string(font, r.position + Vector2(6, 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.88, 0.7))
 	var here := zone_id == _here()
 	# Shrines you found.
@@ -509,7 +514,7 @@ func _click(at: Vector2) -> void:
 	# The realm: open the zone you clicked.
 	if view == REALM_VIEW:
 		var id := _zone_at(at)
-		if id != "":
+		if id != "" and _visited(id):
 			_show_zone(id)
 
 
