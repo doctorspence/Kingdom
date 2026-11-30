@@ -14,6 +14,13 @@ const L := preload("res://levels/highcrown/highcrown_layout.gd")
 ## No tree grows within TREE_CLEAR m of a cut in the ground (a sewer mouth or stairwell), no boulder within ROCK_CLEAR.
 const TREE_CLEAR := 7.0
 const ROCK_CLEAR := 3.0
+## The Gorge Path: the walk from the gorge floor (the sewer mouth) up to the front of the Siege Lines.
+## An even slope from GORGE_FOOT (z, height) to GORGE_HEAD, flat across x GORGE_X0..GORGE_X1 (the river
+## is east of it, the Cliff Path's first ledge west). Without it the bank here is too steep to climb.
+const GORGE_X0 := 149.5
+const GORGE_X1 := 154.5
+const GORGE_FOOT := Vector2(90.0, 1.35)
+const GORGE_HEAD := Vector2(114.0, 6.15)
 
 var noise: FastNoiseLite
 
@@ -119,7 +126,29 @@ func natural(x: float, z: float) -> float:
 		elif ahead <= 0.0 and ahead > -2.5 and lat < hw + 0.8:
 			# Just inside the mouth the ground never pokes up into the tunnel.
 			h = minf(h, p.y - 0.05)
-	return _ledges(x, z, h)
+	return _gorge_path(x, z, _ledges(x, z, h))
+
+
+func _gorge_path(x: float, z: float, h: float) -> float:
+	var past := maxf(maxf(GORGE_FOOT.x - z, z - GORGE_HEAD.x), 0.0)
+	if past >= 3.0 or x < GORGE_X0 - 3.5 or x > GORGE_X1 + 5.0:
+		return h
+	var y := lerpf(GORGE_FOOT.y, GORGE_HEAD.y, clampf((z - GORGE_FOOT.x) / (GORGE_HEAD.x - GORGE_FOOT.x), 0.0, 1.0))
+	var along := 1.0 - smoothstep(0.0, 3.0, past)
+	# The shoulders only ever lower the ground, so no fin of the old bank is left standing beside the
+	# path. East, it falls away to the river. West, only north of the Cliff Path's first ledge (whose
+	# foot stays on the camp's level).
+	if x > GORGE_X1:
+		return lerpf(h, minf(h, y - (x - GORGE_X1) * 0.45), along)
+	if x < GORGE_X0:
+		var w := smoothstep(GORGE_X0 - 3.5, GORGE_X0 - 1.5, x) * (1.0 - smoothstep(96.5, 99.0, z))
+		return lerpf(h, minf(h, y), along * w)
+	return lerpf(h, y, along)
+
+
+## Is (x, z) on the Gorge Path, or within `margin` of it? (No trees or rocks there.)
+func _on_gorge_path(x: float, z: float, margin: float) -> bool:
+	return _out(x, z, GORGE_X0, GORGE_FOOT.x, GORGE_X1, GORGE_HEAD.x) < margin
 
 
 var _mouths: Array = []   # [end point, outward direction, half width] of tunnels ending at the surface
@@ -170,6 +199,8 @@ func forest(x: float, z: float) -> float:
 	f = maxf(f, 0.4 * smoothstep(-112.5, -135.0, z))
 	if absf(x - L.RIVER_X) < 8.1:
 		f = 0.0
+	if _on_gorge_path(x, z, 4.0):
+		return 0.0
 	if _near_opening(x, z, TREE_CLEAR):
 		return 0.0  # no trunks, roots or low boughs in a sewer mouth or stairwell
 	return f
@@ -199,7 +230,7 @@ func rocks(x: float, z: float) -> float:
 		for p: Vector3 in t[1]:
 			if Vector2(x - p.x, z - p.z).length() < 9.0 and x > 130.0:
 				r = 0.0  # keep boulders off the culvert mouth
-	if _near_opening(x, z, ROCK_CLEAR):
+	if _near_opening(x, z, ROCK_CLEAR) or _on_gorge_path(x, z, 3.0):
 		r = 0.0
 	return r
 

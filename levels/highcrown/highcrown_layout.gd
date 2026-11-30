@@ -84,7 +84,7 @@ static var ROADS := [
 ]
 static var TRACKS := [
 	{"points": PackedVector2Array([Vector2(0, 158.4), Vector2(54, 135), Vector2(108, 117), Vector2(145, 101)])},   # to the cliff path
-	{"points": PackedVector2Array([Vector2(117, 162), Vector2(144, 135), Vector2(158.4, 99), Vector2(160.2, 63)])},  # down to the river and the Sluice
+	{"points": PackedVector2Array([Vector2(117, 162), Vector2(144, 135), Vector2(152, 115), Vector2(152, 89), Vector2(155, 72), Vector2(158.5, 58)])},  # down the Gorge Path to the Sluice
 ]
 static var FLATS := PackedVector4Array()
 static var CLEARINGS := PackedVector3Array([
