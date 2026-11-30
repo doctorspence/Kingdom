@@ -18,6 +18,7 @@ const LIST := [
 	["item_executioners_greatsword", "Weapons", "weapon", "executioner"],
 	["item_flanged_mace", "Weapons", "weapon", "flanged_mace"],
 	["item_harls_pick", "Weapons", "weapon", "harls_pick"],
+	["item_odo_gatebar", "Weapons", "weapon", "gatebar"],
 	["item_steel_pickaxe", "Weapons", "weapon", "pickaxe"],
 	["item_hunting_bow", "Weapons", "weapon", "hunting_bow"],
 	["item_lantern_staff", "Weapons", "weapon", "lantern_staff"],
@@ -255,6 +256,9 @@ func _make(build: String) -> Node3D:
 		"harls_pick":
 			# a real model: the pick as the player carries it
 			return (load("res://assets/characters/bandit/harls_black_pick.tscn") as PackedScene).instantiate()
+		"gatebar":
+			# a real model: Odo Vane's Gatebar (assets/equipment/eq_gatebar.gd)
+			return (load("res://assets/equipment/Weapons/Bars/gatebar.scn") as PackedScene).instantiate()
 		"lantern_staff":
 			var n4 := W.staff()
 			var lm := Mesh2.new()
@@ -378,7 +382,7 @@ func _make(build: String) -> Node3D:
 				m.rod(bone2, Vector3(0, 0, 0.008), Vector3(0, 0, 0.09), 0.019, 0.003, 10)
 				m.sphere(cord, Vector3(0, 0, 0.004), 0.013, 8, 4)
 			else:
-				var stone := _plain(Color(0.05, 0.05, 0.06), 0.1, 0.18, Color(0.35, 0.3, 0.5), 0.15)
+				var stone := _plain(Color(0.05, 0.05, 0.06), 0.1, 0.18, Color(0.35, 0.95, 0.45), 0.5)
 				m.lathe(stone, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.04)), [[0.0, -0.018], [0.036, -0.005], [0.03, 0.013], [0.0, 0.021]], 5, false, true)
 				m.rod(_tint("iron", Color(0.6, 0.6, 0.62)), Vector3(0, 0, 0.0), Vector3(0, 0, 0.008), 0.007, 0.007, 6)
 			return _node(build, m)

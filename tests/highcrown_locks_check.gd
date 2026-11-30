@@ -199,11 +199,19 @@ func _try_pass(l: Dictionary, sign_: float, lat: float) -> Dictionary:
 	var through: Vector3 = ax[0]
 	var side: Vector3 = ax[1]
 	var c: Vector3 = (l.node as Node3D).global_position
-	var start := c - through * sign_ * 2.4 + side * lat
-	var goal := c + through * sign_ * 2.4 + side * lat
-	var gy := _stand_y(start.x, start.z, c.y)
+	# Narrow walks (wall walks, tower doors) may have no floor 2.4 m out at a sideways offset:
+	# start nearer the lock (never inside the slab) before calling the walk unjudgeable. Only within the
+	# slab's own width: beside it, a nearer start could be outside the structure, not at the gate.
+	var start := Vector3.ZERO
+	var gy := NAN
+	for d: float in ([2.4, 1.8, 1.3, 0.9] if absf(lat) <= float(l.width) * 0.5 else [2.4]):
+		start = c - through * sign_ * d + side * lat
+		gy = _stand_y(start.x, start.z, c.y)
+		if not is_nan(gy):
+			break
 	if is_nan(gy):
 		return {"ok": false, "passed": false, "progress": 0.0}
+	var goal := c + through * sign_ * 2.4 + side * lat
 	body.global_position = Vector3(start.x, gy + 0.05, start.z)
 	body.velocity = Vector3(0, -1.0, 0)
 	for i in 8:
@@ -215,12 +223,12 @@ func _try_pass(l: Dictionary, sign_: float, lat: float) -> Dictionary:
 	for i in FRAMES:
 		_step(dir)
 		var prog := (body.global_position - begin).dot(through * sign_)
-		if prog >= 4.6:
+		if (body.global_position - c).dot(through * sign_) >= 2.2:
 			break   # well past the lock: stop (what lies beyond may be a drop)
-		if body.global_position.y < begin.y - 3.0 and prog < THROUGH:
+		if body.global_position.y < begin.y - 3.0 and (body.global_position - c).dot(through * sign_) < 1.1:
 			return {"ok": false, "passed": false, "progress": 0.0}   # fell: the start was not on a floor
 	var progress := (body.global_position - begin).dot(through * sign_)
-	return {"ok": true, "passed": progress > THROUGH, "progress": progress}
+	return {"ok": true, "passed": (body.global_position - c).dot(through * sign_) > 1.1, "progress": progress}
 
 
 ## Offsets to try across a lock: the centre, then to 0.6 m past each edge of the slab.
@@ -239,14 +247,26 @@ func _offsets(l: Dictionary) -> Array:
 func _leaks(l: Dictionary) -> Dictionary:
 	var leaks: Array = []
 	var nofloor := 0
+	var centre_blind := 0
 	for sg: float in [1.0, -1.0]:
 		for off: float in _offsets(l):
 			var r := _try_pass(l, sg, off)
 			if not r.ok:
 				nofloor += 1
+				if absf(off) < 0.01:
+					centre_blind += 1
 			elif r.passed:
 				leaks.append([sg, off])
-	return {"leaks": leaks, "nofloor": nofloor}
+	return {"leaks": leaks, "nofloor": nofloor, "centre_blind": centre_blind}
+
+
+## A lock whose centre walk (either side) had no floor to start on cannot be judged: that is a
+## FAILURE, not a skip. Off-centre offsets with no floor (past the walk's edge) are only noted.
+func _judge_blind(tag: String, res: Dictionary) -> void:
+	if res.centre_blind > 0:
+		_fail("%s: %d centre walks had no floor to start on, so the lock could not be judged" % [tag, res.centre_blind])
+	elif res.nofloor > 0:
+		print("    %s: %d off-centre walks had no floor (past the walk's edge, nobody can stand there)" % [tag, res.nofloor])
 
 
 func _fmt_leaks(leaks: Array) -> String:
@@ -375,9 +395,7 @@ func _phase_shut() -> void:
 		var res := _leaks(l)
 		if not (res.leaks as Array).is_empty():
 			_fail("%s lets a 0.35 m body through while shut (%s) at %s" % [tag, _fmt_leaks(res.leaks), (n as Node3D).global_position.snapped(Vector3.ONE * 0.1)])
-		if res.nofloor > 0:
-			# Not a lock fault, but the test was blind there: say so.
-			untested.append("%s: %d of the walks started with no floor (could not be judged)" % [tag, res.nofloor])
+		_judge_blind(tag, res)
 		# --- the wrong side, and flag locks ---
 		if l.kind == "gate":
 			var back := (n as Node3D).global_transform.basis.z
@@ -427,8 +445,7 @@ func _fog_shut(l: Dictionary) -> void:
 		var res := _leaks(l)
 		if not (res.leaks as Array).is_empty():
 			_fail("%s lets a body through while sealed (%s)" % [tag, _fmt_leaks(res.leaks)])
-		if res.nofloor > 0:
-			untested.append("%s: %d walks started with no floor" % [tag, res.nofloor])
+		_judge_blind(tag, res)
 		print("    %s: mist, then solid while the fight lasts, %d walks blocked" % [tag, _offsets(l).size() * 2])
 	boss.free()
 	await get_tree().physics_frame
@@ -501,6 +518,7 @@ func _expect_walkable(l: Dictionary, tag: String) -> void:
 	if shape and not shape.disabled:
 		_fail("%s: its collision shape is still on" % tag)
 	var blind := 0
+	var centre_blind := 0
 	var stuck: Array[String] = []
 	for sg: float in [1.0, -1.0]:
 		for off: float in [0.0, l.width * 0.5 - 0.7, -(l.width * 0.5 - 0.7)]:
@@ -509,12 +527,16 @@ func _expect_walkable(l: Dictionary, tag: String) -> void:
 			var r := _try_pass(l, sg, off)
 			if not r.ok:
 				blind += 1
+				if absf(off) < 0.01:
+					centre_blind += 1
 			elif not r.passed:
 				stuck.append("%s side, %.1f m across (got %.1f m)" % ["+" if sg > 0 else "-", off, r.progress])
 	if not stuck.is_empty():
 		_fail("%s: a 0.35 m body cannot walk through (%s) at %s" % [tag, "; ".join(stuck), ((l.node as Node3D).global_position).snapped(Vector3.ONE * 0.1)])
-	if blind > 0:
-		untested.append("%s: %d walks started with no floor" % [tag, blind])
+	if centre_blind > 0:
+		_fail("%s: %d centre walks had no floor to start on, so the gate could not be judged" % [tag, centre_blind])
+	elif blind > 0:
+		print("    %s: %d off-centre walks had no floor (beyond the walk's width, nobody can stand there)" % [tag, blind])
 
 
 # ---- phase 3: reload -----------------------------------------------------------------------------
@@ -556,6 +578,7 @@ func _phase_reload() -> void:
 			var res := _leaks(l)
 			if not (res.leaks as Array).is_empty():
 				_fail("%s was never opened, and after the reload it lets a body through (%s)" % [tag, _fmt_leaks(res.leaks)])
+			_judge_blind(tag, res)
 			print("    %s: still shut (control)" % tag)
 			continue
 		if not n.call(&"is_open"):

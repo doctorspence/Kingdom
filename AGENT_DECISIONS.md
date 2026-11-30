@@ -46,3 +46,11 @@ Format:
 - **Reasoning:** reuse existing bosses and code, keep the scope buildable, close the walk-round exploit, keep real alternate routes (the heart of a legacy dungeon) while every route still ends at the keep; lore stays inside existing canon (the Order uses what it condemns).
 - **Systems affected:** Highcrown layout, bosses and flags, encounters, lock and lever (K11), dressing and readable objects, the skyline (E4).
 - **Recorded in:** `docs/highcrown/MASTER_PLAN.md` section 11 (and sections 2, 3, 4, 6, 7, 10)
+
+### D-005: Aldous Grey stays in the Great Hall (overrules D-004 item 1)
+- **Date:** 2026-11-29
+- **Owner of the decision:** owner (in chat, answering "move him to the throne room or keep him in the Great Hall?": "Keep him there")
+- **Decision:** High Commander Aldous Grey remains the Great Hall boss. He does not move to the Throne Hall; no `hc_aldous_throne_killed` flag, no GreatHallMuster fight replacing him.
+- **Reasoning:** owner's choice.
+- **Systems affected:** Highcrown stage 9, the Great Hall's exits (the arena can currently be left mid-fight), the Great Hall back door (C28), the Throne Hall's contents and fog.
+- **Recorded in:** this entry; the architect updates `docs/highcrown/MASTER_PLAN.md` and `STAGE_REVIEW.md`.

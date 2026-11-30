@@ -101,7 +101,7 @@ func _ready() -> void:
 	for r: Array in L.ROOMS:
 		_room(r)
 	for t: Array in L.TUNNELS:
-		_tunnel(t[1], t[2], t[3])
+		_tunnel(t[1], t[2], t[3], t[4] if t.size() > 4 else {})
 	_ug = false
 	var ledge_opts := _list("LEDGE_OPTS")
 	for i in L.LEDGES.size():
@@ -780,10 +780,17 @@ func _partition(pt: Dictionary) -> void:
 		if t1 - t0 < 0.01:
 			continue
 		var gap := false
+		var lintel := -1.0
 		for g: Array in pt.get("gaps", []):
 			if (t0 + t1) * 0.5 > g[0] and (t0 + t1) * 0.5 < g[1]:
 				gap = true
+				# A third entry is the height of the opening: timber stands over it up to the partition's top.
+				if g.size() > 2:
+					lintel = float(g[2])
 		if gap:
+			if lintel > 0.0 and lintel < float(pt.h):
+				var lm := a + dir * ((t0 + t1) * 0.5)
+				_box(WOOD, Transform3D(basis, Vector3(lm.x, float(pt.y) + (lintel + float(pt.h)) * 0.5, lm.y)), Vector3(float(pt.get("thick", 0.2)), float(pt.h) - lintel, t1 - t0), true)
 			continue
 		var m := a + dir * ((t0 + t1) * 0.5)
 		_box(WOOD, Transform3D(basis, Vector3(m.x, float(pt.y) + float(pt.h) * 0.5, m.y)), Vector3(float(pt.get("thick", 0.2)), float(pt.h), t1 - t0), true)
@@ -1456,13 +1463,19 @@ func _room(r: Array) -> void:
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
 				_cylinder(STONE, Vector3(c.x + sx * w * 0.25, floor_y, c.y + sz * d * 0.25), 0.9, hh, 10, true)
+	# A room's own pillars (9th entry {"pillars": [Vector2 offsets from the centre]}): the Cistern's.
+	if r.size() > 8:
+		for o: Vector2 in (r[8] as Dictionary).get("pillars", []):
+			_cylinder(STONE, Vector3(c.x + o.x, floor_y, c.y + o.y), 0.6, hh, 10, true)
 
 
 
 ## A tunnel along `pts` (floor centerline): straight pieces between corner cells; the floor
 ## steps where it climbs; walls and a ceiling, left open above ground (a stairwell).
-func _tunnel(pts: Array, width: float, height: float) -> void:
+## `opts["gaps"]`: doorways cut in the side walls, [x, z, width] (the centre of the gap, on the wall).
+func _tunnel(pts: Array, width: float, height: float, opts: Dictionary = {}) -> void:
 	var hw := width * 0.5
+	var gaps: Array = opts.get("gaps", [])
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
@@ -1517,7 +1530,17 @@ func _tunnel(pts: Array, width: float, height: float) -> void:
 					var side := basis.x * s
 					wall_top = maxf(ground + 1.0, maxf(_bank(m, side, hw), maxf(_bank(q0, side, hw), _bank(q1, side, hw))) + BANK_LIP)
 				var at := Vector3(m.x, (lo - 0.6 + wall_top) * 0.5, m.z) + basis.x * s * (hw + 0.6)
-				_box(DARK_STONE, Transform3D(basis, at), Vector3(1.2, maxf(wall_top - lo + 0.6, 0.2), seg + 0.04), true)
+				var wall_gaps: Array = []
+				var along_x := absf(dir.x) > 0.5
+				for g: Array in gaps:
+					var rel := (float(g[0]) - at.x) if along_x else (float(g[1]) - at.z)
+					var across := absf((float(g[1]) - at.z) if along_x else (float(g[0]) - at.x))
+					if across < 0.9 and absf(rel) < seg * 0.5 + float(g[2]) * 0.5:
+						wall_gaps.append([rel - float(g[2]) * 0.5, rel + float(g[2]) * 0.5, 0.6, maxf(wall_top - lo + 0.6, 0.2)])
+				if wall_gaps.is_empty():
+					_box(DARK_STONE, Transform3D(basis, at), Vector3(1.2, maxf(wall_top - lo + 0.6, 0.2), seg + 0.04), true)
+				else:
+					_wall_with_gaps(Vector2(at.x, at.z), along_x, seg + 0.04, 1.2, lo - 0.6, maxf(wall_top - lo + 0.6, 0.2), wall_gaps, DARK_STONE)
 			if under:
 				# The roof never pokes up through the ground (or a hall's floor) above it.
 				var th := clampf(ground - hi - 0.03, 0.2, 1.0)
@@ -1601,10 +1624,25 @@ func _ledge(pts: Array, opts: Dictionary = {}) -> void:
 					var skip := false
 					for gp: Array in gaps:
 						var gc: Vector2 = gp[0]
-						if Vector2(pc.x, pc.z).distance_to(gc) < float(gp[1]) and pc.x < gc.x + 1.0:
+						# The optional third entry is the side of the gap's x that loses its rail: -1 (the default)
+						# the pieces west of it, +1 the pieces east of it (the tower stands on that side).
+						var gside: float = float(gp[2]) if gp.size() > 2 else -1.0
+						if Vector2(pc.x, pc.z).distance_to(gc) < float(gp[1]) and (pc.x - gc.x) * gside > -1.0:
 							skip = true
 					if not skip:
 						_collision_box(Transform3D(slope, pc), Vector3(0.12, 1.1, rail_len / pieces + 0.02))
+		# A ledge that ends at a tower's door ("cap_end"): a flat pad of "end_pad" metres past the last point (so the whole
+		# doorway has plank in front of it), a rail on the drop side of the pad and a rail across its end (narrower than the
+		# door's jambs; the other side is the door's wall).
+		if i == pts.size() - 2 and opts.get("cap_end", false):
+			var pad: float = opts.get("end_pad", 0.0)
+			var d3 := Vector3(dir.x, 0, dir.y)
+			if pad > 0.0:
+				var pm := b + d3 * (pad * 0.5)
+				_box(PLANK, Transform3D(basis, pm - Vector3.UP * 0.15), Vector3(2.4, 0.3, pad + 0.2), true)
+				var rs := signf(basis.x.dot(drop_dir))
+				_collision_box(Transform3D(basis, pm + basis.x * rs * 1.25 + Vector3.UP * 0.55), Vector3(0.12, 1.1, pad + 0.1))
+			_collision_box(Transform3D(basis, b + d3 * (pad + 0.06) + Vector3.UP * 0.55), Vector3(2.3, 1.1, 0.12))
 		# Posts down to the cliff, a rope rail on the open (drop) side.
 		for k in int(run / 3.0) + 1:
 			var p := a.lerp(b, k * 3.0 / run)

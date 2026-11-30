@@ -125,6 +125,12 @@ func _one(id: String, scene: Node, player: Player, home: Vector3) -> void:
 	_check("takes damage (%.0f -> %.0f)" % [hp, e.health], e.health < hp)
 
 	# and dies
+	# Drops are chances now (LOOT_PLAN.md), so force coins for this kill to test that loot still runs.
+	var sure: EnemyLoot = ItemDB.enemy_loot(e.data.id)
+	if sure != null:
+		sure = sure.duplicate()
+		sure.coins_chance = 1.0
+		ItemDB.set_enemy_loot(e.data.id, sure)
 	var coins := player.inventory.coins
 	var drops := Loot.drop_count()
 	hit.damage = 100000.0
@@ -139,6 +145,7 @@ func _one(id: String, scene: Node, player: Player, home: Vector3) -> void:
 			_lowest(e, sk, shown) > -0.2 and _highest(e, sk, shown) < 0.9 * maxf(1.0, e.data.scale / 1.1))
 	_check("loot as before (%d coins, %d drops)" % [player.inventory.coins - coins, Loot.drop_count() - drops],
 			player.inventory.coins > coins or Loot.drop_count() > drops)
+	ItemDB.set_enemy_loot(e.data.id, null)
 	e.global_position = Vector3(90, 0, 90 + failures)
 	e.queue_free()
 	await _frames(5)

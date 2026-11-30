@@ -7,7 +7,7 @@ extends RefCounted
 const TORCH_COLOR := Color(1.0, 0.55, 0.28)
 const TORCH_ENERGY := 2.4
 ## Torch colour per underground room name (anything else uses TORCH_COLOR).
-const ROOM_TORCH := {"Reliquary": StoneGlow.LIGHT}
+const ROOM_TORCH := {}
 ## The flame you see on a torch or candle.
 const FLAME_ALBEDO := Color(1.0, 0.7, 0.35)
 const FLAME_EMISSION := Color(1.0, 0.55, 0.2)
@@ -15,7 +15,7 @@ const FLAME_ENERGY := 3.0
 ## Black stone (the vault's shelves, the Reliquary's caskets).
 const BLACKSTONE_ALBEDO := Color(0.04, 0.03, 0.05)
 const BLACKSTONE_EMISSION := StoneGlow.EMISSION
-const BLACKSTONE_ENERGY := 0.6
+const BLACKSTONE_ENERGY := 0.45
 ## The carpet's gold braid.
 const GOLD := Color(0.72, 0.55, 0.2)
 ## The warm light inside a hall, and the braziers' light.
@@ -93,4 +93,14 @@ const NOBLE_UPPER_LANES := [
 ## The Commandery (doors: west (27, -21), south (33, -16)).
 const COMMANDERY_LANES := [
 	[Vector2(26.0, -21.0), Vector2(33.0, -21.0), Vector2(33.0, -15.0)],
+]
+
+## Roof clutter walk lines: the Commandery roof (31.4: the timber stair's landing, the plank bridge to the Noble roof) and
+## the Noble Wing roof (36.4: the bridge's end at the south-west corner to the Noble Tower's door).
+const COMMANDERY_ROOF_LANES := [
+	[Vector2(38.0, -21.9), Vector2(38.4, -25.4)],
+	[Vector2(38.0, -21.9), Vector2(34.0, -21.9), Vector2(34.0, -18.5)],
+]
+const NOBLE_ROOF_LANES := [
+	[Vector2(52.8, -31.5), Vector2(60.0, -45.0), Vector2(69.4, -57.0)],
 ]

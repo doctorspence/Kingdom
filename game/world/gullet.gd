@@ -1051,8 +1051,8 @@ func _shards(pos: Vector3, scale_: float, seed_: int) -> void:
 	mat.clearcoat = 0.6
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.emission_enabled = true
-	mat.emission = Color(0.16, 0.03, 0.28)
-	mat.emission_energy_multiplier = 0.12
+	mat.emission = StoneGlow.EMISSION_DIM
+	mat.emission_energy_multiplier = 0.25
 	for i in 9:
 		var big := i == 0
 		var h := scale_ * rng.randf_range(0.9, 2.6) * (1.9 if big else 1.0)
@@ -1080,7 +1080,7 @@ func _shards(pos: Vector3, scale_: float, seed_: int) -> void:
 	add_child(body)
 	var glow := OmniLight3D.new()
 	glow.position = pos + Vector3(0, scale_ * 1.5, 0)
-	glow.light_color = Color(0.55, 0.25, 1.0)
+	glow.light_color = StoneGlow.LIGHT
 	glow.light_energy = 0.35
 	glow.omni_range = 4.0
 	add_child(glow)

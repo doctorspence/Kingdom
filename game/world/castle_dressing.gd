@@ -63,11 +63,14 @@ func _ready() -> void:
 				_commandery(h)
 	_keep_dressing()
 	_spire_stair_and_towers()
+	_noble_tower()
+	_armoury_tower()
 	_ug = true
 	for r: Array in L.ROOMS:
 		_room_dressing_and_sconces(r)
 	for t: Array in L.TUNNELS:
 		_tunnel_torches(t[1], t[2], t[3])
+		_tunnel_dressing(t)
 	_ug = false
 	_braziers()
 	_commit()
@@ -196,64 +199,6 @@ func _hall_dressing(h: Array) -> void:
 
 
 # ---- underground rooms and tunnels ----------------------------------------------------------
-
-## What each underground room holds: the crypt's tombs, the vault's shelves of confiscated
-## black stone, the experiment hall's cages and chains, the Reliquary's glowing caskets; then
-## the sconces on its four walls (a flame you see and a light).
-func _room_dressing_and_sconces(r: Array) -> void:
-	var c := Vector2(r[1], r[2])
-	var floor_y: float = r[3]
-	var w: float = r[4]
-	var d: float = r[5]
-	var hh: float = r[6]
-	var doors: Array = r[7]
-	_room_dressing(r[0], c, floor_y, w, d, hh, works._door_points(c, w, d, doors))
-	var col: Color = D.ROOM_TORCH.get(r[0], D.TORCH_COLOR)
-	for p: Vector3 in [Vector3(0, 0, -d * 0.5 + 0.4), Vector3(0, 0, d * 0.5 - 0.4), Vector3(-w * 0.5 + 0.4, 0, 0), Vector3(w * 0.5 - 0.4, 0, 0)]:
-		_torch(Vector3(c.x + p.x, floor_y + minf(hh - 0.8, 3.2), c.y + p.z), col, maxf(w, d) * 0.8)
-
-
-func _room_dressing(name_: String, c: Vector2, floor_y: float, w: float, d: float, hh: float, door_pts: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(name_)
-	match name_:
-		"CryptHall":
-			for sx: float in [-1.0, 1.0]:
-				for k in int(d / 4.0) - 1:
-					var at := Vector3(c.x + sx * (w * 0.5 - 2.0), floor_y, c.y - d * 0.5 + 3.0 + k * 4.0)
-					if works._near_any(Vector2(at.x, at.z), door_pts, 3.5):
-						continue
-					_box(STONE, Transform3D(Basis(), at + Vector3(0, 0.45, 0)), Vector3(1.4, 0.9, 2.4), true)
-					_box(DARK_STONE, Transform3D(Basis(), at + Vector3(0, 0.96, 0)), Vector3(1.55, 0.14, 2.55), false)
-					_box(CLOTH, Transform3D(Basis(), at + Vector3(0, 1.04, -0.3)), Vector3(0.6, 0.04, 1.0), false)
-		"Vault":
-			for sx: float in [-1.0, 1.0]:
-				for k in 3:
-					var at := Vector3(c.x + sx * (w * 0.5 - 0.7), floor_y + 0.6 + k * 1.1, c.y)
-					_box(WOOD, Transform3D(Basis(), at), Vector3(0.9, 0.08, d - 3.0), false)
-					for n in 6:
-						_box(_blackstone(), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at + Vector3(0, 0.22, lerpf(-d * 0.4, d * 0.4, n / 5.0))), Vector3(0.3, 0.38, 0.28), false)
-		"ExperimentHall":
-			for k in 4:
-				var at := Vector3(c.x + lerpf(-w * 0.32, w * 0.32, k / 3.0), floor_y, c.y + d * 0.3)
-				if works._near_any(Vector2(at.x, at.z), door_pts, 4.5):
-					continue
-				for b in 9:
-					var a := TAU * b / 9.0
-					_box(IRON, Transform3D(Basis(), at + Vector3(cos(a) * 1.1, 1.3, sin(a) * 1.1)), Vector3(0.07, 2.6, 0.07), false)
-				_cylinder(IRON, at + Vector3(0, 2.6, 0), 1.2, 0.12, 9, false)
-				_collision_box(Transform3D(Basis(), at + Vector3(0, 1.3, 0)), Vector3(2.2, 2.6, 2.2))
-			for k in 6:
-				var at := Vector3(c.x + rng.randf_range(-w * 0.4, w * 0.4), floor_y + hh - 0.1, c.y + rng.randf_range(-d * 0.4, 0.0))
-				_box(IRON, Transform3D(Basis(), at - Vector3(0, 1.2, 0)), Vector3(0.06, 2.4, 0.06), false)
-			_box(WOOD, Transform3D(Basis(), Vector3(c.x, floor_y + 0.9, c.y - d * 0.25)), Vector3(4.0, 0.15, 1.6), true)
-		"Reliquary":
-			for k in 10:
-				var a := TAU * k / 10.0
-				var at := Vector3(c.x + cos(a) * w * 0.38, floor_y, c.y + sin(a) * d * 0.38)
-				_box(STONE, Transform3D(Basis(), at + Vector3(0, 0.55, 0)), Vector3(0.9, 1.1, 0.9), true)
-				_box(_blackstone(), Transform3D(Basis(Vector3.UP, a), at + Vector3(0, 1.4, 0)), Vector3(0.5, 0.6, 0.5), false)
-
 
 ## A wall torch every few metres along each tunnel piece that lies below the ground.
 func _tunnel_torches(pts: Array, width: float, height: float) -> void:
@@ -661,7 +606,10 @@ func _spire_stair_and_towers() -> void:
 		var tcen := Vector2(t[0], t[1])
 		var sp: Dictionary = ht.spiral
 		_spiral_torches(tcen, sp, 0.2, 0.34, 2, [0.0, 180.0])
-		# Ground floor: two cross shields by the doors, a lit torch on each of the tower's sides.
+		# Ground floor: two cross shields by the doors, a lit torch on each of the tower's sides (the Gorge Tower;
+		# the Noble and Armoury Towers are dressed by hand below).
+		if String(ht.name) != "GorgeTower":
+			continue
 		var fy: float = ht.floor
 		var bore: float = sp.bore
 		for a: float in [90.0, 270.0]:
@@ -720,6 +668,9 @@ func _overlay(mat: Material, r: Rect2, y: float, lift: float) -> void:
 
 
 func _light(at: Vector3, color: Color, energy: float, reach: float) -> void:
+	if color.g > color.r * 1.4:
+		energy *= 0.4
+		reach = minf(reach, 3.2)
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = energy
@@ -727,6 +678,7 @@ func _light(at: Vector3, color: Color, energy: float, reach: float) -> void:
 	l.omni_attenuation = 0.8
 	l.position = at
 	add_child(l)
+	_light_n += 1
 
 
 ## A flat cross pattee in the local xy plane of `xf`, facing local +z; `s` is its overall size.
@@ -1037,11 +989,15 @@ func _stained_window(c: Vector3, n: Vector2, w: float, h: float, variant: int) -
 func _blackstone() -> StandardMaterial3D:
 	if _bs_mat == null:
 		_bs_mat = StandardMaterial3D.new()
-		_bs_mat.albedo_color = D.BLACKSTONE_ALBEDO
-		_bs_mat.roughness = 0.2
-		_bs_mat.emission_enabled = true
-		_bs_mat.emission = D.BLACKSTONE_EMISSION
-		_bs_mat.emission_energy_multiplier = D.BLACKSTONE_ENERGY
+		# Dark faceted stone, veins painted in the albedo (no UVs on merged meshes: triplanar). The glowing veins are the
+		# thin StoneGlow slivers each piece carries (an emission map on this triplanar material rendered flat white).
+		_bs_mat.albedo_color = Color.WHITE
+		_bs_mat.albedo_texture = _vein_tex(false)
+		_bs_mat.roughness = 0.75
+		_bs_mat.metallic = 0.0
+		_bs_mat.metallic_specular = 0.25
+		_bs_mat.uv1_triplanar = true
+		_bs_mat.uv1_scale = Vector3(0.9, 0.9, 0.9)
 	return _bs_mat
 
 
@@ -1229,6 +1185,16 @@ func _noble_wing(h: Array) -> void:
 	_chest(Vector2(x1 - 0.6, -49.0), up, false)
 	_wall_torch(Vector3(x1 - 0.05, up + 3.0, -53.0), Vector2(-1, 0), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, 10.0)
 	_candle(Vector3(66.4, up + 0.9, -59.2), 0.3)
+	# The flat roof (36.4): supplies in the north-west corner, a lookout's brazier and rack in the south-east.
+	_lanes = D.NOBLE_ROOF_LANES
+	var ry := fy + float(h[6]) + 0.4
+	_crate(Vector3(53.8, ry, -59.7), 1.0)
+	_crate(Vector3(55.1, ry, -59.8), 0.8)
+	_crate(Vector3(53.9, ry + 1.0, -59.7), 0.7)
+	_barrel(Vector3(53.8, ry, -58.2))
+	_barrel(Vector3(54.8, ry, -58.6))
+	_brazier(Vector3(68.2, ry, -30.7), true, 2.2, 9.0)
+	_weapon_rack(Vector2(65.4, -30.1), ry, false)
 	_lanes = []
 
 
@@ -1243,10 +1209,10 @@ func _commandery(h: Array) -> void:
 	_lanes = D.COMMANDERY_LANES
 	_overlay(TILE, Rect2(c.x - w * 0.5 + 0.5, z0, w - 1.0, d - 1.0), fy + 0.03, 0.0)
 	_overlay(RUG_BLUE, Rect2(34.6, -23.4, 3.2, 4.8), fy + 0.03, 0.02)
-	_table(Vector2(36.2, -21.0), fy, Vector2(2.2, 3.4), 0.95)
-	_box(CANVAS, Transform3D(Basis(), Vector3(36.2, fy + 1.0, -21.0)), Vector3(2.0, 0.04, 3.2), false)
+	_table(Vector2(36.2, -21.7), fy, Vector2(2.2, 3.4), 0.95)
+	_box(CANVAS, Transform3D(Basis(), Vector3(36.2, fy + 1.0, -21.7)), Vector3(2.0, 0.04, 3.2), false)
 	for k in 6:
-		_box([RED, IRON, CLOTH][k % 3], Transform3D(Basis(Vector3.UP, k), Vector3(36.2 + sin(k * 2.1) * 0.7, fy + 1.07, -21.0 + cos(k * 1.3) * 1.2)), Vector3(0.14, 0.12, 0.14), false)
+		_box([RED, IRON, CLOTH][k % 3], Transform3D(Basis(Vector3.UP, k), Vector3(36.2 + sin(k * 2.1) * 0.7, fy + 1.07, -21.7 + cos(k * 1.3) * 1.2)), Vector3(0.14, 0.12, 0.14), false)
 	_candle(Vector3(35.4, fy + 0.97, -22.2), 0.28)
 	for rx: float in [29.0, 31.0, 34.0]:
 		_weapon_rack(Vector2(rx, z0 + 0.3), fy, false)
@@ -1255,6 +1221,14 @@ func _commandery(h: Array) -> void:
 	_standard(Vector3(c.x + 3.0, fy + 6.2, z0 + 0.06), Vector2(0, 1), 1.8, 3.2)
 	_shield(Vector3(x1 - 0.05, fy + 3.6, -21.0), Vector2(-1, 0))
 	_lantern(Vector3(c.x, fy + 4.3, -21.0), 1.6)
+	# The roof hatch (34.7 to 36.3, -19.3 to -17.7) drops onto the floor here: the table stands clear of it.
+	_lanes = D.COMMANDERY_ROOF_LANES
+	var ry := fy + float(h[6]) + 0.4
+	for p: Vector2 in [Vector2(27.7, -25.4), Vector2(28.9, -25.4)]:
+		_crate(Vector3(p.x, ry, p.y), 1.0)
+	_crate(Vector3(27.9, ry + 1.0, -25.4), 0.8)
+	_barrel(Vector3(27.5, ry, -24.0))
+	_brazier(Vector3(27.8, ry, -17.0), true, 2.2, 9.0)
 	_lanes = []
 
 
@@ -1283,3 +1257,1239 @@ func _portrait(at: Vector3, n: Vector2) -> void:
 	_box(CLOTH, Transform3D(b, at + Vector3(0, 0.4, 0) + b.z * 0.07), Vector3(0.4, 0.46, 0.04), false)
 	_box(CLOTH, Transform3D(b, at + Vector3(0, -0.4, 0) + b.z * 0.07), Vector3(0.9, 0.9, 0.04), false)
 	_pattee(Transform3D(b, at + Vector3(0, -0.4, 0) + b.z * 0.1), 0.5, RED)
+
+
+# ---- stage E1 follow-up: the Noble Tower and the Armoury Tower ----------------------------------
+
+func _sack(foot: Vector3, s: float, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_box(CANVAS, Transform3D(b, foot + Vector3(0, s * 0.3, 0)), Vector3(s * 0.8, s * 0.6, s * 0.6), true)
+	_box(CANVAS, Transform3D(b, foot + Vector3(0, s * 0.68, 0)), Vector3(s * 0.5, s * 0.2, s * 0.4), false)
+	_box(IRON, Transform3D(b, foot + Vector3(0, s * 0.6, 0)), Vector3(s * 0.52, s * 0.05, s * 0.42), false)
+
+
+func _coin_pile(foot: Vector3) -> void:
+	for k in 4:
+		var r := 0.34 - 0.07 * k
+		_box(_gold(), Transform3D(Basis(Vector3.UP, k * 0.7), foot + Vector3(0, 0.03 + 0.06 * k, 0)), Vector3(r * 2.0, 0.06, r * 2.0), false)
+
+
+## A heavy locked chest: dark timber, iron bands, a gold padlock plate; faces `n`.
+func _locked_chest(c: Vector2, fy: float, n: Vector2) -> void:
+	var along_x := absf(n.y) > 0.5
+	var sz := Vector3(1.1, 0.6, 0.7) if along_x else Vector3(0.7, 0.6, 1.1)
+	if not _prop_ok(c, Vector2(sz.x, sz.z) * 0.5):
+		return
+	var b := Basis(Vector3.UP, atan2(n.x, n.y))
+	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.3, c.y)), sz, true)
+	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.66, c.y)), Vector3(sz.x * 0.94, 0.12, sz.z * 0.88), false)
+	for k: float in [-0.3, 0.3]:
+		if along_x:
+			_box(IRON, Transform3D(Basis(), Vector3(c.x + k * sz.x, fy + 0.34, c.y)), Vector3(0.08, 0.68, sz.z + 0.04), false)
+		else:
+			_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 0.34, c.y + k * sz.z)), Vector3(sz.x + 0.04, 0.68, 0.08), false)
+	var depth := sz.z if along_x else sz.x
+	_box(_gold(), Transform3D(b, Vector3(c.x, fy + 0.5, c.y) + b.z * depth * 0.5), Vector3(0.14, 0.2, 0.05), false)
+
+
+## The Herald's strongbox: an iron coffer on a stone plinth, a gold lock, a cross pattee on its lid; faces `n`.
+func _strongbox(c: Vector2, fy: float, n: Vector2) -> void:
+	if not _prop_ok(c, Vector2(0.6, 0.8)):
+		return
+	var b := Basis(Vector3.UP, atan2(n.x, n.y))
+	_box(DARK_STONE, Transform3D(b, Vector3(c.x, fy + 0.12, c.y)), Vector3(1.7, 0.24, 1.3), true)
+	_box(IRON, Transform3D(b, Vector3(c.x, fy + 0.66, c.y)), Vector3(1.4, 0.84, 1.0), true)
+	_box(WOOD, Transform3D(b, Vector3(c.x, fy + 0.66, c.y)), Vector3(1.0, 0.2, 1.04), false)
+	_box(IRON, Transform3D(b, Vector3(c.x, fy + 1.12, c.y)), Vector3(1.3, 0.08, 0.9), false)
+	_box(_gold(), Transform3D(b, Vector3(c.x, fy + 0.85, c.y) + b.z * 0.52), Vector3(0.28, 0.22, 0.06), false)
+	_pattee(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x, fy + 1.17, c.y)), 0.5, RED)
+
+
+## The Noble Tower: the Herald's strongroom at 24 (8 x 8 m, ceiling 29) and the noble's study at 36.4 (the ring round the
+## stair's post, under the climbing steps).
+func _noble_tower() -> void:
+	var ht: Dictionary = L.HOLLOW_TOWERS[1]
+	var t: Array = L.TOWERS[int(ht.tower)]
+	var c := Vector2(t[0], t[1])
+	var h: float = float(t[2]) - float(ht.wall)
+	var fy: float = ht.floor
+	var x0 := c.x - h
+	var x1 := c.x + h
+	var z0 := c.y - h
+	var z1 := c.y + h
+	_lanes = [[Vector2(c.x - 5.2, c.y), Vector2(c.x, c.y)]]
+	_overlay(TILE, Rect2(x0, z0, h * 2.0, h * 2.0), fy - 0.02, 0.0)
+	_overlay(RUG_RED, Rect2(c.x + 0.8, c.y - 1.5, 3.0, 3.0), fy - 0.01, 0.0)
+	_strongbox(Vector2(x1 - 1.2, c.y - 1.9), fy, Vector2(-1, 0))
+	_coin_pile(Vector3(x1 - 1.0, fy, c.y + 1.2))
+	_coin_pile(Vector3(x1 - 1.8, fy, c.y + 2.2))
+	_standard(Vector3(x1 - 0.06, fy + 4.4, c.y - 1.9), Vector2(-1, 0), 2.0, 3.2)
+	for cx: float in [c.x - 2.8, c.x - 1.0, c.x + 0.8, c.x + 2.6]:
+		_locked_chest(Vector2(cx, z0 + 0.5), fy, Vector2(0, 1))
+	_locked_chest(Vector2(c.x - 0.2, z1 - 0.5), fy, Vector2(0, -1))
+	_locked_chest(Vector2(c.x + 3.0, z1 - 0.5), fy, Vector2(0, -1))
+	var k := 0
+	for sx: float in [c.x - 3.3, c.x - 2.5, c.x - 1.7]:
+		_sack(Vector3(sx, fy, z1 - 0.5), 0.8, 0.3 * k)
+		k += 1
+	_sack(Vector3(c.x - 2.9, fy + 0.5, z1 - 0.5), 0.7, 0.9)
+	_sack(Vector3(c.x + 1.6, fy, z1 - 0.5), 0.8, 0.5)
+	for tx: float in [c.x - 2.0, c.x + 2.0]:
+		_wall_torch(Vector3(tx, fy + 3.0, z0 + 0.05), Vector2(0, 1), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, 9.0)
+		_wall_torch(Vector3(tx, fy + 3.0, z1 - 0.05), Vector2(0, -1), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, 9.0)
+	_light(Vector3(x1 - 2.4, fy + 1.8, c.y - 1.9), D.SHRINE_LIGHT, 1.6, 5.0)
+	# The study at 36.4: a writing desk with books and candles, a bookcase and a cross shield, torches on the ring wall.
+	var sy: float = ht.spiral.from
+	_lanes = [[Vector2(c.x - 5.2, c.y), Vector2(c.x - 2.3, c.y - 1.1)]]
+	_table(Vector2(c.x + 2.7, c.y), sy, Vector2(0.7, 1.5), 0.95)
+	_box(RUG_RED, Transform3D(Basis(), Vector3(c.x + 2.7, sy + 1.0, c.y + 0.3)), Vector3(0.5, 0.03, 0.8), false)
+	_candle(Vector3(c.x + 2.7, sy + 0.97, c.y - 0.5), 0.3)
+	_candle(Vector3(c.x + 2.6, sy + 0.97, c.y + 0.6), 0.22)
+	_bookcase(Vector2(c.x, c.y + 3.05), sy, Vector2(0, -1), 1.8)
+	_shield(Vector3(c.x + 3.3, sy + 1.9, c.y - 1.2), Vector2(-0.97, 0.3))
+	for a: float in [40.0, 110.0]:
+		var ar := deg_to_rad(a)
+		_wall_torch(Vector3(c.x + cos(ar) * 3.33, sy + 2.3, c.y + sin(ar) * 3.33), Vector2(-cos(ar), -sin(ar)), true, D.FLOOR_LIGHT_COLOR, D.STAIR_LIGHT_ENERGY, D.STAIR_LIGHT_RANGE)
+	_light(Vector3(c.x + 2.4, sy + 1.6, c.y), D.SHRINE_LIGHT, 1.8, 5.0)
+	_lanes = []
+
+
+## The Armoury Tower's lower room (12 to 24): weapon racks, armour stands, spear barrels and cross shields round the
+## stair's post, under the climbing steps (the stair's foot is at 120 degrees; its first pass is low from 120 to 200).
+func _armoury_tower() -> void:
+	var ht: Dictionary = L.HOLLOW_TOWERS[2]
+	var t: Array = L.TOWERS[int(ht.tower)]
+	var c := Vector2(t[0], t[1])
+	var fy: float = ht.floor
+	_lanes = [[Vector2(c.x, c.y + 5.0), Vector2(c.x, c.y + 3.2), Vector2(c.x - 1.4, c.y + 2.5)]]
+	_weapon_rack(Vector2(c.x, c.y - 3.45), fy, false)
+	_weapon_rack(Vector2(c.x + 3.4, c.y), fy, true)
+	for a: float in [235.0, 315.0]:
+		var ar := deg_to_rad(a)
+		_armour_stand(Vector2(c.x + cos(ar) * 3.1, c.y + sin(ar) * 3.1), fy, Vector2(-cos(ar), -sin(ar)))
+	for a: float in [45.0, 345.0]:
+		var ar2 := deg_to_rad(a)
+		var p := Vector3(c.x + cos(ar2) * 3.1, fy, c.y + sin(ar2) * 3.1)
+		if _prop_ok(Vector2(p.x, p.z), Vector2(0.45, 0.45)):
+			_cylinder(WOOD, p, 0.4, 0.5, 8, false)
+			_collision_cylinder(p, 0.42, 0.9)
+			for j in 5:
+				var q := p + Vector3(cos(j * 1.26) * 0.2, 0.3, sin(j * 1.26) * 0.2)
+				_box(WOOD, Transform3D(Basis(), q + Vector3(0, 0.6, 0)), Vector3(0.05, 1.8, 0.05), false)
+				_box(IRON, Transform3D(Basis(), q + Vector3(0, 1.6, 0)), Vector3(0.08, 0.3, 0.08), false)
+	for a: float in [258.0, 282.0]:
+		var ar3 := deg_to_rad(a)
+		_shield(Vector3(c.x + cos(ar3) * 3.75, fy + 3.05, c.y + sin(ar3) * 3.75), Vector2(-cos(ar3), -sin(ar3)))
+	for a: float in [20.0, 300.0, 250.0, 60.0]:
+		var ar4 := deg_to_rad(a)
+		_wall_torch(Vector3(c.x + cos(ar4) * 3.72, fy + 2.5, c.y + sin(ar4) * 3.72), Vector2(-cos(ar4), -sin(ar4)), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, 9.0)
+	_lanes = []
+
+
+# ======================================================================================================
+# ---- stage E2: the B1 underground (crypt, vault, experiment hall, Reliquary, Gaol, Cistern, Ossuary,
+# ---- Ritual Chamber, Processional, sewers). Everything here is merged geometry; the pieces with
+# ---- collision keep D.LANE_CLEAR from the walk lines (door to hub); bars and chains are dressing only.
+# ======================================================================================================
+
+## Where a room's walk lines meet (default: its centre).
+const ROOM_HUB := {
+	"Gaol": Vector2(52.0, -12.0), "GaolersRoom": Vector2(52.0, -23.0), "Ossuary": Vector2(-43.0, -36.0),
+	"RitualChamber": Vector2(20.8, -60.9), "Cistern": Vector2(80.0, 22.0),
+}
+## Wall torches per underground room (a flame you see and a real light each).
+const ROOM_SCONCES := {
+	"CulvertChamber": 4, "StablesShaft": 4, "CryptHall": 4, "Vault": 3, "ExperimentHall": 3, "Reliquary": 6,
+	"Cistern": 3, "Gaol": 4, "GaolersRoom": 2, "Ossuary": 0, "RitualChamber": 2,
+}
+## Walls a room keeps free of wall torches (its lever, niches, shelves).
+const ROOM_SKIP := {"GaolersRoom": ["e"], "Vault": ["e", "w"], "CryptHall": ["s"]}
+const TUNNELS_DRESSED := ["CulvertsA", "CulvertsB", "CulvertsC", "Undercroft", "GaolPassage", "MiddenDrain", "DepthsWest", "DepthsMid"]
+const GREEN_LIGHT_ENERGY := 2.6
+
+var _mats := {}
+var _texs := {}
+var _rng := RandomNumberGenerator.new()
+var _light_n := 0
+
+
+# ---- materials ----------------------------------------------------------------------------------
+
+func _um(key: String) -> StandardMaterial3D:
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.resource_name = key
+	match key:
+		"bone":
+			m.albedo_color = Color(0.74, 0.68, 0.54)
+			m.roughness = 0.95
+		"void":
+			m.albedo_color = Color(0.015, 0.015, 0.02)
+			m.roughness = 1.0
+		"glow":
+			m.albedo_color = Color(0.1, 0.32, 0.14)
+			m.emission_enabled = true
+			m.emission = StoneGlow.EMISSION
+			m.emission_energy_multiplier = 2.2
+		"vein":
+			m.albedo_color = Color(0.1, 0.3, 0.13)
+			m.emission_enabled = true
+			m.emission = StoneGlow.EMISSION
+			m.emission_energy_multiplier = 1.0
+		"crystal":
+			m.albedo_color = Color(0.12, 0.45, 0.2)
+			m.roughness = 0.6
+			m.metallic_specular = 0.2
+			m.emission_enabled = true
+			m.emission = StoneGlow.EMISSION
+			m.emission_energy_multiplier = 1.5
+		"fluid":
+			m.albedo_color = Color(0.25, 0.85, 0.35, 0.5)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.2
+			m.emission_enabled = true
+			m.emission = Color(0.3, 0.9, 0.4)
+			m.emission_energy_multiplier = 1.1
+		"glass":
+			m.albedo_color = Color(0.75, 0.9, 0.85, 0.14)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.05
+		"runoff":
+			m.albedo_color = Color(0.3, 0.8, 0.35, 0.42)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.emission_enabled = true
+			m.emission = Color(0.3, 0.9, 0.4)
+			m.emission_energy_multiplier = 0.8
+		"slime":
+			m.albedo_color = Color(0.09, 0.2, 0.09)
+			m.roughness = 0.25
+			m.emission_enabled = true
+			m.emission = StoneGlow.EMISSION
+			m.emission_energy_multiplier = 0.3
+		"blood":
+			m.albedo_color = Color(0.26, 0.04, 0.04)
+			m.roughness = 0.6
+		"straw":
+			m.albedo_color = Color(0.5, 0.41, 0.2)
+			m.roughness = 1.0
+		"homunculus":
+			m.albedo_color = Color(0.04, 0.1, 0.06)
+			m.roughness = 0.6
+			m.emission_enabled = true
+			m.emission = StoneGlow.EMISSION
+			m.emission_energy_multiplier = 0.15
+		"rust":
+			m.albedo_color = Color(0.3, 0.17, 0.1)
+			m.roughness = 0.8
+			m.metallic = 0.3
+		"water_dark":
+			m.albedo_color = Color(0.02, 0.05, 0.04)
+	_mats[key] = m
+	return m
+
+
+## A seamless-ish 128 px texture of black faceted stone: dark tones in blocks, and (for the emission map) bright
+## green veins that wander across it. Triplanar, so the merged meshes need no UVs.
+func _vein_tex(emit: bool) -> ImageTexture:
+	var key := "veinE" if emit else "veinA"
+	if _texs.has(key):
+		return _texs[key]
+	var n := 128
+	var r := RandomNumberGenerator.new()
+	r.seed = 4417
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var tone := []
+	for i in 64:
+		tone.append(r.randf_range(0.65, 1.35))
+	var veins: Array = []
+	for v in 9:
+		var p := Vector2(r.randf() * n, r.randf() * n)
+		var dir := r.randf() * TAU
+		for s in 80:
+			dir += r.randf_range(-0.55, 0.55)
+			p += Vector2.from_angle(dir) * 1.3
+			veins.append(p)
+			if s % 20 == 19 and r.randf() < 0.6:
+				var q := p
+				var d2 := dir + r.randf_range(-1.2, 1.2)
+				for t in 18:
+					d2 += r.randf_range(-0.5, 0.5)
+					q += Vector2.from_angle(d2) * 1.3
+					veins.append(q)
+	var vmap := {}
+	for p: Vector2 in veins:
+		var xi := posmod(int(p.x), n)
+		var yi := posmod(int(p.y), n)
+		vmap[Vector2i(xi, yi)] = 1.0
+		for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var k := Vector2i(posmod(xi + o.x, n), posmod(yi + o.y, n))
+			if not vmap.has(k):
+				vmap[k] = 0.35
+	for y in n:
+		for x in n:
+			var t: float = tone[(y / 16) * 8 + (x / 16)]
+			var vv: float = vmap.get(Vector2i(x, y), 0.0)
+			if emit:
+				img.set_pixel(x, y, Color(StoneGlow.EMISSION.r * vv, StoneGlow.EMISSION.g * vv, StoneGlow.EMISSION.b * vv))
+			else:
+				var g := 0.055 * t + r.randf() * 0.012
+				img.set_pixel(x, y, Color(g, g * 0.95, g * 1.25).lerp(Color(0.08, 0.3, 0.12), vv * 0.5))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_texs[key] = tex
+	return tex
+
+
+# ---- primitives: oriented boxes, frustums, ellipsoids, tubes -------------------------------------
+
+func _bb(mat: Material, at: Vector3, basis: Basis, off: Vector3, size: Vector3, collide := false) -> void:
+	_box(mat, Transform3D(basis, at + basis * off), size, collide)
+
+
+func _bx(mat: Material, at: Vector3, yaw: float, off: Vector3, size: Vector3, collide := false) -> void:
+	_bb(mat, at, Basis(Vector3.UP, yaw), off, size, collide)
+
+
+## A (truncated) cone standing on `foot`, tilted by `basis`; `r1` 0 makes a point. Flat shaded.
+func _frustum(mat: Material, foot: Vector3, r0: float, r1: float, h: float, segs: int, basis := Basis(), cap_bottom := false) -> void:
+	var st := _st(mat, foot)
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var b0 := foot + basis * Vector3(cos(a0) * r0, 0, sin(a0) * r0)
+		var b1 := foot + basis * Vector3(cos(a1) * r0, 0, sin(a1) * r0)
+		var t0 := foot + basis * Vector3(cos(a0) * r1, h, sin(a0) * r1)
+		var t1 := foot + basis * Vector3(cos(a1) * r1, h, sin(a1) * r1)
+		_quad(st, b1, b0, t0, t1)
+		_tri(st, foot + basis * Vector3(0, h, 0), t1, t0)
+		if cap_bottom:
+			_tri(st, foot, b0, b1)
+
+
+func _ellipsoid(mat: Material, c: Vector3, r: Vector3, segs := 8, rings := 5, basis := Basis()) -> void:
+	var st := _st(mat, c)
+	for i in rings:
+		var t0 := PI * i / rings
+		var t1 := PI * (i + 1) / rings
+		for j in segs:
+			var l0 := TAU * j / segs
+			var l1 := TAU * (j + 1) / segs
+			var p00 := c + basis * Vector3(cos(l0) * sin(t0) * r.x, cos(t0) * r.y, sin(l0) * sin(t0) * r.z)
+			var p10 := c + basis * Vector3(cos(l1) * sin(t0) * r.x, cos(t0) * r.y, sin(l1) * sin(t0) * r.z)
+			var p11 := c + basis * Vector3(cos(l1) * sin(t1) * r.x, cos(t1) * r.y, sin(l1) * sin(t1) * r.z)
+			var p01 := c + basis * Vector3(cos(l0) * sin(t1) * r.x, cos(t1) * r.y, sin(l0) * sin(t1) * r.z)
+			_quad(st, p00, p10, p11, p01)
+
+
+## A straight round bar from a to b (pipes, rods).
+func _tube(mat: Material, a: Vector3, b: Vector3, r: float, segs := 6) -> void:
+	var d := b - a
+	if d.length() < 0.01:
+		return
+	var yv := d.normalized()
+	var xv := yv.cross(Vector3.UP if absf(yv.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT).normalized()
+	var zv := xv.cross(yv)
+	_frustum(mat, a, r, r, d.length(), segs, Basis(xv, yv, zv), true)
+
+
+func _flat(mat: Material, c: Vector2, y: float, size: Vector2, yaw := 0.0, lift := 0.025) -> void:
+	_bx(mat, Vector3(c.x, y, c.y), yaw, Vector3(0, lift, 0), Vector3(size.x, 0.03, size.y))
+
+
+## Where a point on a room's wall is: [xz on the inner face, the normal pointing into the room].
+func _wp(c: Vector2, w: float, d: float, side: String, off: float) -> Array:
+	match side:
+		"n":
+			return [Vector2(c.x + off, c.y - d * 0.5), Vector2(0, 1)]
+		"s":
+			return [Vector2(c.x + off, c.y + d * 0.5), Vector2(0, -1)]
+		"e":
+			return [Vector2(c.x + w * 0.5, c.y + off), Vector2(-1, 0)]
+	return [Vector2(c.x - w * 0.5, c.y + off), Vector2(1, 0)]
+
+
+func _yaw_of(n: Vector2) -> float:
+	return atan2(n.x, n.y)
+
+
+func _door_clear(doors: Array, side: String, off: float, margin: float) -> bool:
+	for dr: Array in doors:
+		if dr[0] == side and absf(off - float(dr[1])) < float(dr[2]) * 0.5 + margin:
+			return false
+	return true
+
+
+## Wall torches along the walls, away from the doorways: up to `n_max`, spread over the walls.
+func _sconces(c: Vector2, fy: float, w: float, d: float, hh: float, doors: Array, n_max: int, col: Color, reach: float, skip: Array = []) -> void:
+	var cand: Array = []
+	for f: float in [0.2, 0.8, 0.5]:
+		for side: String in ["n", "s", "e", "w"]:
+			if side in skip:
+				continue
+			var len_ := w if side == "n" or side == "s" else d
+			var off := lerpf(-len_ * 0.5, len_ * 0.5, f)
+			if _door_clear(doors, side, off, 1.3):
+				cand.append([side, off])
+	for i in mini(n_max, cand.size()):
+		var wp := _wp(c, w, d, cand[i][0], cand[i][1])
+		var p: Vector2 = wp[0]
+		_wall_torch(Vector3(p.x, fy + minf(hh - 0.9, 2.3), p.y), wp[1], true, col, D.TORCH_ENERGY, reach)
+
+
+# ---- pieces --------------------------------------------------------------------------------------
+
+func _chain_v(x: float, z: float, y_top: float, y_bot: float) -> void:
+	var len_ := y_top - y_bot
+	if len_ < 0.1:
+		return
+	_box(IRON, Transform3D(Basis(), Vector3(x, (y_top + y_bot) * 0.5, z)), Vector3(0.025, len_, 0.025), false)
+	for k in int(len_ / 0.2):
+		_box(IRON, Transform3D(Basis(Vector3.UP, (k % 2) * PI * 0.5), Vector3(x, y_bot + 0.1 + k * 0.2, z)), Vector3(0.1, 0.06, 0.03), false)
+
+
+func _candles(at: Vector3, n: int, spread: float, lit: bool) -> void:
+	_box(CLOTH, Transform3D(Basis(), at + Vector3(0, 0.01, 0)), Vector3(spread * 2.0 + 0.1, 0.03, spread * 2.0 + 0.1), false)
+	for k in n:
+		var a := _rng.randf() * TAU
+		var rr := _rng.randf() * spread
+		_candle(at + Vector3(cos(a) * rr, 0.02, sin(a) * rr), _rng.randf_range(0.12, 0.34))
+	if lit:
+		_light(at + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.36), 1.5, 6.0)
+
+
+func _skull(at: Vector3, yaw: float, s := 1.0) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_ellipsoid(_um("bone"), at + Vector3(0, 0.09 * s, 0), Vector3(0.085, 0.09, 0.095) * s, 6, 4, b)
+	_bb(_um("bone"), at, b, Vector3(0, 0.03 * s, 0.05 * s), Vector3(0.09, 0.05, 0.08) * s)
+	for sx: float in [-1.0, 1.0]:
+		_bb(_um("void"), at, b, Vector3(sx * 0.035 * s, 0.1 * s, 0.083 * s), Vector3(0.04, 0.04, 0.025) * s)
+
+
+func _long_bone(at: Vector3, yaw: float, len_: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_bb(_um("bone"), at, b, Vector3(0, 0.03, 0), Vector3(len_, 0.04, 0.045))
+	for sx: float in [-1.0, 1.0]:
+		_bb(_um("bone"), at, b, Vector3(sx * len_ * 0.5, 0.035, 0.02), Vector3(0.09, 0.06, 0.08))
+
+
+## A heap of skulls and bones about `at`.
+func _bone_pile(at: Vector3, r: float, n: int) -> void:
+	_frustum(_um("bone"), at, r, r * 0.3, r * 0.4, 7)
+	for k in n:
+		var a := _rng.randf() * TAU
+		var rr := _rng.randf() * r * 0.85
+		var p := at + Vector3(cos(a) * rr, r * 0.4 * (1.0 - rr / r) * 0.9, sin(a) * rr)
+		if k % 3 == 0:
+			_skull(p, _rng.randf() * TAU, _rng.randf_range(0.9, 1.2))
+		else:
+			_long_bone(p + Vector3(0, 0.02, 0), _rng.randf() * TAU, _rng.randf_range(0.3, 0.5))
+
+
+## A wall niche packed with skulls. `at` is on the wall's inner face (floor level), `yaw` faces into the room.
+func _skull_niche(at: Vector3, yaw: float, w: float, h: float) -> void:
+	_bx(_um("void"), at, yaw, Vector3(0, 0.12 + h * 0.5, 0.04), Vector3(w, h, 0.06))
+	for sx: float in [-1.0, 1.0]:
+		_bx(DARK_STONE, at, yaw, Vector3(sx * (w * 0.5 + 0.08), 0.12 + h * 0.5, 0.12), Vector3(0.16, h + 0.2, 0.24))
+	_bx(DARK_STONE, at, yaw, Vector3(0, 0.12 + h + 0.1, 0.12), Vector3(w + 0.4, 0.2, 0.26))
+	_bx(DARK_STONE, at, yaw, Vector3(0, 0.07, 0.14), Vector3(w + 0.4, 0.14, 0.3))
+	var cols := int((w - 0.1) / 0.24)
+	var rows := int((h - 0.1) / 0.24)
+	for rr in rows:
+		for cc in cols:
+			var x := (cc - (cols - 1) * 0.5) * 0.24 + (0.06 if rr % 2 == 1 else 0.0)
+			if absf(x) > w * 0.5 - 0.08:
+				continue
+			_skull(at + Basis(Vector3.UP, yaw) * Vector3(x, 0.16 + rr * 0.24, 0.1), yaw + _rng.randf_range(-0.3, 0.3), 1.0)
+
+
+func _hanging_cage(top: Vector3, drop: float, remains: bool, glow: bool) -> void:
+	_box(IRON, Transform3D(Basis(), top - Vector3(0, drop * 0.5, 0)), Vector3(0.04, drop, 0.04), false)
+	var base := top - Vector3(0, drop + 1.45, 0)
+	_frustum(IRON, base, 0.44, 0.44, 0.05, 8, Basis(), true)
+	_frustum(IRON, base + Vector3(0, 1.3, 0), 0.46, 0.05, 0.22, 8)
+	for k in 8:
+		var a := TAU * k / 8.0
+		_box(IRON, Transform3D(Basis(), base + Vector3(cos(a) * 0.43, 0.7, sin(a) * 0.43)), Vector3(0.035, 1.3, 0.035), false)
+	for y: float in [0.35, 0.8, 1.2]:
+		_frustum(IRON, base + Vector3(0, y, 0), 0.45, 0.45, 0.03, 8)
+	if remains:
+		_skull(base + Vector3(0, 1.0, 0), 0.0, 1.1)
+		_box(_um("bone"), Transform3D(Basis(), base + Vector3(0, 0.78, 0)), Vector3(0.05, 0.4, 0.05), false)
+		for k in 3:
+			_box(_um("bone"), Transform3D(Basis(), base + Vector3(0, 0.9 - k * 0.1, 0.0)), Vector3(0.32 - k * 0.04, 0.03, 0.16), false)
+		_box(_um("bone"), Transform3D(Basis(), base + Vector3(0, 0.38, 0)), Vector3(0.3, 0.08, 0.15), false)
+		_box(_um("bone"), Transform3D(Basis(Vector3.UP, 0.4), base + Vector3(0.1, 0.12, 0.1)), Vector3(0.5, 0.04, 0.05), false)
+		if glow:
+			_box(_um("vein"), Transform3D(Basis(), base + Vector3(0, 0.78, 0.04)), Vector3(0.02, 0.4, 0.02), false)
+			for k in 3:
+				_box(_um("vein"), Transform3D(Basis(), base + Vector3(0, 0.9 - k * 0.1, 0.09)), Vector3(0.26 - k * 0.04, 0.02, 0.02), false)
+
+
+## A hooded knight in robes, hands on a sword point-down. `at` is the floor centre, it faces local +z. `s` scales it.
+func _hooded_statue(at: Vector3, yaw: float, s: float, glow: bool, collide: bool) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_bb(STONE, at, b, Vector3(0, 0.15 * s, 0), Vector3(0.95, 0.3, 0.95) * s)
+	_frustum(DARK_STONE, at + Vector3(0, 0.3 * s, 0), 0.4 * s, 0.27 * s, 1.25 * s, 6, b)
+	_bb(DARK_STONE, at, b, Vector3(0, 1.62 * s, 0), Vector3(0.66, 0.22, 0.32) * s)
+	_ellipsoid(DARK_STONE, at + b * Vector3(0, 1.95 * s, 0), Vector3(0.2, 0.24, 0.21) * s, 6, 4, b)
+	_frustum(DARK_STONE, at + Vector3(0, 1.8 * s, 0), 0.25 * s, 0.1 * s, 0.5 * s, 6, b)
+	_bb(_um("void"), at, b, Vector3(0, 1.95 * s, 0.2 * s), Vector3(0.16, 0.16, 0.06) * s)
+	_bb(IRON, at, b, Vector3(0, 0.95 * s, 0.34 * s), Vector3(0.05, 1.3, 0.025) * s)
+	_bb(IRON, at, b, Vector3(0, 1.58 * s, 0.34 * s), Vector3(0.42, 0.06, 0.05) * s)
+	_bb(DARK_STONE, at, b, Vector3(0, 1.47 * s, 0.3 * s), Vector3(0.34, 0.14, 0.14) * s)
+	if glow:
+		for sx: float in [-1.0, 1.0]:
+			_bb(_um("vein"), at, b, Vector3(sx * 0.13 * s, 0.9 * s, 0.31 * s), Vector3(0.04, 0.8, 0.02) * s)
+		_bb(_um("vein"), at, b, Vector3(0, 0.5 * s, 0.4 * s), Vector3(0.3, 0.3, 0.02) * s)
+		_flat(_um("slime"), Vector2(at.x, at.z), at.y, Vector2(1.2, 1.2) * s, yaw)
+	if collide:
+		_collision_cylinder(at, 0.42 * s, 2.3 * s)
+
+
+func _sarcophagus(at: Vector3, yaw: float, glow: bool, candles: bool, lit_candles := false) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_bb(STONE, at, b, Vector3(0, 0.45, 0), Vector3(1.4, 0.9, 2.4), true)
+	_bb(DARK_STONE, at, b, Vector3(0, 0.62, 0), Vector3(1.56, 0.12, 2.56))
+	_bb(DARK_STONE, at, b, Vector3(0, 0.98, 0), Vector3(1.2, 0.14, 2.2))
+	# the effigy: a knight lying with his hands on a sword
+	_bb(STONE, at, b, Vector3(0, 1.13, -0.1), Vector3(0.5, 0.16, 1.5))
+	_ellipsoid(STONE, at + b * Vector3(0, 1.22, 0.92), Vector3(0.17, 0.12, 0.2), 6, 4, b)
+	_bb(IRON, at, b, Vector3(0, 1.23, -0.05), Vector3(0.05, 0.03, 1.1))
+	if glow:
+		_bb(_um("vein"), at, b, Vector3(0.1, 1.06, 0.1), Vector3(0.03, 0.04, 1.6))
+		_bb(_um("vein"), at, b, Vector3(0.7, 0.5, 0.2), Vector3(0.02, 0.6, 0.03))
+	if candles:
+		_candles(at + b * Vector3(0.0, 1.06, 1.0), 3, 0.18, lit_candles)
+
+
+func _tank(at: Vector3, r: float, h: float, ceil_y: float, lit: bool, k: int) -> void:
+	_frustum(IRON, at, r + 0.22, r + 0.14, 0.45, 10, Basis(), true)
+	_frustum(_um("fluid"), at + Vector3(0, 0.5, 0), r - 0.06, r - 0.06, h - 0.1, 10)
+	_frustum(_um("glass"), at + Vector3(0, 0.45, 0), r, r, h, 10)
+	for a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+		_box(IRON, Transform3D(Basis(Vector3.UP, a), at + Vector3(cos(a) * (r + 0.02), 0.45 + h * 0.5, sin(a) * (r + 0.02))), Vector3(0.07, h, 0.07), false)
+	for y: float in [0.3, 0.55]:
+		_frustum(IRON, at + Vector3(0, 0.45 + h * y, 0), r + 0.04, r + 0.04, 0.06, 10)
+	# the thing inside
+	var body := at + Vector3(0, 0.5 + h * 0.5, 0)
+	_ellipsoid(_um("homunculus"), body, Vector3(0.3, 0.62, 0.22), 7, 5)
+	_ellipsoid(_um("homunculus"), body + Vector3(0, 0.78, 0.0), Vector3(0.17, 0.2, 0.17), 6, 4)
+	for sx: float in [-1.0, 1.0]:
+		_box(_um("homunculus"), Transform3D(Basis(Vector3.BACK, sx * 0.3), body + Vector3(sx * 0.4, 0.2, 0.0)), Vector3(0.1, 0.8, 0.1), false)
+		_box(_um("homunculus"), Transform3D(Basis(Vector3.BACK, sx * 0.1), body + Vector3(sx * 0.14, -0.9, 0.0)), Vector3(0.14, 0.9, 0.14), false)
+	_frustum(IRON, at + Vector3(0, 0.45 + h, 0), r + 0.14, r + 0.06, 0.3, 10, Basis(), true)
+	var top_y := at.y + 0.75 + h
+	_box(IRON, Transform3D(Basis(), Vector3(at.x, (top_y + ceil_y) * 0.5, at.z)), Vector3(0.24, ceil_y - top_y, 0.24), false)
+	_collision_cylinder(at, r + 0.22, h + 0.8)
+	if lit:
+		_light(at + Vector3(0, 0.5 + h * 0.5, 0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+
+
+func _op_table(at: Vector3, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_bb(WOOD, at, b, Vector3(sx * 0.38, 0.4, sz * 0.95), Vector3(0.12, 0.8, 0.12))
+	_bb(PLANK, at, b, Vector3(0, 0.86, 0), Vector3(0.95, 0.12, 2.3), true)
+	_bb(CLOTH, at, b, Vector3(0, 0.93, 0.15), Vector3(0.8, 0.03, 1.5))
+	_bb(_um("blood"), at, b, Vector3(0.1, 0.95, 0.1), Vector3(0.5, 0.02, 0.7))
+	for sz: float in [-0.5, 0.2, 0.7]:
+		_bb(IRON, at, b, Vector3(0, 0.96, sz), Vector3(1.0, 0.03, 0.08))
+	_bb(_um("blood"), at, b, Vector3(0.6, 0.45, 0.4), Vector3(0.05, 0.5, 0.3))
+
+
+func _iron_cage(at: Vector3, yaw: float, w: float, h: float, remains: bool) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_bb(IRON, at, b, Vector3(0, 0.05, 0), Vector3(w, 0.1, w))
+	_bb(IRON, at, b, Vector3(0, h, 0), Vector3(w, 0.1, w))
+	var n := int(w / 0.2)
+	for i in n + 1:
+		var x := -w * 0.5 + 0.03 + (w - 0.06) * i / n
+		for sz: float in [-1.0, 1.0]:
+			_bb(IRON, at, b, Vector3(x, h * 0.5, sz * (w * 0.5 - 0.03)), Vector3(0.04, h, 0.04))
+			_bb(IRON, at, b, Vector3(sz * (w * 0.5 - 0.03), h * 0.5, x), Vector3(0.04, h, 0.04))
+	for y: float in [0.5, h * 0.6]:
+		for sz: float in [-1.0, 1.0]:
+			_bb(IRON, at, b, Vector3(0, y, sz * (w * 0.5 - 0.03)), Vector3(w, 0.05, 0.05))
+			_bb(IRON, at, b, Vector3(sz * (w * 0.5 - 0.03), y, 0), Vector3(0.05, 0.05, w))
+	_collision_box(Transform3D(b, at + Vector3(0, h * 0.5, 0)), Vector3(w, h, w))
+	if remains:
+		_bone_pile(at + Vector3(0, 0.1, 0), w * 0.3, 5)
+
+
+func _stocks(at: Vector3, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	_bb(WOOD, at, b, Vector3(0, 0.12, 0), Vector3(2.4, 0.24, 1.1), true)
+	for sx: float in [-1.0, 1.0]:
+		_bb(WOOD, at, b, Vector3(sx * 1.05, 1.0, 0), Vector3(0.14, 1.5, 0.2))
+	_bb(PLANK, at, b, Vector3(0, 1.45, 0), Vector3(2.3, 0.14, 0.2))
+	_bb(PLANK, at, b, Vector3(0, 1.1, 0), Vector3(2.1, 0.14, 0.2))
+	for sx: float in [-0.5, 0.0, 0.5]:
+		_bb(_um("void"), at, b, Vector3(sx, 1.275, 0.11), Vector3(0.18, 0.16, 0.04))
+	_chain_v(at.x + b.x.x * -0.95 + b.z.x * 0.2, at.z + b.x.z * -0.95 + b.z.z * 0.2, at.y + 1.0, at.y + 0.3)
+
+
+## A row of iron bars standing between a and b (floor points), `h` high. Dressing only: no collision.
+## `gaps`: spans [t0, t1] (0..1 along the row) left open (a cell door).
+func _bars_row(a: Vector3, bb: Vector3, h: float, gaps: Array = [], spacing := 0.16) -> void:
+	var len_ := Vector2(bb.x - a.x, bb.z - a.z).length()
+	if len_ < 0.2:
+		return
+	var yaw := atan2(bb.x - a.x, bb.z - a.z) + PI * 0.5
+	var n := int(len_ / spacing)
+	var dir := (bb - a) / len_
+	for i in n + 1:
+		var t := float(i) / n
+		var open := false
+		for g: Array in gaps:
+			if t > g[0] and t < g[1]:
+				open = true
+		if open:
+			continue
+		_box(IRON, Transform3D(Basis(Vector3.UP, yaw), a + dir * len_ * t + Vector3(0, h * 0.5, 0)), Vector3(0.035, h, 0.035), false)
+	for y: float in [0.15, h * 0.5, h - 0.08]:
+		var t0 := 0.0
+		var spans: Array = []
+		for g: Array in gaps:
+			spans.append([t0, g[0]])
+			t0 = g[1]
+		spans.append([t0, 1.0])
+		for sp: Array in spans:
+			if sp[1] - sp[0] < 0.01:
+				continue
+			var m: Vector3 = a + dir * len_ * (sp[0] + sp[1]) * 0.5
+			_box(IRON, Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), m + Vector3(0, y, 0)), Vector3(0.05, 0.05, len_ * (sp[1] - sp[0])), false)
+
+
+func _crystals(at: Vector3, n: int, sc: float, light: bool) -> void:
+	_ellipsoid(DARK_STONE, at + Vector3(0, 0.05, 0), Vector3(0.45, 0.2, 0.4) * sc, 7, 3)
+	for k in n:
+		var a := _rng.randf() * TAU
+		var rr := _rng.randf_range(0.0, 0.32) * sc
+		var h := _rng.randf_range(0.5, 1.4) * sc
+		var rad := _rng.randf_range(0.07, 0.13) * sc
+		var tb := Basis.from_euler(Vector3(_rng.randf_range(-0.4, 0.4), 0, _rng.randf_range(-0.4, 0.4)))
+		var foot := at + Vector3(cos(a) * rr, 0.05, sin(a) * rr)
+		_frustum(_um("crystal"), foot, rad, rad * 0.8, h * 0.7, 5, tb)
+		_frustum(_um("crystal"), foot + tb * Vector3(0, h * 0.7, 0), rad * 0.8, 0.0, h * 0.3, 5, tb)
+	if light:
+		_light(at + Vector3(0, 0.8 * sc, 0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 7.0)
+
+
+func _mushrooms(at: Vector3, n: int) -> void:
+	for k in n:
+		var a := _rng.randf() * TAU
+		var p := at + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.0, 0.6)
+		var h := _rng.randf_range(0.2, 0.55)
+		_frustum(_um("slime"), p, 0.035, 0.03, h, 5)
+		_frustum(_um("vein"), p + Vector3(0, h, 0), _rng.randf_range(0.16, 0.28), 0.04, 0.1, 7)
+
+
+func _drip(x: float, z: float, top_y: float, len_: float) -> void:
+	_box(_um("slime"), Transform3D(Basis(), Vector3(x, top_y - len_ * 0.5, z)), Vector3(0.04, len_, 0.04), false)
+	_ellipsoid(_um("glow"), Vector3(x, top_y - len_ - 0.04, z), Vector3(0.05, 0.07, 0.05), 5, 3)
+
+
+## A wall pipe from a to b (axis-aligned), brackets every 2 m and a valve wheel in the middle.
+func _pipe(a: Vector3, b: Vector3, r: float, mat: Material = IRON) -> void:
+	_tube(mat, a, b, r, 6)
+	var len_ := a.distance_to(b)
+	var dir := (b - a) / len_
+	for k in int(len_ / 2.0) + 1:
+		var p := a + dir * minf(0.4 + k * 2.0, len_)
+		_box(mat, Transform3D(Basis(), p), Vector3(r * 2.6, r * 2.6, r * 2.6), false)
+
+
+## A drain mouth set in a wall: stone frame, dark opening, bars, optionally green runoff falling to the floor.
+func _drain_arch(at: Vector3, yaw: float, w: float, h: float, flow: bool, fall_to_y: float) -> void:
+	_bx(_um("void"), at, yaw, Vector3(0, 0.1 + h * 0.5, 0.03), Vector3(w, h, 0.06))
+	for sx: float in [-1.0, 1.0]:
+		_bx(STONE, at, yaw, Vector3(sx * (w * 0.5 + 0.2), 0.1 + h * 0.5, 0.15), Vector3(0.4, h + 0.2, 0.3))
+	_bx(STONE, at, yaw, Vector3(0, 0.1 + h + 0.15, 0.15), Vector3(w + 0.8, 0.34, 0.3))
+	_bx(STONE, at, yaw, Vector3(0, 0.1 + h + 0.38, 0.12), Vector3(w + 0.2, 0.14, 0.24))
+	var n := int(w / 0.16)
+	for i in n + 1:
+		_bx(IRON, at, yaw, Vector3(-w * 0.5 + w * i / n, 0.1 + h * 0.5, 0.1), Vector3(0.035, h, 0.035))
+	for y: float in [0.3, h * 0.55, h - 0.05]:
+		_bx(IRON, at, yaw, Vector3(0, 0.1 + y, 0.1), Vector3(w, 0.05, 0.05))
+	if flow:
+		var top := at.y + 0.1 + h * 0.6
+		_bx(_um("runoff"), Vector3(at.x, 0.0, at.z), yaw, Vector3(0, (top + fall_to_y) * 0.5, 0.34), Vector3(w * 0.55, top - fall_to_y, 0.1))
+		_bx(_um("runoff"), Vector3(at.x, 0.0, at.z), yaw, Vector3(0, fall_to_y + 0.03, 0.5), Vector3(w * 0.9, 0.05, 0.4))
+
+
+func _banner_on(at: Vector3, n: Vector2, top_y: float, w: float, h: float) -> void:
+	_banner(Basis(Vector3.UP, _yaw_of(n)), Vector3(at.x, top_y, at.z) + Vector3(n.x, 0, n.y) * 0.05, w, h)
+
+
+func _giant_head(at: Vector3, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -1.0)
+	var c := at + Vector3(0, 1.0, 0)
+	_ellipsoid(STONE, c, Vector3(1.2, 1.5, 1.35), 10, 7, b)
+	_bb(STONE, c, b, Vector3(0, -0.15, 1.25), Vector3(0.45, 1.0, 0.6))
+	_bb(STONE, c, b, Vector3(0, 0.55, 1.0), Vector3(1.9, 0.4, 0.6))
+	_bb(STONE, c, b, Vector3(0, -0.9, 0.7), Vector3(1.5, 0.8, 1.0))
+	for sx: float in [-1.0, 1.0]:
+		_bb(_um("void"), c, b, Vector3(sx * 0.5, 0.3, 1.18), Vector3(0.5, 0.3, 0.3))
+		_bb(STONE, c, b, Vector3(sx * 1.2, 0.0, 0.0), Vector3(0.3, 0.9, 0.6))
+	_bb(_um("void"), c, b, Vector3(0, -0.72, 1.05), Vector3(0.85, 0.16, 0.2))
+	_bb(_um("vein"), c, b, Vector3(0.3, 0.9, 0.5), Vector3(0.05, 0.05, 1.5))
+	_bb(_um("vein"), c, b, Vector3(-0.2, 1.1, 0.0), Vector3(0.05, 0.05, 1.8))
+	_collision_box(Transform3D(Basis(Vector3.UP, yaw), c + Vector3(0, -0.1, 0)), Vector3(2.5, 2.4, 2.7))
+
+
+# ---- the rooms ----------------------------------------------------------------------------------
+
+func _room_dressing_and_sconces(r: Array) -> void:
+	var c := Vector2(r[1], r[2])
+	var fy: float = r[3]
+	var w: float = r[4]
+	var d: float = r[5]
+	var hh: float = r[6]
+	var doors: Array = r[7]
+	_light_n = 0
+	_rng.seed = hash(String(r[0]))
+	var hub: Vector2 = ROOM_HUB.get(r[0], c)
+	_lanes = []
+	for p: Vector2 in works._door_points(c, w, d, doors):
+		_lanes.append([p, hub])
+	match String(r[0]):
+		"CulvertChamber":
+			_culvert_chamber(c, fy, w, d, hh)
+		"CryptHall":
+			_crypt_hall(c, fy, w, d, hh)
+		"Vault":
+			_vault(c, fy, w, d, hh)
+		"ExperimentHall":
+			_experiment_hall(c, fy, w, d, hh)
+		"Reliquary":
+			_reliquary(c, fy, w, d, hh)
+		"Cistern":
+			_cistern(c, fy, w, d, hh)
+		"Gaol":
+			_gaol(c, fy, w, d, hh)
+		"GaolersRoom":
+			_gaolers_room(c, fy, w, d, hh)
+		"Ossuary":
+			_ossuary(c, fy, w, d, hh)
+		"RitualChamber":
+			_ritual_chamber(c, fy, w, d, hh)
+	var col: Color = D.ROOM_TORCH.get(r[0], D.TORCH_COLOR)
+	var skip: Array = ROOM_SKIP.get(r[0], [])
+	_sconces(c, fy, w, d, hh, doors, ROOM_SCONCES.get(r[0], 3), col, maxf(w, d) * 0.7, skip)
+	_lanes = []
+	print("CastleDressing: %s has %d lights" % [r[0], _light_n])
+
+
+func _crypt_hall(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for k in 5:
+			var at := Vector3(c.x + sx * 5.2, fy, c.y - d * 0.5 + 3.0 + k * 4.0)
+			if not _prop_ok(Vector2(at.x, at.z), Vector2(0.8, 1.3)):
+				continue
+			_sarcophagus(at, 0.0, (k + (1 if sx > 0.0 else 0)) % 3 == 1, k % 2 == 0, k == 0)
+		for zo: float in [-8.5, -4.5, 3.5, 7.5, 11.5]:
+			var at2 := Vector3(c.x + sx * (w * 0.5 - 0.55), fy, c.y + zo)
+			if _prop_ok(Vector2(at2.x, at2.z), Vector2(0.5, 0.5)):
+				_hooded_statue(at2, -sx * PI * 0.5, 1.0, zo > 0.0, true)
+	for xo: float in [-4.2, 0.0, 4.2]:
+		_skull_niche(Vector3(c.x + xo, fy, c.y + d * 0.5), PI, 2.4, 2.2)
+	# the north corners hold the corruption: a green crystal bed, slime on the walls
+	_crystals(Vector3(c.x + 6.2, fy, c.y - d * 0.5 + 0.9), 7, 1.0, true)
+	_mushrooms(Vector3(c.x - 6.2, fy, c.y - d * 0.5 + 1.0), 4)
+	_crystals(Vector3(c.x - 6.2, fy, c.y + d * 0.5 - 1.0), 5, 0.8, true)
+	for k in 5:
+		_drip(c.x + _rng.randf_range(-6.0, 6.0), c.y + _rng.randf_range(-12.0, 12.0), fy + hh, _rng.randf_range(0.3, 0.9))
+	_chain_v(c.x - 2.0, c.y - 9.0, fy + hh, fy + 2.1)
+	_chain_v(c.x + 2.0, c.y + 9.0, fy + hh, fy + 2.1)
+
+
+func _shard(at: Vector3, sc: float) -> void:
+	var tb := Basis.from_euler(Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3)))
+	var h := _rng.randf_range(0.28, 0.5) * sc
+	var r0 := _rng.randf_range(0.12, 0.2) * sc
+	_frustum(_blackstone(), at, r0, r0 * 0.55, h, 5, tb, true)
+	_frustum(_blackstone(), at + tb * Vector3(0, h, 0), r0 * 0.55, 0.0, h * 0.35, 5, tb)
+	_tube(_um("vein"), at + tb * Vector3(r0 * 1.0, 0.03, 0.0), at + tb * Vector3(r0 * 0.56, h * 0.98, 0.0), 0.011, 3)
+
+
+func _vault(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for part: float in [-1.0, 1.0]:
+			var zc := c.y + part * 4.2
+			var x := c.x + sx * (w * 0.5 - 0.55)
+			if not _prop_ok(Vector2(x, zc), Vector2(0.45, 2.3)):
+				continue
+			for pz: float in [-2.3, 0.0, 2.3]:
+				_box(WOOD, Transform3D(Basis(), Vector3(x, fy + 1.5, zc + pz)), Vector3(0.12, 3.0, 0.12), false)
+			_collision_box(Transform3D(Basis(), Vector3(x, fy + 1.5, zc)), Vector3(0.9, 3.0, 4.6))
+			for y: float in [0.45, 1.5, 2.55]:
+				_box(WOOD, Transform3D(Basis(), Vector3(x, fy + y, zc)), Vector3(0.9, 0.08, 4.6), false)
+				for n in 6:
+					_shard(Vector3(x + _rng.randf_range(-0.2, 0.2), fy + y + 0.04, zc - 2.0 + n * 0.8), 1.0)
+	for sx: float in [-1.0, 1.0]:
+		var hp := Vector3(c.x + sx * 5.4, fy, c.y - d * 0.5 + 1.4)
+		for k in 9:
+			var a := TAU * k / 9.0
+			_shard(hp + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.2, 0.7), 1.6)
+		_collision_cylinder(hp, 0.9, 0.8)
+		_light(hp + Vector3(0, 1.0, 0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 7.0)
+		_crate(Vector3(c.x + sx * 5.6, fy, c.y + d * 0.5 - 1.4), 0.9)
+	# a barred vault cell in the north wall holds the best of the confiscated stone
+	var nz := c.y - d * 0.5
+	_bars_row(Vector3(c.x - 2.4, fy, nz + 0.7), Vector3(c.x + 2.4, fy, nz + 0.7), 2.4)
+	for k in 12:
+		_shard(Vector3(c.x + _rng.randf_range(-2.1, 2.1), fy, nz + _rng.randf_range(0.15, 0.5)), 2.0)
+	_light(Vector3(c.x, fy + 1.5, nz + 1.2), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	# the white order's mark over it
+	_bx(RED, Vector3(c.x, fy, nz), 0.0, Vector3(0, 3.4, 0.05), Vector3(0.12, 0.8, 0.05))
+	_bx(RED, Vector3(c.x, fy, nz), 0.0, Vector3(0, 3.55, 0.05), Vector3(0.6, 0.12, 0.05))
+
+
+func _experiment_hall(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var nz := c.y - d * 0.5 + 1.8
+	var k := 0
+	for tx: float in [-8.2, -4.2, 4.8, 8.6]:
+		_tank(Vector3(c.x + tx, fy, nz), 0.95, 3.2, fy + hh, k != 2, k)
+		k += 1
+	# the pipes: up the north wall and across the ceiling
+	for px: float in [-6.2, -2.0, 2.0, 6.5]:
+		_tube(IRON, Vector3(c.x + px, fy + 0.5, nz - 1.4), Vector3(c.x + px, fy + hh - 0.5, nz - 1.4), 0.12)
+	_pipe(Vector3(c.x - 10.0, fy + hh - 0.5, nz - 1.4), Vector3(c.x + 10.0, fy + hh - 0.5, nz - 1.4), 0.15)
+	_pipe(Vector3(c.x - 10.0, fy + hh - 0.35, nz + 2.0), Vector3(c.x + 10.0, fy + hh - 0.35, nz + 2.0), 0.1, _um("rust"))
+	# operating tables on the east side, a rack of flasks behind them
+	for tz: float in [-3.6, 0.8]:
+		_op_table(Vector3(c.x + 7.8, fy, c.y + tz), PI * 0.5 * 0.0)
+	var ex := c.x + w * 0.5 - 0.5
+	if _prop_ok(Vector2(ex, c.y + 8.0), Vector2(0.4, 2.0)):
+		_collision_box(Transform3D(Basis(), Vector3(ex, fy + 1.0, c.y + 8.0)), Vector3(0.7, 2.0, 4.0))
+		for y: float in [0.6, 1.2, 1.8]:
+			_box(WOOD, Transform3D(Basis(), Vector3(ex, fy + y, c.y + 8.0)), Vector3(0.6, 0.06, 4.0), false)
+			for n in 8:
+				var zz := c.y + 6.3 + n * 0.48
+				_cylinder(_um("fluid") if n % 3 != 1 else _um("glass"), Vector3(ex + _rng.randf_range(-0.12, 0.12), fy + y + 0.03, zz), 0.07, _rng.randf_range(0.2, 0.34), 6, false)
+	# cages: two standing against the west wall, two hanging
+	for cz: float in [-1.0, 4.0]:
+		var cat := Vector3(c.x - w * 0.5 + 1.2, fy, c.y + cz)
+		if _prop_ok(Vector2(cat.x, cat.z), Vector2(0.8, 0.8)):
+			_iron_cage(cat, 0.0, 1.5, 2.3, cz > 0.0)
+	_hanging_cage(Vector3(c.x - 3.0, fy + hh, c.y + 1.5), 2.4, true, true)
+	_hanging_cage(Vector3(c.x + 2.5, fy + hh, c.y - 2.5), 3.0, true, false)
+	_chain_v(c.x + 1.0, c.y + 5.0, fy + hh, fy + 2.3)
+	_chain_v(c.x + 1.4, c.y + 5.0, fy + hh, fy + 2.5)
+	# spilled fluid, crystals where it dries, the gutter
+	_flat(_um("slime"), Vector2(c.x + 7.8, c.y - 1.2), fy, Vector2(2.4, 4.8))
+	_flat(_um("slime"), Vector2(c.x - 4.0, c.y - 6.5), fy, Vector2(2.0, 1.6), 0.4)
+	_crystals(Vector3(c.x + w * 0.5 - 1.0, fy, c.y + d * 0.5 - 1.0), 6, 0.9, true)
+	_mushrooms(Vector3(c.x - w * 0.5 + 1.0, fy, c.y - d * 0.5 + 1.0), 3)
+	for n in 6:
+		_drip(c.x + _rng.randf_range(-9.0, 9.0), c.y + _rng.randf_range(-12.0, 12.0), fy + hh, _rng.randf_range(0.4, 1.2))
+
+
+func _reliquary(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var x0 := c.x - w * 0.5
+	var x1 := c.x + w * 0.5
+	var z0 := c.y - d * 0.5
+	var z1 := c.y + d * 0.5
+	# the red carpet from the gate to the stair door (flat: the floor stays clear for the fight)
+	_flat(RUG_RED, Vector2(c.x, c.y), fy, Vector2(3.2, d), 0.0, 0.03)
+	_flat(_gold(), Vector2(c.x - 1.65, c.y), fy, Vector2(0.1, d), 0.0, 0.034)
+	_flat(_gold(), Vector2(c.x + 1.65, c.y), fy, Vector2(0.1, d), 0.0, 0.034)
+	# the altar on the west wall: a stone table under a red cloth, a tabernacle on the wall behind it
+	var ax := x0 + 0.55
+	_box(STONE, Transform3D(Basis(), Vector3(ax, fy + 0.5, c.y)), Vector3(0.95, 1.0, 3.4), true)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(ax, fy + 1.04, c.y)), Vector3(1.05, 0.1, 3.5), false)
+	_box(RED, Transform3D(Basis(), Vector3(ax + 0.03, fy + 1.1, c.y)), Vector3(0.8, 0.03, 2.4), false)
+	_box(RED, Transform3D(Basis(), Vector3(ax + 0.49, fy + 0.7, c.y)), Vector3(0.03, 0.8, 2.4), false)
+	_box(_gold(), Transform3D(Basis(), Vector3(ax + 0.5, fy + 0.34, c.y)), Vector3(0.03, 0.05, 2.4), false)
+	_box(_gold(), Transform3D(Basis(), Vector3(ax + 0.5, fy + 1.05, c.y)), Vector3(0.03, 0.05, 3.4), false)
+	for sz: float in [-1.0, 1.0]:
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(x0 + 0.3, fy + 2.4, c.y + sz * 1.5)), Vector3(0.5, 2.6, 0.5), false)
+		_frustum(DARK_STONE, Vector3(x0 + 0.3, fy + 3.7, c.y + sz * 1.5), 0.3, 0.02, 1.0, 4)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(x0 + 0.25, fy + 4.3, c.y)), Vector3(0.4, 0.5, 3.5), false)
+	for sg: float in [-1.0, 1.0]:
+		_box(DARK_STONE, Transform3D(Basis(Vector3.RIGHT, sg * 0.6), Vector3(x0 + 0.25, fy + 4.86, c.y + sg * 0.9)), Vector3(0.4, 0.22, 2.2), false)
+	_box(_um("void"), Transform3D(Basis(), Vector3(x0 + 0.08, fy + 2.5, c.y)), Vector3(0.08, 2.2, 2.2), false)
+	_box(_um("vein"), Transform3D(Basis(), Vector3(x0 + 0.14, fy + 2.5, c.y)), Vector3(0.04, 1.6, 0.5), false)
+	_box(_um("vein"), Transform3D(Basis(), Vector3(x0 + 0.14, fy + 2.4, c.y)), Vector3(0.04, 0.5, 1.4), false)
+	_bx(RED, Vector3(x0 + 0.1, fy, c.y), PI * 0.5, Vector3(0, 6.2, 0.02), Vector3(0.5, 2.2, 0.05))
+	_bx(RED, Vector3(x0 + 0.1, fy, c.y), PI * 0.5, Vector3(0, 6.5, 0.02), Vector3(1.7, 0.5, 0.05))
+	for sz: float in [-1.0, 1.0]:
+		_candelabra(Vector3(x0 + 0.7, fy, c.y + sz * 2.4), 1.9)
+		_candles(Vector3(ax, fy + 1.1, c.y + sz * 0.8), 5, 0.22, false)
+	_light(Vector3(ax + 0.8, fy + 2.2, c.y), Color(1.0, 0.72, 0.4), 2.6, 9.0)
+	# the heretical reliquaries along the east wall: caskets of black stone, glowing
+	for zo: float in [-6.0, 0.0, 6.0]:
+		var rx := x1 - 0.45
+		var p := Vector3(rx, fy, c.y + zo)
+		if not _prop_ok(Vector2(p.x, p.z), Vector2(0.4, 1.2)):
+			continue
+		_box(STONE, Transform3D(Basis(), p + Vector3(0, 0.3, 0)), Vector3(0.9, 0.6, 2.4), true)
+		_box(_blackstone(), Transform3D(Basis(), p + Vector3(0, 0.78, 0)), Vector3(0.7, 0.36, 2.1), false)
+		_box(_blackstone(), Transform3D(Basis(), p + Vector3(0, 1.0, 0)), Vector3(0.5, 0.1, 1.8), false)
+		_box(_um("vein"), Transform3D(Basis(), p + Vector3(0, 1.06, 0)), Vector3(0.05, 0.03, 1.7), false)
+		_box(_gold(), Transform3D(Basis(), p + Vector3(-0.46, 0.5, 0)), Vector3(0.03, 0.08, 2.4), false)
+	_light(Vector3(x1 - 1.4, fy + 1.6, c.y - 3.0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 9.0)
+	# hooded knights standing guard in the corners and beside the doors, pilasters between
+	for sx: float in [-1.0, 1.0]:
+		for zz: float in [z0 + 1.2, z0 + 5.0, z1 - 1.2, z1 - 5.0]:
+			var wx := c.x + sx * (w * 0.5 - 0.5)
+			if sx < 0.0 and absf(zz - c.y) < 4.5:
+				continue
+			_hooded_statue(Vector3(wx, fy, zz), -sx * PI * 0.5, 1.15, true, true)
+	# banners
+	for bx: float in [-9.0, 9.0, -5.0, 5.0]:
+		for nz: float in [z0, z1]:
+			var n := Vector2(0, 1) if nz == z0 else Vector2(0, -1)
+			_banner_on(Vector3(c.x + bx, fy, nz), n, fy + hh - 1.2, 1.4, 4.2)
+	_chandelier(Vector3(c.x, fy + hh - 2.6, c.y - 6.0), 1.6, 12, fy + hh)
+	_chandelier(Vector3(c.x, fy + hh - 2.6, c.y + 6.0), 1.6, 12, fy + hh)
+	_light(Vector3(c.x, fy + hh - 2.9, c.y), Color(1.0, 0.7, 0.4), 2.4, 14.0)
+	_crystals(Vector3(x1 - 1.0, fy, z0 + 1.0), 8, 1.1, false)
+	for n in 8:
+		_drip(c.x + _rng.randf_range(-12.0, 12.0), c.y + _rng.randf_range(-11.0, 11.0), fy + hh, _rng.randf_range(0.5, 1.6))
+
+
+func _cistern(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var water := fy + 0.6
+	# drain mouths pouring green runoff: two in the west wall, one in the south wall
+	for zo: float in [-3.5, 3.5]:
+		_drain_arch(Vector3(c.x - w * 0.5, fy + 2.0, c.y + zo), PI * 0.5, 1.4, 1.4, true, water)
+	_drain_arch(Vector3(c.x - 3.0, fy + 2.0, c.y + d * 0.5), PI, 1.4, 1.4, true, water)
+	_light(Vector3(c.x - w * 0.5 + 1.2, fy + 2.2, c.y + 3.5), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	_light(Vector3(c.x - 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	# the fallen head, half sunk, off the walk lines
+	_giant_head(Vector3(c.x - 6.4, fy, c.y), 1.2)
+	_light(Vector3(c.x - 6.0, fy + 2.4, c.y - 0.6), StoneGlow.LIGHT, 2.0, 6.0)
+	# pipes along the north and south walls, chains from the vaulting, mushrooms on the pillar feet
+	_pipe(Vector3(c.x - w * 0.5, fy + 4.2, c.y - d * 0.5 + 0.25), Vector3(c.x - 2.0, fy + 4.2, c.y - d * 0.5 + 0.25), 0.16, _um("rust"))
+	_pipe(Vector3(c.x + 2.0, fy + 4.2, c.y - d * 0.5 + 0.25), Vector3(c.x + w * 0.5, fy + 4.2, c.y - d * 0.5 + 0.25), 0.16, _um("rust"))
+	_pipe(Vector3(c.x + 3.0, fy + 4.4, c.y + d * 0.5 - 0.25), Vector3(c.x + w * 0.5, fy + 4.4, c.y + d * 0.5 - 0.25), 0.12)
+	for p: Vector2 in [Vector2(-4.5, -4.0), Vector2(4.5, -4.0), Vector2(-4.5, 4.0), Vector2(4.5, 4.0)]:
+		_mushrooms(Vector3(c.x + p.x + 0.7, water, c.y + p.y + 0.4), 3)
+		_ring_band(Vector3(c.x + p.x, fy + hh - 0.6, c.y + p.y), 0.66)
+	for k in 6:
+		_drip(c.x + _rng.randf_range(-7.0, 7.0), c.y + _rng.randf_range(-6.0, 6.0), fy + hh, _rng.randf_range(0.6, 1.8))
+	_chain_v(c.x + 2.0, c.y + 5.0, fy + hh, fy + 3.0)
+	_chain_v(c.x - 1.0, c.y - 5.5, fy + hh, fy + 2.6)
+	# a drifting barrel and bones on the water
+	_cylinder(WOOD, Vector3(c.x + 3.0, water - 0.1, c.y + 3.0), 0.42, 0.9, 8, false)
+	_bone_pile(Vector3(c.x - 2.0, water - 0.05, c.y + 5.5), 0.5, 4)
+	_crystals(Vector3(c.x + w * 0.5 - 1.0, fy, c.y + d * 0.5 - 1.2), 6, 1.0, false)
+
+
+func _ring_band(at: Vector3, r: float) -> void:
+	_frustum(DARK_STONE, at, r, r, 0.3, 10)
+
+
+func _gaol(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var x0 := c.x - w * 0.5 + 1.2
+	var x1 := c.x + w * 0.5 - 1.2
+	var nz0 := c.y - d * 0.5
+	var sz0 := c.y + d * 0.5
+	var bars_h := 2.4
+	# north cells: either side of the doorway to the Gaoler's Room (x 50.4 to 53.6 stays open)
+	var nblocks := [[x0, (x0 + c.x - 1.6) * 0.5, c.x - 1.6], [c.x + 1.6, c.x + 4.0, x1]]
+	for bi in 2:
+		var xs: Array = nblocks[bi]
+		for i in xs.size():
+			_box(DARK_STONE, Transform3D(Basis(), Vector3(xs[i], fy + 1.2, nz0 + 1.4)), Vector3(0.25, 2.4, 2.8), true)
+		for i in xs.size() - 1:
+			_cell(Vector3(xs[i], fy, nz0), Vector3(xs[i + 1], fy, nz0), 2.8, bars_h, 1.0, i + bi * 2)
+	# south cells and the stocks
+	var sx0 := c.x - 3.6
+	var cuts: Array = [sx0, sx0 + 3.6, sx0 + 7.2, x1 - 1.0]
+	for i in cuts.size():
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(cuts[i], fy + 1.2, sz0 - 1.4)), Vector3(0.25, 2.4, 2.8), true)
+	for i in cuts.size() - 1:
+		_cell(Vector3(cuts[i], fy, sz0), Vector3(cuts[i + 1], fy, sz0), 2.8, bars_h, -1.0, i + 4)
+	_stocks(Vector3(x0 + 1.9, fy, sz0 - 0.8), 0.0)
+	# the drag channel worn into the floor, hooks and chains on the corridor wall
+	_flat(_um("void"), Vector2(c.x - 4.5, c.y), fy, Vector2(8.0, 0.4), 0.0, 0.02)
+	_flat(_um("blood"), Vector2(c.x - 1.0, c.y), fy, Vector2(1.4, 0.8), 0.3, 0.022)
+	_light(Vector3(c.x + 3.0, fy + 1.4, nz0 + 1.2), StoneGlow.LIGHT * 0.9, 1.6, 6.0)
+	_light(Vector3(c.x - 5.0, fy + 1.4, sz0 - 1.2), StoneGlow.LIGHT * 0.9, 1.6, 6.0)
+	for k in 5:
+		_drip(c.x + _rng.randf_range(-8.0, 8.0), c.y + _rng.randf_range(-5.0, 5.0), fy + hh, _rng.randf_range(0.3, 0.8))
+
+
+## One cell: its back wall is at the wall line from a to b; `depth` deep, bars across the front, an open door in
+## the middle of some, straw, a bucket, shackles on the wall, a name chalked and crossed out. `side` +1 north row, -1 south.
+func _cell(a: Vector3, b: Vector3, depth: float, h: float, side: float, k: int) -> bool:
+	var mid := (a + b) * 0.5
+	var front_z := a.z + side * depth
+	var width := absf(b.x - a.x)
+	var open := k % 3 == 1
+	var gaps: Array = [[0.3, 0.7]] if open else []
+	_bars_row(Vector3(a.x, a.y, front_z), Vector3(b.x, b.y, front_z), h, gaps)
+	var back := Vector3(mid.x, a.y, a.z)
+	_flat(_um("straw"), Vector2(mid.x - 0.3, a.z + side * 0.8), a.y, Vector2(1.5, 0.9), 0.2)
+	if width > 2.0:
+		_cylinder(_um("rust"), Vector3(mid.x + width * 0.3, a.y, a.z + side * 0.4), 0.14, 0.26, 6, false)
+		for sx: float in [-0.4, 0.4]:
+			_box(IRON, Transform3D(Basis(), Vector3(mid.x + sx, a.y + 1.4, a.z + side * 0.06)), Vector3(0.12, 0.12, 0.05), false)
+			_chain_v(mid.x + sx, a.z + side * 0.06, a.y + 1.4, a.y + 0.7)
+	# the name plate by the door, the name crossed through with the red cross
+	var plate := Vector3(mid.x + width * 0.35, a.y + 1.9, front_z - side * 0.03)
+	_box(CLOTH, Transform3D(Basis(), plate), Vector3(0.4, 0.22, 0.03), false)
+	if k % 2 == 0:
+		_box(RED, Transform3D(Basis(Vector3.BACK, 0.5), plate + Vector3(0, 0, -side * 0.02)), Vector3(0.44, 0.03, 0.02), false)
+		_box(RED, Transform3D(Basis(Vector3.BACK, -0.5), plate + Vector3(0, 0, -side * 0.02)), Vector3(0.44, 0.03, 0.02), false)
+	if open:
+		_box(IRON, Transform3D(Basis(Vector3.UP, side * 1.2), Vector3(mid.x - width * 0.2, a.y + h * 0.5, front_z + side * 0.55)), Vector3(0.05, h, 1.0), false)
+	if k % 4 == 3:
+		_bone_pile(Vector3(mid.x + 0.6, a.y, a.z + side * 1.4), 0.4, 3)
+	return open
+
+
+func _gaolers_room(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var x0 := c.x - w * 0.5
+	var z0 := c.y - d * 0.5
+	# desk on the west wall, with a candle, a ledger and the note
+	_table(Vector2(x0 + 0.75, c.y + 0.2), fy, Vector2(0.9, 2.0), 0.85)
+	_candle(Vector3(x0 + 0.7, fy + 0.85, c.y + 0.8), 0.2)
+	_light(Vector3(x0 + 0.9, fy + 1.5, c.y + 0.8), Color(1.0, 0.68, 0.36), 1.8, 6.0)
+	_box(RED, Transform3D(Basis(Vector3.UP, 0.2), Vector3(x0 + 0.75, fy + 0.9, c.y - 0.2)), Vector3(0.3, 0.06, 0.4), false)
+	_box(CLOTH, Transform3D(Basis(Vector3.UP, -0.3), Vector3(x0 + 0.85, fy + 0.89, c.y + 0.3)), Vector3(0.25, 0.01, 0.3), false)
+	_box(WOOD, Transform3D(Basis(), Vector3(x0 + 1.7, fy + 0.22, c.y + 0.1)), Vector3(0.4, 0.44, 0.4), false)
+	# the key board on the north wall: a hook for every cell, most of them empty
+	_box(WOOD, Transform3D(Basis(), Vector3(c.x - 1.0, fy + 1.55, z0 + 0.06)), Vector3(2.4, 1.0, 0.08), false)
+	for i in 10:
+		var hx := c.x - 2.0 + i * 0.22
+		_box(IRON, Transform3D(Basis(), Vector3(hx, fy + 1.8, z0 + 0.13)), Vector3(0.03, 0.03, 0.1), false)
+		if i == 2 or i == 6 or i == 8:
+			_box(_gold(), Transform3D(Basis(), Vector3(hx, fy + 1.66, z0 + 0.14)), Vector3(0.05, 0.22, 0.03), false)
+	# manacles, a stain, a barrel, a stool of tools
+	for sx: float in [-0.3, 0.3]:
+		_chain_v(c.x + 2.2 + sx, z0 + 0.1, fy + 2.8, fy + 1.7)
+		_box(IRON, Transform3D(Basis(), Vector3(c.x + 2.2 + sx, fy + 1.65, z0 + 0.1)), Vector3(0.14, 0.1, 0.05), false)
+	_flat(_um("blood"), Vector2(c.x + 1.0, c.y + 0.5), fy, Vector2(1.6, 1.2), 0.5, 0.022)
+	_lantern(Vector3(c.x + 1.2, fy + 3.0, c.y + 0.5), 0.8)
+	_barrel(Vector3(x0 + 0.6, fy, c.y + d * 0.5 - 0.6))
+	_crate(Vector3(x0 + 0.6, fy, z0 + 0.6), 0.7)
+
+
+func _ossuary(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var x0 := c.x - w * 0.5
+	var x1 := c.x + w * 0.5
+	var z0 := c.y - d * 0.5
+	var z1 := c.y + d * 0.5
+	for zo: float in [-2.4, 0.0, 2.4]:
+		_skull_niche(Vector3(x0, fy, c.y + zo), PI * 0.5, 1.9, 2.0)
+		_skull_niche(Vector3(x1, fy, c.y + zo), -PI * 0.5, 1.9, 2.0)
+	for xo: float in [-3.7, 3.7]:
+		_skull_niche(Vector3(c.x + xo, fy, z1), PI, 1.9, 2.0)
+	for xo: float in [-3.4, 3.4]:
+		_skull_niche(Vector3(c.x + xo, fy, z0), 0.0, 1.9, 2.0)
+	# the relic: a plinth under a hanging cage with the early knight's remains, bones veined green
+	var pz := z0 + 0.5
+	_box(STONE, Transform3D(Basis(), Vector3(c.x, fy + 0.45, pz)), Vector3(1.0, 0.9, 0.9), true)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(c.x, fy + 0.95, pz)), Vector3(1.15, 0.1, 1.05), false)
+	_box(_um("bone"), Transform3D(Basis(Vector3.UP, 0.4), Vector3(c.x, fy + 1.04, pz)), Vector3(0.5, 0.06, 0.07), false)
+	_box(_um("vein"), Transform3D(Basis(Vector3.UP, 0.4), Vector3(c.x, fy + 1.08, pz)), Vector3(0.4, 0.03, 0.03), false)
+	_hanging_cage(Vector3(c.x, fy + hh, pz), 0.6, true, true)
+	_light(Vector3(c.x, fy + 1.8, pz + 0.6), StoneGlow.LIGHT, 2.2, 6.5)
+	# bone heaps in the corners, strewn bones, a rack of long bones
+	for p: Vector2 in [Vector2(-3.7, -2.6), Vector2(3.7, -2.6), Vector2(-3.7, 2.7), Vector2(3.7, 2.7)]:
+		_bone_pile(Vector3(c.x + p.x, fy, c.y + p.y), 0.8, 8)
+	for k in 14:
+		var bp := Vector3(c.x + _rng.randf_range(-4.2, 4.2), fy, c.y + _rng.randf_range(-3.0, 3.2))
+		if absf(bp.x - c.x) < 1.6:
+			continue
+		if k % 3 == 0:
+			_skull(bp, _rng.randf() * TAU, 1.0)
+		else:
+			_long_bone(bp, _rng.randf() * TAU, _rng.randf_range(0.3, 0.5))
+	for sx: float in [-1.0, 1.0]:
+		_wall_torch(Vector3(c.x + sx * 1.9, fy + 2.4, z0), Vector2(0, 1), true, D.TORCH_COLOR, D.TORCH_ENERGY, 8.0)
+	_candles(Vector3(c.x + 1.4, fy, pz + 0.2), 4, 0.2, true)
+	_candles(Vector3(c.x - 1.4, fy, pz + 0.2), 3, 0.2, false)
+	_box(_um("vein"), Transform3D(Basis(), Vector3(c.x, fy + hh - 0.02, c.y)), Vector3(0.05, 0.04, d - 1.0), false)
+
+
+func _ritual_chamber(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var cc := Vector3(c.x + 0.3, fy, c.y - 0.6)
+	# the ritual circle: a raised ring of dark stone, two glowing rings, a pentagram, a bright eye
+	_frustum(DARK_STONE, cc, 3.3, 3.2, 0.06, 28, Basis(), false)
+	_frustum(_um("glow"), cc + Vector3(0, 0.06, 0), 3.0, 3.0, 0.014, 28)
+	_frustum(DARK_STONE, cc + Vector3(0, 0.07, 0), 2.84, 2.84, 0.012, 28)
+	_frustum(_um("glow"), cc + Vector3(0, 0.08, 0), 2.1, 2.1, 0.012, 28)
+	_frustum(DARK_STONE, cc + Vector3(0, 0.09, 0), 1.97, 1.97, 0.012, 28)
+	for k in 5:
+		var a0 := TAU * k / 5.0 - PI * 0.5
+		var a1 := TAU * ((k + 2) % 5) / 5.0 - PI * 0.5
+		var p0 := Vector2(cos(a0), sin(a0)) * 2.1
+		var p1 := Vector2(cos(a1), sin(a1)) * 2.1
+		var mid := (p0 + p1) * 0.5
+		_box(_um("glow"), Transform3D(Basis(Vector3.UP, atan2(p1.x - p0.x, p1.y - p0.y)), cc + Vector3(mid.x, 0.115, mid.y)), Vector3(0.07, 0.012, p0.distance_to(p1)), false)
+	for k in 12:
+		var a := TAU * k / 12.0
+		_box(_um("glow"), Transform3D(Basis(Vector3.UP, -a + PI * 0.5), cc + Vector3(cos(a) * 2.45, 0.1, sin(a) * 2.45)), Vector3(0.1, 0.012, 0.3), false)
+	_frustum(_um("glow"), cc + Vector3(0, 0.1, 0), 0.4, 0.4, 0.02, 12)
+	_light(cc + Vector3(0, 1.0, 0), StoneGlow.LIGHT, 3.2, 9.0)
+	# candles round the circle
+	for k in 8:
+		var a := TAU * (k + 0.5) / 8.0
+		_candles(cc + Vector3(cos(a) * 3.35, 0, sin(a) * 3.35), 3, 0.14, k == 1)
+	# chains hang to shackles at four places round the circle
+	for k in 4:
+		var a := TAU * k / 4.0 + PI * 0.25
+		var px := cc.x + cos(a) * 2.7
+		var pz := cc.z + sin(a) * 2.7
+		_chain_v(px, pz, fy + hh, fy + 0.2)
+		_box(IRON, Transform3D(Basis(Vector3.UP, a), Vector3(px, fy + 0.15, pz)), Vector3(0.3, 0.06, 0.3), false)
+	# the containment cage in the north-east corner, glowing, an altar table on the west wall, the stocks east
+	var cage := Vector3(c.x + w * 0.5 - 1.1, fy, c.y - d * 0.5 + 1.1)
+	if _prop_ok(Vector2(cage.x, cage.z), Vector2(0.8, 0.8)):
+		_iron_cage(cage, 0.0, 1.5, 2.4, false)
+		_crystals(cage, 4, 0.5, false)
+		_light(cage + Vector3(0, 1.2, 0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 6.0)
+	var tbl := Vector2(c.x - w * 0.5 + 0.7, c.y - 0.5)
+	if _prop_ok(tbl, Vector2(0.5, 1.2)):
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(tbl.x, fy + 0.45, tbl.y)), Vector3(0.9, 0.9, 2.3), true)
+		_box(CLOTH, Transform3D(Basis(), Vector3(tbl.x, fy + 0.93, tbl.y)), Vector3(1.0, 0.04, 2.4), false)
+		_box(RED, Transform3D(Basis(), Vector3(tbl.x + 0.51, fy + 0.7, tbl.y)), Vector3(0.03, 0.5, 1.4), false)
+		_box(_um("blood"), Transform3D(Basis(Vector3.UP, 0.3), Vector3(tbl.x, fy + 0.96, tbl.y + 0.3)), Vector3(0.5, 0.02, 0.6), false)
+		_candles(Vector3(tbl.x, fy + 0.95, tbl.y - 0.6), 5, 0.2, true)
+		_candles(Vector3(tbl.x, fy + 0.95, tbl.y + 0.7), 4, 0.15, false)
+	_stocks(Vector3(c.x + w * 0.5 - 0.75, fy, c.y + 2.4), -PI * 0.5)
+	_banner_on(Vector3(c.x, fy, c.y - d * 0.5), Vector2(0, 1), fy + hh - 0.6, 1.2, 3.2)
+
+
+func _culvert_chamber(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
+	var water := fy + 0.6
+	for xo: float in [-3.0, 3.0]:
+		_drain_arch(Vector3(c.x + xo, fy + 2.0, c.y + d * 0.5), PI, 1.3, 1.3, true, water)
+	_light(Vector3(c.x + 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	_pipe(Vector3(c.x - w * 0.5, fy + 4.0, c.y - d * 0.5 + 0.25), Vector3(c.x + w * 0.5, fy + 4.0, c.y - d * 0.5 + 0.25), 0.14, _um("rust"))
+	for k in 4:
+		_drip(c.x + _rng.randf_range(-5.0, 5.0), c.y + _rng.randf_range(-4.0, 4.0), fy + hh, _rng.randf_range(0.5, 1.4))
+	_mushrooms(Vector3(c.x - w * 0.5 + 0.9, water, c.y + d * 0.5 - 0.9), 4)
+
+
+# ---- tunnels ---------------------------------------------------------------------------------------
+
+func _tunnel_dressing(t: Array) -> void:
+	var name_: String = t[0]
+	var pts: Array = t[1]
+	var width: float = t[2]
+	var height: float = t[3]
+	_rng.seed = hash(name_)
+	if name_ == "DepthsSouth":
+		_processional(pts, width, height)
+		return
+	if not (name_ in TUNNELS_DRESSED):
+		return
+	var hw := width * 0.5
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var flat := Vector2(b.x - a.x, b.z - a.z)
+		var len_ := flat.length()
+		if len_ < 1.0:
+			continue
+		var dir := flat / len_
+		var nrm := Vector2(-dir.y, dir.x)
+		var yaw0 := atan2(nrm.x, nrm.y)
+		var k := 0
+		var s := hw + 1.0
+		while s < len_ - hw - 1.0:
+			var side := 1.0 if k % 2 == 0 else -1.0
+			var p2 := Vector2(a.x, a.z) + dir * s
+			var wall := p2 + nrm * side * hw
+			var sloped := absf(b.y - a.y) > 0.05
+			var fy := a.y if not sloped else lerpf(a.y, b.y, clampf((s - hw) / maxf(len_ - hw * 2.0, 0.1), 0.0, 1.0))
+			var wall3 := Vector3(wall.x, fy, wall.y)
+			var into := yaw0 + (0.0 if side < 0.0 else PI)
+			if at_ground(Vector3(p2.x, fy, p2.y)):
+				s += 5.0
+				k += 1
+				continue
+			match (k + posmod(hash(name_), 3)) % 4:
+				0:
+					if not sloped:
+						_pipe(Vector3(wall.x, fy + height - 0.7, wall.y) - Vector3(dir.x, 0, dir.y) * 2.5 + Vector3(nrm.x, 0, nrm.y) * -side * 0.2, Vector3(wall.x, fy + height - 0.7, wall.y) + Vector3(dir.x, 0, dir.y) * 2.5 + Vector3(nrm.x, 0, nrm.y) * -side * 0.2, 0.12, _um("rust") if k % 2 == 0 else IRON)
+				1:
+					_drain_arch(wall3 + Vector3(0, 0.6, 0), into, 0.9, 1.0, true, fy + 0.04)
+					if not sloped:
+						_flat(_um("slime"), p2 + nrm * side * (hw - 0.7), fy, Vector2(1.1, 1.0), 0.3)
+					if k % 4 == 1:
+						_light(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.8 + Vector3(0, 1.6, 0), StoneGlow.LIGHT, 1.8, 6.0)
+				2:
+					_chain_v(wall.x - nrm.x * side * 0.3, wall.y - nrm.y * side * 0.3, fy + height, fy + 2.3)
+					_box(IRON, Transform3D(Basis(Vector3.UP, yaw0), wall3 + Vector3(0, 1.3, 0) + Vector3(nrm.x, 0, nrm.y) * -side * 0.06), Vector3(0.14, 0.14, 0.05), false)
+					_bone_pile(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.5, 0.35, 3)
+				3:
+					_mushrooms(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.4, 3)
+					_drip(wall.x - nrm.x * side * 0.5, wall.y - nrm.y * side * 0.5, fy + height, _rng.randf_range(0.5, 1.2))
+			s += 5.5 + _rng.randf() * 2.0
+			k += 1
+	if name_ == "GaolPassage":
+		# the drag-channel the prisoners were hauled down: worn smooth, dark, red at its edges
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var m := (a + b) * 0.5
+			var l := Vector2(b.x - a.x, b.z - a.z).length()
+			_bx(_um("void"), Vector3(m.x, a.y, m.z), atan2(b.x - a.x, b.z - a.z), Vector3(0, 0.022, 0), Vector3(0.32, 0.02, l))
+			_bx(_um("blood"), Vector3(m.x, a.y, m.z), atan2(b.x - a.x, b.z - a.z), Vector3(0.2, 0.02, 0), Vector3(0.1, 0.02, l * 0.8))
+
+
+func at_ground(p: Vector3) -> bool:
+	return p.y > _h(p.x, p.z) - 0.8
+
+
+## The Processional (Depths South): hooded knights every 4 m down both walls, a ribbed ceiling, banners, a marble floor
+## under a red runner, and at the end the gate to the Reliquary between two great knights. Nothing here collides.
+func _processional(pts: Array, width: float, height: float) -> void:
+	var fy: float = (pts[0] as Vector3).y
+	var hw := width * 0.5
+	var z_e: float = (pts[1] as Vector3).z
+	var x_end: float = (pts[2] as Vector3).x
+	var x_start: float = (pts[1] as Vector3).x
+	var z_gate: float = (pts[3] as Vector3).z
+	# floors: marble slabs and a red runner, in pieces that do not overlap
+	_flat(MARBLE, Vector2((x_start + x_end) * 0.5 + 0.0, z_e), fy, Vector2(x_start - x_end + width, width - 0.2), 0.0, 0.02)
+	_flat(MARBLE, Vector2(x_end, (z_e + z_gate) * 0.5 - 0.0), fy, Vector2(width - 0.2, absf(z_gate - z_e) - hw), 0.0, 0.02)
+	_flat(MARBLE, Vector2(x_start, ((pts[0] as Vector3).z + z_e) * 0.5 + hw * 0.5), fy, Vector2(width - 0.2, absf((pts[0] as Vector3).z - z_e) - hw), 0.0, 0.02)
+	_flat(RUG_RED, Vector2((x_start + x_end) * 0.5, z_e), fy, Vector2(x_start - x_end + 1.4, 1.4), 0.0, 0.036)
+	_flat(RUG_RED, Vector2(x_end, (z_e + z_gate) * 0.5 - 0.35), fy, Vector2(1.4, absf(z_gate - z_e) - 0.7), 0.0, 0.036)
+	_flat(RUG_RED, Vector2(x_start, ((pts[0] as Vector3).z + z_e) * 0.5 + 0.35), fy, Vector2(1.4, absf((pts[0] as Vector3).z - z_e) - 0.7), 0.0, 0.036)
+	# statues and ribs along the east-west run (north wall z_e - hw, south wall z_e + hw); the Ritual Chamber's archway is at x 18.8
+	var x := x_start - 2.0
+	var k := 0
+	while x > x_end + 2.2:
+		for sd: float in [-1.0, 1.0]:
+			if sd < 0.0 and absf(x - 18.8) < 2.6:
+				continue
+			var wall_z := z_e + sd * hw
+			_hooded_statue(Vector3(x, fy, wall_z - sd * 0.45), 0.0 if sd < 0.0 else PI, 0.85, k % 3 == 1, false)
+		# a rib between the statues: pilasters and a beam across the vault
+		var rx := x - 2.0
+		if rx > x_end + 1.0:
+			for sd: float in [-1.0, 1.0]:
+				_box(DARK_STONE, Transform3D(Basis(), Vector3(rx, fy + height * 0.5, z_e + sd * (hw - 0.14))), Vector3(0.4, height, 0.28), false)
+			_box(DARK_STONE, Transform3D(Basis(), Vector3(rx, fy + height - 0.14, z_e)), Vector3(0.4, 0.28, width), false)
+			if absf(rx - 18.8) > 2.2:
+				_banner_on(Vector3(rx, fy, z_e - hw), Vector2(0, 1), fy + height - 0.45, 0.8, 1.6)
+			_banner_on(Vector3(rx, fy, z_e + hw), Vector2(0, -1), fy + height - 0.45, 0.8, 1.6)
+		x -= 4.0
+		k += 1
+	# the Ritual Chamber's archway gets a frame
+	for sx: float in [-1.0, 1.0]:
+		_box(STONE, Transform3D(Basis(), Vector3(18.8 + sx * 1.7, fy + 1.7, z_e - hw + 0.1)), Vector3(0.35, 3.4, 0.4), false)
+	_box(STONE, Transform3D(Basis(), Vector3(18.8, fy + 3.45, z_e - hw + 0.1)), Vector3(3.8, 0.35, 0.4), false)
+	_light(Vector3(18.8, fy + 2.6, z_e - hw + 0.8), StoneGlow.LIGHT, 2.0, 7.0)
+	# the gated door: a raised portcullis, a lintel, and two great hooded knights, glowing at the feet
+	var gz := z_gate + 2.2
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(x_end, fy + height - 0.4, gz)), Vector3(width, 0.5, 0.5), false)
+	for sx: float in [-1.0, 1.0]:
+		_box(STONE, Transform3D(Basis(), Vector3(x_end + sx * (hw - 0.1), fy + (height - 0.4) * 0.5, gz)), Vector3(0.4, height - 0.4, 0.5), false)
+	for i in int((width - 0.6) / 0.2) + 1:
+		_box(IRON, Transform3D(Basis(), Vector3(x_end - hw + 0.4 + i * 0.2, fy + height - 1.0, gz)), Vector3(0.05, 1.2, 0.05), false)
+	_box(IRON, Transform3D(Basis(), Vector3(x_end, fy + height - 1.55, gz)), Vector3(width - 0.5, 0.07, 0.07), false)
+	_box(IRON, Transform3D(Basis(), Vector3(x_end, fy + height - 1.1, gz)), Vector3(width - 0.5, 0.07, 0.07), false)
+	for sx: float in [-1.0, 1.0]:
+		_hooded_statue(Vector3(x_end + sx * (hw - 0.35), fy, gz + 1.2), -sx * PI * 0.5, 1.1, true, false)
+		_light(Vector3(x_end + sx * (hw - 0.9), fy + 1.0, gz + 1.6), StoneGlow.LIGHT, 2.2, 6.5)

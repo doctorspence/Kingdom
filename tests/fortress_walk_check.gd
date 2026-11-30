@@ -695,6 +695,9 @@ func _routes() -> int:
 	_check_ladder(shaft)
 	# The cliff ledges to the breach.
 	for l: Array in L.LEDGES:
+		var last_pt: Vector3 = l[l.size() - 1]
+		if Vector2(last_pt.x - float(L.BREACHES[0][0]), last_pt.z - float(L.BREACHES[0][1])).length() > 20.0:
+			continue  # a ledge that does not end at the breach (the Scarp Ledges): walked by highcrown_routes
 		var l0: Vector3 = l[0]
 		var route4: Array = [Vector3(l0.x, NAN, l0.z + 4.0)]
 		route4.append_array(l)

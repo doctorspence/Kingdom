@@ -220,7 +220,15 @@ static var HALLS := [
 	["Commandery", 33.0, -21.0, 0.0, 12.0, 10.0, 7.0, [["w", 0.0, 3.0]], ["tables", "banners", "flatroof"], {
 		"hatch": [Rect2(34.7, -19.3, 1.6, 1.6)],
 	}],
-	["Archive", -33.0, -68.0, 0.0, 12.0, 16.0, 8.0, [["e", 3.0, 3.0], ["s", 0.0, 3.0]], ["stores"]],
+	# Stage 8 (L2-7, L3-7): walls 12 m high, an upper floor at 30 over the north half with the hall's own stair up the west
+	# wall (C47), and a timber partition across it at z -72 with the Censor's Cabinet behind it (C48, the secret wall
+	# SECRET_WALLS[3] fills the partition's gap). The generic upper stair starts 10 m south of the hall's centre, which is 2 m
+	# outside this 16 m hall, so it rises through a third door in the south wall (x -37, the stair's own line). The partition
+	# stands on the upper floor up to the ceiling (30 + 6 = 36); its gap (x -34.2..-31.8) has a timber lintel over 3.8 m.
+	["Archive", -33.0, -68.0, 0.0, 12.0, 16.0, 12.0, [["e", 3.0, 3.0], ["s", 0.0, 3.0], ["s", -4.0, 3.0]], ["stores", "upper"], {
+		"upper_y": 30.0,
+		"partitions": [{"from": Vector2(-38.5, -72.0), "to": Vector2(-27.5, -72.0), "y": 30.0, "h": 6.0, "gaps": [[4.3, 6.7, 3.8]]}],
+	}],
 	["Barracks", -126.3, 40.0, 0.0, 12.6, 36.0, 8.0, [["e", 12.0, 3.0], ["s", 0.0, 3.0]], ["bunks", "flatroof"]],
 	["Granary", -126.3, 9.5, 0.0, 12.6, 13.0, 8.0, [["e", 0.0, 3.0]], ["stores", "flatroof"]],
 	["MessHall", -88.0, 52.0, 0.0, 16.0, 12.0, 7.0, [["s", 0.0, 3.0], ["n", 0.0, 3.0]], ["tables"]],
@@ -293,6 +301,15 @@ static var HOLLOW_TOWERS := [
 		"blocks": [[99.55, -10.9, 102.05, -7.4, 24.0, 28.8]],
 		"spiral": {"from": 12.0, "to": 24.0, "turns": 1.2, "phi0": 120.0, "turn": 1, "post": 2.0, "bore": 3.8,
 			"ring": 0.5, "head": 2.0, "slab": 0.6, "collar": 1.1}},
+	# The Scarp Tower (stage 7, L3-14, towers[15], on the inner west wall): the Gorge Tower's twin. The west door at 24
+	# (C53, onto the Scarp Ledges' end), the ward door on the east at 24 (C55, a shortcut gate, opens from the ward), a
+	# spiral 24 to 46 (C54) up to the wall walk, which runs on north and south over the platform. The ground is 24 inside
+	# (the inner castle) and falls away to the Midden (8) on the west: the plinth is solid from below the lowest ground
+	# to 24. The same stair as the Gorge Tower (22 m of rise, 2.03 turns), its foot just past the west door.
+	{"name": "ScarpTower", "tower": 15, "wall": 1.0, "floor": 24.0,
+		"doors": [["w", 0.0, 2.6, 24.0], ["e", 0.0, 2.6, 24.0]],
+		"spiral": {"from": 24.0, "to": 46.0, "turns": 2.03, "phi0": 205.0, "turn": 1, "post": 2.5, "bore": 4.2,
+			"ring": 0.5, "head": 2.0, "slab": 0.6, "collar": 1.1}},
 ]
 ## Ground cut out under a building that is hollow below the land's level: [x0, z0, x1, z1] (the land drops the
 ## surface triangles whose centre is inside). The Armoury Tower's room, 0.35 m inside its outer faces.
@@ -300,6 +317,8 @@ static var HOLLOW_TOWERS := [
 ## terrain_cache_highcrown_Terrain.bin in the game's user folder.)
 static var PITS := [
 	[95.65, -10.55, 105.95, -0.3],
+	[-12.25, -96.75, 12.25, -72.25],   # the keep: its K1 floor is level with the ground, so the ground is cut under it
+	[69.95, -61.65, 79.25, -52.35],   # the Noble Tower's strongroom (floor 24, level with the ground)
 ]
 
 ## Tunnels (walls, floor and ceiling; open to the sky where they come out of the ground):
@@ -312,34 +331,57 @@ static var TUNNELS := [
 	["CryptStair", [Vector3(-59.4, INNER_Y, -48.6), Vector3(-59.4, 9.0, -74.0), Vector3(-68.4, 9.0, -74.0),
 		Vector3(-68.4, DEPTHS_Y, -48.6), Vector3(-68.4, DEPTHS_Y, -40.68)], 3.2, 3.8],
 	# The depths: corridors between the rooms.
-	["DepthsWest", [Vector3(-61.02, DEPTHS_Y, -27.0), Vector3(-25.38, DEPTHS_Y, -27.0)], 3.4, 3.8],
+	["DepthsWest", [Vector3(-61.02, DEPTHS_Y, -27.0), Vector3(-25.38, DEPTHS_Y, -27.0)], 3.4, 3.8, {"gaps": [[-43.0, -29.3, 2.6]]}],   # the gap is the Ossuary Cut (C67)
 	["DepthsMid", [Vector3(-10.62, DEPTHS_Y, -27.0), Vector3(12.42, DEPTHS_Y, -27.0)], 3.4, 3.8],
-	["DepthsSouth", [Vector3(23.4, DEPTHS_Y, -47.88), Vector3(23.4, DEPTHS_Y, -54.0), Vector3(0.0, DEPTHS_Y, -54.0), Vector3(0.0, DEPTHS_Y, -59.58)], 3.4, 3.8],
+	["DepthsSouth", [Vector3(23.4, DEPTHS_Y, -47.88), Vector3(23.4, DEPTHS_Y, -54.0), Vector3(0.0, DEPTHS_Y, -54.0), Vector3(0.0, DEPTHS_Y, -59.58)], 3.4, 3.8, {"gaps": [[18.8, -56.3, 3.0]]}],   # the gap is the Ritual Chamber archway (C68)
 	# The Reliquary's back stair, up into the keep yard east of the keep (the shortcut after the last boss).
 	["ReliquaryStair", [Vector3(0.0, DEPTHS_Y, -86.58), Vector3(0.0, DEPTHS_Y, -89.1), Vector3(0.0, 9.0, -114.0),
 		Vector3(18.0, 9.0, -114.0), Vector3(18.0, INNER_Y, -89.1), Vector3(18.0, INNER_Y, -84.5)], 3.2, 3.8],
 	# The hidden passage: from the noble wing down to a door in the Rule Wall.
 	["HiddenPassage", [Vector3(64.8, INNER_Y, -32.4), Vector3(64.8, INNER_Y, -30.6), Vector3(64.8, BAILEY_Y, -8.1), Vector3(64.8, BAILEY_Y, -1.8)], 2.6, 3.4],
+	# Stage 6: the sewer route. Culverts C (B1-5, C61), the Undercroft Stair (B1-7, C62: down under the Rule Wall), the Gaol
+	# Passage (B1-10, C65), the Ossuary Cut (C67 stub) and the Midden Drain (B1-17, C56). Each end is 0.18 m outside its room.
+	["CulvertsC", [Vector3(104.0, -1.0, 39.42), Vector3(104.0, -1.0, 22.0), Vector3(88.18, -1.0, 22.0)], 3.4, 3.6],
+	["Undercroft", [Vector3(80.0, -1.0, 14.82), Vector3(80.0, -1.0, 10.0), Vector3(80.0, DEPTHS_Y, -4.0), Vector3(80.0, DEPTHS_Y, -12.0), Vector3(61.18, DEPTHS_Y, -12.0)], 3.4, 3.8],
+	["GaolPassage", [Vector3(42.82, DEPTHS_Y, -12.0), Vector3(30.0, DEPTHS_Y, -12.0), Vector3(30.0, DEPTHS_Y, -20.52)], 3.4, 3.8],
+	["OssuaryCut", [Vector3(-43.0, DEPTHS_Y, -28.7), Vector3(-43.0, DEPTHS_Y, -31.82)], 2.6, 3.4],
+	["MiddenDrain", [Vector3(-118.0, 8.0, -27.0), Vector3(-86.0, DEPTHS_Y, -27.0), Vector3(-75.78, DEPTHS_Y, -27.0)], 3.2, 3.6],
 ]
 
 ## Underground rooms: [name, x, z, floor y, w, d, h, doors as for halls].
 static var ROOMS := [
-	["CulvertChamber", 108.0, 45.0, -1.0, 12.6, 10.8, 5.0, [["e", 1.8, 3.6], ["w", -3.6, 3.6]]],
+	["CulvertChamber", 108.0, 45.0, -1.0, 12.6, 10.8, 5.0, [["e", 1.8, 3.6], ["w", -3.6, 3.6], ["n", -4.0, 3.6]]],
 	["StablesShaft", 93.6, 41.4, -1.0, 4.5, 4.5, 13.4, [["e", 0.0, 3.4]]],
-	["CryptHall", -68.4, -27.0, DEPTHS_Y, 14.4, 27.0, 6.0, [["n", 0.0, 3.2], ["e", 0.0, 3.4]]],
+	["CryptHall", -68.4, -27.0, DEPTHS_Y, 14.4, 27.0, 6.0, [["n", 0.0, 3.2], ["e", 0.0, 3.4], ["w", 0.0, 3.2]]],
 	["Vault", -18.0, -27.0, DEPTHS_Y, 14.4, 14.4, 5.0, [["w", 0.0, 3.4], ["e", 0.0, 3.4]]],
-	["ExperimentHall", 23.4, -34.2, DEPTHS_Y, 21.6, 27.0, 7.0, [["w", 7.2, 3.4], ["n", 0.0, 3.4]]],
+	["ExperimentHall", 23.4, -34.2, DEPTHS_Y, 21.6, 27.0, 7.0, [["w", 7.2, 3.4], ["n", 0.0, 3.4], ["s", 6.6, 3.4]]],
 	["Reliquary", 0.0, -72.9, DEPTHS_Y, 28.8, 27.0, 10.0, [["s", 0.0, 4.0], ["n", 0.0, 3.2]]],
+	# Stage 6 (B1 expansion). The Cistern (B1-6; its pillars stand off the walk from the east door to the north door), the
+	# Gaol (B1-8: west door = the Cell-Block Gate C65, east door = the Undercroft, north door = the Gaoler's Room), the Gaoler's
+	# Room (B1-9, joined to the Gaol by a 2 m doorway through the two merged walls), the Ossuary (B1-15, behind the secret wall
+	# C67) and the Ritual Chamber (B1-20: moved 0.9 m north of the plan so its south wall is the Processional's north wall, and east to x 16.8..24.8: the plan's x 6..16 overlaps the Reliquary (to x 14.4, walls to 15.6)).
+	["Cistern", 80.0, 22.0, -1.0, 16.0, 14.0, 5.0, [["e", 0.0, 3.4], ["n", 0.0, 3.4]], {"pillars": [Vector2(-4.5, -4.0), Vector2(4.5, -4.0), Vector2(-4.5, 4.0), Vector2(4.5, 4.0)]}],
+	["Gaol", 52.0, -12.0, DEPTHS_Y, 18.0, 12.0, 4.6, [["w", 0.0, 3.4], ["e", 0.0, 3.4], ["n", 0.0, 2.6]]],
+	["GaolersRoom", 52.0, -23.0, DEPTHS_Y, 8.0, 6.0, 4.2, [["s", 0.0, 2.6]]],
+	["Ossuary", -43.0, -36.0, DEPTHS_Y, 10.0, 8.0, 4.2, [["s", 0.0, 2.6]]],
+	["RitualChamber", 20.8, -60.9, DEPTHS_Y, 8.0, 8.0, 5.0, [["s", -2.0, 3.0]]],
 ]
 
 ## The Cliff Path: ledges along the gorge face outside the east wall, up to the breach.
 static var LEDGES := [
 	[Vector3(145.0, SIEGE_Y, 99.0), Vector3(145.5, 6.9, 84.6), Vector3(142.0, 7.7, 72.0), Vector3(141.8, 9.1, 50.0),
 		Vector3(142.5, 10.3, 32.0), Vector3(142.1, 11.3, 29.0), Vector3(141.7, BAILEY_Y, 26.0), Vector3(141.7, BAILEY_Y, 20.0), Vector3(141.0, BAILEY_Y, 12.0), Vector3(136.5, BAILEY_Y, 9.0)],
+	# Stage 7, X7 the Scarp Ledges (C52): from the Midden floor (8) up the Midden's east face on posts against the rock,
+	# 16 m to the Scarp Tower's west door at 24 (C53). The drop is on the west.
+	[Vector3(-110.0, 8.0, -12.0), Vector3(-108.0, 11.0, -28.0), Vector3(-108.0, 15.0, -44.0), Vector3(-108.0, 19.0, -62.0),
+		Vector3(-108.0, 22.5, -72.0), Vector3(-107.4, 24.0, -79.2)],
 ]
 ## Per-ledge options (same order as LEDGES): "drop" = the side the cliff falls away on, "east" (default), "west", "north" or "south"; the rope and posts go on that side.
 static var LEDGE_OPTS := [
 	{"drop": "east", "rail_gaps": [[Vector2(140.5, 26.0), 1.8]]},   # the Gorge Tower's east door opens on the ledge
+	# "rail_gaps": [xz centre, radius, optional side: -1 (the default) leaves out the rail pieces west of the centre, +1 those east of it].
+	# "cap_end": a rail across the last point (a ledge that ends at a tower's door), "end_pad": a flat plank of that length past it first.
+	{"drop": "west", "rail_gaps": [[Vector2(-107.0, -79.2), 1.8, 1.0]], "cap_end": true, "end_pad": 1.2},   # the Scarp Tower's west door opens on the ledge (its east side)
 ]
 
 ## The drawbridge over the ditch: from the road to the gatehouse.
@@ -405,6 +447,10 @@ static var COVER := [
 	# The inner ward: the chapel close and the keep yard.
 	["lowwall", -44.0, -49.0, 90.0, 10.0],["screen", -22.0, -40.0, 90.0, 8.0], ["screen", 22.0, -56.0, 90.0, 8.0],
 	["lowwall", 40.0, -78.0, 0.0, 12.0], ["crates", 26.0, -84.0, 0.0, 0.0], ["crates", -80.0, -60.0, 0.0, 0.0],
+	# Stage 9 (D-005): the Great Hall's grand stair is shut by GreatHallStairGate (-11.5, 24, -28.6, 3.0 wide, x -13..-10) until
+	# Aldous dies. The hall is open floor, so stone wings close the foot: a west wing to the hall wall, an east wing, and a jamb
+	# wall along the stair's east side for its first 4.4 m (the stair is only 3 m up by then; its west side has the rail).
+	["screen", -13.8, -28.6, 0.0, 1.6], ["screen", -9.4, -28.6, 0.0, 1.2], ["screen", -9.3, -30.8, 90.0, 4.4],
 ]
 
 ## Smoke columns: [x, z, y].
@@ -440,11 +486,15 @@ static var SHRINES := [
 	["StablesShrine", "Stables Shrine", &"hc_stables", 77.4, 50.4, 90.0, NAN],
 	["ChapelShrine", "Chapel Shrine", &"hc_chapel", -45.0, -23.4, 90.0, NAN],
 	["DepthsShrine", "Vault Shrine", &"hc_vault", -18.0, -21.6, 180.0, DEPTHS_Y],
+	# Stage 9: the Keep Shrine (keep K3, clear of both stairwells x -9.8..-7.4 and 7.4..9.8) and the Midden Shrine.
+	["KeepShrine", "Keep Shrine", &"hc_keep", 3.0, -86.0, 180.0, 46.0],
+	["MiddenShrine", "Midden Shrine", &"hc_midden", -126.0, -14.0, 90.0, NAN],
 ]
 ## Boss rooms: [name, center, size, door (outside, where you come back)].
 static var BOSS_ROOMS := [
 	["GateYardArena", Vector3(0, YARD_Y, 69.3), Vector3(34.2, 16, 28.8), Vector3(0, SIEGE_Y, 93.6)],
-	["GreatHallArena", Vector3(0, INNER_Y, -46.8), Vector3(25.2, 15, 39.6), Vector3(0, INNER_Y, -21.6)],
+	# Stage 9 (D-005): the box spans y 23..40, so a death on the grand stair or a gallery (35) still puts the pile at the door.
+	["GreatHallArena", Vector3(0, 31.5, -46.8), Vector3(25.2, 17, 39.6), Vector3(0, INNER_Y, -21.6)],
 	["ReliquaryArena", Vector3(0, DEPTHS_Y, -72.9), Vector3(27, 10, 25.2), Vector3(0, DEPTHS_Y, -54.9)],
 ]
 ## Fog gates: [name, boss id, position, width, height, yaw degrees]. Yaw 0: the gate spans x and its -Z side is the arena (turn it to face another way).
@@ -459,12 +509,17 @@ static var FOG_GATES := [
 ## 3 m teleport would drop you inside the keep's north wall (inner face z -95.7). At z -92.3, on the stair's last tread,
 ## it fills the whole opening (3.0 wide, from the rails' outer faces), the arena is to its north, and the teleport lands
 ## 0.4 m clear of the wall (north) or on the stair (south). Its base is 0.7 m under the tread.
+## D-005 (owner): Aldous stays in the Great Hall, so this fog is NOT built (make_zone_scenes.gd does not read it). It is kept for a
+## Throne Hall boss (STAGE_REVIEW option T3): add it to FOG_GATES with that boss's id and a BOSS_ROOMS arena.
 static var THRONE_FOG := ["ThroneFog", Vector3(-8.6, 56.3, -92.3), 3.0, 4.2, 0.0]
 ## Shortcut gates (open by hand from their -Z side, or when the flag turns on): [name, position, width, height, id, flag, yaw degrees]. Yaw turns the gate, so "their -Z side" turns with it.
 static var GATE_DOORS := [
 	["YardGateDoor", Vector3(0, YARD_Y, 54.0), 6.0, 5.2, &"hc_yard", &"hc_odo_killed", 0.0],
-	# C28: no longer waits for Aldous (he moves to the Throne Hall): opens by hand from the forecourt (north).
-	["GreatHallBackDoor", Vector3(10.0, INNER_Y, -67.7), 4.0, 4.2, &"hc_hall_back", &"", 0.0],
+	# C28 (D-005): the Great Hall back door opens when Aldous dies, from nobody's hand (flag only). Stage 9 reverted it.
+	["GreatHallBackDoor", Vector3(10.0, INNER_Y, -67.7), 4.0, 4.2, &"hc_hall_back", &"hc_aldous_killed", 0.0],
+	# Stage 9 (D-005, option B): the grand stair's foot (C25) and the north door at 35 (C26) stay shut until Aldous dies, so the galleries are not a safe spot in his fight and he cannot be skipped.
+	["GreatHallStairGate", Vector3(-11.5, INNER_Y, -28.6), 3.0, 4.2, &"hc_hall_stair", &"hc_aldous_killed", 0.0],
+	["GreatHallUpperDoor", Vector3(0.0, 35.0, -67.5), 3.0, 4.2, &"hc_hall_upper", &"hc_aldous_killed", 0.0],
 	# C29 the Keep Gate, in the keep's south face (opens from inside, the north side); C35 the Keep East
 	# Postern (opens from inside, the west side: yaw 90 turns the -Z side west); C20 the Gorge Tower's
 	# bailey door (opens from inside the tower, the east side: yaw -90).
@@ -480,6 +535,11 @@ static var GATE_DOORS := [
 	# are open from the Stables Shrine. From the culverts it is a shut grate with a ladder behind it. (It used to
 	# open from the culvert side, as the older HIGHCROWN_FORTRESS_PLAN.md says; MASTER_PLAN C59 and S3 say west.)
 	["StablesGrate", Vector3(95.85, -1.0, 41.4), 3.4, 3.4, &"hc_stables_grate", &"", 90.0],
+	# Stage 6. C57 the Midden Grate, in the Crypt Hall's west door (opens from the east, the crypt side); C65 the Cell-Block Gate,
+	# in the Gaol's west door (opens from the west, the experiment side; the Gaoler's lever, LEVERS, sets the same flag from the sewer
+	# side, so the gate is shut with no flag of its own).
+	["MiddenGrate", Vector3(-76.2, DEPTHS_Y, -27.0), 3.2, 4.2, &"hc_midden_grate", &"", -90.0],
+	["CellBlockGate", Vector3(42.4, DEPTHS_Y, -12.0), 3.4, 4.2, &"hc_cell_block", &"", 90.0],
 	# Stage 4. C16 the East Walk Gate and C17 the North Walk Gate split the inner wall walks into ring South and ring
 	# North; C16 opens from the north (ring North), C17 from the east (the keep side: yaw -90 turns -Z east).
 	["EastWalkGate", Vector3(100.8, 46.0, -12.0), 2.6, 4.2, &"hc_east_walk_gate", &"", 0.0],
@@ -489,6 +549,9 @@ static var GATE_DOORS := [
 	# C23 the Armoury Tower's ward door, in the west face (the shell's wall centre is x 95.8), opens from the west (the
 	# inner ward: yaw 90): the armoury shortcut. C22, the tower's south door, is open.
 	["ArmouryTowerDoor", Vector3(95.8, INNER_Y, -8.6), 2.6, 4.2, &"hc_armoury_tower", &"", 90.0],
+	# Stage 7, C55: the Scarp Tower's ward door, in the east face (the shell's wall centre is x -95.8), opens from the east
+	# (the inner ward: yaw -90 turns -Z east): the west route's shortcut. C53, the west door, is open.
+	["ScarpTowerDoor", Vector3(-95.8, INNER_Y, -79.2), 2.6, 4.2, &"hc_scarp_tower", &"", -90.0],
 ]
 ## Secret walls (push to open, saved as a world flag): [node name, wall id, position, width, height, yaw degrees].
 ## Yaw 0 puts the slab across z (a doorway in a north-south run); 90 spans x (a doorway in an
@@ -498,6 +561,10 @@ static var SECRET_WALLS := [
 	# Stage 4, C45: the Herald's Strongroom door in the noble wing's east wall (a north-south run: yaw 0); the Noble
 	# Tower's strongroom (L2-9) is behind it.
 	["HeraldSecretWall", &"hc_herald_secret", Vector3(69.3, INNER_Y, -57.0), 2.6, 4.2, 0.0],
+	# Stage 6, C67: the Ossuary Cut's wall, in the gap of Depths West's north wall (yaw 90 spans x).
+	["OssuarySecretWall", &"hc_ossuary_secret", Vector3(-43.0, DEPTHS_Y, -29.3), 2.6, 3.4, 90.0],
+	# Stage 8, C48: the Censor's Cabinet's wall, in the Upper Archive's timber partition (z -72, spans x; the gap is x -34.2..-31.8).
+	["CensorSecretWall", &"hc_censor_secret", Vector3(-33.0, 30.0, -72.0), 2.4, 3.8, 90.0],
 ]
 
 ## Ladders: [name, foot position, height (NAN = up to the ground above it, plus 0.2), top exit (relative to the foot)].
@@ -508,6 +575,7 @@ static var LADDERS := [
 ## Still water: [name, centre (the surface), size x z].
 static var WATERS := [
 	["CulvertWater", Vector3(108.0, -0.4, 45.0), Vector2(12.6, 10.8)],
+	["CisternWater", Vector3(80.0, -0.4, 22.0), Vector2(16.0, 14.0)],
 ]
 
 ## Wall walk parapet openings the builder can't find from stairs and bridges: [wall index, t from, t to, side (+1 or -1)].
@@ -520,11 +588,24 @@ static var CHESTS := [
 	["ChestCulvert", Vector3(111.6, -0.95, 42.0), "elite", "Sunken Chest", 0.0],
 	["ChestRuleWalk", Vector3(-113.4, 44.05, -4.4), "elite", "Watch Chest", 0.0],
 	["ChestNobleGallery", Vector3(61.2, 30.05, -55.8), "named", "Noble's Coffer", 0.0],
-	["ChestHidden", Vector3(65.75, BAILEY_Y + 0.05, -10.0), "named", "Hidden Coffer", 90.0],
+	["ChestHidden", Vector3(68.6, BAILEY_Y + 0.05, -2.2), "named", "Hidden Coffer", 0.0],
 	["ChestVault", Vector3(-18.0, DEPTHS_Y + 0.05, -32.4), "named", "Reliquary Vault", 0.0],
 	["ChestGateYard", Vector3(-12.6, YARD_Y + 0.05, 81.0), "elite", "Warden's Strongbox", 0.0],
 	["ChestGranaryRoof", Vector3(-126.3, 20.45, 6.0), "elite", "Quartermaster's Box", 0.0],
-	["ChestArchive", Vector3(-33.0, INNER_Y + 0.05, -74.0), "named", "Sealed Records", 0.0],
+	# Stage 9 (MASTER_PLAN section 7). Sealed Records moved off the Archive's ground floor north half (the upper floor at 30 now covers
+	# z -76..-68, and the old spot (-33, 24, -74) is under it, behind the stair): it stands on the east side of the ground floor.
+	["ChestArchive", Vector3(-28.4, INNER_Y + 0.05, -72.6), "named", "Sealed Records", 90.0],
+	["ChestCrown", Vector3(2.6, 78.05, -76.0), "named", "Crown Chest", 0.0],
+	["ChestGallery", Vector3(11.5, 35.05, -31.5), "elite", "Gallery Chest", 180.0],
+	["ChestCommandery", Vector3(33.0, INNER_Y + 0.05, -24.0), "elite", "Commandery Strongbox", 0.0],
+	["ChestHerald", Vector3(74.6, INNER_Y + 0.05, -55.0), "named", "Herald's Coffer", 0.0],
+	# The Censor's Cabinet: the chest holds the Papers (item_censors_papers, a note item whose flavor text is the letter).
+	["ChestCensor", Vector3(-33.0, 30.05, -74.3), "censor", "Censor's Papers", 0.0],
+	# The Gaol's end cell: holds the Gaoler's note. The Ossuary: the first knight's casket and plate.
+	["ChestGaol", Vector3(57.0, DEPTHS_Y + 0.05, -16.0), "gaol", "Gaol Chest", 0.0],
+	["ChestOssuary", Vector3(-40.6, DEPTHS_Y + 0.05, -37.0), "ossuary", "Ossuary Reliquary", 0.0],
+	["ChestMidden", Vector3(-127.0, 8.05, -95.0), "elite", "Midden Chest", 0.0],
+	["ChestGorgeTower", Vector3(135.0, 34.05, 29.0), "elite", "Gorge Tower Chest", 0.0],
 ]
 
 
@@ -555,7 +636,7 @@ static var PACKS := [
 	# 3a. The Cliff Path, and 3b. the Culverts (the two ways round the Great Gate).
 	["CliffBows", 135.0, 60.0, {"y": 34.0, "perch": true, "yaw": -90.0}, [["wk_crossbowman", 1, 0, 0], ["wk_crossbowman", 1, 0, -26.0]]],
 	["BreachGuard", 127.0, 11.0, {"post": "watch", "yaw": -90.0, "named": "wk_templar", "named_chance": 0.15}, [["zealot", 2, 0, 0]]],
-	["CulvertLurkers", 126.0, 46.8, {"y": -1.0}, [["bleacher", 2, 0, 0]]],
+	["CulvertLurkers", 126.0, 46.8, {"y": -1.0, "radius": 0.9}, [["bleacher", 2, 0, 0]]],
 	["CulvertChamber", 108.0, 45.0, {"y": -1.0}, [["drowned", 2, 0, 0]]],
 	# 4. The Outer Bailey: the ramp checkpoint, the Drill Court, the barracks quarter, the stables.
 	["RampCheckpoint", 0.0, 36.0, {"post": "watch", "yaw": 180.0, "named": "wk_sergeant", "named_chance": 0.15}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, -6.0]]],
@@ -570,16 +651,16 @@ static var PACKS := [
 	["BarracksPatrol", -108.0, 45.0, {"patrol": [Vector2(0, 20), Vector2(0, -20)]}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, 2.0]]],
 	["RoofWatch", -126.0, 48.0, {"y": 20.4, "perch": true, "yaw": -90.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["GranaryRoof", -126.3, 11.0, {"y": 20.4, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
-	["MessHall", -88.0, 52.0, {}, [["wk_recruit", 2, 0, 0], ["wk_acolyte", 1, -5.0, 0]]],  # the acolyte off the table
+	["MessHall", -88.0, 52.0, {"radius": 0.7}, [["wk_recruit", 2, 0, 0], ["wk_acolyte", 1, -5.0, 0]]],  # the acolyte off the table
 	["WestWalk", -135.0, 32.0, {"y": 34.0}, [["zealot", 1, 0, 0], ["wk_crossbowman", 1, 0, -6.0, {"perch": true, "yaw": 180.0}]]],
-	["Stables", 88.0, 34.0, {}, [["war_dog", 2, 0, 0], ["wk_recruit", 1, 2.0, 2.0]]],
-	["KennelYard", 104.0, 70.0, {}, [["war_dog", 3, 0, 0]]],
+	["Stables", 86.5, 34.0, {}, [["war_dog", 2, 0, 0], ["wk_recruit", 1, 2.0, 2.0]]],
+	["KennelYard", 101.0, 70.0, {"radius": 1.5}, [["war_dog", 3, 0, 0]]],
 	["Smithy", 55.8, 70.2, {}, [["wk_recruit", 2, 0, 0], ["wk_cleanser", 1, 2.0, 0]]],
 	# In the open strip by the west door, not between the two long tables (he used to stand in the
 	# 1.9 m gap between them, where you could hit him across a table he couldn't get over).
 	["Armoury", 83.9, 5.4, {"post": "watch", "yaw": 90.0}, [["wk_executioner", 1, 0, 0], ["zealot", 2, 0, 3.6]]],
 	["EastWalkBow", 135.0, 50.0, {"y": 34.0, "perch": true, "yaw": 90.0}, [["wk_crossbowman", 1, 0, 0]]],
-	["SouthWalkGuard", -60.0, 84.6, {"y": 34.0, "min_players": 3}, [["zealot", 2, 0, 0]]],
+	["SouthWalkGuard", -60.0, 84.6, {"y": 34.0, "min_players": 3, "post": "watch", "yaw": 180.0}, [["zealot", 2, 0, 0]]],
 	# 5. The Inner Castle.
 	["StairFoot", -51.0, -12.0, {"post": "watch", "yaw": 90.0}, [["zealot", 2, 0, 0]]],
 	["InnerGate", 0.0, -15.0, {"post": "watch", "yaw": 180.0}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, -5.0]]],
@@ -604,7 +685,38 @@ static var PACKS := [
 	["Crypt", -68.4, -30.0, {"y": DEPTHS_Y}, [["drowned", 2, 0, 0], ["wk_cleanser", 1, 0, 4.0]]],
 	["VaultWarden", -45.0, -27.0, {"y": DEPTHS_Y, "post": "watch", "yaw": 90.0}, [["wk_executioner", 1, 0, 0], ["zealot", 1, -4.0, 0]]],
 	["Experiments", 23.4, -32.0, {"y": DEPTHS_Y, "named": "wk_executioner", "named_chance": 0.12}, [["drowned", 3, 0, 0], ["wk_cleanser", 1, 3.0, -3.0]]],
-	["ExperimentsBack", 28.0, -43.0, {"y": DEPTHS_Y}, [["wk_acolyte", 2, 0, 0]]],
+	["ExperimentsBack", 28.0, -43.0, {"y": DEPTHS_Y, "radius": 0.7}, [["wk_acolyte", 2, 0, 0]]],
 	["ReliquaryGuard", 12.0, -54.0, {"y": DEPTHS_Y, "post": "watch", "yaw": -90.0, "named": "wk_inquisitor", "named_chance": 0.2}, [["zealot", 2, 0, 0]]],
 	["Aubrecht", 0.0, -78.0, {"y": DEPTHS_Y}, [["hc_aubrecht", 1, 0, 0]]],
+	# 7. Stage 9 (MASTER_PLAN section 6, with STAGE_REVIEW 3.5's corrected spots; D-005: no GreatHallMuster, no GalleryBows,
+	# Aldous stays in the Great Hall). No navmesh: each pack stands on its own floor and its sight needs a clear line,
+	# so a floor or wall between you and a pack keeps it idle. Perched bows never move.
+	["KeepGuardroom", 0.0, -84.0, {"y": INNER_Y, "post": "watch", "yaw": 180.0}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, -3.5]]],
+	["KnightsQuarters", 0.0, -84.0, {"y": 35.0, "post": "watch", "yaw": 180.0, "named": "wk_sergeant", "named_chance": 0.15}, [["wk_templar", 1, 0, 0], ["zealot", 2, 0, 3.0]]],
+	# The Throne Hall (K4), T1 (STAGE_REVIEW 3.5): the Throne Guard, no fog and no boss bar. THRONE_FOG is kept in this file, unused, for a boss.
+	["ThroneGuard", 0.0, -86.0, {"y": 57.0, "post": "watch", "yaw": 180.0}, [["wk_templar", 1, 0, 0], ["wk_inquisitor", 1, -4.0, -2.0], ["wk_executioner", 1, 4.0, -2.0], ["zealot", 2, 0, 4.0]]],
+	["NorthWalkGuard", 40.0, -102.6, {"y": 46.0, "post": "watch", "yaw": 90.0, "named": "wk_templar", "named_chance": 0.15}, [["zealot", 1, 0, 0], ["wk_crossbowman", 1, 5.0, 0, {"perch": true}], ["wk_crossbowman", 1, 9.0, 0, {"perch": true}]]],
+	["EastWalkPatrol", 100.8, -18.0, {"y": 46.0, "patrol": [Vector2(0, 0), Vector2(0, -28)]}, [["zealot", 2, 0, 0]]],
+	["SkyBridgeBow", 97.0, -50.0, {"y": 46.0, "perch": true, "yaw": 90.0}, [["wk_crossbowman", 1, 0, 0]]],
+	["NobleRoof", 61.0, -40.0, {"y": 36.4, "post": "watch", "yaw": 180.0}, [["zealot", 1, 0, 0], ["wk_crossbowman", 1, 0, -3.0, {"perch": true}]]],
+	["ArmouryTower", 102.2, -2.9, {"y": BAILEY_Y}, [["wk_acolyte", 1, 0, 0]]],
+	["ScarpBows", -100.8, -30.0, {"y": 46.0, "perch": true, "yaw": 90.0}, [["wk_crossbowman", 1, 0, 0], ["wk_crossbowman", 1, 0, -34.0]]],
+	["WestfootWatch", -135.0, 50.0, {"y": 34.0, "perch": true, "yaw": 90.0}, [["wk_crossbowman", 1, 0, 0]]],
+	["WestfootDogs", -144.0, 6.0, {}, [["war_dog", 2, 0, 0]]],
+	["MiddenScavengers", -118.0, -50.0, {}, [["bleacher", 2, 0, 0], ["war_dog", 2, 3.0, 3.0]]],
+	["ScarpTower", -97.4, -79.2, {"y": INNER_Y}, [["zealot", 1, 0, 0]]],
+	["CulvertCLurker", 104.0, 30.0, {"y": -1.0}, [["bleacher", 1, 0, 0]]],
+	["Cistern", 80.0, 22.0, {"y": -1.0}, [["drowned", 3, 0, 0]]],
+	# The Gaolers: the Gaoler (a plain Executioner, a fixed elite; see the report) and an acolyte by the lever; the cell block; two drowned
+	# prisoners in the open cells (the north row's second cell and the south row's first), standing watch (no wake trigger exists yet).
+	["GaolersRoom", 52.0, -23.5, {"y": DEPTHS_Y, "post": "watch", "yaw": 180.0}, [["wk_executioner", 1, 0, 0], ["wk_acolyte", 1, 1.5, 2.0]]],
+	["GaolBlock", 52.0, -12.0, {"y": DEPTHS_Y}, [["wk_acolyte", 2, 0, 0], ["wk_cleanser", 1, 3.0, 0]]],
+	["GaolPrisoners", 48.8, -16.8, {"y": DEPTHS_Y, "post": "watch", "yaw": 180.0}, [["drowned", 1, 0, 0], ["drowned", 1, 1.4, 9.4]]],
+	["ProcessionAcolyte", 21.8, -61.0, {"y": DEPTHS_Y, "post": "watch", "yaw": 180.0}, [["wk_acolyte", 1, 0, 0]]],
+]
+
+## Levers (stage 6, K11): [node, position, yaw degrees (the lever faces local +Z), the world flag it sets, prompt].
+## The Gaoler's lever opens the Cell-Block Gate (C65) from the sewer side: it sets the gate's own flag.
+static var LEVERS := [
+	["GaolersLever", Vector3(55.75, DEPTHS_Y, -24.0), -90.0, &"opened_hc_cell_block", "Pull the Gaoler's lever"],
 ]

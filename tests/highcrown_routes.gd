@@ -201,9 +201,9 @@ static func routes() -> Array:
 			Vector3(0.0, 35.0, -65.5), Vector3(0.0, 35.0, -67.5), Vector3(0.0, 35.0, -70.0), Vector3(0.0, 35.0, -72.0), Vector3(0.0, 35.0, -76.0)]),
 		_leg("R1f K2 to K3 (C31), the Keep Shrine's spot", [
 			Vector3(0.0, 35.0, -76.0), Vector3(0.0, 35.0, -94.5), Vector3(8.6, 35.0, -94.5), Vector3(8.6, 35.0, -92.2),
-			Vector3(8.6, 46.0, -77.5), Vector3(8.6, 46.0, -75.0), Vector3(3.0, 46.0, -75.5), Vector3(3.0, 46.0, -86.0)]),
+			Vector3(8.6, 46.0, -77.5), Vector3(8.6, 46.0, -75.0), Vector3(3.0, 46.0, -75.5), Vector3(3.0, 46.0, -84.0)]),
 		_leg("R1g K3 to the Throne Hall K4 (C32; the Throne fog is stage 9)", [
-			Vector3(3.0, 46.0, -86.0), Vector3(-3.0, 46.0, -75.0), Vector3(-8.6, 46.0, -74.8), Vector3(-8.6, 46.0, -76.8),
+			Vector3(3.0, 46.0, -84.0), Vector3(-3.0, 46.0, -75.0), Vector3(-8.6, 46.0, -74.8), Vector3(-8.6, 46.0, -76.8),
 			Vector3(-8.6, 57.0, -92.0), Vector3(-8.6, 57.0, -94.2), Vector3(0.0, 57.0, -88.0)]),
 		_leg("R1h Throne Hall to the Spire Walk: the Spire Stair (C33)", r1h, "built", 3, true,
 			"the stair is walked at radius 2.1 on its centre line"),
@@ -243,17 +243,35 @@ static func routes() -> Array:
 	]})
 
 	# ---- R3: the West Cliff Route ----
+	# Stage 7. The Scarp Tower (towers[15]): the Gorge Tower's twin. In by the west door at 24 (the ledges' end), round the
+	# floor ring to the stair's foot (205 degrees), up the spiral (radius 3.4), round the platform's east side (the opening is
+	# the west) and out onto the inner west wall's walk, north of the tower. Out by the east door: round the ring the other
+	# way (south), because the stair is only 1.4 m over the ring from the foot to 80 degrees on.
+	var sc_spec: Dictionary = {}
+	for ht: Dictionary in L.HOLLOW_TOWERS:
+		if ht.name == "ScarpTower":
+			sc_spec = ht
+	var sc_c := Vector2(float(L.TOWERS[sc_spec.tower][0]), float(L.TOWERS[sc_spec.tower][1]))
+	var sc_sp: Dictionary = sc_spec.spiral
+	var sc_end := fposmod(float(sc_sp.phi0) + float(sc_sp.turn) * float(sc_sp.turns) * 360.0, 360.0)
+	var sc_in: Array = [Vector3(-107.4, 24.0, -79.2), Vector3(-105.8, 24.0, -79.2)]
+	sc_in.append_array(arc(sc_c, 3.4, 180.0, float(sc_sp.phi0), 24.0, 24.0))
+	sc_in.append_array(helix(sc_c, sc_sp, 3.4))
+	sc_in.append_array(arc(sc_c, 3.4, sc_end, 270.0, 46.0, 46.0))
+	sc_in.append_array([Vector3(sc_c.x, 46.0, sc_c.y - 6.5), Vector3(sc_c.x, 46.0, sc_c.y - 9.0)])
+	var sc_out: Array = [Vector3(sc_c.x - 3.4, 24.0, sc_c.y)]
+	sc_out.append_array(arc(sc_c, 3.4, 180.0, 0.0, 24.0, 24.0))
+	sc_out.append_array([Vector3(-95.3, 24.0, -79.2), Vector3(-90.0, 24.0, -79.2)])
 	out.append({"id": "R3", "name": "West Cliff Route: Westfoot, Midden, Scarp Ledges, Scarp Tower", "legs": [
 		_leg("R3a Siege Lines, Westfoot, round the Rule Wall's NW tower, the Midden (C50, C51)", [
 			Vector3(-143.0, N, 100.0), Vector3(-145.0, N, 60.0), Vector3(-145.0, N, 20.0), Vector3(-146.0, N, -5.0),
 			Vector3(-145.0, N, -16.0), Vector3(-130.0, N, -20.0), Vector3(-124.0, N, -16.0)], "built", 1),
-		_planned("R3b Midden to the Scarp Ledges (C52)", 7, [
-			Vector3(-124.0, 8.0, -16.0), Vector3(-110.0, 8.0, -12.0), Vector3(-108.0, 11.0, -28.0), Vector3(-108.0, 15.0, -44.0),
-			Vector3(-108.0, 19.0, -62.0), Vector3(-108.0, 22.5, -72.0), Vector3(-107.4, 24.0, -79.2)]),
-		_planned("R3c Scarp Tower door, spiral to the inner west walk (C53, C54)", 7, [
-			Vector3(-107.4, 24.0, -79.2), Vector3(-106.3, 24.0, -79.2), Vector3(-100.8, 24.0, -79.2), Vector3(-100.8, 46.0, -79.2)]),
-		_planned("R3d Scarp Tower out into the inner ward (C55)", 7, [
-			Vector3(-100.8, 24.0, -79.2), Vector3(-95.3, 24.0, -79.2), Vector3(-90.0, 24.0, -79.2)]),
+		_leg("R3b Midden to the Scarp Ledges (C52)", [
+			Vector3(-124.0, 8.0, -16.0), Vector3(-110.0, 8.0, -8.0), Vector3(-110.0, 8.0, -12.0), Vector3(-108.0, 11.0, -28.0), Vector3(-108.0, 15.0, -44.0),
+			Vector3(-108.0, 19.0, -62.0), Vector3(-108.0, 22.5, -72.0), Vector3(-107.4, 24.0, -79.2)], "built", 7),
+		_leg("R3c Scarp Tower west door, spiral 24 to 46, the inner west walk north of the tower (C53, C54)", sc_in, "built", 7, true,
+			"the stair is walked at radius 3.4 on its centre line"),
+		_leg("R3d Scarp Tower out into the inner ward by its east door (C55)", sc_out, "built", 7),
 	]})
 
 	# ---- R4: the rooftop route (east) ----
@@ -283,11 +301,11 @@ static func routes() -> Array:
 		_leg("R4e Ring North up the east walk, round the NE tower's turret, along the north walk to the Keep North Bridge (C34)", [
 			Vector3(100.8, 46.0, -58.5), Vector3(100.8, 46.0, -96.6), Vector3(96.5, 46.0, -98.4), Vector3(94.8, 46.0, -102.6),
 			Vector3(36.0, 46.0, -102.6), Vector3(0.0, 46.0, -102.6), Vector3(0.0, 46.0, -100.6),
-			Vector3(0.0, 46.0, -97.2), Vector3(3.0, 46.0, -86.0)], "built", 4),
+			Vector3(0.0, 46.0, -97.2), Vector3(0.0, 46.0, -86.0)], "built", 4),
 		_leg("R4g Noble Wing east door into the Herald's Strongroom (C45; the secret wall is taken out)", [
 			Vector3(63.0, 24.0, -57.0), Vector3(69.3, 24.0, -57.0), Vector3(72.0, 24.0, -57.0), Vector3(76.5, 24.0, -57.0)], "built", 4),
 		_leg("R4f Keep North Bridge: Command Chambers K3 to the north wall walk (C34)", [
-			Vector3(3.0, 46.0, -86.0), Vector3(0.0, 46.0, -94.0), Vector3(0.0, 46.0, -97.2), Vector3(0.0, 46.0, -99.5),
+			Vector3(0.0, 46.0, -86.0), Vector3(0.0, 46.0, -94.0), Vector3(0.0, 46.0, -97.2), Vector3(0.0, 46.0, -99.5),
 			Vector3(0.0, 46.0, -102.0), Vector3(-6.0, 46.0, -102.6), Vector3(6.0, 46.0, -102.6)], "built", 3),
 	]})
 
@@ -305,12 +323,12 @@ static func routes() -> Array:
 	out.append({"id": "R5", "name": "Sewer route: gorge, culverts, Cistern, Undercroft, Gaol, Experiment Hall", "legs": [
 		_leg("R5a Gorge mouth, Culverts A, the Culvert Chamber, Culverts B to the Stables shaft (C58, C59)", sew, "built", 0, true,
 			"the ladder up is walked by fortress_walk_check"),
-		_planned("R5b Culvert Chamber north door, Culverts C, the Cistern (C61)", 6, [
+		_leg("R5b Culvert Chamber north door, Culverts C, the Cistern (C61)", [
 			Vector3(104.0, -1.0, 42.0), Vector3(104.0, -1.0, 39.6), Vector3(104.0, -1.0, 22.0), Vector3(88.0, -1.0, 22.0), Vector3(80.0, -1.0, 22.0)]),
-		_planned("R5c Cistern, Undercroft Stair, Gaol (C62, C63)", 6, [
+		_leg("R5c Cistern, Undercroft Stair, Gaol (C62, C63)", [
 			Vector3(80.0, -1.0, 22.0), Vector3(80.0, -1.0, 15.0), Vector3(80.0, -1.0, 10.0), Vector3(80.0, -6.0, -4.0), Vector3(80.0, -6.0, -12.0),
 			Vector3(61.0, -6.0, -12.0), Vector3(52.0, -6.0, -12.0)]),
-		_planned("R5d Gaol, Cell-Block Gate, Gaol Passage, Experiment Hall south door (C65)", 6, [
+		_leg("R5d Gaol, Cell-Block Gate, Gaol Passage, Experiment Hall south door (C65)", [
 			Vector3(52.0, -6.0, -12.0), Vector3(43.0, -6.0, -12.0), Vector3(30.0, -6.0, -12.0), Vector3(30.0, -6.0, -20.7), Vector3(30.0, -6.0, -24.0)]),
 	]})
 
@@ -353,6 +371,11 @@ static func routes() -> Array:
 		_leg("R6b Reliquary Stair top to the Keep East Postern (C35) and into the Guardroom K1", [
 			Vector3(18.0, 24.0, -89.1), Vector3(18.0, 24.0, -84.5), Vector3(18.0, 24.0, -82.0), Vector3(14.5, 24.0, -82.0), Vector3(14.5, 24.0, -84.5),
 			Vector3(12.6, 24.0, -84.5), Vector3(9.0, 24.0, -84.5)], "built", 3),
+		# Stage 6: C68 the Ritual archway off the Processional; C67 the Ossuary (the secret wall is taken out for the walk);
+		# C56 + C57 the Midden Drain from the Midden floor to the Crypt Hall (the grate is taken out for the walk).
+		_leg("R6c Processional, Ritual Chamber archway (C68)", [Vector3(18.8, -6.0, -54.0), Vector3(18.8, -6.0, -56.3), Vector3(18.8, -6.0, -60.9), Vector3(18.8, -6.0, -63.0)], "built", 6),
+		_leg("R6d Depths West, Ossuary Cut, Ossuary (C67)", [Vector3(-43.0, -6.0, -27.0), Vector3(-43.0, -6.0, -29.3), Vector3(-43.0, -6.0, -31.0), Vector3(-43.0, -6.0, -36.0), Vector3(-43.0, -6.0, -38.5)], "built", 6),
+		_leg("R6e Midden floor, Midden Drain, Midden Grate, Crypt Hall (C56, C57)", [Vector3(-124.0, N, -27.0), Vector3(-118.0, 8.0, -27.0), Vector3(-86.0, -6.0, -27.0), Vector3(-76.2, -6.0, -27.0), Vector3(-70.0, -6.0, -27.0)], "built", 6),
 	]})
 
 	# ---- R7: the Armoury loop ----

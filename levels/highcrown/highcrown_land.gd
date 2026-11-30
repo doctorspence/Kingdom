@@ -316,6 +316,9 @@ func _init() -> void:
 	# Stage 5: ground cut out under a hollow tower that stands on the Rule Wall's step (the Armoury Tower).
 	for pit: Array in L.PITS:
 		holes.append({"x0": pit[0], "z0": pit[1], "x1": pit[2], "z1": pit[3]})
+		# No tree, plant or rock grows over it either.
+		var pc := Vector2((pit[0] + pit[2]) * 0.5, (pit[1] + pit[3]) * 0.5)
+		keep_clear.append(Vector3(pc.x, pc.y, Vector2(pit[2] - pit[0], pit[3] - pit[1]).length() * 0.5 + 0.5))
 
 
 ## The ground is also cut over every piece CastleWorks._tunnel leaves open to the sky (the same

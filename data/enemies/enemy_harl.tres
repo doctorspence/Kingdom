@@ -422,4 +422,4 @@ kill_flag = &"gullet_harl_killed"
 call_anim = &"ual2/Idle_Shield_Break"
 call_time = 2.0
 phase2_text = "The stone answers"
-phase2_tint = Color(0.55, 0.4, 0.75, 1)
+phase2_tint = Color(0.55, 0.78, 0.55, 1)

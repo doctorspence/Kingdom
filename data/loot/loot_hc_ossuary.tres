@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="0_id"]
+[ext_resource type="Script" path="res://game/items/loot_table.gd" id="1_tbl"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ossuary_relic.tres" id="2_it"]
+
+[resource]
+script = ExtResource("1_tbl")
+drop_chance = 1.0
+item_count = Vector2i(3, 4)
+item_level = Vector2i(10, 16)
+rarity_weights = PackedFloat32Array(60, 28, 9, 2.5, 0.5)
+coins = Vector2i(150, 300)
+souls = Vector2i(400, 650)
+always = Array[ExtResource("0_id")]([ExtResource("2_it")])

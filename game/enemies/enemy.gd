@@ -915,7 +915,7 @@ func _mirror(delta: float) -> void:
 	if net_overlay != model.overlay_kind():
 		if net_overlay == "danger":
 			_danger_sound()
-		model.set_overlay(net_overlay, Color(0.35, 0.1, 0.55, 0.4) if net_overlay == "grip" else Color(1.0, 0.1, 0.05, 0.35))
+		model.set_overlay(net_overlay, StoneGlow.WASH if net_overlay == "grip" else Color(1.0, 0.1, 0.05, 0.35))
 
 
 func _set_state(s: State) -> void:
@@ -1703,7 +1703,7 @@ func _state_attack(delta: float) -> void:
 	if _attack.done():
 		if a.grip:
 			_grip_ready = true
-			model.set_overlay("grip", Color(0.35, 0.1, 0.55, 0.4))
+			model.set_overlay("grip", StoneGlow.WASH)
 		elif _grip_active:
 			_grip_active = false
 			model.set_overlay("")

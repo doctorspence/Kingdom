@@ -96,12 +96,23 @@ func _highcrown() -> void:
 	# the hidden passage's door into the bailey from the passage.
 	for g: Array in L.GATE_DOORS:
 		_gate_door(g[0], g[1], g[2], g[3], g[4], g[5], float(g[6]) if g.size() > 6 else 0.0)
+	# Levers (K11): they set a world flag.
+	for lv: Array in L.get(&"LEVERS"):
+		var lever := Node3D.new()
+		lever.name = lv[0]
+		lever.set_script(load("res://game/world/world_lever.gd"))
+		lever.set(&"flag", lv[3])
+		lever.set(&"prompt", lv[4])
+		lever.position = lv[1]
+		lever.rotation.y = deg_to_rad(float(lv[2]))
+		_add(_root, lever)
 	# Secret walls: pushed open by hand. Item 0 is the noble wing's, turned to span its doorway.
 	for s: Array in L.SECRET_WALLS:
 		_secret_wall(s[0], s[1], s[2], s[3], s[4], float(s[5]))
 
 	# Treasure.
-	var loot := {"named": load("res://data/loot/loot_zone_named.tres"), "elite": load("res://data/loot/loot_highcrown_elite.tres")}
+	var loot := {"named": load("res://data/loot/loot_zone_named.tres"), "elite": load("res://data/loot/loot_highcrown_elite.tres"),
+		"censor": load("res://data/loot/loot_hc_censor.tres"), "ossuary": load("res://data/loot/loot_hc_ossuary.tres"), "gaol": load("res://data/loot/loot_hc_gaol.tres")}
 	for c: Array in L.CHESTS:
 		var ch := Node3D.new()
 		ch.name = c[0]

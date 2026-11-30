@@ -1,5 +1,7 @@
 # Highcrown Keep: master plan (legacy dungeon, layout v4)
 
+> **D-005 (owner, 2026-11-29): Aldous Grey stays the Great Hall boss.** This overrules section 11 item 1. The lines marked "D-005" below replace the boss move. The Great Hall's grand stair (C25) and upper door (C26) are locked until he dies, the back door C28 goes back to opening on his death, and the Throne Hall's contents are an open question for the owner (`STAGE_REVIEW.md` section 4).
+
 *Highcrown Architect, 2026-11-29. This is a plan: **nothing in it is built yet** unless it is tagged EXISTING. The audit it rests on is in `docs/highcrown/AUDIT.md`. The pictures are in `docs/highcrown/HIGHCROWN_MASTER_PLAN.svg` (whole fortress and routes) and `docs/highcrown/HIGHCROWN_FLOOR_PLANS.svg` (B1, L1, L2, L3, L4).*
 
 ## 0. How to read this
@@ -76,7 +78,7 @@ Extents are x range and z range. "Floor" is the walking y.
 | ID | Name (code name) | Type / floor | x | z | Floor y | Status |
 |---|---|---|---|---|---|---|
 | L2-1 | Inner ward (graves, chapel close, keep yard) | courtyard; worn stone | -100.8..100.8 | -102.6..-5.4 | 24 | EXISTING |
-| L2-2 | **Great Hall** (`GreatHall`) | Great Hall; marble with a red carpet runner, throne dais | -13.5..13.5 | -67.5..-26.1 | 24 (ceiling 44) | MODIFIED: grand stair, galleries at 35, a door at 35 in the north wall |
+| L2-2 | **Great Hall** (`GreatHall`) | Great Hall; marble with a red carpet runner, throne dais | -13.5..13.5 | -67.5..-26.1 | 24 (ceiling 44) | MODIFIED: grand stair, galleries at 35, a door at 35 in the north wall. **D-005: still Aldous Grey's arena**; the stair and the upper door stay locked until he dies (C25, C26) |
 | L2-3 | Chapel (`Chapel`) | Chapel; mosaic | -66.6..-52.2 | -57.6..-28.8 | 24 | EXISTING (dressing upgrade: stained-glass window, hooded statues, lectern) |
 | L2-4 | Noble Wing (`NobleWing`) | Noble; herringbone with blue rugs | 53.1..69.3 | -60.3..-29.7 | 24, upper 30 | MODIFIED: walkable flat roof (36.4), secret east door |
 | L2-5 | Guard Quarters (`GuardQuarters`) | Barracks; wood plank | -67.5..-47.7 | -90.9..-78.3 | 24 | EXISTING |
@@ -107,7 +109,7 @@ Extents are x range and z range. "Floor" is the walking y.
 ### 1.5 L4: Throne and Spire (57 to 78 m)
 | ID | Name | Type / floor | x | z | Floor y | Status |
 |---|---|---|---|---|---|---|
-| L4-1 | **Throne Hall** (keep floor K4, 18 m high; the final boss arena) | Great Hall / throne room: dais, throne, red curtains, candelabra; marble with a red carpet runner | -11.2..11.2 | -95.7..-73.3 | 57 (ceiling 75) | NEW |
+| L4-1 | **Throne Hall** (keep floor K4, 18 m high; **D-005: no boss**; its climax is T1, T2 or T3, owner to choose, `STAGE_REVIEW.md` 4) | Great Hall / throne room: dais, throne, red curtains, candelabra; marble with a red carpet runner | -11.2..11.2 | -95.7..-73.3 | 57 (ceiling 75) | NEW |
 | L4-2 | **Spire Stair** (spiral in the keep's SW turret, radius 3.2 to 4.0) | Tower/Walk; stone | -16.6..-8.6 | -75.9..-67.9 | 57 to 78 | NEW |
 | L4-3 | **Spire Walk** (the keep roof round the spire; the view over the whole fortress) | roof; stone leads | -12.6..12.6 (spire -4.5..4.5) | -97.1..-71.9 (spire -89..-80) | 78 | NEW (keep top lowered from about 102, decided, section 11 item 3) |
 
@@ -171,15 +173,15 @@ Type: stair, spiral, ladder, bridge, drop, door, locked door (shortcut), secret,
 | C21 | L1-12 | east walk | spiral | centre (135, 26), 12 to 34 | two-way | | NEW |
 | C22 | L1-7 Armoury yard | L1-13 Armoury Tower | door | (100.8, 12, 0.1), south face | two-way | | NEW |
 | C23 | L1-13 | L2-1 inner ward | spiral, then a locked door | spiral 12 to 24; door (95.3, 24, -9.1), west face | opens from the **west (inner ward)** | by hand: **the armoury shortcut** | NEW |
-| C24 | L2-1 | L2-2 Great Hall | door (6 m) | (0, 24, -26.1) | two-way | | MODIFIED: Aldous's fog gate is removed (decided, item 1) |
-| C25 | L2-2 | L3-1 galleries | **grand stair** | (-11.5, 24, -29.0) to (-11.5, 35, -45.0), w 2.4, top landing 1.8 m | two-way | | NEW |
-| C26 | L3-1 north gallery | L3-2 Forebuilding Bridge | door in the hall's north wall at 35 | (0, 35, -67.5), w 3.0 | two-way | | NEW |
+| C24 | L2-1 | L2-2 Great Hall | door (6 m) | (0, 24, -26.1) | two-way, sealed in the fight | | EXISTING: **D-005: Aldous's fog gate stays** (`GreatHallFog`) |
+| C25 | L2-2 | L3-1 galleries | **grand stair** | (-11.5, 24, -29.0) to (-11.5, 35, -45.0), w 2.4, top landing 1.8 m | two-way **after Aldous** | **D-005:** a gate across the stair's foot, `GreatHallStairGate` (-11.5, 24, -28.6), w 3.0, opens on `hc_aldous_killed` | NEW (D-005 lock) |
+| C26 | L3-1 north gallery | L3-2 Forebuilding Bridge | door in the hall's north wall at 35 | (0, 35, -67.5), w 3.0 | two-way **after Aldous** | **D-005:** `GreatHallUpperDoor` in the doorway, opens on `hc_aldous_killed` | NEW (D-005 lock) |
 | C27 | L3-2 | L3-3 Knights' Quarters (K2) | door in the keep's south face at 35 | (0, 35, -71.9), w 3.0 | two-way | | NEW |
-| C28 | L2-2 | L2-10 keep forecourt | Great Hall back door (shortcut) | (10, 24, -67.7), w 4 | opens from the **north (forecourt)** | by hand (decided, item 1: no longer waits for Aldous) | MODIFIED |
+| C28 | L2-2 | L2-10 keep forecourt | Great Hall back door (shortcut) | (10, 24, -67.7), w 4 | after Aldous | **D-005: revert to `hc_aldous_killed`** (the code was switched to "by hand from the forecourt"; switch it back) | EXISTING (restored) |
 | C29 | L2-10 | L2-8 Keep Guardroom (K1) | **Keep Gate** (locked) | (0, 24, -71.9), w 3.0 | opens from the **north (inside)** | by hand | NEW |
 | C30 | L2-8 (K1) | L3-3 (K2) | straight stair | (-8.6, 24, -77.0) to (-8.6, 35, -92.5), w 2.4, landing 1.8 | two-way | | NEW |
 | C31 | L3-3 (K2) | L3-4 (K3) | straight stair | (8.6, 35, -92.5) to (8.6, 46, -77.0), w 2.4, landing 1.8 | two-way | | NEW |
-| C32 | L3-4 (K3) | L4-1 Throne Hall (K4) | straight stair + **Throne fog** | (-8.6, 46, -77.0) to (-8.6, 57, -92.5); fog (-8.6, 57, -93.6), w 3.0 | two-way, sealed in the fight | | NEW |
+| C32 | L3-4 (K3) | L4-1 Throne Hall (K4) | straight stair + **Throne fog** | (-8.6, 46, -77.0) to (-8.6, 57, -92.5); fog (-8.6, 57, -93.6), w 3.0 | two-way | **D-005: no Throne fog** unless the owner picks T3 | NEW (stair only) |
 | C33 | L4-1 | L4-3 Spire Walk | spiral (SW turret) | centre (-12.6, -71.9), 57 to 78 | two-way | | NEW |
 | C34 | L3-4 (K3) | L3-13 north walk | **Keep North Bridge** | (0, 46, -97.2) to (0, 46, -100.6), w 2.4; opens the walk's south parapet at x -1.5..1.5 | two-way | | NEW |
 | C35 | L2-8 (K1) | B1-22 Reliquary Stair top | **Keep East Postern** (locked) | (12.6, 24, -84.5), w 3.0 | opens from **inside (west)** | by hand | NEW (stair top MODIFIED to end at (18, 24, -84.5)) |
@@ -225,7 +227,7 @@ Type: stair, spiral, ladder, bridge, drop, door, locked door (shortcut), secret,
 
 ## 3. Routes (ordered room lists)
 
-**R1. Main route (the brief's 9 steps):** X1 Siege Lines, X2 Outer Approach (Bridgehead), C2 Great Gate, L1-2 Gate Yard (**Odo**), C3 Yard Gate, L1-3 Outer Bailey (Ramp Checkpoint, Drill Court), C7 Rule Wall stair, Rule Wall walk, C8, L2-1 inner ward ("Inner Gate": the Rule Gate C9 is opened from here), Chapel Shrine, L2-2 **Great Hall** (GreatHallMuster), C25 grand stair, L3-1 galleries, C26/C27 Forebuilding Bridge, L3-3 Knights' Quarters (K2), C31, L3-4 Command Chambers (**Keep Shrine**), C32, L4-1 **Throne Hall (final boss: Aldous Grey)**, C33, L4-3 Spire Walk.
+**R1. Main route (the brief's 9 steps):** X1 Siege Lines, X2 Outer Approach (Bridgehead), C2 Great Gate, L1-2 Gate Yard (**Odo**), C3 Yard Gate, L1-3 Outer Bailey (Ramp Checkpoint, Drill Court), C7 Rule Wall stair, Rule Wall walk, C8, L2-1 inner ward ("Inner Gate": the Rule Gate C9 is opened from here), Chapel Shrine, L2-2 **Great Hall (boss: Aldous Grey; D-005)**, C25 grand stair and C26 (both open when he dies), L3-1 galleries, C26/C27 Forebuilding Bridge, L3-3 Knights' Quarters (K2), C31, L3-4 Command Chambers (**Keep Shrine**), C32, L4-1 **Throne Hall (climax T1/T2/T3, owner to choose; D-005)**, C33, L4-3 Spire Walk. *D-005: on R1, Aldous must die before the keep. On R4 the rooftops reach the keep without him (the rooftops already skipped the Great Hall). Making him required for everyone is option G in `STAGE_REVIEW.md` 4.*
 
 **R2. East Cliff Path (existing, now with a tower):** X1, the gorge track, X3 ledges, then either C18 breach into the bailey (as now), or C19 the Gorge Tower, C21 spiral up to the east walk (34), ambush the cliff crossbowmen from behind, then down C6 into the bailey. C20 opens the tower's bailey door from inside.
 
@@ -263,6 +265,9 @@ Type: stair, spiral, ladder, bridge, drop, door, locked door (shortcut), secret,
 | S14 | Reliquary back door (C36) | Aubrecht's death | Reliquary to the keep side | EXISTING |
 | S15 | North Postern (C37) | Aubrecht's death | to the Sallow Mire | EXISTING |
 | S16 | **Cell-Block Gate** (C65) | experiment side, or the Gaoler's lever (sewer side) | sewer route to the depths (decided, item 6) | NEW |
+| S17 | **Great Hall back door** (C28), stair gate and upper door (C25, C26) | Aldous's death (D-005) | the keep forecourt and the Keep Gate (S7) back to the Great Hall and the Chapel Shrine | EXISTING / NEW locks |
+
+*D-005: S7 is only a loop after Aldous dies. Before that, the forecourt is a dead end for anyone who comes down through the keep from the rooftops.*
 
 ---
 
@@ -277,7 +282,7 @@ Type: stair, spiral, ladder, bridge, drop, door, locked door (shortcut), secret,
 | **Keep Shrine** (`hc_keep`) | (3.0, -86.0), keep K3, clear of both stairwells (x -9.8..-7.4 and 7.4..9.8) | 46 | NEW |
 | **Midden Shrine** (`hc_midden`) | (-124.0, -16.0) | 8 | NEW |
 
-Seven shrines. The Keep Shrine is the last one before the throne. It is also where the rooftop route arrives, so both approaches meet at a safe spot.
+Seven shrines. The Keep Shrine is the last one before the throne. It is also where the rooftop route arrives, so both approaches meet at a safe spot. *D-005: still worth having: it is the rest point at the top, where R1 (after Aldous) and R4 meet, and the respawn for whatever the Throne Hall holds.*
 
 ---
 
@@ -287,11 +292,11 @@ Only existing enemy kinds are used: `zealot`, `wk_recruit`, `wk_crossbowman`, `w
 
 | Pack (new name) | Make-up | Where (x, y, z) | Notes | Status |
 |---|---|---|---|---|
-| GreatHallMuster | 2 zealots, 1 Templar (fixed), Inquisitor named 20% | (0, 24, -40) | replaces Aldous in the Great Hall (decided, item 1); no fog | NEW |
-| GalleryBows | 2 crossbowmen, perched on the galleries | (-11.5, 35, -60), (11.5, 35, -40) | shoot down into the hall; you can reach them by the grand stair | NEW |
+| ~~GreatHallMuster~~ | | | **dropped (D-005)**: Aldous stays | |
+| ~~GalleryBows~~ | | | **dropped (D-005)**: the galleries are shut during his fight, and bows up there would shoot into a boss arena. The existing `HallPatrol` stays | |
 | KeepGuardroom (K1) | 2 zealots, 1 crossbowman | (0, 24, -84) | met when you come down from K2 to open the Keep Gate | NEW |
 | KnightsQuarters (K2) | 1 Templar (fixed elite), 2 zealots; Sergeant named 15% | (0, 35, -84) | the keep's main fight before the shrine | NEW |
-| ThroneBoss (K4) | **High Commander Aldous Grey** (moved, decided item 1); flag `hc_aldous_throne_killed` | (0, 57, -90) | arena box centre (0, 66, -84.5), size 22.4 x 18 x 22.4; door marker (-8.6, 46, -79) | NEW |
+| ThroneHall (K4) | **D-005: owner to choose** T1 Throne Guard (existing kinds, no fog), T2 the empty throne (no fight), or T3 a new boss (needs approval) | (0, 57, -86) | no `hc_aldous_throne_killed`. Arena box and fog only with T3 | PROPOSED |
 | NorthWalkGuard | 2 crossbowmen, 1 zealot; Templar named 15% | (40, 46, -102.6) | ring North, guarding the Keep North Bridge | NEW |
 | EastWalkPatrol | 2 zealots patrolling the walk | (100.8, 46, -20) to (100.8, 46, -95) | ring North | NEW |
 | SkyBridgeBow | 1 crossbowman, perched, facing west | (100.8, 46, -54) | covers the Sky Bridge | NEW |
@@ -312,14 +317,14 @@ Only existing enemy kinds are used: `zealot`, `wk_recruit`, `wk_crossbowman`, `w
 |---|---|---|---|---|
 | Sir Odo Vane, Warden of the Gate | Gate Yard (EXISTING) | the drawbridge, under the gate bows | opens the Yard Gate; he holds the front door | unchanged |
 | Lord Censor Aubrecht | Reliquary (EXISTING) | the Processional, past the Ritual Chamber | opens the Reliquary door and the North Postern; he ran the Cleansing from the depths | unchanged (re-dressed green) |
-| High Commander Aldous Grey | **the Throne Hall (L4)** (moved from the Great Hall) | the keep climb (main) or the rooftops, both via the Keep Shrine | the commander of the fortress holds its throne. His kill (`hc_aldous_throne_killed`) opens the Spire Walk's Crown Chest | **decided, item 1** (arena kept clear: item 2) |
+| High Commander Aldous Grey | **the Great Hall (EXISTING; D-005)** | the inner ward and the Chapel Shrine (C24 fog) | holds the way into the keep. His kill (`hc_aldous_killed`, unchanged) opens C25, C26 and C28. Arena box CORRECTED to centre (0, 31.5, -46.8), size 25.2 x 17 x 39.6, so a death on the stair still counts | **D-005: unchanged** |
 
 ---
 
 ## 7. Treasure (new chests; loot tables as today)
 | Chest | Position (x, y, z) | Table | Why there |
 |---|---|---|---|
-| Crown Chest | (0, 78.05, -76) | named | the top of the castle |
+| Crown Chest | (0, 78.05, -76) | named | the top of the castle. *D-005: kept, ungated (T1: you earn it by beating the Throne Guard below)* |
 | Gallery Chest | (11.5, 35.05, -31.5) | elite | Great Hall east gallery, the far end |
 | Commandery Strongbox | (33, 24.05, -24) | elite | the reward for the roof-hatch drop |
 | Herald's Coffer | (74.6, 24.05, -57) | named | the secret strongroom |
@@ -391,7 +396,7 @@ Only existing enemy kinds are used: `zealot`, `wk_recruit`, `wk_crossbowman`, `w
 **File ownership.** Nobody edits another agent's files in the same stage.
 | Owner | Files |
 |---|---|
-| **Level builder** (`godot-level-builder`) | `levels/highcrown/highcrown_layout.gd`, `levels/highcrown/highcrown_land.gd`, `game/world/castle_works.gd` (structure: everything except `_room_dressing`, `_blackstone` and lights), `tools/make_zone_scenes.gd` (`_highcrown` and its helpers only), `levels/highcrown/highcrown.tscn` and `data/spawns/spawn_hc_*.tres` (both regenerated by the tool), `tools/make_zone_enemies.gd` (stage 9, for the Aldous move decided in item 1) |
+| **Level builder** (`godot-level-builder`) | `levels/highcrown/highcrown_layout.gd`, `levels/highcrown/highcrown_land.gd`, `game/world/castle_works.gd` (structure: everything except `_room_dressing`, `_blackstone` and lights), `tools/make_zone_scenes.gd` (`_highcrown` and its helpers only), `levels/highcrown/highcrown.tscn` and `data/spawns/spawn_hc_*.tres` (both regenerated by the tool), `tools/make_zone_enemies.gd` (only if the owner picks T3; D-005: Aldous's data is unchanged) |
 | **Environment** (`highcrown-environment`) | `game/world/castle_dressing.gd` (NEW: props, furniture, lights and set pieces per room, read from data), `levels/highcrown/highcrown_dressing.gd` (NEW data), `assets/castle/**`, `tools/paint_castle_textures.gd`, `game/world/highcrown_art.gd` (the skyline seen from the Tithelands); the recolour step's files (stage E3) |
 | **QA** (`highcrown-qa`) | `tests/fortress_walk_check.gd`, `tests/highcrown_locks_check.gd` (NEW), `tests/highcrown_routes.gd` (NEW: the route lists of section 3 as data), `tests/export_zone_map.gd`, `tests/visual_new_zone.gd`, `tests/zone_travel_check.gd` |
 | **Architect** | `docs/highcrown/*` only |
@@ -412,8 +417,8 @@ Every stage ends with these checks, run one at a time: `make_zone_scenes -- high
 | **6. B1 expansion** | builder | B1-5, B1-6 (water), B1-7, B1-8, B1-9, B1-10 with C65 gate and lever (K11), B1-11 south door, B1-15 + C67, B1-16 west door + B1-17 + C57 grate, B1-20 Ritual Chamber, C59 Stables Grate | R5 and R6 walk end to end; every new room is dark (indoor 1.0) | routes R5, R6; the floors probe; locks C57, C59, C65, C67 |
 | **7. West route** | builder | X7 Scarp Ledges (drop side west), L3-14 Scarp Tower (hollow, spiral 24 to 46), C53, C54, C55 | R3 walks from the Siege Lines to the inner west walk | route R3; the flood over the ledges finds no open edge |
 | **8. Archive and secrets** | builder | L2-7 walls 12 m high with an upper floor, L3-7 partition and Censor's Cabinet (C48) | the cabinet is reachable only by pushing the wall | locks C45, C48 |
-| **9. Encounters, shrines, chests, bosses** | builder | the section 6 packs, section 5 shrines, section 7 chests; the boss move (decided, item 1: Aldous to the Throne Hall, his Great Hall fog and arena removed, new flag `hc_aldous_throne_killed`; `make_zone_enemies.gd` if needed) | `enemy_check` passes; every pack stands on a floor; no pack spawns inside geometry | `enemy_check`, `boss_check`, a NEW spawn probe (every spawn point has floor within 0.5 m below and 2 m of headroom); the 3-player `net_travel_check` |
-| **E1. Dressing L2 to L4** (in parallel from stage 3) | environment | interior kit for the Great Hall, galleries, keep floors, Throne Hall, Noble, Archive, Commandery; floor textures | every new room has its type's set | QA screenshots; FPS not lower than 60 at 1280x720 in the Throne Hall |
+| **9. Encounters, shrines, chests, bosses** | builder | the section 6 packs, section 5 shrines, section 7 chests; **D-005 replaces the boss move.** Stage 9a, the Great Hall lock: `GreatHallStairGate` and `GreatHallUpperDoor` (open on `hc_aldous_killed`), C28 reverted to `hc_aldous_killed`, the GreatHallArena box corrected, the Keep and Midden Shrines. Stage 9b: the packs (without GreatHallMuster and GalleryBows), the chests, and the Throne Hall's T1/T2/T3 once the owner chooses | `enemy_check` passes; every pack stands on a floor; no pack spawns inside geometry | `enemy_check`, `boss_check`, a NEW spawn probe (every spawn point has floor within 0.5 m below and 2 m of headroom); the 3-player `net_travel_check` |
+| **E1. Dressing L2 to L4** (in parallel from stage 3) | environment | interior kit for the Great Hall, galleries, keep floors, Throne Hall, Noble, Archive, Commandery; floor textures. *D-005: the Great Hall's throne dais stays Aldous's seat; the Throne Hall is dressed for whichever of T1, T2 or T3 the owner picks (for T2, an empty throne under dust sheets with the banners taken down)* | every new room has its type's set | QA screenshots; FPS not lower than 60 at 1280x720 in the Throne Hall |
 | **E2. Dressing B1** (in parallel from stage 6) | environment | the B1 kit: Gaol, Cistern, Processional statues, Ritual Chamber, Ossuary, gated crypt door, fallen head, reliquary altar, alchemy lab | as section 1.6 | QA screenshots |
 | **E3. Green recolour** (any time after stage 0) | environment | every violet black-stone glow turns toxic green: `castle_works.gd` `_blackstone` (emission 0.45/0.25/0.9; it moves to `castle_dressing.gd` in stage 0, so do this after stage 0) and the Reliquary torch colour (0.6/0.5/1.0, `castle_works.gd:1034`); Harl's glow textures (`assets/characters/bandit/bandit_paint.gd`, `bandit_harl_glow`, `bandit_harl_stone_glow`, `bandit_harl_pick_glow`, rebuilt with `tools/build_bandit.gd`) and their materials (`bandit_harl*.tres`); the Corrupted Grip's purple wash (search `enemy.gd` and the effect code); `game/enemies/stone_burst.gd` (today it glows **red**: change only if it shows black stone); Gullet lights and materials. **Search the whole project for violet/purple colours first** and list each hit | no violet black stone anywhere | `boss_check` (Harl); screenshots of Harl, the Gullet and the Reliquary |
 | **E4. Skyline** | environment | `highcrown_art.gd`: the Tithelands' view shows the lowered keep with its spire | | a Tithelands screenshot |
@@ -424,7 +429,7 @@ Every stage ends with these checks, run one at a time: `make_zone_scenes -- high
 ## 11. Owner questions (settled)
 *The owner said "keep going without asking" (2026-11-29), so the Creative Director settled these on the owner's behalf. Each one is **decided for this build** and easy to reverse; the owner can overrule any of them. Names stay suggestions. Logged as D-004 in `AGENT_DECISIONS.md`.*
 
-1. **Where the final throne boss comes from.** **Decided (Creative Director, for the owner, 2026-11-29): High Commander Aldous Grey moves from the Great Hall to the Throne Hall (K4); the Great Hall becomes the GreatHallMuster elite fight; the Great Hall back door (C28) becomes an ordinary shortcut opened by hand from the north (forecourt) side.** Reason: it reuses an existing boss and his code, gives the throne a commander who belongs there, and no new identity or lore is needed. The throne kill uses a **new flag `hc_aldous_throne_killed`** (not the old `hc_aldous_killed`), the same way Harl got a new flag, so an old save that killed him in the Great Hall still meets him at the throne.
+1. **OVERRULED by the owner (D-005, 2026-11-29): Aldous Grey stays in the Great Hall.** What follows is kept only as a record. **Old text, no longer in force:** **Decided (Creative Director, for the owner, 2026-11-29): High Commander Aldous Grey moves from the Great Hall to the Throne Hall (K4); the Great Hall becomes the GreatHallMuster elite fight; the Great Hall back door (C28) becomes an ordinary shortcut opened by hand from the north (forecourt) side.** Reason: it reuses an existing boss and his code, gives the throne a commander who belongs there, and no new identity or lore is needed. The throne kill uses a **new flag `hc_aldous_throne_killed`** (not the old `hc_aldous_killed`), the same way Harl got a new flag, so an old save that killed him in the Great Hall still meets him at the throne.
 2. **Throne Hall size.** **Decided (Creative Director, for the owner, 2026-11-29): keep the keep's footprint (22.4 x 22.4 m arena, 18 m high).** Reason: widening it moves the Reliquary Stair and grows the scope. Conditions for the builder and environment: no pillars, tables or other blockers in the floor; columns and candelabra stand against the walls only; the dais is shallow (2 m deep or less) against the north wall, so the clear floor stays about 20 x 20 m. QA runs the 3-player net check in the arena and reports how it feels; if it is too tight, the fix is P8 (balconies) or widening, which goes back to the owner.
 3. **Lowering the keep's top to 78 m.** **Decided (Creative Director, for the owner, 2026-11-29): yes.** Reason: the Spire Walk is the reward view over the whole fortress, and the spire (about 108 m) still tops every tower, so the skyline keeps its shape (stage E4 redraws it).
 4. **The North Ravine.** **Decided (Creative Director, for the owner, 2026-11-29): build it.** Reason: without it the whole fortress can be walked round (AUDIT risk 1), which breaks every route. Arrivals from the Sallow Mire before Aubrecht dies can only go back to the mire; that is acceptable, because the mire is normally reached through Highcrown.
