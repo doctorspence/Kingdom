@@ -168,7 +168,7 @@ static func splash(at: Vector3, radius: float, mat: Material) -> MeshInstance3D:
 ## Drops thrown up where the slime lands.
 static func drops(at: Vector3, spread: float) -> GPUParticles3D:
 	var gp := GPUParticles3D.new()
-	gp.amount = 18
+	gp.amount = 12
 	gp.lifetime = 0.55
 	gp.preprocess = 1.0
 	gp.randomness = 0.6
@@ -189,11 +189,11 @@ static func drops(at: Vector3, spread: float) -> GPUParticles3D:
 	ball.radial_segments = 6
 	ball.rings = 3
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.3, 0.7, 0.08)
+	m.albedo_color = Color(0.13, 0.24, 0.07)
 	m.roughness = 0.1
 	m.emission_enabled = true
-	m.emission = Color(0.45, 0.95, 0.12)
-	m.emission_energy_multiplier = 0.7
+	m.emission = Color(0.18, 0.32, 0.08)
+	m.emission_energy_multiplier = 0.2
 	ball.material = m
 	gp.draw_pass_1 = ball
 	gp.position = at + Vector3(0, 0.03, 0)

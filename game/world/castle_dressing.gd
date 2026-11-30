@@ -1406,6 +1406,7 @@ const ROOM_SCONCES := {
 const ROOM_SKIP := {"GaolersRoom": ["e"], "Vault": ["e", "w"], "CryptHall": ["s"]}
 const TUNNELS_DRESSED := ["CulvertsA", "CulvertsB", "CulvertsC", "Undercroft", "GaolPassage", "MiddenDrain", "DepthsWest", "DepthsMid"]
 const GREEN_LIGHT_ENERGY := 2.6
+const DRAIN_LIGHT_ENERGY := 1.4   # the sewer's slime only glows faintly
 const SewerSlime := preload("res://game/world/sewer_slime.gd")
 const Atmos := preload("res://game/world/crypt_atmosphere.gd")
 var _sheet_mat: ShaderMaterial
@@ -2003,7 +2004,8 @@ func _slime_stream(pts: Array, width: float, i: int, s: float, off: float) -> vo
 		elif absf(t - last) >= 0.22:
 			path.append(at.call(t, y))
 			last = t
-		if y <= water:
+		var here: Vector3 = at.call(t, y)
+		if _water_at(Vector2(here.x, here.z), y):
 			# Into the water: run a little way out over it and let the water take over.
 			path.append(at.call(t, water + 0.002))
 			path.append(at.call(t + way * 0.7, water + 0.002))
@@ -2252,8 +2254,8 @@ func _cistern(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
 	for zo: float in [-3.5, 3.5]:
 		_drain_arch(Vector3(c.x - w * 0.5, fy + 2.0, c.y + zo), PI * 0.5, 1.4, 1.4, true, water)
 	_drain_arch(Vector3(c.x - 3.0, fy + 2.0, c.y + d * 0.5), PI, 1.4, 1.4, true, water)
-	_light(Vector3(c.x - w * 0.5 + 1.2, fy + 2.2, c.y + 3.5), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
-	_light(Vector3(c.x - 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	_light(Vector3(c.x - w * 0.5 + 1.2, fy + 2.2, c.y + 3.5), StoneGlow.LIGHT, DRAIN_LIGHT_ENERGY, 7.0)
+	_light(Vector3(c.x - 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, DRAIN_LIGHT_ENERGY, 7.0)
 	# the fallen head, half sunk, off the walk lines
 	_giant_head(Vector3(c.x - 6.4, fy, c.y), 1.2)
 	_light(Vector3(c.x - 6.0, fy + 2.4, c.y - 0.6), StoneGlow.LIGHT, 2.0, 6.0)
@@ -2456,7 +2458,7 @@ func _culvert_chamber(c: Vector2, fy: float, w: float, d: float, hh: float) -> v
 	var water := float(L.SEWER_WATER_Y)
 	for xo: float in [-3.0, 3.0]:
 		_drain_arch(Vector3(c.x + xo, fy + 2.0, c.y + d * 0.5), PI, 1.3, 1.3, true, water)
-	_light(Vector3(c.x + 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 8.0)
+	_light(Vector3(c.x + 3.0, fy + 2.2, c.y + d * 0.5 - 1.2), StoneGlow.LIGHT, DRAIN_LIGHT_ENERGY, 7.0)
 	_pipe(Vector3(c.x - w * 0.5, fy + 4.0, c.y - d * 0.5 + 0.25), Vector3(c.x + w * 0.5, fy + 4.0, c.y - d * 0.5 + 0.25), 0.14, _um("rust"))
 	for k in 4:
 		_drip(c.x + _rng.randf_range(-5.0, 5.0), c.y + _rng.randf_range(-4.0, 4.0), fy + hh, _rng.randf_range(0.5, 1.4))
@@ -2570,6 +2572,20 @@ func _tunnel_atmosphere(name_: String, pts: Array, width: float, height: float) 
 const SEWER_WET := ["CulvertsA", "CulvertsB", "CulvertsC", "Undercroft"]
 
 
+## Is there standing water over the floor at (x, z) = `p`? (Inside one of L.WATERS, just under its level:
+## a stair can run far below that height and be perfectly dry.)
+func _water_at(p: Vector2, floor_y: float) -> bool:
+	var level := float(L.SEWER_WATER_Y)
+	if floor_y >= level or floor_y < level - 0.5:
+		return false
+	for w: Array in L.WATERS:
+		var c: Vector3 = w[1]
+		var size: Vector2 = w[2]
+		if absf(p.x - c.x) <= size.x * 0.5 + 0.05 and absf(p.y - c.z) <= size.y * 0.5 + 0.05:
+			return true
+	return false
+
+
 ## The standing water pouring away over the lip of the Undercroft stair, thinning over the first steps.
 func _undercroft_spill(pts: Array, width: float) -> void:
 	var a: Vector3 = pts[1]
@@ -2591,7 +2607,7 @@ func _undercroft_spill(pts: Array, width: float) -> void:
 		else:
 			path.append(Vector3(a.x, y, a.z) + dir * t)
 	var mat := SewerSlime.flow_material({"speed": 1.1, "glow": 0.12, "opacity": 0.8, "deep": Color(0.02, 0.05, 0.025),
-			"body": Color(0.07, 0.16, 0.05), "bright": Color(0.3, 0.55, 0.15)})
+			"body": Color(0.05, 0.11, 0.04), "bright": Color(0.14, 0.25, 0.09)})
 	_flow_node(SewerSlime.stream(path, Vector2(width * 0.95, width * 0.75), mat, 0.01))
 
 func _tunnel_dressing(t: Array) -> void:
@@ -2639,12 +2655,12 @@ func _tunnel_dressing(t: Array) -> void:
 						_pipe(Vector3(wall.x, fy + height - 0.7, wall.y) - Vector3(dir.x, 0, dir.y) * 2.5 + Vector3(nrm.x, 0, nrm.y) * -side * 0.2, Vector3(wall.x, fy + height - 0.7, wall.y) + Vector3(dir.x, 0, dir.y) * 2.5 + Vector3(nrm.x, 0, nrm.y) * -side * 0.2, 0.12, _um("rust") if k % 2 == 0 else IRON)
 				1:
 					var floor_here := _tunnel_floor(pts, width, i, s)
-					var wet := floor_here < float(L.SEWER_WATER_Y) and name_ in SEWER_WET
+					var wet := _water_at(p2, floor_here)
 					_drain_arch(wall3 + Vector3(0, 0.6, 0), into, 0.9, 1.0, true, float(L.SEWER_WATER_Y) if wet else floor_here + 0.01)
 					if not wet:
 						_slime_stream(pts, width, i, s, side * (hw - 0.58))
 					if k % 4 == 1:
-						_light(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.8 + Vector3(0, 1.6, 0), StoneGlow.LIGHT, 1.8, 6.0)
+						_light(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.8 + Vector3(0, 1.6, 0), StoneGlow.LIGHT, 1.0, 5.0)
 				2:
 					_chain_v(wall.x - nrm.x * side * 0.3, wall.y - nrm.y * side * 0.3, fy + height, fy + 2.3)
 					_box(IRON, Transform3D(Basis(Vector3.UP, yaw0), wall3 + Vector3(0, 1.3, 0) + Vector3(nrm.x, 0, nrm.y) * -side * 0.06), Vector3(0.14, 0.14, 0.05), false)

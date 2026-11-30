@@ -7,11 +7,11 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, shadows_disabled;
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform vec3 deep : source_color = vec3(0.02, 0.10, 0.01);
-uniform vec3 body : source_color = vec3(0.16, 0.50, 0.04);
-uniform vec3 bright : source_color = vec3(0.62, 1.0, 0.16);
+uniform vec3 deep : source_color = vec3(0.032, 0.075, 0.022);
+uniform vec3 body : source_color = vec3(0.14, 0.28, 0.08);
+uniform vec3 bright : source_color = vec3(0.34, 0.52, 0.17);
 uniform float speed = 0.55;        // meters a second
-uniform float glow = 1.0;
+uniform float glow = 0.4;
 uniform float wobble = 0.0;        // how far the surface bulges (falling sheets)
 uniform float opacity = 0.95;
 uniform bool pool = false;
