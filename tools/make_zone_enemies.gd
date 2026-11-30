@@ -170,11 +170,12 @@ func _factions(zealot: String) -> void:
 		"weapon": W + "Swords/steel_sword.scn",
 	})
 	_enemy("wk_executioner", pick, EN + "bandit_pick.tscn", {
-		"display_name": "The Executioner", "max_health": 950.0, "level": 11, "armor": 40.0, "xp": 1600,
+		"display_name": "The Executioner", "max_health": 1300.0, "level": 11, "armor": 40.0, "xp": 1600,
 		"loot": "loot_zone_named", "named": true, "outfit": "wk_executioner", "weapon": W + "TwoHandedSwords/steel_2h_sword.scn",
-		"poise": 150.0, "scale": 1.25, "dmg": 2.4, "anim_speed": 0.85, "delay_chance": 0.4,
+		"poise": 190.0, "scale": 1.25, "dmg": 2.4, "anim_speed": 1.0, "combo_chance": 0.45, "guard_after_hits": 2, "run_speed": 4.3,
+		"perception": 1.3, "attack_cooldown_min": 0.5, "attack_cooldown_max": 1.2, "delay_chance": 0.4,
 		"call_family": &"white_knights", "calm_style": "disciplined",
-	})
+	}, _headsman_charge)
 	_enemy("wk_inquisitor", archer, EN + "bandit_archer.tscn", {
 		"display_name": "The Inquisitor", "max_health": 800.0, "level": 11, "armor": 30.0, "xp": 1600,
 		"loot": "loot_zone_named", "named": true, "outfit": "wk_inquisitor", "weapon": W + "Staves/mystic_staff.scn",
@@ -290,6 +291,29 @@ func _make_boss(d: EnemyData, flag: StringName, phase_text: String, adds: String
 	if adds != "":
 		d.adds_scene = load(EN + adds + ".tscn")
 		d.adds_count = adds_count
+
+
+## The Executioner's gap-closer: from 4-7.5 m he hauls the blade up (a glint) and
+## lunges five metres into a falling overhead, so backing off a step and poking
+## him isn't safe. Parryable and blockable, but it hits like the axe it imitates.
+func _headsman_charge(d: EnemyData) -> void:
+	var a: AttackData = d.attacks[d.attacks.size() - 1].duplicate()
+	a.display_name = "Headsman's charge (parryable)"
+	a.windup_until = 0.3
+	a.windup_speed_mult = 0.35
+	a.track_until = 0.34
+	a.telegraph_time = 0.25
+	a.base_damage *= 1.25
+	a.base_poise_damage = 40.0
+	a.lunge_distance = 5.0
+	a.lunge_start = 0.28
+	a.lunge_end = 0.44
+	a.reach = 2.8
+	a.arc_degrees = 70.0
+	a.weight = 1.0
+	a.min_use_distance = 4.0
+	a.max_use_distance = 7.5
+	d.attacks.append(a)
 
 
 ## A close-range slam that leaves burning ground (casters' answer to being rushed).

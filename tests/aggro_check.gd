@@ -35,12 +35,43 @@ func _run() -> void:
 	await _crossbow_needs_a_line()
 	await _horn_reach()
 	await _bell_reach()
+	await _walks_round_things()
+	await _gives_up_on_a_safe_spot()
 	await _home_after_losing_sight()
 	await _home_after_leash()
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
+
+## Chasing, a zealot walks round a table and round the end of a long wall to reach
+## you, rather than pushing into them (you stand still on the far side).
+func _walks_round_things() -> void:
+	for obstacle in [["a table", Vector3(3.5, 1.0, 1.2)], ["a long wall", Vector3(9.0, 3.0, 1.0)]]:
+		var z := await _add("zealot", C)
+		_box(C + Vector3(0, obstacle[1].y * 0.5, -3.0), obstacle[1])
+		await _go_to(C + Vector3(0, 0.05, -5.5))
+		z._aggro(player)
+		var reached := await _wait_for(func() -> bool: return Vector2(z.global_position.x - player.global_position.x, z.global_position.z - player.global_position.z).length() <= z.data.attack_range + 0.3, 8.0)
+		_check("a chasing zealot gets round %s to you" % obstacle[0], reached)
+		await _reset_area()
+
+
+## You stand in the middle of a block it can't climb, out of its reach, and keep
+## it hurt: after a while it gives up, walks home and heals, and doesn't come
+## straight back.
+func _gives_up_on_a_safe_spot() -> void:
+	var z := await _add("zealot", C)
+	_box(C + Vector3(0, 1.25, -6.0), Vector3(7.0, 2.5, 7.0))
+	await _go_to(C + Vector3(0, 2.55, -6.0))
+	z._aggro(player)
+	z.health = z.max_health * 0.5
+	var gave_up := await _wait_for(func() -> bool: return z.state == Enemy.State.RETURN, Enemy.UNREACHABLE_TIME + 6.0)
+	_check("a zealot that can't reach you (on a block) gives up and walks home", gave_up)
+	await _seconds(2.0)
+	_check("...healing on the way (%.0f%%)" % (z.health / z.max_health * 100.0), z.health > z.max_health * 0.8)
+	_check("...and isn't drawn straight back while you stay up there", z.state == Enemy.State.RETURN or z.state == Enemy.State.IDLE)
+	await _reset_area()
 
 ## A zealot looking at a standing player 8 m off, with a wall between: never noticed.
 ## The same player off to the side of the wall is.
