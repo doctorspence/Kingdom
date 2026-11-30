@@ -234,7 +234,18 @@ static func _cowl(m, ragged: bool, folded_hood: bool) -> void:
 		var d: Vector3 = (fold[i] as Vector3).lerp(edge[i], 0.55)
 		d += Vector3(d.x * 0.10, 0.012 if i % 2 == 0 else -0.004, signf(d.z) * 0.018)
 		drape.append(d)
-	m.loft("cowl", [neck, roll, fold, drape, edge], cowl_weights, {"inside": Vector3(0, 1.38, -0.02)})
+	# with the hood up, the hood's own wide bottom lies over the shoulders in place of the neck roll
+	var cowl_rings := [neck, roll, fold, drape, edge]
+	if not folded_hood:
+		# tucked a little lower and narrower at the top, so the hood covers it cleanly
+		cowl_rings = []
+		for ring: Array in [fold, drape, edge]:
+			var tucked := []
+			for q: Vector3 in ring:
+				var top := smoothstep(1.40, 1.53, q.y)
+				tucked.append(Vector3(q.x * lerpf(1.0, 0.88, top), q.y - 0.024 * top, q.z * lerpf(1.0, 0.94, top)))
+			cowl_rings.append(tucked)
+	m.loft("cowl", cowl_rings, cowl_weights, {"inside": Vector3(0, 1.38, -0.02)})
 	if not folded_hood:
 		return
 	# the hood, folded down the back
@@ -265,6 +276,16 @@ static func _hood(m, cape := false) -> void:
 	]
 	var outer := []
 	var lining := []
+	# the bottom of the hood spreads out and lies on the shoulders (owner, 2026-11-29: "wider near the
+	# bottom ... as if it's laying against the shoulders"), outside a cowl if there is one:
+	# [height, half width, front depth, back depth, half angle of the opening from the back (radians)]
+	for f in [[1.480, 0.272, 0.160, 0.232, 2.30], [1.536, 0.226, 0.150, 0.218, 2.38]]:
+		var ring := []
+		for k in 9:
+			var a: float = lerpf(f[4], -f[4], k / 8.0)
+			var depth: float = f[3] if cos(a) > 0.0 else f[2]
+			ring.append(Vector3(sin(a) * f[1], f[0] - 0.018 * absf(sin(a)), hz - 0.010 - cos(a) * depth))
+		outer.append(ring)
 	# under the jaw: the cloth closes in round the neck, open only at the chin
 	var low := []
 	for k in 9:
@@ -308,6 +329,8 @@ static func _hood(m, cape := false) -> void:
 		mid.append(q.lerp(apex, 0.38) + Vector3(0, 0.018, 0))
 		high.append(q.lerp(apex, 0.74) + Vector3(0, 0.008, 0))
 	var w := func(q: Vector3) -> Dictionary:
+		if q.y < 1.545:
+			return cowl_weights(q)   # the part on the shoulders moves with the shoulders
 		if q.y < 1.575:
 			return {"spine_03": 0.3, "neck_01": 0.4, "Head": 0.3}
 		return {"Head": 1.0}
