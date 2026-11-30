@@ -921,6 +921,8 @@ func _mirror(delta: float) -> void:
 func _set_state(s: State) -> void:
 	state = s
 	_state_time = 0.0
+	if s == State.RETURN or s == State.IDLE or s == State.ATTACK:
+		_reset_reach()  # an attack means it got to you; home means a fresh start
 
 
 func _state_idle(delta: float) -> void:
@@ -942,8 +944,6 @@ func _state_idle(delta: float) -> void:
 			model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 	else:
 		_move(Vector3.ZERO, delta)
-	if s == State.RETURN or s == State.IDLE or s == State.ATTACK:
-		_reset_reach()  # an attack means it got to you; home means a fresh start
 		if post.enabled:
 			post.tick(delta)
 		else:
@@ -954,6 +954,13 @@ func _state_idle(delta: float) -> void:
 		if p:
 			_notice(p)
 		return
+	if _gave_up_left > 0.0:
+		# Just gave up on someone it couldn't reach: ignores them unless they come close.
+		_gave_up_left -= delta
+		var near := _find_player()
+		if near == null or near.global_position.distance_to(global_position) > data.attack_range + 1.5:
+			return
+		_gave_up_left = 0.0
 	var seen := _sense(delta)
 	if seen:
 		_spotted(seen)
@@ -975,13 +982,6 @@ func _notice(p: Player) -> void:
 		_aggro(p)
 		return
 	target = p
-	if _gave_up_left > 0.0:
-		# Just gave up on someone it couldn't reach: ignores them unless they come close.
-		_gave_up_left -= delta
-		var near := _find_player()
-		if near == null or near.global_position.distance_to(global_position) > data.attack_range + 1.5:
-			return
-		_gave_up_left = 0.0
 	_alarm_time = EnemyPost.READY_TIME
 	_alarm_horn = true
 	post.alert_friends(p)
@@ -1289,6 +1289,11 @@ func _state_chase(delta: float) -> void:
 	if dist <= data.attack_range and _cooldown <= 0.0 and _facing_error(to) < 30.0 and can_swing and not _ally_in_the_way(to) and (not archer or dist <= 2.6 or _can_see_cached(target)):
 		_start_attack(dist)
 		return
+	# A gap-closer (an attack meant for further than its normal reach): use it from range.
+	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
+			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
+		_start_attack(dist)
+		return
 	if dist > data.attack_range * 0.9:
 		# Close in: run when far, walk when near; near the target, head for our own
 		# spot in the ring so the group spreads out around it.
@@ -1301,8 +1306,13 @@ func _state_chase(delta: float) -> void:
 			# straight at you, and it spreads out once it is through.
 			if spot.length() > 0.3 and _way_clear(spot, minf(spot.length(), 2.0)):
 				heading = spot.normalized()
+		heading = _steer_round(heading, to, speed, delta)
+		if _detour_left > 0.0:
+			speed = maxf(speed, data.run_speed * 0.85)  # hurries round what's in the way
 		_move(heading * speed, delta)
 		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, speed < 3.0)
+		if can_swing and not archer and not data.boss and _gave_up_reaching(dist, delta):
+			return
 	elif not can_swing and fight.wait(delta, to):
 		return  # a taunt, a guard pose or (hurt) a step back
 	else:
@@ -1312,11 +1322,6 @@ func _state_chase(delta: float) -> void:
 		spot.y = 0.0
 		if spot.length() > 0.5:
 			_move(spot.normalized() * data.walk_speed * 1.1, delta)
-	# A gap-closer (an attack meant for further than its normal reach): use it from range.
-	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
-			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
-		_start_attack(dist)
-		return
 		else:
 			if randf() < delta * 0.5:
 				_strafe_dir = -_strafe_dir
@@ -1327,33 +1332,7 @@ func _state_chase(delta: float) -> void:
 		else:
 			model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 
-		heading = _steer_round(heading, to, speed, delta)
-		if _detour_left > 0.0:
-			speed = maxf(speed, data.run_speed * 0.85)  # hurries round what's in the way
 
-func _start_guard() -> void:
-		if can_swing and not archer and not data.boss and _gave_up_reaching(dist, delta):
-			return
-	_pressure = 0
-	_guard_hits = 0
-	_set_state(State.GUARD)
-	model.set_overlay("")
-	model.play(CharacterModel.ANIM_BLOCK, 0.08)
-
-
-## Guard up: face the target and shuffle back a little, then lower it or strike back.
-func _state_guard(delta: float) -> void:
-	if target == null or not is_instance_valid(target) or target.is_out_of_fight():
-		_set_state(State.CHASE)
-		return
-	var to := target.global_position - global_position
-	to.y = 0.0
-	model.turn_toward(to, deg_to_rad(data.turn_speed) * 1.5 * delta)
-	_move(-to.normalized() * data.walk_speed * 0.35 if to.length() < 1.6 else Vector3.ZERO, delta)
-	if model.current_anim() != &"ual2/Sword_Block":
-		model.play(CharacterModel.ANIM_BLOCK, 0.1)
-	if to.length() > data.attack_range * 2.0:
-		_end_guard(false)
 ## Has an attack for further than its normal reach (a gap-closer) that fits `dist`?
 func _has_charge_for(dist: float) -> bool:
 	if dist <= data.attack_range:
@@ -1482,6 +1461,27 @@ func _reset_reach() -> void:
 	_detour_left = 0.0
 
 
+func _start_guard() -> void:
+	_pressure = 0
+	_guard_hits = 0
+	_set_state(State.GUARD)
+	model.set_overlay("")
+	model.play(CharacterModel.ANIM_BLOCK, 0.08)
+
+
+## Guard up: face the target and shuffle back a little, then lower it or strike back.
+func _state_guard(delta: float) -> void:
+	if target == null or not is_instance_valid(target) or target.is_out_of_fight():
+		_set_state(State.CHASE)
+		return
+	var to := target.global_position - global_position
+	to.y = 0.0
+	model.turn_toward(to, deg_to_rad(data.turn_speed) * 1.5 * delta)
+	_move(-to.normalized() * data.walk_speed * 0.35 if to.length() < 1.6 else Vector3.ZERO, delta)
+	if model.current_anim() != &"ual2/Sword_Block":
+		model.play(CharacterModel.ANIM_BLOCK, 0.1)
+	if to.length() > data.attack_range * 2.0:
+		_end_guard(false)
 	elif _state_time >= data.guard_time:
 		_end_guard(randf() < data.counter_chance)
 
@@ -1796,7 +1796,11 @@ func _state_return(delta: float) -> void:
 	model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 	# Heal up on the way home; jump back in if a player comes close again.
 	health = minf(max_health, health + max_health * 0.2 * delta)
+	_gave_up_left -= delta
 	var p := _find_player()
+	# Gave up reaching you from a safe spot: only comes back for you if you come close.
+	if p and _gave_up_left > 0.0 and p.global_position.distance_to(global_position) > data.attack_range + 1.5:
+		p = null
 	if p and global_position.distance_to(_spawn.origin) < data.leash_range * 0.6:
 		target = p
 		_set_state(State.CHASE)
@@ -1817,11 +1821,7 @@ func _die() -> void:
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
 		if e and e != self and e.data.martyr_fury and e.global_position.distance_to(global_position) < 12.0:
-	_gave_up_left -= delta
 			e._enrage()
-	# Gave up reaching you from a safe spot: only comes back for you if you come close.
-	if p and _gave_up_left > 0.0 and p.global_position.distance_to(global_position) > data.attack_range + 1.5:
-		p = null
 	# The last of a group nearby may hesitate (EnemyFight).
 	EnemyFight.friend_fell(self)
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
