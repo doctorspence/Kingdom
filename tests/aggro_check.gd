@@ -82,19 +82,19 @@ func _crossbow_needs_a_line() -> void:
 	await _reset_area()
 
 
-## Zealots blow a horn (call_range 20). Pack A is pulled into a fight by hand: pack B
-## 15 m off in clear view joins; pack W 20 m off behind a wall doesn't; pack F 60 m
-## off doesn't; pack C 45 m from A (but 25 m from B, in view) doesn't: B was pulled
-## by a horn and never calls on.
+## Zealots blow a horn (call_range 14, outpost pass 2026-11-28). Pack A is pulled into a
+## fight by hand: pack B 11 m off in clear view joins; pack W 12-13 m off behind a wall
+## doesn't; pack F 60 m off doesn't; pack C 22 m from A (but 11 m from B, in view)
+## doesn't: B was pulled by a horn and never calls on.
 func _horn_reach() -> void:
 	var a := await _add("zealot", C)
-	var b1 := await _add("zealot", C + Vector3(15, 0, 0))
-	var b2 := await _add("zealot", C + Vector3(16.5, 0, 1))
-	var w1 := await _add("zealot", C + Vector3(-20, 0, 0))
-	var w2 := await _add("zealot", C + Vector3(-21.5, 0, 1))
+	var b1 := await _add("zealot", C + Vector3(11, 0, 0))
+	var b2 := await _add("zealot", C + Vector3(12.5, 0, 1))
+	var w1 := await _add("zealot", C + Vector3(-12, 0, 0))
+	var w2 := await _add("zealot", C + Vector3(-13.2, 0, 1))
 	var f1 := await _add("zealot", C + Vector3(0, 0, 60))
-	var c1 := await _add("zealot", C + Vector3(45, 0, 0))
-	var c2 := await _add("zealot", C + Vector3(46.5, 0, 1))
+	var c1 := await _add("zealot", C + Vector3(22, 0, 0))
+	var c2 := await _add("zealot", C + Vector3(23.5, 0, 1))
 	_box(C + Vector3(-10, 2.5, 0), Vector3(2, 5, 24))
 	await _seconds(1.0)
 	a._aggro(player)  # player is far away: only the horn can wake the others
