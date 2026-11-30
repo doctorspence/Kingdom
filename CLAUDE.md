@@ -7,11 +7,13 @@ Read automatically at the start of every Claude Code session. Keep it short: the
 1. `HANDOFF.md`: where we are right now, plus the paths, ports and gotchas.
 2. `PRIORITIES.md`: what to do next. It's the only "next" list.
 3. `SPEC.md`: the owner's original brief and the "How to work" rules. Never edit it.
-4. `DESIGN_INBOX.md`: design and art-direction decisions from the owner's ChatGPT chats. Tell the owner what's new under "Waiting", then follow "How Claude Code handles the inbox" in that file.
+4. `WORLD_BIBLE.md`: established world facts, proposed lore and open questions. Preserve its canon-status labels; do not promote proposals to canon.
+5. `DESIGN_INBOX.md`: design and art-direction decisions from the owner's ChatGPT chats. Tell the owner what's new under "Waiting", then follow "How Claude Code handles the inbox" in that file.
 
 Before working on an area, read its doc:
 | Area | Doc |
 |---|---|
+| World history, factions, mythology, narrative mysteries and canon status | `WORLD_BIBLE.md` |
 | Game design, combat, classes, stats, loot, death, art direction (section 12.1), palette | `DESIGN.md` |
 | Zones 1-3 layout and story (Tithelands, Highcrown, Barrow Fells) | `ZONES_DESIGN.md` + the `ZONE*_MAP` images |
 | Zone 1 rebuild and performance plan | `ZONE1_OVERHAUL.md` |
