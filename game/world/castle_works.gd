@@ -64,6 +64,12 @@ var _wells: Array = []
 var _hollow := {}
 
 
+## Stairwell walls stand at least this far above the bank beside them.
+const BANK_LIP := 0.35
+## How far the stone sill runs past a tunnel end that comes out at ground level.
+const SILL := 1.1
+
+
 func _ready() -> void:
 	if layout == null or terrain == null:
 		return
@@ -1492,18 +1498,24 @@ func _tunnel(pts: Array, width: float, height: float) -> void:
 			var hi := maxf(q0.y, q1.y) + height
 			var ground := minf(_h(m.x, m.z), minf(_h(q0.x, q0.z), _h(q1.x, q1.z)))  # the lowest ground over the piece
 			var under := hi < ground - 0.3
-			# Open to the sky (a stairwell): its walls stand a meter above the ground round it.
-			var wall_top := hi if under else ground + 1.0
 			if was_under != null and bool(was_under) != under:
-				# Where the stairwell's opening ends, a wall across closes it above the roof.
+				# Where the stairwell's opening ends, a wall across closes it above the roof. It is as thick
+				# as the side walls and lies over the roofed side, so it also covers the cut edge of the ground.
 				var yb := hi if under else prev_hi
-				var yt := _h(q0.x, q0.z) + 1.0
+				var yt := maxf(_h(q0.x, q0.z) + 1.0, maxf(_bank(q0, basis.x, hw), _bank(q0, -basis.x, hw)) + BANK_LIP)
 				if yt > yb + 0.1:
-					_box(DARK_STONE, Transform3D(basis, Vector3(q0.x, (yb + yt) * 0.5, q0.z)), Vector3(width + 2.4, yt - yb, 0.4), true)
+					var into := basis.z * (0.65 if under else -0.65)
+					_box(DARK_STONE, Transform3D(basis, Vector3(q0.x, (yb + yt) * 0.5, q0.z) + into), Vector3(width + 2.4, yt - yb, 1.3), true)
 			was_under = under
 			prev_hi = hi
 			var seg := q0.distance_to(q1) if false else Vector2(q1.x - q0.x, q1.z - q0.z).length()
 			for s: float in [-1.0, 1.0]:
+				# Open to the sky (a stairwell): each wall stands a meter above the ground round it, and above
+				# the bank beside it, so no ground pokes over or through the stone.
+				var wall_top := hi
+				if not under:
+					var side := basis.x * s
+					wall_top = maxf(ground + 1.0, maxf(_bank(m, side, hw), maxf(_bank(q0, side, hw), _bank(q1, side, hw))) + BANK_LIP)
 				var at := Vector3(m.x, (lo - 0.6 + wall_top) * 0.5, m.z) + basis.x * s * (hw + 0.6)
 				_box(DARK_STONE, Transform3D(basis, at), Vector3(1.2, maxf(wall_top - lo + 0.6, 0.2), seg + 0.04), true)
 			if under:
@@ -1512,6 +1524,15 @@ func _tunnel(pts: Array, width: float, height: float) -> void:
 				_box(DARK_STONE, Transform3D(basis, Vector3(m.x, hi + th * 0.5, m.z)), Vector3(width + 2.4, th, seg + 0.04), true)
 				_indoor.append([AABB(Vector3(m.x - hw - 0.5, lo - 1.0, m.z - hw - 0.5), Vector3(width + 1.0, hi - lo + 1.0, width + 1.0)).merge(
 					AABB(Vector3(q0.x, lo - 1.0, q0.z), Vector3.ZERO)).merge(AABB(Vector3(q1.x, hi, q1.z), Vector3.ZERO)), 1.0])
+	# Where an end comes out at ground level, a stone sill runs on past it: the ground is cut in whole
+	# triangles, so without it the cut shows as a row of teeth.
+	for e: int in [0, pts.size() - 1]:
+		var p: Vector3 = pts[e]
+		var q: Vector3 = pts[1 if e == 0 else e - 1]
+		if absf(_h(p.x, p.z) - p.y) > 0.3:
+			continue
+		var out := Vector3(p.x - q.x, 0.0, p.z - q.z).normalized()
+		_box(DARK_STONE, Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), p + out * SILL * 0.5 - Vector3(0, 0.28, 0)), Vector3(width + 2.4, 0.6, SILL), true)
 	# Corner cells: floor, ceiling, and walls on the sides no piece comes in from.
 	for i in range(1, pts.size() - 1):
 		var p: Vector3 = pts[i]
@@ -1530,6 +1551,13 @@ func _tunnel(pts: Array, width: float, height: float) -> void:
 				continue
 			var at := Vector3(p.x + d.x * (hw + 0.6), (p.y - 0.6 + top) * 0.5, p.z + d.y * (hw + 0.6))
 			_box(DARK_STONE, Transform3D(Basis(), at), Vector3(1.2 if d.x != 0.0 else width + 2.4, maxf(top - p.y + 0.6, 0.2), width + 2.4 if d.x != 0.0 else 1.2), true)
+
+
+## The highest ground along the outer face of a tunnel wall: `side` is the unit vector from the
+## centreline to that wall, `hw` the tunnel's half width.
+func _bank(at: Vector3, side: Vector3, hw: float) -> float:
+	var p := at + side * (hw + 1.2)
+	return _h(p.x, p.z)
 
 
 # ---- ledges, drawbridge, siege camp ----------------------------------------------------
@@ -1582,7 +1610,8 @@ func _ledge(pts: Array, opts: Dictionary = {}) -> void:
 			var p := a.lerp(b, k * 3.0 / run)
 			var pf := p + drop_dir * 0.9
 			var g := _h(pf.x, pf.z)
-			if p.y - g > 0.4:
+			# (No post down through a stairwell or a sewer mouth under the ledge.)
+			if p.y - g > 0.4 and not _in_well(pf.x, pf.z, 1.3):
 				_box(WOOD, Transform3D(Basis(), Vector3(pf.x, (p.y + g) * 0.5 - 0.2, pf.z)), Vector3(0.22, p.y - g, 0.22), false)
 			_box(WOOD, Transform3D(Basis(), p + drop_dir * 1.1 + Vector3(0, 0.5, 0)), Vector3(0.1, 1.0, 0.1), false)
 		_box(_rope(), Transform3D(slope, mid + drop_dir * 1.1 + Vector3(0, 0.95, 0)), Vector3(0.05, 0.05, run + 0.4), false)
@@ -1852,14 +1881,16 @@ func _st(mat: Material, at: Vector3) -> SurfaceTool:
 	return d[mat]
 
 
+## A triangle seen from the side where a, b, c run counter-clockwise: the normal points that way.
+## Godot draws the CLOCKWISE side, so the vertices go in as a, c, b.
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	var n := (b - a).cross(c - a).normalized()
 	st.set_normal(n)
 	st.add_vertex(a)
 	st.set_normal(n)
-	st.add_vertex(b)
-	st.set_normal(n)
 	st.add_vertex(c)
+	st.set_normal(n)
+	st.add_vertex(b)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
@@ -1927,9 +1958,10 @@ func _roof(mat: Material, basis: Basis, eave_center: Vector3, w: float, d: float
 	var ax := basis.x
 	var az := basis.z
 	if along_x:
+		# A quarter turn, not a swap: a mirrored roof would be drawn inside out.
 		var t := ax
 		ax = az
-		az = t
+		az = -t
 		var tw := w
 		w = d
 		d = tw

@@ -11,6 +11,9 @@ extends RefCounted
 ## 10% smaller than v2: the numbers here are v2's times 0.9).
 
 const L := preload("res://levels/highcrown/highcrown_layout.gd")
+## No tree grows within TREE_CLEAR m of a cut in the ground (a sewer mouth or stairwell), no boulder within ROCK_CLEAR.
+const TREE_CLEAR := 7.0
+const ROCK_CLEAR := 3.0
 
 var noise: FastNoiseLite
 
@@ -167,6 +170,8 @@ func forest(x: float, z: float) -> float:
 	f = maxf(f, 0.4 * smoothstep(-112.5, -135.0, z))
 	if absf(x - L.RIVER_X) < 8.1:
 		f = 0.0
+	if _near_opening(x, z, TREE_CLEAR):
+		return 0.0  # no trunks, roots or low boughs in a sewer mouth or stairwell
 	return f
 
 
@@ -194,7 +199,17 @@ func rocks(x: float, z: float) -> float:
 		for p: Vector3 in t[1]:
 			if Vector2(x - p.x, z - p.z).length() < 9.0 and x > 130.0:
 				r = 0.0  # keep boulders off the culvert mouth
+	if _near_opening(x, z, ROCK_CLEAR):
+		r = 0.0
 	return r
+
+
+## Is (x, z) within `margin` of a place where the ground is cut open for a tunnel or a room?
+func _near_opening(x: float, z: float, margin: float) -> bool:
+	for hl: Dictionary in holes:
+		if _out(x, z, hl.x0, hl.z0, hl.x1, hl.z1) < margin:
+			return true
+	return false
 
 
 ## Camp litter in the Siege Lines, nothing inside the walls (the walls bring their own props).
@@ -272,6 +287,41 @@ func _init() -> void:
 		holes.append({"x0": pit[0], "z0": pit[1], "x1": pit[2], "z1": pit[3]})
 
 
+## The ground is also cut over every piece CastleWorks._tunnel leaves open to the sky (the same
+## 1.5 m pieces), and a little way under the end wall, so no ground juts out over a stairwell.
+func _open_pieces(pts: Array, hw: float, hh: float) -> void:
+	var half := hw - 0.35   # the tunnel's own half width
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var len_ := Vector2(b.x - a.x, b.z - a.z).length()
+		var s0 := half if i > 0 else 0.0
+		var s1 := len_ - (half if i < pts.size() - 2 else 0.0)
+		if s1 - s0 < 0.05:
+			continue
+		var pa := a.lerp(b, s0 / len_)
+		var pb := a.lerp(b, s1 / len_)
+		pa.y = a.y
+		pb.y = b.y
+		var d2 := Vector2(b.x - a.x, b.z - a.z) / len_
+		var side := Vector2(-d2.y, d2.x) * hw
+		var pieces := maxi(1, ceili((s1 - s0) / 1.5))
+		for k in pieces:
+			var q0 := pa.lerp(pb, float(k) / pieces)
+			var q1 := pa.lerp(pb, float(k + 1) / pieces)
+			var m := (q0 + q1) * 0.5
+			var ground := minf(base(m.x, m.z), minf(base(q0.x, q0.z), base(q1.x, q1.z)))
+			if maxf(q0.y, q1.y) + hh < ground - 0.3 or minf(q0.y, q1.y) > ground + 0.3:
+				continue
+			# (Not past the tunnel's own ends: the stone sill there only covers so much.)
+			var back := 0.0 if (i == 0 and k == 0) else 0.6
+			var fwd := 0.0 if (i == pts.size() - 2 and k == pieces - 1) else 0.6
+			var c0 := Vector2(q0.x, q0.z) - d2 * back
+			var c1 := Vector2(q1.x, q1.z) + d2 * fwd
+			var r := Rect2(c0 + side, Vector2.ZERO).expand(c0 - side).expand(c1 + side).expand(c1 - side)
+			holes.append({"x0": r.position.x, "z0": r.position.y, "x1": r.end.x, "z1": r.end.y})
+
+
 ## Where a tunnel or underground room comes up through the ground, leave the surface out.
 func _find_holes() -> void:
 	for t: Array in L.TUNNELS:
@@ -304,6 +354,7 @@ func _find_holes() -> void:
 					open = false
 			if open:
 				holes.append({"x0": run.position.x, "z0": run.position.y, "x1": run.end.x, "z1": run.end.y})
+		_open_pieces(pts, hw, hh)
 	for r: Array in L.ROOMS:
 		var g := base(r[1], r[2])
 		if r[3] < g - 0.2 and r[3] + r[6] > g - 0.5:
