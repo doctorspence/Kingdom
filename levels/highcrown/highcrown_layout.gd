@@ -570,12 +570,14 @@ static var PACKS := [
 	["BarracksPatrol", -108.0, 45.0, {"patrol": [Vector2(0, 20), Vector2(0, -20)]}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, 2.0]]],
 	["RoofWatch", -126.0, 48.0, {"y": 20.4, "perch": true, "yaw": -90.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["GranaryRoof", -126.3, 11.0, {"y": 20.4, "perch": true, "yaw": 180.0}, [["wk_crossbowman", 1, 0, 0]]],
-	["MessHall", -88.0, 52.0, {}, [["wk_recruit", 2, 0, 0], ["wk_acolyte", 1, 3.0, 0]]],
+	["MessHall", -88.0, 52.0, {}, [["wk_recruit", 2, 0, 0], ["wk_acolyte", 1, -5.0, 0]]],  # the acolyte off the table
 	["WestWalk", -135.0, 32.0, {"y": 34.0}, [["zealot", 1, 0, 0], ["wk_crossbowman", 1, 0, -6.0, {"perch": true, "yaw": 180.0}]]],
 	["Stables", 88.0, 34.0, {}, [["war_dog", 2, 0, 0], ["wk_recruit", 1, 2.0, 2.0]]],
 	["KennelYard", 104.0, 70.0, {}, [["war_dog", 3, 0, 0]]],
 	["Smithy", 55.8, 70.2, {}, [["wk_recruit", 2, 0, 0], ["wk_cleanser", 1, 2.0, 0]]],
-	["Armoury", 88.2, 5.4, {}, [["wk_executioner", 1, 0, 0], ["zealot", 2, 0, 3.0]]],
+	# In the open strip by the west door, not between the two long tables (he used to stand in the
+	# 1.9 m gap between them, where you could hit him across a table he couldn't get over).
+	["Armoury", 83.9, 5.4, {"post": "watch", "yaw": 90.0}, [["wk_executioner", 1, 0, 0], ["zealot", 2, 0, 3.6]]],
 	["EastWalkBow", 135.0, 50.0, {"y": 34.0, "perch": true, "yaw": 90.0}, [["wk_crossbowman", 1, 0, 0]]],
 	["SouthWalkGuard", -60.0, 84.6, {"y": 34.0, "min_players": 3}, [["zealot", 2, 0, 0]]],
 	# 5. The Inner Castle.
@@ -585,7 +587,7 @@ static var PACKS := [
 	["Graves", -90.0, -28.8, {"named": "sir_gaspard", "named_chance": 0.1}, [["zealot", 2, 0, 0], ["wk_cleanser", 1, 2.0, 2.0]]],
 	["ChapelClose", -40.0, -42.0, {"named": "wk_inquisitor", "named_chance": 0.12}, [["wk_acolyte", 2, 0, 0], ["zealot", 1, 2.0, 2.0]]],
 	["ChapelNave", -59.4, -36.0, {}, [["wk_acolyte", 2, 0, 0], ["wk_cleanser", 1, 0, -2.0]]],
-	["Commandery", 33.0, -21.0, {}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 3.0, -2.0]]],
+	["Commandery", 29.8, -21.0, {}, [["zealot", 2, 0, 0], ["wk_crossbowman", 1, 0, -3.0]]],  # by the door, not between the tables
 	["Aldous", 0.0, -54.0, {"y": INNER_Y}, [["hc_aldous_grey", 1, 0, 0]]],
 	["NobleHall", 61.2, -38.0, {}, [["wk_acolyte", 2, 0, 0], ["zealot", 1, 0, 3.0]]],
 	# The east ward (between the Great Hall and the noble wing, up to the postern): an L-shaped

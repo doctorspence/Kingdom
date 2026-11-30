@@ -104,6 +104,9 @@ const ZONES := {
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.
 var arrival := ""
+## An `arrival` that starts with this names a shrine instead: fast travel from
+## another zone's map puts the party at that shrine ("shrine:<shrine_id>").
+const SHRINE_ARRIVAL := "shrine:"
 ## True from the moment a friend leaves for the next zone until they have joined again.
 var _traveling := false
 var _retries := 0

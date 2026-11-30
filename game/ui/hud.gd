@@ -465,6 +465,15 @@ func _on_travel_chosen(shrine: Shrine) -> void:
 
 func _on_shrine_discovered(shrine_name: String) -> void:
 	Audio.sfx(&"shrine_found")
+## A shrine in another zone, picked on the map: the party travels there.
+func _on_zone_travel_chosen(zone_id: String, shrine_id: String) -> void:
+	var why := player.travel_to_zone_shrine(zone_id, shrine_id)
+	if why != "":
+		show_banner(why)
+		return
+	_close_panels()
+
+
 	show_banner("Shrine found: %s\nRest at any shrine to travel here" % shrine_name)
 
 
@@ -938,6 +947,7 @@ func _build() -> void:
 	_camp_panel.closed.connect(func() -> void: _shrine_menu.visible = true)
 	root.add_child(_camp_panel)
 
+	_map_panel.zone_travel_chosen.connect(_on_zone_travel_chosen)
 	_settings_panel = SettingsPanel.new()
 	_place(_settings_panel, Control.PRESET_CENTER, Rect2(-380, -330, 760, 660))
 	_settings_panel.closed.connect(func() -> void:

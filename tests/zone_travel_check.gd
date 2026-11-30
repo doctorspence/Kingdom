@@ -96,7 +96,46 @@ func _run() -> void:
 	if p:
 		await _secs(1.0)
 		_ok(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(36, -121)) < 8.0, "inside the North Postern (%s)" % p.global_position)
+		await _fast_travel_between_zones(p)
 	_end()
+
+
+## Fast travel to a shrine found in another zone: from Highcrown's map, straight
+## to the Tithelands' Crossroads shrine (saves are off in checks, so the find is
+## written into the character's exploration by hand, as the save would carry it).
+func _fast_travel_between_zones(p: Player) -> void:
+	_clear_enemies()
+	await _secs(0.5)
+	var tithe := "%s/tithelands" % Net.world_name
+	_ok(p.travel_to_zone_shrine("tithelands", "crossroads") != "", "can't travel to a shrine you haven't found")
+	p.exploration.discover_shrine(tithe, &"crossroads")
+	p.exploration.note_shrine(tithe, &"crossroads", "The Crossroads", Vector3(0, 0, 40), 364.0)
+	var hud := get_tree().current_scene.get_node_or_null(^"Hud")
+	var map: MapPanel = hud.get(&"_map_panel") if hud else null
+	_ok(map != null, "Highcrown has a map")
+	if map == null:
+		return
+	map.open(p, true)
+	await _secs(0.2)
+	var names := map.travel_buttons().map(func(b: Button) -> String: return b.text)
+	_ok(names.has("The Crossroads"), "the map offers the Tithelands' Crossroads from Highcrown (%s)" % [names])
+	# This character has never been in the Sallow Mire (checks keep no save): it isn't on the map.
+	var tabs := (map.get(&"_tabs") as Node).get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion()).map(func(b: Node) -> String: return (b as Button).text)
+	_ok(tabs.has("The Tithelands") and not tabs.has("The Sallow Mire"), "a zone you've never been to isn't on the map (%s)" % [tabs])
+	map.call(&"_zoom_by", 1.0 / MapPanel.ZOOM_STEP, Vector2(300, 300))
+	_ok(map.view == MapPanel.REALM_VIEW, "zooming out past the zone shows the whole realm")
+	map.call(&"_zoom_by", MapPanel.ZOOM_STEP, Vector2(300, 300))
+	map.call(&"_zoom_by", MapPanel.ZOOM_STEP, Vector2(300, 300))
+	_ok(map.view != MapPanel.REALM_VIEW and float(map.get(&"_zoom")) > 1.1, "and zooming in opens a zone, closer")
+	map.choose("tithelands", "crossroads")
+	p = await _wait_player("Tithelands")
+	_ok(p != null, "fast travelled to the Tithelands")
+	if p == null:
+		return
+	await _secs(1.0)
+	var shrine := Shrine.by_id(get_tree(), &"crossroads")
+	_ok(shrine != null and p.global_position.distance_to(shrine.spawn_transform().origin) < 3.0,
+			"standing at the Crossroads shrine (%s)" % p.global_position)
 
 
 func _end() -> void:

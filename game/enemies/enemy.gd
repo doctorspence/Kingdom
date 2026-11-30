@@ -82,6 +82,16 @@ const SAME_LEVEL := 3.0
 ## it is put back on its post.
 const RETURN_STUCK := 20.0
 const RETURN_STUCK_CLEAR := 25.0
+## Chasing but held up by a table, pillar or wall corner (moving at under this
+## share of the speed it wants, for BLOCKED_TIME): it picks a way round, walking
+## that way for DETOUR_TIME or until the way to you is clear again.
+const BLOCKED_SHARE := 0.35
+const BLOCKED_TIME := 0.3
+const DETOUR_TIME := 0.9
+## No closer to you than its best for this long, while you're out of its reach
+## (a safe spot: a ledge, the far side of a table): it gives up and walks home,
+## healing as it goes, so damage from somewhere it can't get to doesn't stick.
+const UNREACHABLE_TIME := 7.0
 
 @export var data: EnemyData
 ## Optional patrol route (world points). Empty = stand guard.
@@ -160,6 +170,13 @@ var _quiet := {}
 var _last_noticed := Vector3.ZERO  # where it last saw or heard someone
 var _los := {}  # player instance id -> [physics frame checked, clear view?] (_can_see_cached)
 var _unseen := 0.0  # chasing: seconds since it last saw its target
+var _blocked := 0.0  # chasing: seconds held up by something in the way
+var _detour := Vector3.ZERO  # the way round it is taking (zero: none)
+var _detour_left := 0.0
+var _last_chase_pos := Vector3.ZERO
+var _best_reach := INF  # chasing: the closest it has got to its target lately
+var _no_progress := 0.0  # ...and seconds since it last got closer than that
+var _gave_up_left := 0.0  # gave up reaching you: seconds it won't be lured straight back
 
 ## On a tower or wall top (SpawnPoint.perch): never moves, only turns, shoots and fights.
 var _perched := false
@@ -925,6 +942,8 @@ func _state_idle(delta: float) -> void:
 			model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 	else:
 		_move(Vector3.ZERO, delta)
+	if s == State.RETURN or s == State.IDLE or s == State.ATTACK:
+		_reset_reach()  # an attack means it got to you; home means a fresh start
 		if post.enabled:
 			post.tick(delta)
 		else:
@@ -956,6 +975,13 @@ func _notice(p: Player) -> void:
 		_aggro(p)
 		return
 	target = p
+	if _gave_up_left > 0.0:
+		# Just gave up on someone it couldn't reach: ignores them unless they come close.
+		_gave_up_left -= delta
+		var near := _find_player()
+		if near == null or near.global_position.distance_to(global_position) > data.attack_range + 1.5:
+			return
+		_gave_up_left = 0.0
 	_alarm_time = EnemyPost.READY_TIME
 	_alarm_horn = true
 	post.alert_friends(p)
@@ -1271,7 +1297,9 @@ func _state_chase(delta: float) -> void:
 		if dist < 7.0:
 			var spot := _slot_point() - global_position
 			spot.y = 0.0
-			if spot.length() > 0.3:
+			# Its own spot in the ring, unless that is through a wall (a doorway): then
+			# straight at you, and it spreads out once it is through.
+			if spot.length() > 0.3 and _way_clear(spot, minf(spot.length(), 2.0)):
 				heading = spot.normalized()
 		_move(heading * speed, delta)
 		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, speed < 3.0)
@@ -1284,6 +1312,11 @@ func _state_chase(delta: float) -> void:
 		spot.y = 0.0
 		if spot.length() > 0.5:
 			_move(spot.normalized() * data.walk_speed * 1.1, delta)
+	# A gap-closer (an attack meant for further than its normal reach): use it from range.
+	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
+			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
+		_start_attack(dist)
+		return
 		else:
 			if randf() < delta * 0.5:
 				_strafe_dir = -_strafe_dir
@@ -1294,8 +1327,13 @@ func _state_chase(delta: float) -> void:
 		else:
 			model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 
+		heading = _steer_round(heading, to, speed, delta)
+		if _detour_left > 0.0:
+			speed = maxf(speed, data.run_speed * 0.85)  # hurries round what's in the way
 
 func _start_guard() -> void:
+		if can_swing and not archer and not data.boss and _gave_up_reaching(dist, delta):
+			return
 	_pressure = 0
 	_guard_hits = 0
 	_set_state(State.GUARD)
@@ -1316,6 +1354,134 @@ func _state_guard(delta: float) -> void:
 		model.play(CharacterModel.ANIM_BLOCK, 0.1)
 	if to.length() > data.attack_range * 2.0:
 		_end_guard(false)
+## Has an attack for further than its normal reach (a gap-closer) that fits `dist`?
+func _has_charge_for(dist: float) -> bool:
+	if dist <= data.attack_range:
+		return false
+	for a in _attacks():
+		if a.min_use_distance > data.attack_range and dist >= a.min_use_distance and dist <= a.max_use_distance \
+				and a.projectile_speed <= 0.0:
+			return true
+	return false
+
+
+## Chasing: if something is in the way (it isn't getting anywhere), it looks to
+## either side for the nearest place it can walk to from which the way to you is
+## open (the end of a table or wall, a doorway) and goes there first.
+func _steer_round(heading: Vector3, to: Vector3, speed: float, delta: float) -> Vector3:
+	var goal := global_position + to
+	if _detour_left > 0.0:
+		_detour_left -= delta
+		if _line_clear(global_position, goal):
+			_detour_left = 0.0  # past it: straight at you again
+			return heading
+		var g := _detour - global_position
+		g.y = 0.0
+		if g.length() > 0.4:
+			return g.normalized()
+		_detour_left = 0.0
+	# How far it really got since last frame (velocity can say it's moving while a
+	# table holds it in place).
+	var moved := (global_position - _last_chase_pos) / maxf(delta, 0.001)
+	moved.y = 0.0
+	_last_chase_pos = global_position
+	if speed > 0.5 and moved.dot(heading) < speed * BLOCKED_SHARE:
+		_blocked += delta
+	else:
+		_blocked = maxf(_blocked - delta, 0.0)
+	if _blocked < BLOCKED_TIME:
+		return heading
+	_blocked = 0.0
+	# It only plans a way round to you if it knows where you are: it sees you, or you're
+	# near enough to hear. Slip out of sight and earshot and it loses you (STEALTH_PLAN.md).
+	if to.length() > data.hearing_range and target and not _can_see_cached(target):
+		return heading
+	# Sideways along what's in the way (and a step back off it), nearest first.
+	var ahead := Vector3(to.x, 0, to.z).normalized()
+	var lateral := ahead.cross(Vector3.UP)
+	# Tested from half a metre back, so rays don't start touching what it's pressed against.
+	var from := global_position - ahead * 0.5
+	for k in [1.0, 2.0, 3.0, 4.5, 6.0, 8.0, 10.0]:
+		for side in [_strafe_dir, -_strafe_dir]:
+			for back in [0.5, 1.5]:
+				var p: Vector3 = global_position + lateral * side * k - ahead * back
+				# From there it can see you, or at least go on forward past the thing (its end).
+				if _line_clear(from, p) and (_line_clear(p, goal) or _line_clear(p, p + ahead * minf(to.length(), 4.0))):
+					_strafe_dir = side
+					_detour = p
+					_detour_left = DETOUR_TIME + k / maxf(data.run_speed, 1.0)
+					var d := p - global_position
+					d.y = 0.0
+					return d.normalized()
+	# Nowhere in sight: feel along it, keeping to one side.
+	for side in [_strafe_dir, -_strafe_dir]:
+		for deg in [50.0, 90.0, 130.0]:
+			var d := heading.rotated(Vector3.UP, deg_to_rad(deg) * side)
+			if _way_clear(d, 1.6):
+				_strafe_dir = side
+				_detour = global_position + d * 1.6
+				_detour_left = DETOUR_TIME
+				return d
+	return heading
+
+
+## Could it walk straight from `a` to `b`: nothing solid at table-top or chest height,
+## a body's width either side.
+func _line_clear(a: Vector3, b: Vector3) -> bool:
+	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+	if flat.length() < 0.05:
+		return true
+	var side := flat.normalized().cross(Vector3.UP) * 0.35 * data.scale
+	var space := get_world_3d().direct_space_state
+	for h in [0.45, 1.2]:
+		for off in [Vector3.ZERO, side, -side]:
+			var q := PhysicsRayQueryParameters3D.create(a + Vector3.UP * h + off, Vector3(b.x, a.y, b.z) + Vector3.UP * h + off, 1)
+			if not space.intersect_ray(q).is_empty():
+				return false
+	return true
+
+
+## Nothing solid (walls, tables, rocks) within `dist` that way, at table-top and chest height.
+func _way_clear(dir: Vector3, dist: float) -> bool:
+	if dir.length_squared() < 0.01:
+		return false
+	dir = Vector3(dir.x, 0, dir.z).normalized()
+	var space := get_world_3d().direct_space_state
+	var side := dir.cross(Vector3.UP) * 0.35 * data.scale
+	for h in [0.45, 1.2]:
+		for off in [Vector3.ZERO, side, -side]:
+			var from: Vector3 = global_position + Vector3.UP * h + off
+			var q := PhysicsRayQueryParameters3D.create(from, from + dir * dist, 1)
+			if not space.intersect_ray(q).is_empty():
+				return false
+	return true
+
+
+## Chasing and no closer for UNREACHABLE_TIME: it can't get to you (a safe spot).
+## It gives up and walks home, healing (see _state_return), and won't be drawn
+## straight back unless you come within its reach.
+func _gave_up_reaching(dist: float, delta: float) -> bool:
+	if dist < _best_reach - 0.75:
+		_best_reach = dist
+		_no_progress = 0.0
+		return false
+	_no_progress += delta
+	if _no_progress < UNREACHABLE_TIME:
+		return false
+	_reset_reach()
+	_gave_up_left = UNREACHABLE_TIME
+	target = null
+	_set_state(State.RETURN)
+	return true
+
+
+func _reset_reach() -> void:
+	_best_reach = INF
+	_no_progress = 0.0
+	_blocked = 0.0
+	_detour_left = 0.0
+
+
 	elif _state_time >= data.guard_time:
 		_end_guard(randf() < data.counter_chance)
 
@@ -1651,7 +1817,11 @@ func _die() -> void:
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
 		if e and e != self and e.data.martyr_fury and e.global_position.distance_to(global_position) < 12.0:
+	_gave_up_left -= delta
 			e._enrage()
+	# Gave up reaching you from a safe spot: only comes back for you if you come close.
+	if p and _gave_up_left > 0.0 and p.global_position.distance_to(global_position) > data.attack_range + 1.5:
+		p = null
 	# The last of a group nearby may hesitate (EnemyFight).
 	EnemyFight.friend_fell(self)
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
@@ -1731,7 +1901,9 @@ func _lost_track(delta: float) -> bool:
 	if data.boss or _taunt_time > 0.0 or target == null:
 		_unseen = 0.0
 		return false
-	if global_position.distance_to(target.global_position) <= LOSE_TRACK_NEAR or _can_see_cached(target):
+	# Near enough to hear you (just the other side of a wall): it still knows where you are.
+	var d := global_position.distance_to(target.global_position)
+	if d <= LOSE_TRACK_NEAR or d <= data.hearing_range or _can_see_cached(target):
 		_unseen = 0.0
 		return false
 	_unseen += delta

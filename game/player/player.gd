@@ -1024,7 +1024,9 @@ func _explore() -> void:
 	exploration.reveal(key, global_position, EXPLORE_RADIUS, z.size)
 	for n in get_tree().get_nodes_in_group(&"interactables"):
 		var s := n as Shrine
-		if s and s.is_active() and s.global_position.distance_to(global_position) < SHRINE_FIND_RANGE \
+		if s == null or not s.is_active():
+			continue
+		if s.global_position.distance_to(global_position) < SHRINE_FIND_RANGE \
 				and exploration.discover_shrine(key, s.shrine_id):
 			shrine_discovered.emit(s.shrine_name)
 
@@ -1043,6 +1045,9 @@ func found_shrines() -> Array[Shrine]:
 
 
 ## Fast travel to a shrine you've found. Returns "" or why you can't.
+		# Keep its name and place, so the map can offer it from other zones.
+		if exploration.found_shrines(key).has(String(s.shrine_id)) and exploration.shrine_info(key, String(s.shrine_id)).is_empty():
+			exploration.note_shrine(key, s.shrine_id, s.shrine_name, s.global_position, z.size)
 func travel_to(shrine: Shrine) -> String:
 	if not is_multiplayer_authority():
 		return "Not yours"
@@ -1065,9 +1070,14 @@ func travel_to(shrine: Shrine) -> String:
 ## Coming back into a world: start at the last shrine you rested at there.
 func _start_at_last_shrine() -> void:
 	var key := world_key()
-	if key == "" or Net.arrival != "":
-		return  # just travelled here from another zone: start at the way in
-	var s := Shrine.by_id(get_tree(), StringName(exploration.last_shrine(key)))
+	if key == "":
+		return
+	var id := exploration.last_shrine(key)
+	if Net.arrival.begins_with(Net.SHRINE_ARRIVAL):
+		id = Net.arrival.substr(Net.SHRINE_ARRIVAL.length())  # fast travelled here from another zone
+	elif Net.arrival != "":
+		return  # just walked here from another zone: start at the way in
+	var s := Shrine.by_id(get_tree(), StringName(id))
 	if s == null:
 		return
 	_spawn = s.spawn_transform()
@@ -1078,6 +1088,26 @@ func _start_at_last_shrine() -> void:
 
 
 func save_character() -> void:
+
+## Fast travel to a shrine you found in another zone: the whole party goes
+## (like walking through a zone exit), arriving at that shrine. Returns "" or why not.
+func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
+	if not is_multiplayer_authority():
+		return "Not yours"
+	if state == State.DEAD or state == State.DOWNED:
+		return "You can't travel now"
+	if not Net.ZONES.has(zone_id):
+		return "There is no such place"
+	if not exploration.found_shrines("%s/%s" % [Net.world_name, zone_id]).has(shrine_id):
+		return "You haven't found that shrine"
+	if Shrine.enemies_near(get_tree(), global_position):
+		return "Can't travel: enemies nearby"
+	if not multiplayer.is_server():
+		return "Only the host can lead the party to another zone"
+	Net.travel(zone_id, Net.SHRINE_ARRIVAL + shrine_id)
+	return ""
+
+
 	if not is_multiplayer_authority() or stats == null or not Net.save_settings_enabled:
 		return
 	SaveSystem.save_character({

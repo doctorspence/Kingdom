@@ -162,7 +162,7 @@ func _run() -> void:
 	var map: MapPanel = hud.get(&"_map_panel")
 	map.open(player, true)
 	await _frames(3)
-	_check("the map opens, with every found shrine to travel to", map.visible and map.find_children("*", "Button", true, false).size() == player.found_shrines().size())
+	_check("the map opens, with every found shrine to travel to", map.visible and map.travel_buttons().size() == player.found_shrines().size())
 	map.close()
 
 	# --- Day, night and rain ------------------------------------------------------------
