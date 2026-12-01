@@ -1577,18 +1577,43 @@ func _ally_in_the_way(to: Vector3) -> bool:
 
 
 ## A gentle push away from enemies we overlap, so bodies never sit inside each other.
+## The living enemies by 4 m grid cell, built once per physics frame (a pair must be
+## closer than 0.55 * (scale + scale) <= 1.9 m to push): each enemy then looks at nine
+## cells instead of every enemy in the zone (that O(n^2) walk cost 25 ms a tick with
+## the Great Hall's pack awake).
+static var _sep_frame := -1
+static var _sep_cells := {}
+
+
 func _separation() -> Vector3:
+	var frame := Engine.get_physics_frames()
+	if _sep_frame != frame:
+		_sep_frame = frame
+		_sep_cells.clear()
+		for n in get_tree().get_nodes_in_group(&"enemies"):
+			var o := n as Enemy
+			if o == null or o.state == State.DEAD:
+				continue
+			var p := o.global_position
+			var key := Vector2i(floori(p.x / 4.0), floori(p.z / 4.0))
+			if _sep_cells.has(key):
+				_sep_cells[key].append(o)
+			else:
+				_sep_cells[key] = [o]
 	var push := Vector3.ZERO
-	for n in get_tree().get_nodes_in_group(&"enemies"):
-		var e := n as Enemy
-		if e == null or e == self or e.state == State.DEAD:
-			continue
-		var away := global_position - e.global_position
-		away.y = 0.0
-		var need := 0.55 * (data.scale + e.data.scale)
-		var d := away.length()
-		if d < need:
-			push += (away / maxf(d, 0.05)) * (need - d) / need
+	var c := Vector2i(floori(global_position.x / 4.0), floori(global_position.z / 4.0))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var cell: Array = _sep_cells.get(c + Vector2i(dx, dz), [])
+			for e: Enemy in cell:
+				if e == self or e.state == State.DEAD:
+					continue
+				var away := global_position - e.global_position
+				away.y = 0.0
+				var need := 0.55 * (data.scale + e.data.scale)
+				var d := away.length()
+				if d < need:
+					push += (away / maxf(d, 0.05)) * (need - d) / need
 	return push
 
 
@@ -1842,6 +1867,11 @@ func _move(horizontal_velocity: Vector3, delta: float, instant := false) -> void
 	velocity.x = h.x
 	velocity.z = h.z
 	velocity.y = velocity.y - 22.0 * delta if not is_on_floor() else -0.1
+	# Standing still on the floor: the slide finds nothing new, and it is the dearest call
+	# in the tick (about 90 us each; the Great Hall's awake pack was 20 ms of it). Do it
+	# only every 10th tick (staggered) to notice a floor going or a gate closing.
+	if is_on_floor() and h.length_squared() < 0.0001 and (Engine.get_physics_frames() + get_instance_id()) % 10 != 0:
+		return
 	move_and_slide()
 
 

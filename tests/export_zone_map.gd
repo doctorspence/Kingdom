@@ -7,16 +7,20 @@ extends Node
 
 const PX := 2048
 
-## Labels: [text, x, z].
+## Labels: [text, x, z]. Highcrown's numbers are the layout's own (metres, the v3/v4 layout: already scaled,
+## no further x 0.9). The room names are the scene's names; docs/highcrown/HIGHCROWN_AS_BUILT*.png (made by
+## tests/export_highcrown_asbuilt.gd) has the full labelled plans.
 const LABELS := {
 	"highcrown": [
-		["SIEGE LINES", 0, 175], ["Great Gate", 0, 100], ["Gate Yard", 0, 76], ["OUTER BAILEY", 0, 30],
-		["Barracks", -98, 40], ["Stables", 100, 44], ["Armoury", 98, 6], ["Smithy", 62, 78],
-		["Rule Gate", 0, -6], ["INNER CASTLE", -30, -20], ["Great Hall", 0, -52], ["Chapel", -66, -48],
-		["Noble Wing", 68, -50], ["Guard Quarters", -64, -94], ["KEEP", 0, -97], ["North Postern", 40, -118],
-		["Cliff Path", 162, 80], ["Breach", 150, 10], ["Culverts (under)", 135, 52], ["Graves", -100, -32],
-		["Crown Water (gorge)", 182, -60], ["to Tithelands", 134, 214], ["to Sallow Mire", 40, -152],
-		["Granary", -98, 74], ["Mess Hall", -60, 60], ["Kennels", 110, 80], ["Commandery", 46, -36], ["Archive", -38, -78],
+		["SIEGE LINES", 0, 175], ["Great Gate", 0, 90], ["Gate Yard", 0, 70], ["OUTER BAILEY", 0, 30],
+		["Barracks", -126, 40], ["Granary", -126, 9], ["Mess Hall", -88, 52], ["Stables", 90, 40], ["Armoury", 88, 5],
+		["Smithy", 56, 70], ["Kennels", 104, 70], ["Rule Gate", 0, -6], ["INNER CASTLE", -30, -12],
+		["Great Hall", 0, -47], ["Chapel", -59, -43], ["Noble Wing", 61, -45], ["Guard Quarters", -58, -85],
+		["Commandery", 33, -21], ["Archive", -33, -68], ["KEEP", 0, -84], ["North Postern", 36, -108],
+		["Cliff Path", 150, 60], ["Gorge Tower", 135, 26], ["Armoury Tower", 101, -5], ["Noble Tower", 75, -57],
+		["Scarp Tower", -101, -79], ["Scarp Ledges", -108, -45], ["Midden", -128, -60], ["Westfoot", -144, 40],
+		["North Ravine", -160, -116], ["Graves", -90, -29], ["Crown Water (gorge)", 190, -60],
+		["to Tithelands", 121, 193], ["to Sallow Mire", 36, -145],
 	],
 	"sallow_mire": [
 		["Postern Stair (arrival)", 0, 160], ["Old Causeway", -20, 100], ["Drowned Hamlet", -100, 60],
@@ -76,8 +80,7 @@ func _run() -> void:
 	cam.make_current()
 	_grid(scene, size)
 	for l: Array in LABELS.get(zone, []):
-		var k := 0.9 if zone == "highcrown" else 1.0  # Highcrown was shrunk by 0.9 round its centre
-		_label(scene, l[0], Vector3(l[1] * k, 200, l[2] * k), 40 if String(l[0]).to_upper() == String(l[0]) else 30)
+		_label(scene, l[0], Vector3(l[1], 200, l[2]), 40 if String(l[0]).to_upper() == String(l[0]) else 30)
 	for i in 30:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
