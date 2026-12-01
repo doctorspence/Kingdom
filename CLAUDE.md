@@ -51,6 +51,8 @@ A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are i
 - The older `kingdom-*` and `highcrown-*` agents are still installed; workflow section H says when to use them.
 - Team dashboard (who is doing what, start new tasks): double-click `tools/dashboard/Start dashboard.cmd` (workflow section K).
 
+- Weapon art subteam: `weapon-art-director` (Opus), `weapon-concept-artist` (Sonnet), `weapon-3d-artist` (Sonnet), `weapon-hard-surface-artist` (Sonnet), `weapon-texture-artist` (Sonnet), `weapon-lookdev-artist` (Sonnet), plus existing `animation-specialist` (Sonnet) for weapon grip and animation integration. See `KINGDOM_AGENT_WORKFLOW.md` section L.
+
 ## After making changes
 - Update `HANDOFF.md` ("Where we are"), tick items in `TODO.md` / `PRIORITIES.md`, and update the area doc if the design changed.
 - Commit (local identity "Kingdom Dev"). Commit only your own files: check `git status` first.
