@@ -264,7 +264,7 @@ func _sallow_mire() -> void:
 	for pc: Array in land.PIECES:
 		var n := _instance(pc[0], places, String(pc[0]).get_file().get_basename().to_pascal_case(), Vector3(pc[1], 0, pc[2]), pc[3])
 		n.set_meta("y_offset", -float(pc[4]))
-	_shrine(places, "StairfootShrine", "Stairfoot Shrine", &"sm_stairfoot", Vector3(8, 0, 148), 180.0)
+	_shrine(places, "StairfootShrine", "Stairfoot Shrine", &"sm_stairfoot", Vector3(8, 0, 96), 180.0)
 	_shrine(places, "HamletShrine", "Drowned Hamlet Shrine", &"sm_hamlet", Vector3(-80, 0, 44), 90.0)
 	_shrine(places, "ChapelShrine", "Chapel Shrine", &"sm_chapel", Vector3(-6, 0, -94), 200.0)
 	# The standing water: one sheet over the whole basin; the pools are where the ground dips under it.
@@ -279,10 +279,10 @@ func _sallow_mire() -> void:
 	water.position = Vector3(0, land.WATER, 0)
 	_add(_root, water)
 
-	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 160), Vector3(-4, 0, 158), Vector3(4, 0, 158), Vector3(0, 0, 154)], 0.0)
+	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 104), Vector3(-4, 0, 102), Vector3(4, 0, 102), Vector3(0, 0, 98)], 0.0)
 	var arrivals := _arrivals()
-	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 160), Vector3(-4, 0, 158), Vector3(4, 0, 158), Vector3(0, 0, 154)], 0.0)
-	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the Postern Stair)", Vector3(0, 0, 176), Vector3(8, 5, 4), r.terrain)
+	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 104), Vector3(-4, 0, 102), Vector3(4, 0, 102), Vector3(0, 0, 98)], 0.0)
+	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the Postern Stair)", Vector3(0, 0, 180), Vector3(8, 5, 4), r.terrain)  # up the stair's ramp
 
 	_spawns(r.spawns, [
 		["Causeway", 4.0, 116.0, "spawn_sm_drowned", {}],
