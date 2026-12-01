@@ -1,0 +1,440 @@
+extends RefCounted
+## Thin ground meshes laid along the roads and paths: wheel ruts, mud, worn verges and the wet strip
+## of the ditch (Stage 3, docs/tithelands_overhaul/PLAN.md 3.1). Visual only, no collision, no new
+## terrain: each ribbon follows the baked ground at +6 cm (growing a little with camera distance so it
+## never z-fights) and is painted by one shader that works from the lateral distance to the centre line.
+## The roads do not move. The ribbons are built in patches of about 40 m with a draw distance.
+##
+## Specs (from the data scripts' ribbons()):
+##   ["road", road_index, road_half_width, span, ditch(0/1), xmin, xmax, zmin, zmax]
+##   ["path", [Vector2, ...], width]   (width = the trodden strip; the mesh is a little wider)
+
+const STEP := 1.5
+const ROAD_STEP := 1.0
+const PATCH := 40.0
+
+const SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular_schlick_ggx;
+
+uniform float kind = 0.0;         // 0 = road, 1 = footpath
+uniform float road_half = 2.75;
+uniform float span = 4.2;
+uniform float ditch = 0.0;
+uniform float strength = 1.0;
+
+varying vec3 wpos;
+
+uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+
+// smooth tileable value noise from a texture (256 px = 64 m at scale 1/64)
+float vn(vec2 p) {
+	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.9 + 0.5, 0.0, 1.0);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	VERTEX.y += d * 0.0009;
+}
+
+void fragment() {
+	float a = abs(UV.x);
+	vec2 w = wpos.xz;
+	float n1 = vn(w * 0.21);
+	float n2 = vn(w * 0.85 + 7.0);
+	float n3 = vn(w * 3.3 + 3.0);
+	float edge = 1.0 - smoothstep(span - 0.9, span - 0.1, a);
+	vec3 col = vec3(0.1, 0.07, 0.045);
+	float alpha = 0.0;
+	float rough = 0.9;
+	if (kind < 0.5) {
+		// worn verge: bare scuffed earth where the grass gives way, in clumps
+		float verge = smoothstep(road_half - 0.3, road_half + 0.2, a + (n2 - 0.5) * 0.9);
+		verge *= 1.0 - smoothstep(road_half + 0.9, road_half + 1.6, a + (n3 - 0.5) * 0.7);
+		verge *= smoothstep(0.4, 0.6, n1);
+		col = mix(col, vec3(0.2, 0.15, 0.09), 1.0);
+		alpha = verge * 0.7;
+		// body of mud down the middle, broken up
+		float mud = (1.0 - smoothstep(1.3, 2.5, a + (n2 - 0.5) * 1.0)) * smoothstep(0.5, 0.72, n1 + 0.25 * n2);
+		col = mix(col, vec3(0.17, 0.115, 0.07), mud);
+		alpha = max(alpha, mud * 0.85);
+		// the two wheel ruts, wandering a little, with gaps, darker and wet
+		float wob = (vn(vec2(UV.y * 0.16, 3.0)) - 0.5) * 0.4;
+		float rd = abs(a - (0.85 + wob));
+		float rut = (1.0 - smoothstep(0.14, 0.42, rd)) * smoothstep(0.28, 0.5, n1 * 0.6 + n2 * 0.55);
+		float wet = rut * smoothstep(0.52, 0.8, n2);
+		col = mix(col, vec3(0.028, 0.02, 0.014), rut);
+		col = mix(col, vec3(0.04, 0.045, 0.05), rut * smoothstep(0.55, 0.75, n2) * smoothstep(0.45, 0.6, n3));
+		alpha = max(alpha, rut);
+		rough = mix(0.92, 0.08, wet);
+		// a lip of dry earth on the outer edge of each rut
+		float lip = (1.0 - smoothstep(0.0, 0.16, abs(rd - 0.3))) * smoothstep(0.3, 0.55, n1 + n3 * 0.3) * (1.0 - rut);
+		col = mix(col, vec3(0.2, 0.15, 0.09), lip);
+		alpha = max(alpha, lip * 0.75);
+		// the grassy hump between the ruts, patchy
+		float hump = (1.0 - smoothstep(0.25, 0.6, a + (n2 - 0.5) * 0.4)) * smoothstep(0.3, 0.6, n1 + 0.3 * n3) * (1.0 - rut);
+		col = mix(col, vec3(0.12, 0.09, 0.055), hump);
+		alpha = max(alpha, hump * 0.85);
+		// the ditch: a wet dark strip with slime
+		if (ditch > 0.5) {
+			float dd = abs(a - (road_half + 1.45));
+			float dt = (1.0 - smoothstep(0.15, 0.55, dd + (n2 - 0.5) * 0.35)) * smoothstep(0.2, 0.5, n1 + 0.25);
+			vec3 dcol = mix(vec3(0.035, 0.04, 0.032), vec3(0.1, 0.13, 0.055), smoothstep(0.55, 0.8, n3));
+			col = mix(col, dcol, dt);
+			alpha = max(alpha, dt * 0.9);
+			rough = mix(rough, 0.1, dt);
+		}
+		// pebbles and flints worked into the earth
+		float peb = step(0.9, n3);
+		col = mix(col, vec3(0.06, 0.05, 0.04), peb * 0.5 * smoothstep(0.1, 0.5, alpha));
+	} else {
+		// a footpath: trodden pale earth, muddy in the middle, broken at the edges
+		float half_w = road_half;
+		float body = 1.0 - smoothstep(half_w - 0.35, half_w + 0.15, a + (n2 - 0.5) * 0.7);
+		body *= smoothstep(0.18, 0.5, n1 + 0.35);
+		col = mix(vec3(0.2, 0.15, 0.09), vec3(0.1, 0.085, 0.055), smoothstep(0.35, 0.8, n2) * (1.0 - smoothstep(0.0, half_w, a)));
+		alpha = body * 0.78;
+		float peb = step(0.9, n3);
+		col = mix(col, vec3(0.08, 0.065, 0.05), peb * 0.5);
+	}
+	ALBEDO = col;
+	ALPHA = clamp(alpha * edge * strength, 0.0, 1.0);
+	ROUGHNESS = rough;
+	SPECULAR = 0.45;
+}
+"""
+
+const ROAD_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+global uniform float wetness;  // 0 dry .. 1 soaked (DayNight)
+uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
+uniform sampler2D tex_mud : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D tex_path : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D tex_dirt : source_color, repeat_enable, filter_linear_mipmap;
+
+varying vec3 wpos;
+
+float vn(vec2 p) {
+	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.9 + 0.5, 0.0, 1.0);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	// COLOR: r = groove mask, g = lowness (how deep the water would stand), b = crown mask, a = rim fade
+	vec2 w = wpos.xz;
+	float n1 = vn(w * 0.21);
+	float n2 = vn(w * 0.85 + 7.0);
+	float n3 = vn(w * 3.3 + 3.0);
+	float n4 = vn(w * 7.0 + 11.0);
+	float groove = COLOR.r;
+	float low = COLOR.g;
+	float crown = COLOR.b;
+	vec3 path_c = texture(tex_path, w * 0.35).rgb;
+	vec3 mud_c = texture(tex_mud, w * 0.45).rgb;
+	vec3 dirt_c = texture(tex_dirt, w * 0.4).rgb;
+	vec3 col = mix(path_c * vec3(0.5, 0.44, 0.4), dirt_c * vec3(0.7, 0.58, 0.5), smoothstep(0.35, 0.7, n1));
+	float splash = smoothstep(0.52, 0.72, n2 + 0.2 * n3) * (1.0 - crown) * (1.0 - groove);
+	col = mix(col, mud_c * vec3(0.38, 0.31, 0.26), splash * 0.8);
+	col = mix(col, mud_c * vec3(0.2, 0.165, 0.14), groove);
+	// a faint lighter lip where the groove wall catches the light
+	float lip = groove * (1.0 - groove) * 4.0;
+	col += vec3(0.05, 0.043, 0.035) * lip * (1.0 - 0.5 * wetness);
+	float gravel = smoothstep(0.76, 0.86, n4) * crown;
+	col = mix(col, vec3(0.1, 0.095, 0.09), gravel * 0.75);
+	float tuft = smoothstep(0.64, 0.74, n3 + 0.15 * n2) * crown * (1.0 - groove);
+	col = mix(col, vec3(0.09, 0.08, 0.05), tuft * 0.3);
+	// keep the earth muted and cool: less orange, so it sits with the terrain at night
+	float lum = dot(col, vec3(0.33, 0.34, 0.33));
+	col = mix(vec3(lum), col, 0.6) * 0.88;
+	float wet = wetness;
+	col *= 1.0 - 0.38 * wet * (0.5 + 0.5 * (groove + splash));
+	float rough = mix(0.94, 0.55, wet * (0.4 + 0.6 * max(groove, splash)));
+	// uneven pools: the deepest spots fill first, broken by slow noise, joining up only when soaked
+	float pn = clamp(0.5 * vn(w * 1.3 + 31.0) + 0.5 * vn(w * 0.45 + 5.0), 0.0, 1.0);
+	float level = 1.12 - 0.85 * wet;
+	float amount = low * (0.5 + 1.0 * pn) + 0.25 * (n3 - 0.5);
+	float water = smoothstep(level, level + 0.2, amount);
+	vec3 nmap = vec3(0.5, 0.5, 1.0);
+	if (water > 0.01) {
+		vec2 t = TIME * vec2(0.012, 0.009);
+		float r1 = texture(noise_tex, w * 0.9 + t).r;
+		float r2 = texture(noise_tex, w * 0.9 + vec2(0.37, 0.11) - t).r;
+		nmap = vec3(0.5 + (r1 - 0.5) * 0.5 * wet, 0.5 + (r2 - 0.5) * 0.5 * wet, 1.0);
+		col = mix(col, vec3(0.045, 0.04, 0.036), water * 0.92);
+		rough = mix(rough, 0.07, water);
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	SPECULAR = mix(0.15, 0.5, water);
+	NORMAL_MAP = nmap;
+	NORMAL_MAP_DEPTH = 1.0;
+	ALPHA = COLOR.a;
+	ALPHA_HASH_SCALE = 1.0;
+}
+"""
+
+static var _shader: Shader
+static var _road_mat: ShaderMaterial
+static var _noise: ImageTexture
+
+
+static func _noise_texture() -> ImageTexture:
+	if _noise == null:
+		var f := FastNoiseLite.new()
+		f.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		f.seed = 8812
+		f.frequency = 0.02
+		f.fractal_octaves = 3
+		var img := f.get_seamless_image(256, 256, false)
+		img.convert(Image.FORMAT_RGBA8)
+		img.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(img)
+	return _noise
+
+
+static func _material(kind: float, road_half: float, span: float, ditch: float) -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("noise_tex", _noise_texture())
+	m.set_shader_parameter("kind", kind)
+	m.set_shader_parameter("road_half", road_half)
+	m.set_shader_parameter("span", span)
+	m.set_shader_parameter("ditch", ditch)
+	return m
+
+
+static func _road_material() -> ShaderMaterial:
+	if _road_mat == null:
+		var sh := Shader.new()
+		sh.code = ROAD_SHADER
+		_road_mat = ShaderMaterial.new()
+		_road_mat.shader = sh
+		_road_mat.set_shader_parameter("noise_tex", _noise_texture())
+		_road_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/mud/color.png"))
+		_road_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/path/color.png"))
+		_road_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/dirt_dark/color.png"))
+	return _road_mat
+
+
+## Build every ribbon in `specs` under `parent`. Returns [ribbon nodes, triangles].
+static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
+	var nodes := 0
+	var tris := 0
+	for s in specs:
+		var line: PackedVector2Array
+		var mat: ShaderMaterial
+		var span := 0.0
+		var closed_filter := Rect2(-1e6, -1e6, 2e6, 2e6)
+		if s[0] == "road":
+			var road_index: int = s[1]
+			if terrain.roads.size() <= road_index:
+				continue
+			line = terrain.roads[road_index]
+			span = float(s[3])
+			mat = _road_material()
+			closed_filter = Rect2(float(s[5]), float(s[7]), float(s[6]) - float(s[5]), float(s[8]) - float(s[7]))
+		else:
+			line = PackedVector2Array(s[1])
+			var wide := float(s[2])
+			span = wide * 0.5 + 1.2
+			mat = _material(1.0, wide * 0.5, span, 0.0)
+		var is_road: bool = s[0] == "road"
+		var pts := _resample(line, closed_filter, ROAD_STEP if is_road else STEP)
+		for run in pts:
+			var r: Array = _road_mesh(terrain, run as PackedVector2Array, float(s[2]), span, float(s[4]) > 0.5, closed_filter) if is_road else _mesh(terrain, run as PackedVector2Array, span)
+			if r[0] == null:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.name = "Ribbon_%d" % nodes
+			mi.mesh = r[0]
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 95.0
+			mi.visibility_range_end_margin = 15.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			mi.custom_aabb = (r[0] as ArrayMesh).get_aabb().grow(0.5)
+			parent.add_child(mi)
+			nodes += 1
+			tris += int(r[1])
+	return [nodes, tris]
+
+
+## The points of a line every STEP metres, split into runs of about PATCH metres (and wherever the
+## line leaves the rectangle `inside`).
+static func _resample(line: PackedVector2Array, inside: Rect2, step: float = STEP) -> Array:
+	var out: Array = []
+	var run := PackedVector2Array()
+	var acc := 0.0
+	var carry := 0.0
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var len := a.distance_to(b)
+		if len < 0.001:
+			continue
+		var t := -carry
+		while t + step <= len + 0.0001:
+			t += step
+			var p := a.lerp(b, t / len)
+			if inside.has_point(p):
+				if run.size() > 0 and acc >= PATCH:
+					run.append(p)
+					out.append(run)
+					run = PackedVector2Array()
+					acc = 0.0
+				run.append(p)
+				acc += step
+			elif run.size() > 1:
+				out.append(run)
+				run = PackedVector2Array()
+				acc = 0.0
+			else:
+				run = PackedVector2Array()
+				acc = 0.0
+		carry = len - t
+		if carry < 0.0:
+			carry = 0.0
+	if run.size() > 1:
+		out.append(run)
+	return out
+
+
+## One ribbon mesh along `run`, `span` metres to each side of the line (a footpath: `span` is its width,
+## so it is built half that to each side). UV.x = signed distance from the centre, UV.y = distance along.
+static func _mesh(terrain: ZoneTerrain, run: PackedVector2Array, span: float) -> Array:
+	if run.size() < 2:
+		return [null, 0]
+	var half := span
+	var cols := maxi(4, int(ceil(half * 2.0 / 0.7)))
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var along := 0.0
+	for i in run.size():
+		var p := run[i]
+		var dir: Vector2
+		if i == 0:
+			dir = run[1] - run[0]
+		elif i == run.size() - 1:
+			dir = run[i] - run[i - 1]
+		else:
+			dir = run[i + 1] - run[i - 1]
+		dir = dir.normalized()
+		var nrm := Vector2(-dir.y, dir.x)
+		if i > 0:
+			along += run[i].distance_to(run[i - 1])
+		for c in cols + 1:
+			var lat := lerpf(-half, half, float(c) / cols)
+			var q := p + nrm * lat
+			verts.append(Vector3(q.x, terrain.height_at(q.x, q.y) + 0.11, q.y))
+			uvs.append(Vector2(lat, along))
+	for i in run.size() - 1:
+		for c in cols:
+			var a := i * (cols + 1) + c
+			var b := a + 1
+			var d := a + cols + 1
+			var e := d + 1
+			idx.append_array([a, b, e, a, e, d])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return [m, idx.size() / 3]
+
+
+## A real 3D road: raised muddy shoulders and crown, two wandering wheel grooves (8-12 cm deep, they fade,
+## merge and deepen at the junction), and for the Tithe Road a wet ditch strip. Built UP over the baked
+## ground (the groove bottoms stay 3 cm above it), tapering to nothing (hashed alpha) at the rim and at the
+## ends. Vertex colour: r groove, g lowness (water stands there when it rains), b crown, a rim fade.
+static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: float, span: float, ditch: bool, bounds: Rect2) -> Array:
+	if run.size() < 2:
+		return [null, 0]
+	var lat: Array = []
+	var l := 0.0
+	while l <= span + 0.001:
+		lat.append(minf(l, span))
+		l += 0.2 if l < 1.5 else 0.4
+	var cols: Array = []
+	for i in range(lat.size() - 1, 0, -1):
+		cols.append(-float(lat[i]))
+	for v in lat:
+		cols.append(float(v))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := cols.size()
+	var noise := FastNoiseLite.new()
+	noise.seed = 3131
+	noise.frequency = 0.045
+	var noise2 := FastNoiseLite.new()
+	noise2.seed = 977
+	noise2.frequency = 0.012
+	var along := 0.0
+	for i in run.size():
+		var p := run[i]
+		var dir: Vector2
+		if i == 0:
+			dir = run[1] - run[0]
+		elif i == run.size() - 1:
+			dir = run[i] - run[i - 1]
+		else:
+			dir = run[i + 1] - run[i - 1]
+		dir = dir.normalized()
+		var nrm := Vector2(-dir.y, dir.x)
+		if i > 0:
+			along += run[i].distance_to(run[i - 1])
+		# how deep the ruts are here: wanders, fades on firm ground, deepens at the crossroads and the green
+		var df := clampf(0.55 + 1.1 * noise2.get_noise_2d(p.x, p.y) + 0.35 * noise.get_noise_2d(p.x * 2.0, p.y * 2.0), 0.08, 1.0)
+		if p.y > 100.0 and p.y < 124.0 and absf(p.x) < 12.0:
+			df = minf(1.0, df + 0.35)
+		var gl := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7, p.y * 0.7 + 50.0)
+		var gr := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7 + 90.0, p.y * 0.7)
+		var gw := 0.26 + 0.1 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
+		var edge := minf(minf(p.x - bounds.position.x, bounds.end.x - p.x), minf(p.y - bounds.position.y, bounds.end.y - p.y))
+		var endfade := smoothstep(0.0, 4.0, edge)
+		for c in n:
+			var lt: float = cols[c]
+			var a := absf(lt)
+			var gc := gl if lt < 0.0 else gr
+			var gm := exp(-pow((a - gc) / gw, 2.0))
+			if a < 0.3:
+				gm = maxf(gm, 0.25 * df * (1.0 - a / 0.3) * (0.5 + noise.get_noise_2d(p.x * 3.0, p.y * 3.0)))  # the hoof-worn middle dips a little
+			var shoulder := 0.05 * (1.0 - smoothstep(half - 1.0, span, a))
+			var y := 0.018 + shoulder + 0.012 * (1.0 - smoothstep(0.0, 0.5, a)) - 0.06 * df * gm
+			var lowness := df * gm
+			if ditch:
+				var dit := exp(-pow((a - (half + 1.5)) / 0.55, 2.0))
+				y -= 0.03 * dit
+				lowness = maxf(lowness, 0.95 * dit * (0.7 + 0.3 * (noise.get_noise_2d(p.x * 2.0, p.y * 2.0) + 1.0) * 0.5))
+			y = maxf(y, 0.016)
+			var q := p + nrm * lt
+			var rim := (1.0 - smoothstep(span - 1.3, span - 0.05, a)) * endfade
+			st.set_uv(Vector2(lt, along))
+			st.set_color(Color(clampf(gm * clampf(df * 1.6, 0.0, 1.0), 0.0, 1.0), clampf(lowness, 0.0, 1.0), 1.0 - smoothstep(0.1, 0.7, a), rim))
+			st.add_vertex(Vector3(q.x, terrain.height_at(q.x, q.y) + y, q.y))
+	for i in run.size() - 1:
+		for c in n - 1:
+			var a := i * n + c
+			var b := a + 1
+			var d := a + n
+			var e := d + 1
+			for k in [a, e, b, a, d, e]:
+				st.add_index(k)
+	st.generate_normals()
+	var m := st.commit()
+	return [m, run.size() * (n - 1) * 2]
