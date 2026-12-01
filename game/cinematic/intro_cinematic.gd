@@ -192,7 +192,8 @@ func build() -> void:
 				ts[i] = t
 			# Slow down gradually over the last `ease_end` metres (to `ease_to` m/s at the very end).
 			var ease_m := float(s.get("ease_end", 0.0))
-			if ease_m > 0.0:
+			var start_m := float(s.get("ease_start", 0.0))
+			if ease_m > 0.0 or start_m > 0.0:
 				var total_len := 0.0
 				for i in range(1, pts.size()):
 					total_len += pts[i].distance_to(pts[i - 1])
@@ -205,7 +206,11 @@ func build() -> void:
 					for q in steps:
 						var mid := along + seg * (q + 0.5) / steps
 						var left := total_len - mid
-						var v := speed if left >= ease_m else lerpf(vmin, speed, left / ease_m)
+						var v := speed
+						if ease_m > 0.0 and left < ease_m:
+							v = lerpf(vmin, speed, left / ease_m)
+						if start_m > 0.0 and mid < start_m:   # starts slow and builds up to full speed
+							v = minf(v, lerpf(float(s.get("ease_from", 1.0)), speed, mid / start_m))
 						t += (seg / steps) / maxf(v, 0.1)
 					along += seg
 					ts[i] = maxf(t, ts[i - 1] + 0.02)

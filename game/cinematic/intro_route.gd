@@ -48,6 +48,7 @@ const SUBTITLES := []
 ##   speed     metres per second, constant for the whole shot (the key times are worked out from the
 ##             distances, so the camera never slows down or speeds up between keys)
 ##   ease_end  metres before the end of the shot over which it slows down gradually, ease_to  the speed at the very end
+##   ease_start  metres at the start over which it builds up from ease_from m/s to full speed
 ##   look_player  true: the camera looks the way the player faces (a little down) and never turns or tilts
 ##             (look_down: how far down, metres at 30 m; default 2)
 ##   keys      [x, y, z, (ignored when `speed` is set), options]
@@ -67,7 +68,7 @@ static func shots() -> Array:
 		# --- 1. The crypt: the Hollow Templar stands motionless at the south end of the Crypt Hall; the camera
 		# starts on him and backs away north, out of the hall's east door and along the corridor, green light behind it.
 		{
-			"name": "crypt", "zone": "highcrown", "speed": 12.0, "pre": 0.4, "fade_in": 0.5, "fade_out": 0.6,
+			"name": "crypt", "zone": "highcrown", "speed": 8.0, "ease_start": 14.0, "ease_from": 0.8, "pre": 0.4, "fade_in": 0.5, "fade_out": 0.6,
 			"keys": [
 				[-68.4, d, -19.2, 0.0, {"look": Vector3(-68.4, -3.4, -15.5), "h": 1.3, "fov": 58.0, "lag": 22.0}],
 				[-68.4, d, -23.0, 0.0, {"lag": 22.0}],
@@ -79,7 +80,7 @@ static func shots() -> Array:
 		},
 		# --- 2. The sewers: the flooded Cistern, the culverts, the long drain toward the gorge.
 		{
-			"name": "sewers", "zone": "highcrown", "speed": 12.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
+			"name": "sewers", "zone": "highcrown", "speed": 8.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
 			"keys": [
 				[80.3, s, 22.0, 0.0, {"look": Vector3(66.0, 0.2, 22.0), "h": 1.6, "fov": 66.0}],
 				[85.0, s, 22.0, 0.0],
@@ -96,7 +97,7 @@ static func shots() -> Array:
 		# --- 3. The Great Hall: from its north door, down the east aisle (the pillars between the camera and the
 		# boss at the middle), out of the south door and down the Rule Gate's ramp.
 		{
-			"name": "keep", "zone": "highcrown", "speed": 12.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
+			"name": "keep", "zone": "highcrown", "speed": 8.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
 			"keys": [
 				[10.0, k, -65.5, 0.0, {"look": Vector3(0.0, 25.7, -54.0), "h": 1.7, "fov": 66.0, "lag": 16.0}],
 				[10.2, k, -60.0, 0.0],
