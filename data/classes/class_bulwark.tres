@@ -14,14 +14,14 @@
 [sub_resource type="Resource" id="Strike_bash"]
 script = ExtResource("4_attack")
 display_name = "Shield Bash"
-anim = &"ual2/Shield_OneShot"
-hit_start = 0.05
+anim = &"cut/Guard_Shove"
+hit_start = 0.1
 hit_end = 0.25
 chain_time = 9.0
 cancel_time = 0.55
 end_time = 0.7
 extra_hits = null
-damage_mult = 0.5
+damage_mult = 2.0
 poise_mult = 4.0
 stamina_cost = 10.0
 hit_stop = 0.09
@@ -34,14 +34,14 @@ lunge_end = 0.2
 script = ExtResource("2_ability")
 id = &"ability_shield_bash"
 display_name = "Shield Bash"
-description = "Short-range bash: damage, heavy balance damage that knocks most enemies off balance (open to a riposte), and big threat. Needs a shield."
+description = "Shove your shield forward (or your weapon, braced in a guard, if you have no shield): 2x your weapon's damage, a 75% chance to knock the enemy down (stunned and open to a riposte; bosses only lose balance), and big threat."
 kind = 1
 unlock_level = 2
 cooldown = 8.0
 icon_color = Color(0.55, 0.45, 0.3, 1)
-needs_shield = true
 attack = SubResource("Strike_bash")
 threat_mult = 3.0
+knockdown_chance = 0.75
 
 [sub_resource type="Resource" id="A_throw"]
 script = ExtResource("2_ability")
@@ -213,9 +213,11 @@ vitality_per_level = 1.2
 armor = 30.0
 armor_per_level = 2.0
 passive_name = "Shield-Born"
-passive_description = "+25% poise, blocking costs 20% less stamina, attacks make 2.5× threat. Resolve builds as you block and take hits."
+passive_description = "+20% health, armor protects 15% more, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat. Resolve builds as you block and take hits."
 passive_mods = {
+"armor_effect_mult": 1.15,
 "block_stamina_mult": 0.8,
+"max_health_mult": 1.2,
 "poise_mult": 1.25,
 "threat_mult": 2.5
 }

@@ -32,16 +32,23 @@ const ANIM_DEATH := &"Death01"
 const ANIM_HIT := &"Hit_Chest"
 const ANIM_STAGGER := &"ual2/Hit_Knockback"
 const ANIM_BLOCK := &"ual2/Idle_Shield"
+const ANIM_BLOCK_HIT := &"ual2/Sword_Block"  # a blow landing on the guard
 const ANIM_GUARD_BREAK := &"ual2/Idle_Shield_Break"
 const ANIM_DRINK := &"ual2/Consume"
+## Shield Bash: the guard pose held still; GuardShove (guard_shove.gd) drives the shove.
+const ANIM_SHOVE := &"cut/Guard_Shove"
 
 static var _library_cache := {}
 
-## Speed (m/s) at which each looping animation's feet match the ground.
-## Measured from the animations with tests/stride_check.gd (2026-11-23).
+## Ground speed (m/s) at which each looping animation plays at its normal rate.
+## Walk is measured (tests/stride_check.gd): its feet are down most of the cycle.
+## The jog and sprint clips only touch the floor ~25% of the time with short leg
+## swings, so matching just the planted foot (5.9 / 9 m/s) left ~2.4 m glides
+## between footfalls (looked like sliding). These are lower, so the legs cycle
+## faster: ~185 steps/min running at 5.8 m/s, ~215 sprinting at 8 (2026-11-28).
 @export var walk_anim_speed := 0.95
-@export var run_anim_speed := 5.25
-@export var sprint_anim_speed := 7.6
+@export var run_anim_speed := 4.3
+@export var sprint_anim_speed := 6.6
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
 @export var leg_speed_mult := 1.0
 ## Share of the roll animation that plays during a roll (the rest is the get-up).
@@ -63,6 +70,13 @@ static var _library_cache := {}
 @export var shuffle_stride := 0.9
 ## ... and no more than this many cycles a second (faster = longer steps instead).
 @export var max_step_rate := 2.0
+
+## How the guard is held with the weapon itself ("one_hand", "two_hand", "staff"...,
+## see weapon_guard.gd). "" = the guard animation as it is (a shield takes the blow).
+var guard_style := &""
+
+const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
+const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
 
 ## Standing poses the feet can step from.
 const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
@@ -117,6 +131,26 @@ func _ready() -> void:
 		_skeleton.add_child(chop)
 	else:
 		chop.free()
+	var guard: SkeletonModifier3D = WEAPON_GUARD.new()
+	guard.name = "WeaponGuard"
+	if guard.setup(_skeleton, _anim, self, ANIM_BLOCK, ANIM_BLOCK_HIT):
+		_skeleton.add_child(guard)
+	else:
+		guard.free()
+	# after the guard, which it pushes forward
+	var shove: SkeletonModifier3D = GUARD_SHOVE.new()
+	shove.name = "GuardShove"
+	if shove.setup(_skeleton, _anim, self):
+		_skeleton.add_child(shove)
+	else:
+		shove.free()
+	# last, so the fingers close round the handle whatever the arms were moved to
+	var grip := GripPose.new()
+	grip.name = "GripPose"
+	if grip.setup(_skeleton, self):
+		_skeleton.add_child(grip)
+	else:
+		grip.free()
 	_last_pos = global_position
 	for anim_name in FORCE_LOOP:
 		if _anim.has_animation(anim_name):
@@ -176,6 +210,11 @@ func _add_cut_clips() -> void:
 			if not _anim.has_animation(spec[0]):
 				return  # not a humanoid with the sword animations (a hound...)
 			lib.add_animation(clip_name, _cut(_anim.get_animation(spec[0]), spec[1], spec[2]))
+		# Shield Bash: the guard clip's first frame, held (see guard_shove.gd).
+		if _anim.has_animation(ANIM_BLOCK):
+			var shove := _cut(_anim.get_animation(ANIM_BLOCK), 0.0, 0.0)
+			shove.length = GUARD_SHOVE.LENGTH
+			lib.add_animation(&"Guard_Shove", shove)
 		# Arcane Surge: a baked two-handed channel (see surge_pose.gd), so it mirrors like any clip.
 		if _skeleton and _anim.has_animation(ANIM_IDLE):
 			var surge := SURGE_POSE.build(_skeleton, _anim.get_animation(ANIM_IDLE))
@@ -523,10 +562,28 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 
 
 ## In the hand bone, fingers point along +Y and the knuckles along +Z, so a
-## held blade points along +Z. Rotate the item's +Y onto +Z.
+## held blade points along +Z. Rotate the item's +Y onto +Z. The grip sits on
+## the palm side at the base of the fingers (GripPose.GRIP), where the fingers
+## close round it: +X is out of the left palm, -X out of the right.
 func _place_in_hand(item: Node3D) -> void:
-	item.position = Vector3(0.0, 0.08, 0.0)
+	var holder := item.get_parent() as BoneAttachment3D
+	var mirror := -1.0 if holder and String(holder.bone_name).ends_with("_r") else 1.0
+	item.position = Vector3(GripPose.GRIP.x * mirror, GripPose.GRIP.y, GripPose.GRIP.z)
 	item.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+
+
+## Whether a hand is closed round something right now (GripPose reads this):
+## a weapon or shield that is not stowed, or a carried item (a torch).
+func is_gripping(side: String) -> bool:
+	if _carried.has(side) and is_instance_valid(_carried[side]):
+		return true
+	# the second hand on the handle while guarding with a two-handed weapon
+	if side == "l" and _current in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] and WEAPON_GUARD.POSES.get(guard_style, {}).has("off"):
+		return is_gripping("r")
+	if _sheathed or not _hand_items.has(side):
+		return false
+	var item := _hand_items[side] as Node3D
+	return is_instance_valid(item) and item.get_parent() == _hand_holders.get(side)
 
 
 var _carried := {}  # side -> BoneAttachment3D holding a carried item
@@ -748,10 +805,10 @@ func set_outfit(on: bool, female := false) -> void:
 
 func _refresh_outfit() -> void:
 	for piece in _outfit:
-		var by: String = Outcast.HIDDEN_BY.get(piece, "")
+		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor)
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
-				n.visible = (by == "" or not _armor.has(by)) and not (piece == "cloak" and not _armor.is_empty())
+				n.visible = not hidden
 
 
 # --- Tints --------------------------------------------------------------------

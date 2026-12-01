@@ -56,6 +56,9 @@ enum Kind {
 @export var status_amount := 0.0
 ## Extra threat multiplier for its hits (taunts use their own rules).
 @export var threat_mult := 1.0
+## Chance (0-1) that a hit knocks the enemy down: stunned, off balance and open to a
+## riposte (Shield Bash). Bosses are never knocked down; they only lose balance.
+@export var knockdown_chance := 0.0
 ## How many enemies one use can hit (Arcane Surge: 3). Most abilities hit one thing.
 @export var max_targets := 1
 ## Extra damage on Hexed enemies, e.g. 0.15 = +15% (applied on the host).
