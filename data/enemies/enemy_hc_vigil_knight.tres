@@ -1,0 +1,178 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_bwde8"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="2_4owf4"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_rualg"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/TwoHandedSwords/steel_2h_sword.scn" id="4_i4mli"]
+
+[sub_resource type="Resource" id="Resource_1t85w"]
+script = ExtResource("1_bwde8")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.748
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 45.0
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_2b7v1"]
+script = ExtResource("1_bwde8")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.616
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 36.0
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_niavq"]
+script = ExtResource("1_bwde8")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.748
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 78.0
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_mfoig"]
+script = ExtResource("1_bwde8")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.8228000000000001
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 54.0
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_j1mpg"]
+script = ExtResource("1_bwde8")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.6776000000000001
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 43.199999999999996
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_uskc1"]
+script = ExtResource("1_bwde8")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8228000000000001
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 93.6
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[resource]
+script = ExtResource("3_rualg")
+id = &"enemy_hc_vigil_knight"
+display_name = "The Vigil Knight"
+max_health = 3000.0
+level = 11
+armor = 48.0
+xp = 4200
+loot_table = ExtResource("2_4owf4")
+poise = 340.0
+combo_chance = 0.5
+delay_chance = 0.4
+walk_speed = 1.3
+sight_range = 24.0
+caller = true
+call_range = 14.0
+martyr_fury = true
+named = true
+aggro_range = 18.0
+leash_range = 60.0
+attack_range = 2.6
+attack_cooldown_min = 0.7
+attack_cooldown_max = 1.5
+attacks = Array[ExtResource("1_bwde8")]([SubResource("Resource_1t85w"), SubResource("Resource_2b7v1"), SubResource("Resource_niavq")])
+calm_style = "disciplined"
+body_tint = Color(0, 0, 0, 0)
+scale = 1.4
+weapon_scene = ExtResource("4_i4mli")
+boss = true
+phase2_at = 0.5
+phase2_attacks = Array[ExtResource("1_bwde8")]([SubResource("Resource_mfoig"), SubResource("Resource_j1mpg"), SubResource("Resource_uskc1")])
+phase2_speed_mult = 1.2
+kill_flag = &"hc_vigil_killed"
+call_family = &"white_knights"
+phase2_text = "He will not lie down!"

@@ -352,7 +352,9 @@ static var TUNNELS := [
 static var ROOMS := [
 	["CulvertChamber", 108.0, 45.0, -1.0, 12.6, 10.8, 5.0, [["e", 1.8, 3.6], ["w", -3.6, 3.6], ["n", -4.0, 3.6]]],
 	["StablesShaft", 93.6, 41.4, -1.0, 4.5, 4.5, 13.4, [["e", 0.0, 3.4]]],
-	["CryptHall", -68.4, -27.0, DEPTHS_Y, 14.4, 27.0, 6.0, [["n", 0.0, 3.2], ["e", 0.0, 3.4], ["w", 0.0, 3.2]]],
+	# The Crypt Hall runs 4 m further south than the first plan (centre z -25, depth 31) to hold the Vigil Knight's arena at its south
+	# end; the east and west doors stay at z -27 (offset -2 from the new centre). Its south wall stops 2.4 m short of the Rule Wall's footing (z -7.4).
+	["CryptHall", -68.4, -25.0, DEPTHS_Y, 14.4, 31.0, 6.0, [["n", 0.0, 3.2], ["e", -2.0, 3.4], ["w", -2.0, 3.2]]],
 	["Vault", -18.0, -27.0, DEPTHS_Y, 14.4, 14.4, 5.0, [["w", 0.0, 3.4], ["e", 0.0, 3.4]]],
 	["ExperimentHall", 23.4, -34.2, DEPTHS_Y, 21.6, 27.0, 7.0, [["w", 7.2, 3.4], ["n", 0.0, 3.4], ["s", 6.6, 3.4]]],
 	["Reliquary", 0.0, -72.9, DEPTHS_Y, 28.8, 27.0, 10.0, [["s", 0.0, 4.0], ["n", 0.0, 3.2]]],
@@ -496,12 +498,16 @@ static var BOSS_ROOMS := [
 	# Stage 9 (D-005): the box spans y 23..40, so a death on the grand stair or a gallery (35) still puts the pile at the door.
 	["GreatHallArena", Vector3(0, 31.5, -46.8), Vector3(25.2, 17, 39.6), Vector3(0, INNER_Y, -21.6)],
 	["ReliquaryArena", Vector3(0, DEPTHS_Y, -72.9), Vector3(27, 10, 25.2), Vector3(0, DEPTHS_Y, -54.9)],
+	# The Vigil Knight: the Crypt Hall south of its fog gate (z -23.5 to -9.5). A death inside leaves the pile north of the gate.
+	["CryptArena", Vector3(-68.4, DEPTHS_Y, -16.5), Vector3(14.4, 7, 14.0), Vector3(-68.4, DEPTHS_Y, -26.0)],
 ]
 ## Fog gates: [name, boss id, position, width, height, yaw degrees]. Yaw 0: the gate spans x and its -Z side is the arena (turn it to face another way).
 static var FOG_GATES := [
 	["GateYardFog", &"enemy_hc_odo_vane", Vector3(0, SIEGE_Y, 80.55), 7.0, 6.5, 0.0],
 	["GreatHallFog", &"enemy_hc_aldous_grey", Vector3(0, INNER_Y, -26.7), 6.0, 4.2, 0.0],
 	["ReliquaryFog", &"enemy_hc_aubrecht", Vector3(0, DEPTHS_Y, -59.6), 4.0, 4.0, 0.0],
+	# Spans the hall between the sarcophagi rows, south of the east and west doors; yaw 180 puts its arena (-Z side) to the south.
+	["CryptFog", &"enemy_hc_vigil_knight", Vector3(-68.4, DEPTHS_Y, -23.5), 14.0, 6.0, 180.0],
 ]
 ## The Throne Hall's fog (C32; wired in stage 9, with Aldous's move to the throne, as a fog gate on the boss id
 ## enemy_hc_aldous_grey / the new flag): [name, position, width, height, yaw]. The plan puts it at z -93.6, 1.1 m past the
@@ -702,6 +708,7 @@ static var PACKS := [
 	["ExperimentsBack", 28.0, -43.0, {"y": DEPTHS_Y, "radius": 0.7}, [["wk_acolyte", 2, 0, 0]]],
 	["ReliquaryGuard", 12.0, -54.0, {"y": DEPTHS_Y, "post": "watch", "yaw": -90.0, "named": "wk_inquisitor", "named_chance": 0.2}, [["zealot", 2, 0, 0]]],
 	["Aubrecht", 0.0, -78.0, {"y": DEPTHS_Y}, [["hc_aubrecht", 1, 0, 0]]],
+	["VigilKnight", -68.4, -15.5, {"y": DEPTHS_Y}, [["hc_vigil_knight", 1, 0, 0]]],
 	# 7. Stage 9 (MASTER_PLAN section 6, with STAGE_REVIEW 3.5's corrected spots; D-005: no GreatHallMuster, no GalleryBows,
 	# Aldous stays in the Great Hall). No navmesh: each pack stands on its own floor and its sight needs a clear line,
 	# so a floor or wall between you and a pack keeps it idle. Perched bows never move.

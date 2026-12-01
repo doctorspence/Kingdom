@@ -1404,7 +1404,7 @@ const ROOM_HUB := {
 }
 ## Wall torches per underground room (a flame you see and a real light each).
 const ROOM_SCONCES := {
-	"CulvertChamber": 4, "StablesShaft": 4, "CryptHall": 4, "Vault": 3, "ExperimentHall": 3, "Reliquary": 6,
+	"CulvertChamber": 4, "StablesShaft": 4, "CryptHall": 6, "Vault": 3, "ExperimentHall": 3, "Reliquary": 6,
 	"Cistern": 3, "Gaol": 4, "GaolersRoom": 2, "Ossuary": 0, "RitualChamber": 2,
 }
 ## Walls a room keeps free of wall torches (its lever, niches, shelves).
@@ -2110,7 +2110,10 @@ func _crypt_hall(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
 	for k in 5:
 		_drip(c.x + _rng.randf_range(-6.0, 6.0), c.y + _rng.randf_range(-12.0, 12.0), fy + hh, _rng.randf_range(0.3, 0.9))
 	_chain_v(c.x - 2.0, c.y - 9.0, fy + hh, fy + 2.1)
-	_chain_v(c.x + 2.0, c.y + 9.0, fy + hh, fy + 2.1)
+	_chain_v(c.x + 5.0, c.y + 9.0, fy + hh, fy + 2.1)
+	# the Vigil Knight's arena (the south end, past the fog gate at z -23.5): two pale green lights over the floor so he can be read
+	_light(Vector3(c.x, fy + 4.6, c.y + d * 0.5 - 4.5), Color(0.78, 0.9, 0.84), 2.6, 13.0)
+	_light(Vector3(c.x, fy + 4.6, c.y + d * 0.5 - 10.5), Color(0.85, 0.9, 0.84), 2.0, 12.0)
 
 
 func _shard(at: Vector3, sc: float) -> void:
