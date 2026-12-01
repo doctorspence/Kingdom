@@ -114,6 +114,9 @@ func _scatter() -> void:
 			if roll > dens:
 				continue
 			var inside := absf(p.x) < terrain.size * 0.5 and absf(p.y) < terrain.size * 0.5
+			# Beyond the edge, leave the horizon to a zone loaded next door (the open world).
+			if not inside and terrain.has_method(&"_neighbour_side") and terrain.call(&"_neighbour_side", p):
+				continue
 			if inside:
 				if terrain._distance_to_lines(terrain.roads, p) < keep_off_roads:
 					continue
@@ -152,7 +155,7 @@ func _scatter() -> void:
 			else:
 				var node: Node3D = scenes[k].instantiate()
 				add_child(node)
-				node.position = Vector3(p.x, h - sink, p.y) - global_position
+				node.position = Vector3(p.x, h - sink, p.y) - _in_zone()
 				node.rotation.y = rot
 				node.scale = Vector3.ONE * sc
 			placed += 1
@@ -179,7 +182,7 @@ func _placement_key() -> String:
 	var tk := terrain._cache_key()
 	if tk == "":
 		return ""
-	return BakeCache.key(["res://game/world/forest_scatter.gd"], [tk, layer, spacing, scatter_seed, keep_off_roads,
+	return BakeCache.key(["res://game/world/forest_scatter.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
 		keep_off_tracks, keep_off_river, keep_off_pads, scale_range, density, max_slope, beyond_edge, sink,
 		weights, _kinds, species_from_land, landmarks, global_position])
 
@@ -213,7 +216,7 @@ func _build_trees() -> void:
 		var key := "%s|%d|%d|%d" % [kind, index, floori(pos.x / patch), floori(pos.z / patch)]
 		if not groups.has(key):
 			groups[key] = []
-		var xf := Transform3D(Basis(Vector3.UP, t[2]).scaled(Vector3.ONE * sc), pos - global_position)
+		var xf := Transform3D(Basis(Vector3.UP, t[2]).scaled(Vector3.ONE * sc), pos - _in_zone())
 		groups[key].append(xf)
 		if absf(pos.x) < terrain.size * 0.5 and absf(pos.z) < terrain.size * 0.5:
 			var r := 0.38
@@ -227,7 +230,7 @@ func _build_trees() -> void:
 				shapes[rk] = capsule
 			var cs := CollisionShape3D.new()
 			cs.shape = shapes[rk]
-			cs.position = pos - global_position + Vector3.UP * (shapes[rk] as CapsuleShape3D).height * 0.5
+			cs.position = pos - _in_zone() + Vector3.UP * (shapes[rk] as CapsuleShape3D).height * 0.5
 			body.add_child(cs)
 	for key in groups:
 		var bits: PackedStringArray = key.split("|")
@@ -369,3 +372,10 @@ func _batch(mesh: Mesh, xfs: Array, shadows: bool) -> MultiMeshInstance3D:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mmi
+
+
+## Where this node stands in its zone's own metres (the land's positions are in those). The same
+## as global_position when the zone sits at the world's origin; not in the open world, where
+## zones sit side by side (levels/realm/realm.gd).
+func _in_zone() -> Vector3:
+	return terrain.to_local(global_position) if terrain and terrain.is_inside_tree() else position

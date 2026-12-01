@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func _fit_to_terrain() -> void:
 	var p := global_transform * top_ground_point
-	height = terrain.height_at(p.x, p.z) - terrain.height_at(global_position.x, global_position.z)
+	height = terrain.ground_y(p) - terrain.ground_y(global_position)
 	top_exit = Vector3(top_ground_point.x, height, top_ground_point.z)
 
 

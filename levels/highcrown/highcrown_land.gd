@@ -86,8 +86,11 @@ func base(x: float, z: float) -> float:
 	h = lerpf(h, 1.5, fall)
 	# Beyond the river: the far bank climbs to hills.
 	h += 26.0 * smoothstep(L.RIVER_X + 8.0, L.RIVER_X + 36.0, x)
-	# The far south edge.
-	h += 16.0 * smoothstep(196.0, 226.0, z)
+	# The far south edge: a bank, except where the Tithelands join on (realm x = Highcrown x for
+	# |x| < 182, docs/approach/approach_plan.png). There the camp's cleared ground rises gently to
+	# 8.1, which is the village road's 13.1 with Highcrown sitting 5 m lower (Net.ZONE_ORIGINS).
+	var joined := 1.0 - smoothstep(160.0, 182.0, absf(x))
+	h += lerpf(16.0 * smoothstep(196.0, 226.0, z), 0.1 * smoothstep(205.0, 230.0, z), joined)
 	# Stage 1, the west: Westfoot and the Midden are level strips with a steep bank, then the
 	# North Ravine is cut across the way round (floor at the Midden's level).
 	for b: Array in L.BANKS:
@@ -188,8 +191,8 @@ func forest(x: float, z: float) -> float:
 		return 0.0
 	if _out(x, z, -154.0, -134.0, -100.0, 102.0) < 1.0 or _out(x, z, -252.0, -134.0, -92.0, -100.0) < 1.0:
 		return 0.0  # Westfoot, the Midden and the North Ravine are bare
-	if z > 90.0 and z < 190.0 and absf(x) < 156.6:
-		return 0.0  # the Siege Lines are cleared ground
+	if z > 90.0 and absf(x) < 156.6:
+		return 0.0  # the Siege Lines, and the cleared ground south of them up to the village (no treeline across the road)
 	if absf(x - 145.0) < 5.0 and z > -10.0 and z < 102.0:
 		return 0.0  # the Cliff Path
 	var f := 0.12

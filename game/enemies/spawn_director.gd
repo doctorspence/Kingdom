@@ -90,8 +90,8 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 		off = across.normalized() * (index - (count - 1) * 0.5) * 1.6
 	var p := sp.global_position + off
 	if terrain and sp.snap_to_terrain:
-		p.y = terrain.height_at(p.x, p.z) + 0.05
-	e.position = p
+		p.y = terrain.ground_y(p) + 0.05
+	e.position = enemies_root.to_local(p) if enemies_root.is_inside_tree() else p
 	e.rotation = sp.global_rotation
 	if not sp.patrol.is_empty():
 		var route := PackedVector3Array()
@@ -111,8 +111,8 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 				dir = dir.normalized()
 				var q := route[0] + dir.cross(Vector3.UP) * e.patrol_side
 				if terrain and sp.snap_to_terrain:
-					q.y = terrain.height_at(q.x, q.z) + 0.05
-				e.position = q
+					q.y = terrain.ground_y(q) + 0.05
+				e.position = enemies_root.to_local(q) if enemies_root.is_inside_tree() else q
 				e.basis = Basis.looking_at(dir, Vector3.UP)
 	if sp.post != "auto":
 		e.set_meta(&"post_kind", sp.post)

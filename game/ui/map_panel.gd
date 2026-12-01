@@ -26,12 +26,12 @@ const ZONE_NAMES := {
 	"highcrown": "Highcrown",
 	"sallow_mire": "The Sallow Mire",
 }
-## The realm view: zone id -> [centre x, centre z, size] in realm metres, placed so
-## each zone exit meets the way in on the other side (Tithelands' north edge ->
-## Highcrown's south gate -> Highcrown's north postern -> the Mire's south edge).
+## The realm view: zone id -> [centre x, centre z, size] in realm metres, as in
+## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's
+## war camp; the Mire lies north beyond the North Postern).
 const REALM := {
-	"sallow_mire": [-4.6, -842.0, 400.0],
-	"highcrown": [-40.6, -412.0, 460.0],
+	"sallow_mire": [36.0, -842.0, 400.0],
+	"highcrown": [0.0, -412.0, 460.0],
 	"tithelands": [0.0, 0.0, 364.0],
 }
 const REALM_VIEW := ""
@@ -350,6 +350,10 @@ func _clamp_pan() -> void:
 func _to_map(pos: Vector3, zone_id := "") -> Vector2:
 	if zone_id == "":
 		zone_id = view
+	# Live things (you, the party, shrines here) are at world positions: into the zone's own
+	# metres (the open world loads zones side by side). Saved shrine places already are.
+	if zone_id == _here():
+		pos = player.zone().to_zone(pos)
 	var r := _zone_rect(zone_id)
 	var size := _zone_size(zone_id)
 	return r.position + Vector2(pos.x / size + 0.5, pos.z / size + 0.5) * r.size

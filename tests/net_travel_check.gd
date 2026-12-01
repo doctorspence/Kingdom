@@ -1,7 +1,9 @@
 extends Node
-## Zone travel with a friend (CASTLE_SWAMP_PLAN.md stage 1). Two copies of the game:
-##   host: plays in Highcrown.
-##   a:    joins with the Tithelands loaded (the default), so it must be sent on to Highcrown.
+## Zone travel with a friend (CASTLE_SWAMP_PLAN.md stage 1, now with the open world). Two copies:
+##   host: plays in the open world (the Tithelands and Highcrown side by side, levels/realm/realm.gd).
+##   a:    joins (the open world is the default, so nothing is reloaded), then walks out of the
+##         village's north gate over the border into Highcrown's war camp: no loading, and the
+##         host sees it get there.
 ## Then both walk into the exit to the Sallow Mire; the host moves the party, the friend
 ## loads the mire and joins again. Prints RESULT lines. Start the host first:
 ##   Godot_console --headless --path . --script res://tests/run.gd -- net_travel_check host
@@ -35,16 +37,27 @@ func _run() -> void:
 
 
 func _host() -> void:
-	Net.world_scene = Net.ZONES["highcrown"]
+	Net.world_scene = Net.REALM_SCENE
 	_result(Net.host_game() == OK, "hosting")
-	var p := await _wait_scene("Highcrown", 60.0)
-	_result(p != null, "Highcrown loaded")
+	var p := await _wait_scene("Realm", 90.0)
+	_result(p != null, "the open world loaded")
 	# Wait for the friend's character to appear here.
-	var ok := await _wait_players(2, 90.0)
-	_result(ok, "the friend joined in Highcrown (sent on from the Tithelands)")
+	var ok := await _wait_players(2, 120.0)
+	_result(ok, "the friend joined in the open world")
 	_clear_enemies()
 	if not ok:
 		return
+	# The friend walks over the border into the war camp: the host sees it there.
+	var crossed := false
+	var t := 0.0
+	while t < 40.0 and not crossed:
+		for q in get_tree().get_nodes_in_group(&"player"):
+			if q != get_tree().get_first_node_in_group(&"local_player") and (q as Node3D).global_position.z < -205.0:
+				var z := ZoneTerrain.at(get_tree(), (q as Node3D).global_position)
+				crossed = z != null and String(z.zone_id) == "highcrown"
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	_result(crossed, "the host sees the friend walk into Highcrown's war camp (no loading)")
 	await _gather("ToSallowMire", "SallowMire", 40.0)
 	p = await _wait_scene("SallowMire", 60.0)
 	_result(p != null, "the host is in the Sallow Mire")
@@ -61,13 +74,27 @@ func _host() -> void:
 
 func _friend() -> void:
 	await get_tree().create_timer(4.0).timeout
-	Net.world_scene = Net.WORLD_SCENE  # loads the Tithelands; the host is elsewhere
+	Net.world_scene = Net.WORLD_SCENE  # the open world, like the host
 	Net.join_game("127.0.0.1")
-	var p := await _wait_scene("Highcrown", 90.0)
-	_result(p != null, "sent on to Highcrown and placed")
+	var p := await _wait_scene("Realm", 120.0)
+	_result(p != null, "joined in the open world and placed")
 	if p == null:
 		return
 	_result(multiplayer.has_multiplayer_peer() and not multiplayer.is_server(), "connected to the host")
+	# Walk from inside the village gate over the border into the war camp, a step at a time.
+	await get_tree().create_timer(3.0).timeout
+	var scene := get_tree().current_scene
+	var z := -168.0
+	while z > -215.0:
+		var at := Vector3(0, 0, z)
+		var zt := ZoneTerrain.at(get_tree(), at)
+		p.global_position = Vector3(0, zt.ground_y(at) + 0.2, z)
+		p.velocity = Vector3.ZERO
+		await get_tree().create_timer(0.1).timeout
+		z -= 1.5
+	await get_tree().create_timer(2.0).timeout
+	_result(get_tree().current_scene == scene, "walked into Highcrown's war camp without loading")
+	_result(p.zone() != null and String(p.zone().zone_id) == "highcrown", "the friend is in Highcrown now")
 	await _gather("ToSallowMire", "SallowMire", 40.0)
 	p = await _wait_scene("SallowMire", 90.0)
 	_result(p != null, "followed the party into the Sallow Mire")

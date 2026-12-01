@@ -34,7 +34,7 @@ func _place() -> void:
 		var x: float = it[1]
 		var z: float = it[2]
 		var lift: float = it[5] if it.size() > 5 else 0.0  # for assets whose origin is not at their base
-		n.global_position = Vector3(x, terrain.height_at(x, z) - 0.02 + lift, z)
+		n.global_position = terrain.to_global(Vector3(x, terrain.height_at(x, z) - 0.02 + lift, z))
 		n.rotation_degrees.y = it[3] if it.size() > 3 else 0.0
 		if it.size() > 4:
 			n.scale = Vector3.ONE * float(it[4])

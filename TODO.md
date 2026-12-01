@@ -283,6 +283,12 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [ ] 🧪 Hit a suspicious enemy with an arrow from the bushes; check the "?" / "!" words are visible and a lookout or hound notices quicker
 - [ ] Stage 5: tune the numbers after the owner's playtest (Gullet entrance yard, a road patrol)
 
+## Opening cinematic ✅ built 2026-12-01 (waiting for your look; docs/INTRO_CINEMATIC.md)
+- [x] Camera flight from the crypt to the player's shoulder through the live world (about 70 s, once per character, Space skips it)
+- [ ] 🧪 Start a new character (or run with `-- --intro`) and watch it: slow and smooth enough? Any wall up close, or an enemy standing in the camera's way? Is anything too dark?
+- [ ] Write the voice-over; put `intro_voiceover.ogg` and `intro_music.ogg` in `assets/audio/cinematic/` and fill `SUBTITLES` in `game/cinematic/intro_route.gd` (the picture slows to fit the voice)
+- [ ] When the skeletal Templar crypt boss exists, make the first shot look at him instead of Aubrecht
+
 ## Later (after the milestone)
 - Higher-poly characters in the OSRS / WoW / Warhammer Online mix (`DESIGN.md` 12.1), starting with the bandits when the owner asks
 - Camp that enemies raid at night; upgrades

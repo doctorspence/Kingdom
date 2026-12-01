@@ -28,6 +28,15 @@ const LOD2_FROM := 260.0
 
 ## How far the backdrop land reaches beyond the playable edge (meters).
 @export var backdrop := 150.0
+## Other zones loaded beside this one in the open world (levels/realm/realm.gd), as squares in
+## this zone's own metres. The backdrop leaves out whatever lies nearer one of them than this
+## zone, so it never covers the next zone's real ground.
+var neighbours: Array[Rect2] = []
+## Edges this zone shares with a loaded neighbour (levels/realm/realm.gd): the ground within
+## `band` metres of the edge blends to the neighbour's own height along it, so the two meet
+## without a step. Each: {"side": "south" or "north", "x0", "x1" (the shared stretch, this
+## zone's metres), "band", "height": Callable(x) -> the neighbour's ground there, in this zone's metres}.
+var seams: Array[Dictionary] = []
 
 var land: Object
 var _n := 0            # grid points per side
@@ -249,10 +258,39 @@ func _bake() -> void:
 	for c in land.cuts:
 		if c.get("late", false):
 			_apply_cut(c, after_pads)
+	# 7. Seams with the zone next door (the open world): meet its ground exactly at the edge.
+	for seam in seams:
+		_apply_seam(seam)
 	clearings = land.clearings
 	_grid_ready = true
 	if cache_key != "":
 		_save_cache(cache_key)
+
+
+## Blend the ground near a shared edge to the neighbour's height along it (see `seams`).
+## The last band metres go smoothly to its height, which is reached exactly on the edge;
+## beyond the shared stretch's ends the blend fades out over 12 m.
+func _apply_seam(seam: Dictionary) -> void:
+	var band: float = seam.band
+	var x0: float = seam.x0
+	var x1: float = seam.x1
+	var hfn: Callable = seam.height
+	var cache := {}
+	for iz in _n:
+		var z := -_half + iz * cell
+		var inward := (_half - z) if seam.side == "south" else (z + _half)   # metres from the edge
+		if inward > band:
+			continue
+		var w := 1.0 - smoothstep(0.0, band, inward)
+		for ix in _n:
+			var x := -_half + ix * cell
+			var along := 1.0 - smoothstep(0.0, 12.0, maxf(x0 - x, x - x1))
+			if along <= 0.0:
+				continue
+			if not cache.has(ix):
+				cache[ix] = float(hfn.call(clampf(x, x0, x1)))
+			var i := iz * _n + ix
+			_h[i] = lerpf(_h[i], cache[ix], w * along)
 
 
 # ---- bake cache ---------------------------------------------------------------
@@ -272,6 +310,14 @@ func _cache_key() -> String:
 	if land.get_script() != land_script:
 		return ""
 	s += "|%d|%f|%f|%d" % [noise_seed, size, cell, backdrop]
+	# Seams: the neighbour's heights along the edge are part of the result.
+	for seam in seams:
+		var hs := PackedFloat32Array()
+		var x: float = seam.x0
+		while x <= float(seam.x1):
+			hs.append(snappedf(float((seam.height as Callable).call(x)), 0.01))
+			x += cell * 4.0
+		s += "|seam %s %s %s %s %s" % [seam.side, seam.x0, seam.x1, seam.band, hs]
 	if not pad_root.is_empty() and has_node(pad_root):
 		for c in get_node(pad_root).get_children():
 			var n3 := c as Node3D
@@ -970,6 +1016,18 @@ func _water_mesh() -> MeshInstance3D:
 	return water
 
 
+## Is this point (zone metres, outside the playable square) nearer a loaded neighbour's square
+## than this zone's? Then the neighbour's ground or backdrop is drawn there, not ours.
+func _neighbour_side(p: Vector2) -> bool:
+	var own := maxf(absf(p.x), absf(p.y)) - _half
+	for r in neighbours:
+		var c := r.get_center()
+		var out := maxf(absf(p.x - c.x) - r.size.x * 0.5, absf(p.y - c.y) - r.size.y * 0.5)
+		if out < own:
+			return true
+	return false
+
+
 ## Lower-detail land beyond the playable square: the horizon.
 func _backdrop_mesh() -> MeshInstance3D:
 	var step := 4.0
@@ -1018,6 +1076,8 @@ func _backdrop_mesh() -> MeshInstance3D:
 			var z := start + iz * step
 			# Skip quads inside the playable square (the real ground is there).
 			if x >= -_half - 0.01 and x + step <= _half + 0.01 and z >= -_half - 0.01 and z + step <= _half + 0.01:
+				continue
+			if _neighbour_side(Vector2(x + step * 0.5, z + step * 0.5)):
 				continue
 			var a := iz * m + ix
 			idx.append_array([a, a + 1, a + m + 1, a, a + m + 1, a + m])

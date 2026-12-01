@@ -915,11 +915,11 @@ func _state_climb(delta: float) -> void:
 
 ## Wading through the river slows you down.
 func _water_mult() -> float:
+	_terrain = zone()
 	if _terrain == null:
-		_terrain = get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
-		if _terrain == null:
-			return 1.0
-	if global_position.y < _terrain.water_level_at(global_position.x, global_position.z) - 0.25 and _terrain.river_distance(global_position.x, global_position.z) < 14.0:
+		return 1.0
+	var here := _terrain.to_zone(global_position)
+	if here.y < _terrain.water_level_at(here.x, here.z) - 0.25 and _terrain.river_distance(here.x, here.z) < 14.0:
 		return 0.55
 	return 1.0
 
@@ -1004,9 +1004,10 @@ func drop_item(uid: String) -> void:
 
 # --- Exploring: map, shrines, travel -----------------------------------------------
 
-## The zone you're in (null on test maps without one).
+## The zone you're in (null on test maps without one). In the open world several zones are
+## loaded side by side: it's the one whose square you stand in.
 func zone() -> ZoneTerrain:
-	return get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
+	return ZoneTerrain.at(get_tree(), global_position)
 
 
 ## Where your exploration is filed: "<world>/<zone>" ("" without a zone).
@@ -1021,17 +1022,22 @@ func _explore() -> void:
 	if z == null or not _placed or state == State.DEAD:
 		return
 	var key := world_key()
-	exploration.reveal(key, global_position, EXPLORE_RADIUS, z.size)
+	exploration.reveal(key, z.to_zone(global_position), EXPLORE_RADIUS, z.size)
 	for n in get_tree().get_nodes_in_group(&"interactables"):
 		var s := n as Shrine
 		if s == null or not s.is_active():
 			continue
+		# Filed under the shrine's own zone (in the open world the next zone is loaded too).
+		var sz := ZoneTerrain.at(get_tree(), s.global_position)
+		if sz == null:
+			continue
+		var skey := "%s/%s" % [Net.world_name, sz.zone_id]
 		if s.global_position.distance_to(global_position) < SHRINE_FIND_RANGE \
-				and exploration.discover_shrine(key, s.shrine_id):
+				and exploration.discover_shrine(skey, s.shrine_id):
 			shrine_discovered.emit(s.shrine_name)
 		# Keep its name and place, so the map can offer it from other zones.
-		if exploration.found_shrines(key).has(String(s.shrine_id)) and exploration.shrine_info(key, String(s.shrine_id)).is_empty():
-			exploration.note_shrine(key, s.shrine_id, s.shrine_name, s.global_position, z.size)
+		if exploration.found_shrines(skey).has(String(s.shrine_id)) and exploration.shrine_info(skey, String(s.shrine_id)).is_empty():
+			exploration.note_shrine(skey, s.shrine_id, s.shrine_name, sz.to_zone(s.global_position), sz.size)
 
 
 ## The shrines you've found in this zone (nodes), in the order you found them.
@@ -1053,7 +1059,8 @@ func travel_to(shrine: Shrine) -> String:
 		return "Not yours"
 	if state == State.DEAD or state == State.DOWNED:
 		return "You can't travel now"
-	if not exploration.found_shrines(world_key()).has(String(shrine.shrine_id)):
+	var sz := ZoneTerrain.at(get_tree(), shrine.global_position)
+	if sz == null or not exploration.found_shrines("%s/%s" % [Net.world_name, sz.zone_id]).has(String(shrine.shrine_id)):
 		return "You haven't found that shrine"
 	if Shrine.enemies_near(get_tree(), global_position):
 		return "Can't travel: enemies nearby"
@@ -1081,15 +1088,36 @@ func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
 		return "You haven't found that shrine"
 	if Shrine.enemies_near(get_tree(), global_position):
 		return "Can't travel: enemies nearby"
+	# In the open world that zone may already be loaded beside this one: just go there.
+	var loaded := Shrine.by_id(get_tree(), StringName(shrine_id))
+	if loaded:
+		return travel_to(loaded)
 	if not multiplayer.is_server():
 		return "Only the host can lead the party to another zone"
 	Net.travel(zone_id, Net.SHRINE_ARRIVAL + shrine_id)
 	return ""
 
 
-## Coming back into a world: start at the last shrine you rested at there.
+## Step straight to a spot in this same world (Net._net_jump: travel within the open world).
+func jump_to(to: Transform3D) -> void:
+	if not is_multiplayer_authority():
+		return
+	_spawn = to
+	global_position = to.origin
+	velocity = Vector3.ZERO
+	targeting.clear()
+	_set_state(State.MOVE)
+	_face_spawn_direction()
+	_write_net_state()
+
+
+## Coming back into a world: start at the last shrine you rested at there (in the open world,
+## the zone the world was saved in, Net.start_zone, though the spawn is in the first zone).
 func _start_at_last_shrine() -> void:
 	var key := world_key()
+	if Net.start_zone != "" and is_multiplayer_authority() and multiplayer.is_server():
+		key = "%s/%s" % [Net.world_name, Net.start_zone]
+		Net.start_zone = ""
 	if key == "":
 		return
 	var id := exploration.last_shrine(key)

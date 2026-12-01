@@ -23,4 +23,4 @@ func snap() -> void:
 		if n == null:
 			continue
 		var p := n.global_position
-		n.global_position = Vector3(p.x, terrain.height_at(p.x, p.z) + float(n.get_meta("y_offset", 0.0)), p.z)
+		n.global_position = Vector3(p.x, terrain.ground_y(p) + float(n.get_meta("y_offset", 0.0)), p.z)

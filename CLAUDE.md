@@ -26,7 +26,8 @@ Before working on an area, read its doc:
 | Crouch, stealth, awareness meter, sneak attack (plan, not built) | `STEALTH_PLAN.md` |
 | Art and audio shopping list | `ART_NEEDS.md` |
 | Checklist by phase, playtest (🧪) items | `TODO.md` |
-| The AI studio: 10 agents in `.claude/agents/`, roles, file ownership, workflow, board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
+| The development team: 12 agents in `.claude/agents/` (see "Agent team" below) | `KINGDOM_AGENT_WORKFLOW.md` |
+| The older AI studio (`kingdom-*` agents) and its board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
 | Highcrown (castle, zone 2), the Sallow Mire (swamp, zone 3), zone travel, the faction tiers, the new enemies | `CASTLE_SWAMP_PLAN.md` |
 
 ## How to work (from SPEC.md)
@@ -36,6 +37,17 @@ Before working on an area, read its doc:
 - Don't gold-plate: get it working, then make it good.
 - Everything stays original: no names, lore or assets from other games.
 - The currency is **coins**, never "gold".
+
+## Agent team
+A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are in `KINGDOM_AGENT_WORKFLOW.md`; every agent follows it.
+- Large or multi-discipline tasks: the `technical-director` (Opus) plans and coordinates them, starting the specialists itself.
+- Every team agent can start other team agents (workflow section J).
+- Use the specialist for its area (programmers, artists, `world-designer`, `animation-specialist`); run independent tasks in parallel.
+- Assign each file to one agent before any parallel editing (workflow section C).
+- Respect each agent's `model:` line (Opus: technical-director, qa-engineer, world-designer; Sonnet: the rest). Don't claim a model was used without verifying it.
+- `qa-engineer` reviews every substantial change.
+- Agents respect the docs and canon labels (workflow section E) and never edit `SPEC.md`.
+- The older `kingdom-*` and `highcrown-*` agents are still installed; workflow section H says when to use them.
 
 ## After making changes
 - Update `HANDOFF.md` ("Where we are"), tick items in `TODO.md` / `PRIORITIES.md`, and update the area doc if the design changed.

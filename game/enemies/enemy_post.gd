@@ -469,6 +469,8 @@ var _spot_pos := Vector3.ZERO
 var _spot_face := Vector3.FORWARD
 var _jobs: Array = []
 var _spot_key := ""
+## The seat or job prop itself (its own collision is ignored when finding the ground).
+var _spot_node: Node3D
 var _phase := 0  # 0 = walking there, 1 = sitting down / starting, 2 = settled
 var _phase_time := 0.0
 var _last_frame := -100
@@ -542,6 +544,7 @@ func _claim_spot() -> bool:
 		pick = _nearest(seats, here)
 	_claims[pick.key] = enemy
 	_spot_key = pick.key
+	_spot_node = pick.node
 	spot_kind = Spot.SIT if pick.kind == "seat" else Spot.WORK
 	_spot_pos = pick.pos
 	_spot_face = pick.face
@@ -611,7 +614,7 @@ func _find_props() -> void:
 			face.y = 0.0
 			for side in [-0.5, 0.5]:
 				var pos: Vector3 = t.origin + along * side + face * SEAT_FORWARD
-				_props.append({"key": "%d:%s" % [id, side], "kind": "seat", "pos": pos, "face": face.normalized(), "jobs": [], "fire": fire != Vector3.INF})
+				_props.append({"key": "%d:%s" % [id, side], "kind": "seat", "pos": pos, "face": face.normalized(), "jobs": [], "fire": fire != Vector3.INF, "node": node})
 		else:
 			# Stand at the prop's side that faces the camp middle (the nearest fire, or its +Z).
 			var dist: float = spec[1]
@@ -623,7 +626,7 @@ func _find_props() -> void:
 				# A cart is long: kneel at the middle of whichever long side faces the camp.
 				var side := t.basis.x.normalized()
 				out = side if side.dot(out) >= 0.0 else -side
-			_props.append({"key": "%d" % id, "kind": "work", "pos": t.origin + out * dist, "face": -out, "jobs": spec[2], "fire": false})
+			_props.append({"key": "%d" % id, "kind": "work", "pos": t.origin + out * dist, "face": -out, "jobs": spec[2], "fire": false, "node": node})
 
 
 ## How far forward of the log's middle the body stands to sit on it (meters).
@@ -711,9 +714,34 @@ func _take_lock() -> void:
 	_release_lock()
 	var lock := SpotLock.new()
 	lock.post = self
-	lock.spot = Vector3(_spot_pos.x, enemy.global_position.y, _spot_pos.z)
+	# Feet on the ground under the spot, not on top of the log: the log's collision can
+	# lift the body onto it on the way in, and the sitting pose already sits it at log height.
+	lock.spot = Vector3(_spot_pos.x, _ground_y(_spot_pos), _spot_pos.z)
+	enemy.global_position = lock.spot
+	enemy.reset_physics_interpolation()
 	enemy.add_child(lock)
 	_lock = lock
+
+
+## The ground height under a seat or job, ignoring the prop's own collision.
+func _ground_y(at: Vector3) -> float:
+	var space := enemy.get_world_3d().direct_space_state
+	var from := Vector3(at.x, enemy.global_position.y + 1.5, at.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, enemy.collision_mask)
+	var skip: Array[RID] = [enemy.get_rid()]
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		var c := hit.collider as Node
+		var own: bool = c != null and is_instance_valid(_spot_node) and (c == _spot_node or _spot_node.is_ancestor_of(c))
+		if not own and c is Node and (c as Node).is_in_group(&"enemies"):
+			own = true  # a friend sitting close by
+		if not own:
+			return (hit.position as Vector3).y
+		skip.append(hit.rid)
+	return enemy.global_position.y
 
 
 func _release_lock() -> void:
