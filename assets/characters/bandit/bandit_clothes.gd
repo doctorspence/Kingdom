@@ -252,18 +252,46 @@ static func _cowl(m, ragged: bool, folded_hood: bool) -> void:
 		m.poly("hood", tri, cowl_weights, inside)
 
 
+## Hood styles to choose from (2026-11-30, owner: "make it better and more versions for me to choose").
+## sc: hood size; opening: face opening (1 = as drawn, smaller = closer round the face); brim: how far
+## the face edge stands forward; tip: where the point ends; tail: length of a liripipe down the back
+## (0 = none); hem / cape_w: height and half width of the cape's hem; cape_open: half angle of the
+## cape's front opening from the back (PI = closed); folds: depth of the pleats in the cape; clasp: a
+## dull iron clasp at the throat instead of laces; dags: depth of the points cut into the cape's hem.
+const HOOD_LOOKS := {
+	"gugel": {"sc": 1.0, "opening": 1.0, "brim": 0.0, "tip": Vector3(0.0, 1.884, -0.150), "tail": 0.0,
+			"hem": 1.29, "cape_w": 0.300, "cape_open": 2.92, "folds": 0.035, "clasp": false, "dags": 0.0},
+	"liripipe": {"sc": 1.0, "opening": 1.0, "brim": 0.0, "tip": Vector3(0.0, 1.872, -0.172), "tail": 0.55,
+			"hem": 1.32, "cape_w": 0.292, "cape_open": 2.92, "folds": 0.035, "clasp": false, "dags": 0.0},
+	"deep": {"sc": 1.22, "opening": 0.72, "brim": 0.050, "tip": Vector3(0.0, 1.915, -0.190), "tail": 0.0,
+			"hem": 1.20, "cape_w": 0.330, "cape_open": 3.10, "folds": 0.045, "clasp": true, "dags": 0.0},
+	"close": {"sc": 0.84, "opening": 1.05, "brim": -0.010, "tip": Vector3(0.0, 1.846, -0.100), "tail": 0.0,
+			"hem": 1.45, "cape_w": 0.250, "cape_open": 2.98, "folds": 0.015, "clasp": false, "dags": 0.0},
+	"peaked": {"sc": 1.0, "opening": 0.92, "brim": 0.022, "tip": Vector3(0.0, 2.035, -0.050), "tail": 0.0,
+			"hem": 1.40, "cape_w": 0.292, "cape_open": 2.95, "folds": 0.0, "clasp": true, "dags": 0.0},
+	"dagged": {"sc": 1.04, "opening": 0.95, "brim": 0.012, "tip": Vector3(0.0, 1.890, -0.160), "tail": 0.0,
+			"hem": 1.28, "cape_w": 0.305, "cape_open": 2.92, "folds": 0.030, "clasp": false, "dags": 0.055},
+}## The style hooded characters wear until the owner picks one.
+const HOOD_LOOK := "gugel"
+
+
 ## A hood and shoulder cape in one piece, like a medieval gugel (2026-11-30, owner: "needs to be way more
 ## natural ... look at other games' hoods"; the model they picked: sketchfab.com/3d-models/
-## old-medieval-hood-00ebcf2b41ec45c2842f1b7b04760484). One surface runs from a soft point that falls
-## back off the crown, round a tall oval face opening with a turned-back edge, closes under the chin
-## with laces at the throat, and falls in a bell over the shoulders to a hem at the upper arm, open in
-## front in two panels. Dark inside. The cape part is painted "cowl", the hood "hood_up", so each outfit
-## keeps its colours; it replaces the cowl when the hood is up. (`cape` is kept for old callers.)
-static func _hood(m, _cape := false) -> void:
+## old-medieval-hood-00ebcf2b41ec45c2842f1b7b04760484). One surface runs from a point that falls back off
+## the crown, round a tall oval face opening with a turned-back edge, closes under the chin (laces or a
+## clasp at the throat), and falls in a pleated bell over the shoulders, open in front in two panels.
+## Dark inside. The cape part is painted "cowl", the hood "hood_up", so each outfit keeps its colours; it
+## replaces the cowl when the hood is up. `look` names a HOOD_LOOKS style. (`_cape` is kept for old callers.)
+static func _hood(m, _cape := false, look := HOOD_LOOK) -> void:
+	var L: Dictionary = HOOD_LOOKS[look]
 	var n := 13
+	var sc: float = L.sc
+	var hem: float = L.hem
+	var cw: float = L.cape_w
 	# [height, half width, front depth, back depth, opening half angle from the back (rad), centre z, style]
 	var rows := [
-		[1.290, 0.300, 0.172, 0.214, 2.92, -0.010, "cowl"], [1.360, 0.282, 0.168, 0.208, 2.96, -0.010, "cowl"],
+		[hem, cw, 0.172, 0.214, L.cape_open, -0.010, "cowl"],
+		[lerpf(hem, 1.43, 0.5), lerpf(cw, 0.250, 0.5) + 0.008, 0.166, 0.206, lerpf(L.cape_open, 3.00, 0.5), -0.010, "cowl"],
 		[1.430, 0.250, 0.158, 0.198, 3.00, -0.012, "cowl"], [1.490, 0.192, 0.138, 0.178, 3.04, -0.014, "cowl"],
 		[1.540, 0.118, 0.112, 0.146, 3.08, -0.016, "hood_up"], [1.585, 0.112, 0.118, 0.158, 2.62, -0.018, "hood_up"],
 		[1.640, 0.118, 0.130, 0.170, 2.26, -0.020, "hood_up"], [1.700, 0.121, 0.138, 0.178, 2.18, -0.024, "hood_up"],
@@ -271,15 +299,29 @@ static func _hood(m, _cape := false) -> void:
 		[1.852, 0.074, 0.104, 0.160, 2.98, -0.050, "hood_up"],
 	]
 	var rings := []
-	for r in rows:
+	for ri in rows.size():
+		var r: Array = rows[ri]
+		var head := ri >= 5
+		var s2: float = sc if head else 1.0
+		var amax: float = r[4]
+		if head:
+			amax = PI - (PI - amax) * float(L.opening)
+		# pleats: deeper toward the hem of the cape
+		var pleat: float = float(L.folds) * clampf((1.49 - r[0]) / (1.49 - hem), 0.0, 1.0) if ri < 4 else 0.0
 		var ring := []
 		for k in n:
-			var a: float = lerpf(r[4], -r[4], float(k) / (n - 1))
+			var a: float = lerpf(amax, -amax, float(k) / (n - 1))
 			var c := cos(a)
-			var q := Vector3(sin(a) * r[1], r[0], r[5] - c * (r[2] if c < 0.0 else r[3]))
-			if r[6] == "cowl" and r[0] < 1.30:
+			var bulge := 1.0 + (pleat if k % 2 == 0 else -pleat * 0.4)
+			var q := Vector3(sin(a) * r[1] * s2 * bulge, r[0], r[5] - c * (r[2] if c < 0.0 else r[3]) * s2 * bulge)
+			if ri == 0:
 				q.y -= 0.045 * absf(c)   # the hem dips at the front and back, rides up over the arms
+				q.y -= float(L.dags) if k % 2 == 1 else 0.0   # dagging: the hem cut into points
 			ring.append(q)
+		if head:
+			# the brim stands forward (or tucks back) round the face
+			ring[0].z += float(L.brim)
+			ring[n - 1].z += float(L.brim)
 		rings.append(ring)
 	var w := func(q: Vector3) -> Dictionary:
 		if q.y < 1.515:
@@ -290,12 +332,30 @@ static func _hood(m, _cape := false) -> void:
 	var inside := Vector3(0, 1.62, -0.03)
 	m.loft("cowl", rings.slice(0, 5), w, {"closed": false, "inside": Vector3(0, 1.40, -0.02)})
 	m.loft("hood_up", rings.slice(4), w, {"closed": false, "inside": inside})
-	# the soft point, falling back off the crown
+	# the point, falling back off the crown (or standing up, for the peaked style)
 	var top: Array = rings[rings.size() - 1]
-	var tip := Vector3(0.0, 1.884, -0.150)
-	for i in top.size() - 1:
-		m.poly("hood_up", [top[i], top[i + 1], tip], w, Vector3(0, 1.80, -0.06))
-	m.poly("hood_up", [top[top.size() - 1], top[0], tip], w, Vector3(0, 1.80, -0.06))
+	var tip: Vector3 = L.tip
+	var mid := []
+	for q: Vector3 in top:
+		mid.append(q.lerp(tip, 0.45) + Vector3(0, 0.010, 0))
+	m.loft("hood_up", [top, mid], w, {"closed": false, "inside": Vector3(0, 1.82, -0.07)})
+	for i in mid.size() - 1:
+		m.poly("hood_up", [mid[i], mid[i + 1], tip], w, Vector3(0, 1.82, -0.07))
+	m.poly("hood_up", [mid[mid.size() - 1], mid[0], tip], w, Vector3(0, 1.82, -0.07))
+	# a liripipe: the point carries on as a long tail of cloth down the back
+	if float(L.tail) > 0.0:
+		var tail := []
+		var steps := 6
+		for i in steps + 1:
+			var f := float(i) / steps
+			# out over the back of the hood and cape, so it hangs outside them
+			var c := tip + Vector3(0.0, -float(L.tail) * f, -0.080 * sin(f * PI * 0.5) - 0.010 * f)
+			var rad := lerpf(0.030, 0.016, f)
+			tail.append(Mesh_.ring(c, Vector3.RIGHT, Vector3.BACK, rad, rad * 0.7, 6))
+		var tw := func(q: Vector3) -> Dictionary:
+			var down := clampf((tip.y - q.y) / 0.20, 0.0, 1.0)
+			return {"Head": 1.0 - down * 0.8, "spine_03": down * 0.8}
+		m.loft("hood_up", tail, tw, {"cap_end": true})
 	# dark lining round the face, so the face sits in shadow
 	var lining := []
 	for i in range(5, rings.size()):
@@ -316,17 +376,27 @@ static func _hood(m, _cape := false) -> void:
 	for side in [0, n - 1]:
 		for i in 4:
 			m.bar("hood_edge", rings[i][side], rings[i + 1][side], 0.014, 0.008, Vector3.BACK, w)
-	var hem: Array = rings[0]
+	var hem_ring: Array = rings[0]
 	for i in n - 1:
-		m.bar("hood_edge", hem[i], hem[i + 1], 0.016, 0.008, (hem[i] as Vector3) - Vector3(0, hem[i].y, 0.02), w)
-	# laces crossing at the throat
+		m.bar("hood_edge", hem_ring[i], hem_ring[i + 1], 0.016, 0.008, (hem_ring[i] as Vector3) - Vector3(0, hem_ring[i].y, 0.02), w)
 	var l0: Vector3 = rings[3][0]
 	var r0: Vector3 = rings[3][n - 1]
 	var l1: Vector3 = rings[4][0]
 	var r1: Vector3 = rings[4][n - 1]
-	m.bar("lace", l0, r1, 0.006, 0.005, Vector3.BACK, w)
-	m.bar("lace", r0, l1, 0.006, 0.005, Vector3.BACK, w)
-	m.bar("lace", l1, r1, 0.006, 0.005, Vector3.BACK, w)
+	if L.clasp:
+		# a dull iron clasp joining the two sides at the throat
+		var c := (l0 + r0) * 0.5 + Vector3(0, 0, 0.012)
+		var cw2 := {"spine_03": 1.0}
+		for i in 8:
+			var a := TAU * i / 8.0
+			var b := TAU * (i + 1) / 8.0
+			m.bar("iron", c + Vector3(cos(a), sin(a), 0.0) * 0.020, c + Vector3(cos(b), sin(b), 0.0) * 0.020, 0.010, 0.010, Vector3.BACK, cw2)
+		m.box("iron", c + Vector3(0, 0, 0.004), Vector3(0.026, 0.026, 0.006), cw2)
+	else:
+		# laces crossing at the throat
+		m.bar("lace", l0, r1, 0.006, 0.005, Vector3.BACK, w)
+		m.bar("lace", r0, l1, 0.006, 0.005, Vector3.BACK, w)
+		m.bar("lace", l1, r1, 0.006, 0.005, Vector3.BACK, w)
 
 ## A cloth tied over nose and mouth.
 static func _mask(m) -> void:
