@@ -155,3 +155,28 @@ A page on the owner's PC that shows every agent and what it is doing, and starts
 - **Needs you and Open:** dashboard tasks run as background sessions, which the Claude app's sidebar doesn't show. When one is stuck on a permission prompt (Claude Code reports `status: waiting`, `waitingFor: permission prompt`), the page shows a red banner at the top, a red card on the agent, `needs you: permission prompt` in the lists, and "(1)" in the browser tab title. Its **Open** button opens a terminal window on this PC attached to that task (`claude attach <id>`), to answer it or talk to it; closing the window leaves the task running. Every background task in the lists has an Open button.
 - Files: `tools/dashboard/server.ps1` (the server), `index.html` (the page), `tasks.log` and `tasks/<id>.json` (tasks started from the page and their full instructions; local, not committed).
 - It reads Claude Code's own record files (`~/.claude/projects/.../subagents/*.meta.json` and `claude agents --json`). They aren't a published format, so a Claude Code update could break parts of the page.
+
+
+## L. Weapon art department (specialist subagents)
+The weapon-art pipeline has six dedicated weapon agents plus the existing animation specialist. Start `weapon-art-director` (Opus) as the lead for a multi-weapon or multi-stage weapon assignment; it coordinates the specialists and reports to the main session / technical director. For a single asset, the orchestrator may start only the needed specialists.
+
+| Agent | Model | Responsibility |
+|---|---|---|
+| `weapon-art-director` | **Opus** | Weapon visual standards, family consistency, reviews, approval checklist and coordination; no production mesh work |
+| `weapon-concept-artist` | **Sonnet** | Original weapon designs, silhouette, orthographic/modeling sheets and material callouts |
+| `weapon-3d-artist` | **Sonnet** | High-poly/source and game-ready weapon geometry, components, scale, pivots and exports |
+| `weapon-hard-surface-artist` | **Sonnet** | Retopology, UVs, mesh cleanup, LODs, collision proxies and optimization |
+| `weapon-texture-artist` | **Sonnet** | Hand-painted material textures for metal, wood, leather, cloth, wear and faction details |
+| `weapon-lookdev-artist` | **Sonnet** | Godot preview scenes, weapon material presentation, gameplay readability and visual review |
+| `animation-specialist` (existing) | **Sonnet** | Grip alignment, weapon sockets, draw/sheath/attack/block animation compatibility and character integration; coordinate with `character-artist` |
+
+### Recommended order and handoffs
+1. Weapon Art Director confirms the approved brief, existing assets, style, gameplay use and acceptance criteria.
+2. Weapon Concept Artist delivers the approved design sheet and modeling callouts.
+3. Weapon 3D Artist builds the source mesh and hands it to Weapon Hard-Surface Artist for game-ready cleanup, UVs and export preparation. They may collaborate, but one agent owns each file at a time.
+4. Weapon Texture Artist creates materials from the approved UVs and concept.
+5. Weapon Look-Development Artist validates the assembled asset in Godot under neutral and gameplay lighting; model/texture fixes return to their original owners.
+6. Existing Animation Specialist verifies grip, socket, draw/sheath and combat animation fit with the Character Artist where needed.
+7. Weapon Art Director performs the final visual review. QA Engineer or the relevant QA agent checks import/runtime regressions for integrated assets.
+
+Do not launch all specialists automatically for every weapon. For a small simple weapon, the 3D Artist may own geometry and UVs while the Texture Artist and Lookdev Artist are called only when needed. For a full weapon family, parallelize only independent concepts or assets; each asset file has one writer. These agents create art assets only: weapon damage, attack timing, rarity, drop rules, unlocks and combat behavior remain with the established design/engineering owners and require the usual approval process.
