@@ -21,6 +21,10 @@ $token = [guid]::NewGuid().ToString("N")
 $allowedModes = @("auto", "acceptEdits", "plan", "manual")
 $script:sessionCache = $null
 $script:sessionCacheAt = [datetime]::MinValue
+$script:tailCache = @{}
+# The whole /api/state answer is reused for a few seconds, so several open tabs don't queue up work.
+$script:stateCache = $null
+$script:stateCacheAt = [datetime]::MinValue
 
 function Read-Agents {
     $list = @()
@@ -119,6 +123,7 @@ function Start-Task($body, [string]$retryOf = "") {
     } finally { Pop-Location }
     $out = ($out -replace "\x1b\[[0-9;?]*[A-Za-z]", "" -replace "\s+", " ").Trim()
     $script:sessionCacheAt = [datetime]::MinValue
+    $script:stateCacheAt = [datetime]::MinValue
     if ($code -ne 0) { return @{ ok = $false; error = "Claude Code said: $out" } }
     $m = [regex]::Match($out, "backgrounded\W+([0-9a-f]{6,})")
     $id = if ($m.Success) { $m.Groups[1].Value } else { "" }
@@ -208,16 +213,21 @@ function Read-SessionTail([string]$shortId) {
         ForEach-Object { Get-ChildItem $_.FullName -Filter "$shortId*.jsonl" -ErrorAction SilentlyContinue } |
         Select-Object -First 1
     if (-not $file) { return $result }
+    # Re-read a transcript only when it has changed since the last look (reading is the slow part).
+    $key = "$($file.FullName)|$($file.LastWriteTimeUtc.Ticks)"
+    if ($script:tailCache.ContainsKey($key)) { return $script:tailCache[$key] }
     $result.lastWrite = $file.LastWriteTime.ToString("s")
-    foreach ($line in (Get-Content $file.FullName -Tail 60 -Encoding UTF8)) {
-        if ($line -notmatch '"type":"assistant"') { continue }
-        $result.assistantTurns++
-        try { $msg = ($line | ConvertFrom-Json).message } catch { continue }
+    $lines = @(Get-Content $file.FullName -Tail 60 -Encoding UTF8 | Where-Object { $_ -match '"type":"assistant"' })
+    $result.assistantTurns = $lines.Count
+    # Parse only the newest assistant lines (JSON parsing of big lines is slow in Windows PowerShell).
+    for ($i = $lines.Count - 1; $i -ge 0 -and -not $result.text; $i--) {
+        try { $msg = ($lines[$i] | ConvertFrom-Json).message } catch { continue }
         foreach ($c in @($msg.content)) {
             if ($c.type -eq "text" -and "$($c.text)".Trim()) { $result.text = "$($c.text)".Trim() }
         }
     }
     if ($result.text.Length -gt 300) { $result.text = $result.text.Substring(0, 300) + "…" }
+    $script:tailCache[$key] = $result
     return $result
 }
 
@@ -250,13 +260,17 @@ while ($listener.IsListening) {
             $html = [IO.File]::ReadAllText($page).Replace("__TOKEN__", $token)
             Send-Response $ctx 200 "text/html; charset=utf-8" $html
         } elseif ($req.HttpMethod -eq "GET" -and $path -eq "/api/state") {
-            $state = [pscustomobject]@{
-                now = (Get-Date).ToString("s")
-                agents = @(Read-Agents)
-                runs = @(@(Read-DashboardRuns) + @(Read-Runs) | Sort-Object lastActivity -Descending)
-                sessions = @(Get-Sessions)
+            if (-not $script:stateCache -or ((Get-Date) - $script:stateCacheAt).TotalSeconds -ge 4) {
+                $state = [pscustomobject]@{
+                    now = (Get-Date).ToString("s")
+                    agents = @(Read-Agents)
+                    runs = @(@(Read-DashboardRuns) + @(Read-Runs) | Sort-Object lastActivity -Descending)
+                    sessions = @(Get-Sessions)
+                }
+                $script:stateCache = $state | ConvertTo-Json -Depth 5 -Compress
+                $script:stateCacheAt = Get-Date
             }
-            Send-Response $ctx 200 "application/json" ($state | ConvertTo-Json -Depth 5 -Compress)
+            Send-Response $ctx 200 "application/json" $script:stateCache
         } elseif ($req.HttpMethod -eq "POST" -and ($path -eq "/api/task" -or $path -eq "/api/retry")) {
             $origin = $req.Headers["Origin"]
             if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {
