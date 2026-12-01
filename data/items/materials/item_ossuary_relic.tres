@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_item")
 id = &"item_ossuary_relic"
-display_name = "The First Knight's Casket"
-flavor = "A plain casket holding a finger bone veined green, and a scratched plate: \"Brother of the first muster. He held it too long. Do not record.\""
+display_name = "Ossuary Casket"
+flavor = "A plain stone casket from the ossuary. Whatever it holds is wrapped in old cloth."
 weight = 0.3
 value = 300
 icon_color = Color(0.45, 0.62, 0.45, 1)

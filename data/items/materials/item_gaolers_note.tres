@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 id = &"item_gaolers_note"
 display_name = "The Gaoler's Note"
-flavor = "Have never lost a prisoner. Have only ever delivered them."
+flavor = "A scrap of paper from the gaoler's desk: rows of tallies, scratched out and written again."
 weight = 0.1
 value = 40
 icon_color = Color(0.6, 0.55, 0.45, 1)

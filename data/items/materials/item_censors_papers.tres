@@ -6,19 +6,7 @@
 script = ExtResource("1_item")
 id = &"item_censors_papers"
 display_name = "The Censor's Papers"
-flavor = "To the High Commander, by my hand only.
-
-Of the forty brought down this season, thirty-one did not take. Six took badly; they are back in the Gaol, since they will not stay on the slab. Three took well. \"Well\" is the wrong word. They remember nothing and obey everything.
-
-You ask whether this is heresy. When the Dark Ages do it, it is heresy. When we do it, it is stewardship.
-
-Burn the tithe rolls for the hamlets we cleansed. There is no one left to collect the coins from, and the auditors will ask why.
-
-The Gaoler asks for more chains. Give him rope. It is cheaper.
-
-The stone is patient. So am I.
-
-A., Censor of the Order"
+flavor = "A bundle of papers under the Order's seal. The ink has run in the damp; nothing on them can be read."
 weight = 0.1
 value = 120
 icon_color = Color(0.72, 0.65, 0.48, 1)

@@ -54,3 +54,9 @@ Format:
 - **Reasoning:** owner's choice.
 - **Systems affected:** Highcrown stage 9, the Great Hall's exits (the arena can currently be left mid-fight), the Great Hall back door (C28), the Throne Hall's contents and fog.
 - **Recorded in:** this entry; the architect updates `docs/highcrown/MASTER_PLAN.md` and `STAGE_REVIEW.md`.
+
+### D-006: Highcrown lore texts go neutral until the owner approves lore (overrules D-004 item 7)
+- **Date:** 2026-11-30
+- **Owner of the decision:** owner (in chat: "Neutral text for now"), after `WORLD_BIBLE.md` arrived saying crypt lore and the meaning of the green glow are not canon without owner approval.
+- **Decision:** the Censor's Papers, the Gaoler's note and the Ossuary relic keep their places as items but carry neutral descriptions (unreadable papers, a page of tallies, a plain "Ossuary Casket"). The Gaoler has no name. The Creative Director's lore text stays in `docs/highcrown/MASTER_PLAN.md` section 11 item 7, marked as a proposal only.
+- **Systems affected:** `data/items/materials/item_censors_papers.tres`, `item_gaolers_note.tres`, `item_ossuary_relic.tres`.
