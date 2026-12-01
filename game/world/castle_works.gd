@@ -1544,7 +1544,12 @@ func _tunnel(pts: Array, width: float, height: float, opts: Dictionary = {}) -> 
 			if under:
 				# The roof never pokes up through the ground (or a hall's floor) above it.
 				var th := clampf(ground - hi - 0.03, 0.2, 1.0)
-				_box(DARK_STONE, Transform3D(basis, Vector3(m.x, hi + th * 0.5, m.z)), Vector3(width + 2.4, th, seg + 0.04), true)
+				# Over a stair it slopes with the flight (its underside meets the next piece's, and the flat
+				# ceilings at both ends), so it reads as one vault of stone and not a stack of slabs.
+				var climb := q1.y - q0.y
+				var tilt: Basis = basis * Basis(Vector3.RIGHT, -atan2(climb, seg))
+				var under_side := Vector3(m.x, (q0.y + q1.y) * 0.5 + height, m.z)
+				_box(DARK_STONE, Transform3D(tilt, under_side + tilt.y * th * 0.5), Vector3(width + 2.4, th, sqrt(seg * seg + climb * climb) + 0.04), true)
 				_indoor.append([AABB(Vector3(m.x - hw - 0.5, lo - 1.0, m.z - hw - 0.5), Vector3(width + 1.0, hi - lo + 1.0, width + 1.0)).merge(
 					AABB(Vector3(q0.x, lo - 1.0, q0.z), Vector3.ZERO)).merge(AABB(Vector3(q1.x, hi, q1.z), Vector3.ZERO)), 1.0])
 	# Where an end comes out at ground level, a stone sill runs on past it: the ground is cut in whole

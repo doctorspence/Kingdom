@@ -7,10 +7,10 @@ render_mode blend_mix, depth_draw_opaque, cull_back, shadows_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear_mipmap;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform vec3 deep : source_color = vec3(0.012, 0.032, 0.016);
-uniform vec3 shallow : source_color = vec3(0.05, 0.11, 0.035);
-uniform vec3 scum : source_color = vec3(0.20, 0.46, 0.07);
-uniform vec3 inflow_color : source_color = vec3(0.45, 0.90, 0.12);
+uniform vec3 deep : source_color = vec3(0.014, 0.026, 0.018);
+uniform vec3 shallow : source_color = vec3(0.042, 0.07, 0.035);
+uniform vec3 scum : source_color = vec3(0.12, 0.22, 0.075);
+uniform vec3 inflow_color : source_color = vec3(0.24, 0.40, 0.12);
 // Where slime lands in the water (world x, z) and how many of the slots are used.
 uniform vec2 inflows[24];
 uniform int inflow_count = 0;
@@ -48,12 +48,12 @@ void fragment() {
 	float froth = (1.0 - smoothstep(0.05, 0.30 + lap, water_depth)) * smoothstep(0.35, 0.65, b);
 
 	vec3 col = mix(deep, shallow, a);
-	col = mix(col, scum, film * 0.55);
+	col = mix(col, scum, film * 0.38);
 	col = mix(col, inflow_color, plume * 0.75);
 	col = mix(col, scum * 1.4, froth * 0.7);
 	col += inflow_color * ring * 0.5;
 	ALBEDO = col;
-	EMISSION = scum * film * 0.10 + inflow_color * (plume * 0.2 + ring * 0.35) + scum * froth * 0.12;
+	EMISSION = scum * film * 0.035 + inflow_color * (plume * 0.09 + ring * 0.16) + scum * froth * 0.05;
 	vec3 n1 = texture(normal_tex, uv - drift).xyz;
 	vec3 n2 = texture(normal_tex, uv * 2.1 + drift * 1.5 + vec2(0.37, 0.11)).xyz;
 	NORMAL_MAP = normalize(vec3(n1.xy + n2.xy - 1.0, 1.0)) * 0.5 + 0.5;
