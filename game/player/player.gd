@@ -345,12 +345,28 @@ func _apply_look() -> void:
 		model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
+	model.guard_style = _guard_style()
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1)
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
 		model.set_armor(pair[0], worn.model_scene if worn else null)
 	model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+
+
+## How the raised guard looks: with a shield, behind the shield ("", the animation as
+## it is); without one, behind the weapon (see game/characters/weapon_guard.gd).
+func _guard_style() -> StringName:
+	if shield or weapon == null or weapon.visual_scene == null:
+		return &""
+	var id := String(weapon.id)
+	if weapon.light_combo.size() > 0 and weapon.light_combo[0].projectile_speed > 0.0 and id.ends_with("bow"):
+		return &"bow"
+	if id.ends_with("staff") or id.ends_with("spear"):
+		return &"staff"
+	if id.ends_with("dagger"):
+		return &"dagger"
+	return &"two_hand" if weapon.two_handed else &"one_hand"
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -547,7 +563,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	to_attacker.y = 0.0
 	var holding_line := effects.any("block_all")
 	var in_front := holding_line or rad_to_deg(model.forward().angle_to(to_attacker)) <= tuning.block_arc * 0.5
-	var damage := hit.damage * (1.0 - HitInfo.armor_reduction(armor(), hit.attacker_level)) * effects.damage_taken_mult()
+	var damage := hit.damage * (1.0 - HitInfo.armor_reduction(stats.effective_armor() if stats else armor(), hit.attacker_level)) * effects.damage_taken_mult()
 	if (is_blocking or holding_line) and in_front and not hit.unblockable:
 		if hit.parryable and is_parrying():
 			# Deflects in a row ring higher each time: the rhythm you can hear.

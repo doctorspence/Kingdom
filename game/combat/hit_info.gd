@@ -28,13 +28,15 @@ var slow_time := 0.0
 var attacker_level := 1
 ## Extra damage if the target is Hexed (0.15 = +15%). Applied by the host (Hex lives there).
 var hexed_bonus := 0.0
+## Chance (0-1) to knock the target down (Shield Bash). Rolled by the host.
+var knockdown_chance := 0.0
 
 
 ## Packed into a Dictionary to send over the network.
 func to_dict() -> Dictionary:
 	return {"d": damage, "p": poise_damage, "c": is_crit, "r": is_riposte, "o": origin,
 			"hs": hit_stop, "s": status, "sa": status_amount, "t": threat_mult,
-			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus}
+			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "kd": knockdown_chance}
 
 
 static func from_dict(d: Dictionary) -> HitInfo:
@@ -52,6 +54,7 @@ static func from_dict(d: Dictionary) -> HitInfo:
 	h.slow_time = d.get("st", 0.0)
 	h.attacker_level = d.get("l", 1)
 	h.hexed_bonus = d.get("hx", 0.0)
+	h.knockdown_chance = d.get("kd", 0.0)
 	return h
 
 

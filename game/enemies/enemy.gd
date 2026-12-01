@@ -203,6 +203,8 @@ func _ready() -> void:
 		model.attach_to_hand(_weapon, "r")
 	if data.offhand_scene:
 		model.attach_to_hand(data.offhand_scene.instantiate(), "l")
+	if data.weapon_scene:
+		model.guard_style = _guard_style()
 	post = EnemyPost.new(self)
 	fight = EnemyFight.new(self)
 	if data.keep_distance > 0.0:
@@ -215,6 +217,25 @@ func _ready() -> void:
 
 func _is_host() -> bool:
 	return multiplayer.is_server()
+
+
+## How its raised guard looks: with a shield, behind the shield ("", the animation as
+## it is); without one, behind the weapon (see game/characters/weapon_guard.gd). Read
+## from the model files' names. A torch in the off hand is no shield, and takes the
+## hand a two-handed hold would need.
+func _guard_style() -> StringName:
+	var off := data.offhand_scene.resource_path.get_file().to_lower() if data.offhand_scene else ""
+	if "shield" in off:
+		return &""
+	var held := data.weapon_scene.resource_path.get_file().to_lower()
+	if "dagger" in held:
+		return &"dagger"
+	if off == "":
+		if "staff" in held or "spear" in held:
+			return &"staff"
+		if "2h" in held or "greatsword" in held:
+			return &"two_hand"
+	return &"one_hand"
 
 
 ## The attacks in use right now (bosses change them in phase 2).
@@ -610,6 +631,10 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		return HitInfo.Result.HIT
 	if state == State.PARRIED:
 		return HitInfo.Result.HIT  # already off balance: the opening stays open
+	# Knockdown (Shield Bash): stunned and open to a riposte, whatever its balance.
+	if hit.knockdown_chance > 0.0 and randf() < hit.knockdown_chance:
+		_break_balance("Knocked down!")
+		return HitInfo.Result.HIT
 	_poise -= hit.poise_damage
 	_poise_timer = data.poise_regen_delay
 	if _poise <= 0.0:
@@ -630,15 +655,15 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 
 
 ## Balance gone: thrown off balance, open to a critical hit (riposte).
-func _break_balance() -> void:
+func _break_balance(label := "Off balance!") -> void:
 	_poise = max_poise
 	_pressure = 0
 	_chain = 0
 	_set_state(State.PARRIED)
 	model.set_overlay("")
 	model.play_fitted(CharacterModel.ANIM_GUARD_BREAK, data.riposte_window, 0.05)
-	_status_fx("Off balance!", 0.0)
-	_net_status_fx.rpc("Off balance!", 0.0)
+	_status_fx(label, 0.0)
+	_net_status_fx.rpc(label, 0.0)
 	_broken_fx()
 	_net_broken_fx.rpc()
 
