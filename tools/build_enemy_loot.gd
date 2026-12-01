@@ -93,6 +93,8 @@ func _enemies() -> Dictionary:
 		"enemy_sir_gaspard": [H, ELITE, _with(KNIGHT, {"main_hand": "iron_2h_sword"}), knight_mats + [["order_seal", 0.6, 1, 1]], knight_food, [["iron_2h_sword", 0.2, 1, 1, 2]]],
 		"enemy_hc_aubrecht": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
 				[["steel_sword", 0.5, 1, 1, 2], ["kite_shield", 0.25, 1, 1, 2]]],
+		"enemy_hc_vigil_knight": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
+				[["steel_2h_sword", 0.5, 1, 1, 2], ["mail_mantle", 0.3, 1, 1, 2]]],
 		"enemy_hc_aldous_grey": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
 				[["steel_2h_sword", 0.5, 1, 1, 2], ["chainmail_body", 0.25, 1, 1, 2]]],
 		# Odo's gatebar is his unique (10%, always Legendary; tests/gatebar_check.gd).

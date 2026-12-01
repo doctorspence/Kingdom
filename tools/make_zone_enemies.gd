@@ -253,6 +253,15 @@ func _bosses(zealot: String) -> void:
 		"xp": 7000, "loot": "loot_zone_named", "poise": 400.0, "scale": 1.5, "block_chance": 0.4,
 		"combo_chance": 0.4, "delay_chance": 0.35, "dmg": 2.0, "weapon": W + "Swords/steel_sword.scn",
 	}, _make_boss.bind(&"hc_aubrecht_killed", "He breaks the reliquary open!", "", 0, ["stone"]))
+	# The Hollow Templar, the optional boss at the south end of the Crypt Hall (docs/highcrown/VIGIL_KNIGHT.md):
+	# a White Knight's bones, slow and heavy, two-handed, no shield. Nothing about who he was is canon.
+	_enemy("hc_vigil_knight", ED + "enemy_wk_templar.tres", EN + "zealot.tscn", {
+		"display_name": "The Hollow Templar", "max_health": 3000.0, "level": 11, "armor": 48.0,
+		"xp": 4200, "loot": "loot_zone_named", "poise": 340.0, "scale": 1.4, "block_chance": 0.0,
+		"combo_chance": 0.5, "delay_chance": 0.4, "dmg": 1.5, "anim_speed": 0.88, "walk_speed": 1.3, "run_speed": 3.6,
+		"weapon": W + "TwoHandedSwords/steel_2h_sword.scn", "offhand_none": true,
+		"body_tint": Color(0, 0, 0, 0), "visual": "res://assets/characters/white_knight/wk_skeleton_model.gd",
+	}, _make_boss.bind(&"hc_vigil_killed", "He will not lie down!", "", 0, []))
 
 
 ## Turn an enemy into a boss: boss bar, kill flag, a harder second phase. `extra` adds
@@ -409,6 +418,9 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 	root.name = id.to_pascal_case()
 	root.set(&"data", d)
 	var vis := root.get_node_or_null(^"Visual")
+	if vis and o.has("visual"):
+		vis.set_script(load(o.visual))
+		vis.set(&"idle_anim", &"Sword_Idle")
 	if vis and o.has("outfit"):
 		vis.set(&"outfit", load(BD % o.outfit))
 		var others: Array[PackedScene] = []

@@ -38,6 +38,7 @@ func _highcrown() -> void:
 		"spawn_hc_odo": [["hc_odo_vane", 1.0, 1, 1]],
 		"spawn_hc_aldous": [["hc_aldous_grey", 1.0, 1, 1]],
 		"spawn_hc_aubrecht": [["hc_aubrecht", 1.0, 1, 1]],
+		"spawn_hc_vigil_knight": [["hc_vigil_knight", 1.0, 1, 1]],
 	}
 	# One table per kind and count ("spawn_hc_<kind>_<n>"): a pack is several spawn points
 	# side by side, one per kind, so its make-up is always the same.
