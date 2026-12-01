@@ -142,3 +142,13 @@ Every team agent can start another with the Agent tool (by name). The started ag
 6. **Parallel only when independent**: start several at once only when their files don't overlap and none needs another's output.
 7. **Report it**: list every agent you started, its brief in one line, and its result, in your own section D report. A started agent's claims are not verified until QA checks them.
 8. Owner approvals still apply: a started agent cannot approve design changes, commits or pushes, and neither can the agent that started it.
+
+## K. The team dashboard
+A page on the owner's PC that shows every agent and what it is doing, and starts new tasks.
+- **Open it:** double-click `tools/dashboard/Start dashboard.cmd`. It opens http://localhost:8765 in the browser. Close its window to stop it. Only this PC can reach it.
+- **The team:** one card per agent with its model. An amber card is working (task and session shown); otherwise it shows the last thing it did and the model that actually ran. Older studio agents are folded away at the bottom.
+- **Recent agent runs:** every agent run in the last 7 days, including agents started by other agents, with the model really used.
+- **Claude Code sessions:** every session open in this project and whether it is busy or idle.
+- **New task:** a title, what to do, who leads it (default `technical-director`), and how much it may do without asking (Auto, Accept edits, Plan only, Ask me). It starts a new background Claude Code session (`claude --bg --agent <agent> --permission-mode <mode>`) with "Follow CLAUDE.md and KINGDOM_AGENT_WORKFLOW.md" in front of the task. Open it with `claude attach <id>` in a terminal; `claude stop <id>` stops it.
+- Files: `tools/dashboard/server.ps1` (the server), `index.html` (the page), `tasks.log` (tasks started from the page; local, not committed).
+- It reads Claude Code's own record files (`~/.claude/projects/.../subagents/*.meta.json` and `claude agents --json`). They aren't a published format, so a Claude Code update could break parts of the page.

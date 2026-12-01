@@ -11,3 +11,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Team dashboard: tasks started from the page (local only)
+tools/dashboard/tasks.log
