@@ -13,7 +13,8 @@ static var _tex := {}
 
 
 ## A soft blob mask as an image: noise cut at `cut` and faded out toward the edge, coloured `col`.
-static func _blob(key: String, seed_: int, freq: float, cut: float, col: Color, max_alpha: float) -> ImageTexture:
+## `glowing`: for a decal's glow, which ignores the alpha: the colour itself fades to black instead.
+static func _blob(key: String, seed_: int, freq: float, cut: float, col: Color, max_alpha: float, glowing := false) -> ImageTexture:
 	if _tex.has(key):
 		return _tex[key]
 	var n := FastNoiseLite.new()
@@ -28,7 +29,7 @@ static func _blob(key: String, seed_: int, freq: float, cut: float, col: Color, 
 			var edge := 1.0 - smoothstep(0.55, 1.0, u.length())
 			var v := n.get_noise_2d(x, y) * 0.5 + 0.5
 			var a := smoothstep(cut, cut + 0.14, v) * edge * max_alpha
-			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+			img.set_pixel(x, y, Color(col.r * a, col.g * a, col.b * a, 1.0) if glowing else Color(col.r, col.g, col.b, a))
 	var t := ImageTexture.create_from_image(img)
 	_tex[key] = t
 	return t
@@ -56,7 +57,7 @@ static func decal(at: Vector3, size: Vector2, yaw: float, kind: String, variant 
 		"moss":
 			d.texture_albedo = _blob("moss%d" % (variant % 3), 41 + variant % 3 * 5, 0.05, 0.42, Color(0.07, 0.2, 0.05), 0.95)
 			d.texture_orm = _orm("orm_moss", 0.9)
-			d.texture_emission = _blob("moss_glow%d" % (variant % 3), 41 + variant % 3 * 5, 0.05, 0.55, Color(0.05, 0.22, 0.06), 0.8)
+			d.texture_emission = _blob("moss_glow%d" % (variant % 3), 41 + variant % 3 * 5, 0.05, 0.55, Color(0.05, 0.22, 0.06), 0.8, true)
 			d.emission_energy = 0.7
 		_:
 			d.texture_albedo = _blob("damp%d" % (variant % 3), 71 + variant % 3 * 9, 0.045, 0.38, Color(0.015, 0.02, 0.015), 0.7)

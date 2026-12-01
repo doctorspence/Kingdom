@@ -1529,7 +1529,9 @@ func _tunnel(pts: Array, width: float, height: float, opts: Dictionary = {}) -> 
 				if not under:
 					var side := basis.x * s
 					wall_top = maxf(ground + 1.0, maxf(_bank(m, side, hw), maxf(_bank(q0, side, hw), _bank(q1, side, hw))) + BANK_LIP)
-				var at := Vector3(m.x, (lo - 0.6 + wall_top) * 0.5, m.z) + basis.x * s * (hw + 0.6)
+				# (In an open stairwell the face stands 1 cm proud of the hall floor cut round it, so the
+				# floor's edge cannot flicker through as a pale strip.)
+				var at := Vector3(m.x, (lo - 0.6 + wall_top) * 0.5, m.z) + basis.x * s * (hw + (0.6 if under else 0.59))
 				var wall_gaps: Array = []
 				var along_x := absf(dir.x) > 0.5
 				for g: Array in gaps:

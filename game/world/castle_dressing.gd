@@ -1925,6 +1925,8 @@ func _drain_arch(at: Vector3, yaw: float, w: float, h: float, flow: bool, fall_t
 	for y: float in [0.3, h * 0.55, h - 0.05]:
 		_bx(IRON, at, yaw, Vector3(0, 0.1 + y, 0.1), Vector3(w, 0.05, 0.05))
 	if flow:
+		# The runoff leaves along the foot of the grate, over a worn stone sill, not through its middle.
+		_bx(STONE, at, yaw, Vector3(0, 0.1 + 0.06, 0.2), Vector3(w + 0.1, 0.12, 0.4))
 		_pour(at, yaw, w, h, fall_to_y)
 
 
@@ -1936,13 +1938,16 @@ func _pour(at: Vector3, yaw: float, w: float, h: float, fall_to_y: float) -> voi
 		_stream_mat = SewerSlime.flow_material({"speed": 0.6})
 		_pool_mat = SewerSlime.flow_material({"speed": 0.5, "pool": true, "opacity": 0.9})
 	var out := Basis(Vector3.UP, yaw).z
-	var lip := Vector3(at.x, at.y + 0.1 + h * 0.6, at.z) + out * 0.16
+	var lip := Vector3(at.x, at.y + 0.1 + 0.13, at.z) + out * 0.36
 	var land := Vector3(lip.x, fall_to_y, lip.z) + out * 0.42
-	_flow_node(SewerSlime.sheet(lip, out, fall_to_y - 0.03, w * 0.42, _sheet_mat))
-	# (Two thinner threads beside the main fall.)
 	var side := Vector3.UP.cross(out).normalized()
+	# A film creeping along the floor of the pipe, behind the bars, and spilling over the sill in a
+	# wide, low curtain; it runs thicker in the middle and trails off in thin threads at the ends.
+	var inner := lip - out * 0.34
+	_flow_node(SewerSlime.stream(PackedVector3Array([inner, lip - out * 0.17, lip]), Vector2(w * 0.8, w * 0.8), _stream_mat, 0.0))
+	_flow_node(SewerSlime.sheet(lip, out, fall_to_y - 0.03, w * 0.78, _sheet_mat))
 	for s: float in [-1.0, 1.0]:
-		_flow_node(SewerSlime.sheet(lip + side * s * w * 0.32 - Vector3(0, 0.04 + 0.03 * s, 0), out, fall_to_y - 0.03, w * 0.09, _sheet_mat))
+		_flow_node(SewerSlime.sheet(lip + side * s * w * 0.4 - Vector3(0, 0.02, 0), out, fall_to_y - 0.03, w * 0.07, _sheet_mat))
 	_flow_node(SewerSlime.drops(land, 0.16))
 	if absf(fall_to_y - float(L.SEWER_WATER_Y)) < 0.01:
 		works.add_inflow(Vector2(land.x, land.z))
@@ -2641,6 +2646,12 @@ func _tunnel_dressing(t: Array) -> void:
 		_processional(pts, width, height)
 		return
 	if not (name_ in TUNNELS_DRESSED):
+		for i in pts.size() - 1:
+			var run := Vector2((pts[i + 1] as Vector3).x - (pts[i] as Vector3).x, (pts[i + 1] as Vector3).z - (pts[i] as Vector3).z).length()
+			var at_s := width * 0.5 + 2.2
+			while at_s < run - width * 0.5 - 1.0:
+				_tunnel_rib(pts, width, height, i, at_s)
+				at_s += 5.5
 		return
 	var hw := width * 0.5
 	if name_ == "Undercroft":
@@ -2688,7 +2699,10 @@ func _tunnel_dressing(t: Array) -> void:
 				3:
 					_mushrooms(wall3 + Vector3(nrm.x, 0, nrm.y) * -side * 0.4, 3)
 					_drip(wall.x - nrm.x * side * 0.5, wall.y - nrm.y * side * 0.5, fy + height, _rng.randf_range(0.5, 1.2))
-			s += 5.5 + _rng.randf() * 2.0
+			var step := 5.5 + _rng.randf() * 2.0
+			if s + step * 0.5 < len_ - hw - 0.6:
+				_tunnel_rib(pts, width, height, i, s + step * 0.5)
+			s += step
 			k += 1
 	if name_ == "GaolPassage":
 		# the drag-channel the prisoners were hauled down: worn smooth, dark, red at its edges
@@ -2699,6 +2713,44 @@ func _tunnel_dressing(t: Array) -> void:
 			var l := Vector2(b.x - a.x, b.z - a.z).length()
 			_bx(_um("void"), Vector3(m.x, a.y, m.z), atan2(b.x - a.x, b.z - a.z), Vector3(0, 0.022, 0), Vector3(0.32, 0.02, l))
 			_bx(_um("blood"), Vector3(m.x, a.y, m.z), atan2(b.x - a.x, b.z - a.z), Vector3(0.2, 0.02, 0), Vector3(0.1, 0.02, l * 0.8))
+
+
+## A stone rib across a roofed passage at `s` metres along piece `i`: two piers against the walls and
+## an arch of separate stones under the ceiling. Dressing only, nothing here collides.
+func _tunnel_rib(pts: Array, width: float, height: float, i: int, s: float) -> void:
+	var a: Vector3 = pts[i]
+	var b: Vector3 = pts[i + 1]
+	var len_ := Vector2(b.x - a.x, b.z - a.z).length()
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z) / len_
+	var s0 := width * 0.5 if i > 0 else 0.0
+	var s1 := len_ - (width * 0.5 if i < pts.size() - 2 else 0.0)
+	var roof := lerpf(a.y, b.y, clampf((s - s0) / maxf(s1 - s0, 0.1), 0.0, 1.0)) + height
+	var p := Vector3(a.x, 0, a.z) + dir * s
+	if roof > _h(p.x, p.z) - 0.4:
+		return   # open to the sky: nothing to hold up
+	var floor_y := _tunnel_floor(pts, width, i, s)
+	var basis := Basis(Vector3.UP, atan2(dir.x, dir.z))
+	var hw := width * 0.5
+	var spring := roof - 1.15
+	for sx: float in [-1.0, 1.0]:
+		var side := p + basis.x * sx * (hw - 0.1)
+		_box(DARK_STONE, Transform3D(basis, Vector3(side.x, (floor_y - 0.3 + spring) * 0.5, side.z)), Vector3(0.22, spring - floor_y + 0.3, 0.46), false)
+		_box(STONE, Transform3D(basis, Vector3(side.x, floor_y + 0.12, side.z)), Vector3(0.34, 0.3, 0.6), false)
+		_box(STONE, Transform3D(basis, Vector3(side.x, spring, side.z)), Vector3(0.36, 0.16, 0.6), false)
+	var rise := roof - 0.1 - spring
+	var n := 9
+	var prev := Vector2(-(hw - 0.1), spring)
+	for k in range(1, n + 1):
+		var t := PI * k / n
+		var next := Vector2(-cos(t) * (hw - 0.1), spring + sin(t) * rise)
+		var mid := (prev + next) * 0.5
+		var d := next - prev
+		var tilt: Basis = basis * Basis(Vector3.BACK, d.angle())
+		var at := p + basis.x * mid.x + Vector3(0, mid.y, 0)
+		# (The keystone and every other stone are the paler ones, so the joints read in the dark.)
+		var key := k == (n + 1) / 2
+		_box(STONE if k % 2 == 1 else DARK_STONE, Transform3D(tilt, at), Vector3(d.length() + 0.05, 0.34 if key else 0.24, 0.5 if key else 0.42), false)
+		prev = next
 
 
 func at_ground(p: Vector3) -> bool:
