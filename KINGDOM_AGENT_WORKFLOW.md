@@ -18,6 +18,7 @@ The team is 12 Claude Code subagents in `.claude/agents/`. Each one is a Markdow
 | `character-artist` | sonnet | Human characters, armour, clothing, equipment (UAL1) |
 | `creature-enemy-artist` | sonnet | Enemies, creatures, bosses, creature skeletons |
 | `animation-specialist` | sonnet | Animation, blending, retargeting, animation state |
+| `player-combat-specialist` | opus | How the player moves and reacts in a fight: roll, guard walk, shield pushback, hit reactions, attack variants (`game/characters/combat_body.gd`). Added 2026-12-01 at the owner's request; the 13th agent |
 
 ## A. Project hierarchy
 - **Owner**: final say on design, canon, scope, commits and pushes.
@@ -150,5 +151,6 @@ A page on the owner's PC that shows every agent and what it is doing, and starts
 - **Recent agent runs:** every agent run in the last 7 days, including agents started by other agents, with the model really used.
 - **Claude Code sessions:** every session open in this project and whether it is busy or idle.
 - **New task:** a title, what to do, who leads it (default `technical-director`), and how much it may do without asking (Auto, Accept edits, Plan only, Ask me). It starts a new background Claude Code session (`claude --bg --agent <agent> --permission-mode <mode>`) with "Follow CLAUDE.md and KINGDOM_AGENT_WORKFLOW.md" in front of the task. Open it with `claude attach <id>` in a terminal; `claude stop <id>` stops it.
-- Files: `tools/dashboard/server.ps1` (the server), `index.html` (the page), `tasks.log` (tasks started from the page; local, not committed).
+- **States and Retry:** a dashboard task shows `working` only while Claude Code says its session is busy. Otherwise it shows `finished`, `stopped` or `failed: usage limit`, with the session's last message. A task that failed or stopped gets a **Retry** button: it starts a new session with the same title, instructions, agent and mode, and the old row then says "retried as <id>".
+- Files: `tools/dashboard/server.ps1` (the server), `index.html` (the page), `tasks.log` and `tasks/<id>.json` (tasks started from the page and their full instructions; local, not committed).
 - It reads Claude Code's own record files (`~/.claude/projects/.../subagents/*.meta.json` and `claude agents --json`). They aren't a published format, so a Claude Code update could break parts of the page.

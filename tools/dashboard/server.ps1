@@ -96,7 +96,7 @@ function Get-Sessions {
     return $script:sessionCache
 }
 
-function Start-Task($body) {
+function Start-Task($body, [string]$retryOf = "") {
     $agents = @((Read-Agents) | ForEach-Object { $_.name })
     $title = ("$($body.title)").Trim()
     $prompt = ("$($body.prompt)").Trim()
@@ -122,10 +122,49 @@ function Start-Task($body) {
     if ($code -ne 0) { return @{ ok = $false; error = "Claude Code said: $out" } }
     $m = [regex]::Match($out, "backgrounded\W+([0-9a-f]{6,})")
     $id = if ($m.Success) { $m.Groups[1].Value } else { "" }
-    # tasks.log: one line per task started here (time, session id, agent, mode, title). Local only.
-    Add-Content -Path (Join-Path $PSScriptRoot "tasks.log") -Encoding UTF8 -Value ("{0}`t{1}`t{2}`t{3}`t{4}" -f (Get-Date).ToString("s"), $id, $agent, $mode, $title)
+    # tasks.log: one line per task started here (time, session id, agent, mode, title, retry of). Local only.
+    Add-Content -Path (Join-Path $PSScriptRoot "tasks.log") -Encoding UTF8 -Value ("{0}`t{1}`t{2}`t{3}`t{4}`t{5}" -f (Get-Date).ToString("s"), $id, $agent, $mode, $title, $retryOf)
+    # tasks/<id>.json keeps the full instructions so the task can be retried. Local only.
+    if ($id) {
+        $dir = Join-Path $PSScriptRoot "tasks"
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir "$id.json"), (@{ title = $title; prompt = $prompt; agent = $agent; mode = $mode; retryOf = $retryOf } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+    }
     $who = if ($agent) { $agent } else { "a normal session" }
-    return @{ ok = $true; output = "Session $id started, led by $who. Open it any time with:  claude attach $id" }
+    $what = if ($retryOf) { "Retry started as session $id" } else { "Session $id started" }
+    return @{ ok = $true; output = "$what, led by $who. Open it any time with:  claude attach $id" }
+}
+
+function Get-SavedTask([string]$id) {
+    # The original title, instructions, agent and mode of a task started from this dashboard.
+    if ($id -notmatch "^[0-9a-f]{6,}$") { return $null }
+    $saved = Join-Path $PSScriptRoot "tasks\$id.json"
+    if (Test-Path $saved) { return (Get-Content $saved -Raw -Encoding UTF8 | ConvertFrom-Json) }
+    # Tasks started before instructions were saved: take them from the session's own transcript.
+    $line = Get-Content (Join-Path $PSScriptRoot "tasks.log") -Encoding UTF8 | Where-Object { ($_ -split "`t")[1] -eq $id } | Select-Object -Last 1
+    if (-not $line) { return $null }
+    $f = $line -split "`t"
+    $file = Get-ChildItem $projDirs -Directory -Filter "C--Users-reals-Documents-Kingdom*" |
+        ForEach-Object { Get-ChildItem $_.FullName -Filter "$id*.jsonl" -ErrorAction SilentlyContinue } | Select-Object -First 1
+    if (-not $file) { return $null }
+    $prompt = ""
+    foreach ($l in (Get-Content $file.FullName -TotalCount 40 -Encoding UTF8)) {
+        if ($l -notmatch '"type":"user"') { continue }
+        try { $c = ($l | ConvertFrom-Json).message.content } catch { continue }
+        $text = if ($c -is [string]) { $c } else { (@($c) | Where-Object { $_.type -eq "text" } | ForEach-Object { $_.text }) -join "`n" }
+        if ($text -match "Task from the KINGDOM dashboard") { $prompt = $text; break }
+    }
+    $prompt = ($prompt -replace "(?s)^Task from the KINGDOM dashboard \(owner\)\. Follow CLAUDE\.md and KINGDOM_AGENT_WORKFLOW\.md\.\s*", "").Trim()
+    if (-not $prompt) { return $null }
+    return [pscustomobject]@{ title = $f[4]; prompt = $prompt; agent = $f[2]; mode = $f[3] }
+}
+
+function Retry-Task($body) {
+    $id = "$($body.id)"
+    $task = Get-SavedTask $id
+    if (-not $task) { return @{ ok = $false; error = "Can't find the original instructions for session $id. Start it again from the New task form." } }
+    if ($body.checkOnly) { return @{ ok = $true; task = $task } }   # shows what a retry would start, starts nothing
+    return (Start-Task $task $id)
 }
 
 function Read-DashboardRuns {
@@ -136,17 +175,50 @@ function Read-DashboardRuns {
     $byId = @{}
     foreach ($s in (Get-Sessions)) { if ($s.id) { $byId[$s.id] = $s } }
     $runs = @()
-    foreach ($line in (Get-Content $log -Encoding UTF8 | Select-Object -Last 50)) {
+    $lines = @(Get-Content $log -Encoding UTF8 | Select-Object -Last 50)
+    $retried = @{}
+    foreach ($line in $lines) { $f = $line -split "`t"; if ($f.Count -ge 6 -and $f[5]) { $retried[$f[5]] = $f[1] } }
+    foreach ($line in $lines) {
         $f = $line -split "`t"
         if ($f.Count -lt 5 -or -not $f[2]) { continue }
         $s = $byId[$f[1]]
-        $state = if (-not $s) { "finished" } elseif ($s.status -eq "idle") { "finished" } else { "working" }
+        $info = Read-SessionTail $f[1]
+        $last = if ($info.lastWrite) { $info.lastWrite } else { $f[0] }
+        # A session counts as working only while Claude Code says it is busy. No process or no status = stopped.
+        $state = if ($info.text -match "hit your .*limit|out of usage credits") { "failed: usage limit" }
+                 elseif ($s -and $s.status -and $s.status -ne "idle") { "working" }
+                 elseif ($s -and $s.status -eq "idle") { "finished" }
+                 elseif ($info.assistantTurns -gt 0) { "stopped" }
+                 else { "stopped before starting" }
         $runs += [pscustomobject]@{
             agent = $f[2]; task = $f[4]; model = ""; state = $state; depth = 0; startedBy = "the dashboard"
-            session = "dashboard session $($f[1])"; started = $f[0]; lastActivity = $f[0]
+            session = "dashboard session $($f[1])"; started = $f[0]; lastActivity = $last; note = $info.text
+            id = $f[1]; retriedAs = $retried[$f[1]]
+            canRetry = ($state -notin @("working", "finished")) -and -not $retried[$f[1]]
         }
     }
     return $runs
+}
+
+function Read-SessionTail([string]$shortId) {
+    # The session's own transcript: its last message and when it last wrote anything.
+    $result = @{ text = ""; lastWrite = ""; assistantTurns = 0 }
+    if (-not $shortId) { return $result }
+    $file = Get-ChildItem $projDirs -Directory -Filter "C--Users-reals-Documents-Kingdom*" |
+        ForEach-Object { Get-ChildItem $_.FullName -Filter "$shortId*.jsonl" -ErrorAction SilentlyContinue } |
+        Select-Object -First 1
+    if (-not $file) { return $result }
+    $result.lastWrite = $file.LastWriteTime.ToString("s")
+    foreach ($line in (Get-Content $file.FullName -Tail 60 -Encoding UTF8)) {
+        if ($line -notmatch '"type":"assistant"') { continue }
+        $result.assistantTurns++
+        try { $msg = ($line | ConvertFrom-Json).message } catch { continue }
+        foreach ($c in @($msg.content)) {
+            if ($c.type -eq "text" -and "$($c.text)".Trim()) { $result.text = "$($c.text)".Trim() }
+        }
+    }
+    if ($result.text.Length -gt 300) { $result.text = $result.text.Substring(0, 300) + "…" }
+    return $result
 }
 
 function Send-Response($ctx, [int]$status, [string]$type, [string]$text) {
@@ -185,14 +257,15 @@ while ($listener.IsListening) {
                 sessions = @(Get-Sessions)
             }
             Send-Response $ctx 200 "application/json" ($state | ConvertTo-Json -Depth 5 -Compress)
-        } elseif ($req.HttpMethod -eq "POST" -and $path -eq "/api/task") {
+        } elseif ($req.HttpMethod -eq "POST" -and ($path -eq "/api/task" -or $path -eq "/api/retry")) {
             $origin = $req.Headers["Origin"]
             if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {
                 Send-Response $ctx 403 "application/json" '{"ok":false,"error":"Not allowed. Reload the dashboard page."}'; continue
             }
             $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
             $body = $reader.ReadToEnd() | ConvertFrom-Json
-            Send-Response $ctx 200 "application/json" ((Start-Task $body) | ConvertTo-Json -Compress)
+            $result = if ($path -eq "/api/retry") { Retry-Task $body } else { Start-Task $body }
+            Send-Response $ctx 200 "application/json" ($result | ConvertTo-Json -Compress)
         } else {
             Send-Response $ctx 404 "text/plain" "Not found"
         }
