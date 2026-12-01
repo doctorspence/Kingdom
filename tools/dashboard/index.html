@@ -41,6 +41,12 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--line); }
   .dot.working { background: var(--amber); } .dot.finished { background: var(--green); } .dot.stalled { background: var(--red); }
   .dot.busy { background: var(--amber); } .dot.idle { background: var(--green); }
+  .dot.needs { background: #e0565c; box-shadow: 0 0 0 3px rgba(224,86,92,.25); }
+  .card.needs { border-color: #e0565c; }
+  .needs-text { color: #ef8a8e; font-weight: 600; }
+  button.open { width: auto; margin: 6px 6px 0 0; padding: 3px 12px; font-size: 12px; background: #e0565c; color: #17161a; }
+  button.open.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  #needsBanner { display: none; margin: 0 28px; margin-top: 16px; padding: 10px 14px; border: 1px solid #e0565c; border-radius: 8px; background: rgba(224,86,92,.1); color: #ef8a8e; font-weight: 600; }
   .sub { font-size: 12px; color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -55,6 +61,7 @@
   <span class="sub">Agents, what they're doing, and new tasks</span>
   <span id="updated">loading…</span>
 </header>
+<div id="needsBanner"></div>
 <main>
   <div>
     <section class="panel">
@@ -74,7 +81,7 @@
           <option value="plan">Plan only: reads and writes a plan, changes nothing</option>
           <option value="manual">Ask me: asks before every action</option>
         </select>
-        <div class="hint">It starts as a new background Claude Code session. "Ask me" sessions wait until you open them (claude attach &lt;name&gt;).</div>
+        <div class="hint">It starts as a new background Claude Code session (not in the Claude app's sidebar). When it needs your approval it turns red here with an <b>Open</b> button that opens it in a terminal window.</div>
         <button id="go" type="submit">Start task</button>
         <div id="result"></div>
       </form>
@@ -115,7 +122,10 @@ function ago(iso) {
 }
 const modelBadge = m => `<span class="badge ${esc((m||"").includes("opus")?"opus":(m||"").includes("sonnet")?"sonnet":"")}">${esc(m || "?")}</span>`;
 let agentsLoaded = false;
-const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished" : "stalled";
+const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished" : String(s).startsWith("needs you") ? "needs" : "stalled";
+// An Open button: a terminal window attached to the task, to answer it or talk to it.
+const openBit = (r, quiet) => r.canOpen || (r.kind === "background" && r.id)
+  ? `<button class="open ${quiet ? "quiet" : ""}" data-open="${esc(r.id)}">Open</button>` : "";
 // A Retry button for a dashboard task that failed or stopped; a note once it has been retried.
 const retryBit = r => r.canRetry ? `<div><button class="retry" data-retry="${esc(r.id)}">Retry</button></div>`
   : r.retriedAs ? `<div class="sub">retried as ${esc(r.retriedAs)}</div>` : "";
@@ -134,17 +144,32 @@ function showResult(ok, text) {
   const out = document.getElementById("result");
   out.className = ok ? "ok" : "err"; out.textContent = text;
 }
+async function openTask(id, btn) {
+  btn.disabled = true; btn.textContent = "Opening…";
+  try {
+    const r = await fetch("/api/open", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id }) });
+    const res = await r.json();
+    showResult(res.ok, res.ok ? res.output : res.error);
+  } catch (e) { showResult(false, "Can't reach the dashboard server."); }
+  btn.disabled = false; btn.textContent = "Open";
+}
 document.addEventListener("click", ev => {
   const b = ev.target.closest("button[data-retry]");
   if (b && !b.disabled) retry(b.dataset.retry, b);
+  const o = ev.target.closest("button[data-open]");
+  if (o && !o.disabled) openTask(o.dataset.open, o);
 });
 
 function card(a, runs) {
   const mine = runs.filter(r => r.agent === a.name);
   const live = mine.filter(r => r.state === "working");
+  const needs = mine.filter(r => r.needsYou);
   const last = mine[0];
   let status;
-  if (live.length) {
+  if (needs.length) {
+    status = needs.map(r => `<div class="status"><span class="dot needs"></span><span class="needs-text">Needs you</span> (${esc(r.state.replace(/^needs you: /, ""))}) on <b>${esc(r.task)}</b><div>${openBit(r)}</div></div>`).join("")
+      + live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b><div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
+  } else if (live.length) {
     status = live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b><div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
   } else if (last) {
     const failed = last.state !== "finished";
@@ -154,7 +179,7 @@ function card(a, runs) {
   } else {
     status = `<div class="status"><span class="dot"></span>Idle<div class="sub">No runs in the last 7 days</div></div>`;
   }
-  return `<div class="card ${live.length ? "working" : ""}" title="${esc(a.description)}">
+  return `<div class="card ${needs.length ? "needs" : live.length ? "working" : ""}" title="${esc(a.description)}">
     <div class="top"><span class="name">${esc(a.name)}</span>${modelBadge(a.model)}</div>${status}</div>`;
 }
 
@@ -170,12 +195,16 @@ async function refresh() {
     document.getElementById("older").innerHTML = older.map(a => card(a, runs)).join("");
     document.getElementById("runs").innerHTML = runs.slice(0, 40).map(r => `<tr>
       <td>${esc(r.agent)}</td><td>${esc(r.task)}${r.startedBy !== "the session" ? `<div class="sub">started by ${esc(r.startedBy)}</div>` : ""}${r.note ? `<div class="sub">Last message: ${esc(r.note)}</div>` : ""}</td>
-      <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${dotClass(r.state)}"></span>${esc(r.state)}${retryBit(r)}</td>
+      <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${dotClass(r.state)}"></span><span class="${r.needsYou ? "needs-text" : ""}">${esc(r.state)}</span>${retryBit(r)}${r.id ? `<div>${openBit(r, !r.needsYou)}</div>` : ""}</td>
       <td>${esc(r.session)}</td><td>${ago(r.lastActivity)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No agent runs yet.</td></tr>`;
     sessions.sort((a, b) => (b.started || "").localeCompare(a.started || ""));
     document.getElementById("sessions").innerHTML = sessions.length ? `<table><thead><tr><th>Session</th><th>Status</th><th>Started</th></tr></thead><tbody>` +
-      sessions.map(s => `<tr><td>${esc(s.name || s.sessionId)}<div class="sub">${esc(s.kind)}${s.kind === "background" && s.id ? ` · open: claude attach ${esc(s.id)}` : ""}</div></td>
-        <td><span class="dot ${s.status === "idle" ? "idle" : "busy"}"></span>${esc(s.status)}</td><td>${ago(s.started)}</td></tr>`).join("") + `</tbody></table>`
+      sessions.map(s => {
+        const waiting = s.status === "waiting";
+        const label = waiting ? "needs you: " + (s.waitingFor || "an answer") : (s.status || (s.kind === "background" ? "stopped" : ""));
+        return `<tr><td>${esc(s.name || s.sessionId)}<div class="sub">${esc(s.kind === "background" ? "dashboard / background task" : "Claude app or terminal")}</div></td>
+        <td><span class="dot ${waiting ? "needs" : s.status === "busy" ? "busy" : "idle"}"></span><span class="${waiting ? "needs-text" : ""}">${esc(label)}</span>${s.kind === "background" && s.id ? `<div>${openBit(s, !waiting)}</div>` : ""}</td><td>${ago(s.started)}</td></tr>`;
+      }).join("") + `</tbody></table>`
       : `<div class="empty">No open Claude Code sessions in this project.</div>`;
     if (!agentsLoaded) {
       const sel = document.getElementById("agent");
@@ -185,6 +214,12 @@ async function refresh() {
       sel.value = "technical-director";
       agentsLoaded = true;
     }
+    const waitingNow = sessions.filter(s => s.status === "waiting");
+    const banner = document.getElementById("needsBanner");
+    banner.style.display = waitingNow.length ? "block" : "none";
+    banner.innerHTML = waitingNow.length ? `${waitingNow.length} task${waitingNow.length > 1 ? "s need" : " needs"} you: ` +
+      waitingNow.map(s => `${esc(s.name)} (${esc(s.waitingFor || "an answer")}) ${s.kind === "background" && s.id ? openBit(s) : ""}`).join(" · ") : "";
+    document.title = (waitingNow.length ? `(${waitingNow.length}) ` : "") + "KINGDOM team dashboard";
     document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
   } catch (e) {
     document.getElementById("updated").textContent = "Can't reach the dashboard server. Is its window still open?";

@@ -91,6 +91,8 @@ function Get-Sessions {
             if ("$($s.cwd)" -notmatch "Kingdom") { continue }
             $list += [pscustomobject]@{
                 sessionId = $s.sessionId; id = $s.id; name = $s.name; status = $s.status; kind = $s.kind
+                # "waiting" + waitingFor ("permission prompt", ...) = it is stuck until the owner answers it.
+                waitingFor = $s.waitingFor; state = $s.state
                 started = if ($s.startedAt) { [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$s.startedAt).LocalDateTime.ToString("s") } else { "" }
             }
         }
@@ -190,7 +192,9 @@ function Read-DashboardRuns {
         $info = Read-SessionTail $f[1]
         $last = if ($info.lastWrite) { $info.lastWrite } else { $f[0] }
         # A session counts as working only while Claude Code says it is busy. No process or no status = stopped.
+        $waiting = $s -and $s.status -eq "waiting"
         $state = if ($info.text -match "hit your .*limit|out of usage credits") { "failed: usage limit" }
+                 elseif ($waiting) { "needs you: " + $(if ($s.waitingFor) { $s.waitingFor } else { "an answer" }) }
                  elseif ($s -and $s.status -and $s.status -ne "idle") { "working" }
                  elseif ($s -and $s.status -eq "idle") { "finished" }
                  elseif ($info.assistantTurns -gt 0) { "stopped" }
@@ -198,8 +202,9 @@ function Read-DashboardRuns {
         $runs += [pscustomobject]@{
             agent = $f[2]; task = $f[4]; model = ""; state = $state; depth = 0; startedBy = "the dashboard"
             session = "dashboard session $($f[1])"; started = $f[0]; lastActivity = $last; note = $info.text
-            id = $f[1]; retriedAs = $retried[$f[1]]
-            canRetry = ($state -notin @("working", "finished")) -and -not $retried[$f[1]]
+            id = $f[1]; retriedAs = $retried[$f[1]]; needsYou = [bool]$waiting
+            canOpen = [bool]($f[1] -and $s)
+            canRetry = ($state -notin @("working", "finished")) -and -not $waiting -and -not $retried[$f[1]]
         }
     }
     return $runs
@@ -229,6 +234,19 @@ function Read-SessionTail([string]$shortId) {
     if ($result.text.Length -gt 300) { $result.text = $result.text.Substring(0, 300) + "…" }
     $script:tailCache[$key] = $result
     return $result
+}
+
+function Open-Session($body) {
+    # Opens a new terminal window on this PC attached to a background session, so the owner
+    # can answer its permission prompt or talk to it. Only ids Claude Code itself lists.
+    $id = "$($body.id)"
+    if ($id -notmatch "^[0-9a-f]{6,}$") { return @{ ok = $false; error = "Not a session id." } }
+    $script:sessionCacheAt = [datetime]::MinValue
+    $s = @(Get-Sessions) | Where-Object { $_.id -eq $id -and $_.kind -eq "background" } | Select-Object -First 1
+    if (-not $s) { return @{ ok = $false; error = "Claude Code doesn't list a background session $id any more." } }
+    $title = "KINGDOM task: $($s.name)" -replace "[`"'``$]", ""
+    Start-Process powershell.exe -WorkingDirectory $root -ArgumentList @("-NoExit", "-Command", "`$Host.UI.RawUI.WindowTitle = '$title'; claude attach $id")
+    return @{ ok = $true; output = "Opened a terminal window for '$($s.name)'. Answer it there; closing the window leaves the task running in the background." }
 }
 
 function Send-Response($ctx, [int]$status, [string]$type, [string]$text) {
@@ -271,14 +289,14 @@ while ($listener.IsListening) {
                 $script:stateCacheAt = Get-Date
             }
             Send-Response $ctx 200 "application/json" $script:stateCache
-        } elseif ($req.HttpMethod -eq "POST" -and ($path -eq "/api/task" -or $path -eq "/api/retry")) {
+        } elseif ($req.HttpMethod -eq "POST" -and ($path -eq "/api/task" -or $path -eq "/api/retry" -or $path -eq "/api/open")) {
             $origin = $req.Headers["Origin"]
             if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {
                 Send-Response $ctx 403 "application/json" '{"ok":false,"error":"Not allowed. Reload the dashboard page."}'; continue
             }
             $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
             $body = $reader.ReadToEnd() | ConvertFrom-Json
-            $result = if ($path -eq "/api/retry") { Retry-Task $body } else { Start-Task $body }
+            $result = if ($path -eq "/api/retry") { Retry-Task $body } elseif ($path -eq "/api/open") { Open-Session $body } else { Start-Task $body }
             Send-Response $ctx 200 "application/json" ($result | ConvertTo-Json -Compress)
         } else {
             Send-Response $ctx 404 "text/plain" "Not found"
