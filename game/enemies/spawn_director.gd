@@ -31,6 +31,10 @@ func populate(everything := false) -> void:
 		var sp := n as SpawnPoint
 		if sp == null or sp.table == null:
 			continue
+		# Only this zone's own spawn points (the open world has several zones loaded side by side,
+		# each with its own director and Enemies node).
+		if not get_parent().is_ancestor_of(sp):
+			continue
 		var alive: Array[Node] = []
 		for e in sp.spawned:
 			if is_instance_valid(e) and not e.is_queued_for_deletion():

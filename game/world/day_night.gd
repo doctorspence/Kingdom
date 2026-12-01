@@ -12,7 +12,7 @@ static var night := 0.0
 static var raining := false
 ## 0 on the surface, 1 deep underground (the Gullet): no sun, no rain, a dark warm gloom.
 static var cave := 0.0
-## Below this height the camera counts as underground.
+## Below this height (in the zone's own metres) the camera counts as underground.
 const CAVE_BELOW := 0.0
 ## Boxes that count as indoors (halls, tunnels, crypts; CastleWorks registers them):
 ## [AABB, how indoor 0..1]. Cleared when a zone unloads.
@@ -190,7 +190,10 @@ func _process(delta: float) -> void:
 	# Underground = deep below the ground (the Gullet) or inside the quarry descent, where the light fades in with every stride.
 	var cave_target := 0.0
 	if cam:
-		cave_target = 1.0 if cam.global_position.y < CAVE_BELOW else QuarryDescent.depth_cave(cam.global_position)
+		# Height within the zone the camera is in (the open world sets zones at different heights).
+		var zt := ZoneTerrain.at(get_tree(), cam.global_position)
+		var local_y := zt.to_zone(cam.global_position).y if zt else cam.global_position.y
+		cave_target = 1.0 if local_y < CAVE_BELOW else QuarryDescent.depth_cave(cam.global_position)
 		for b: Array in indoor_boxes:
 			if (b[0] as AABB).has_point(cam.global_position):
 				cave_target = maxf(cave_target, b[1])

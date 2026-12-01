@@ -1,7 +1,8 @@
 extends Node3D
 ## The open world: the zones in Net.REALM_ZONES loaded side by side, each at its place in the
 ## realm (Net.ZONE_ORIGINS), so you walk from the Tithelands' outpost through the village's north
-## gate into Highcrown's war camp without any loading (docs/approach/approach_plan.png).
+## gate into Highcrown's war camp, and on out of the North Postern down the Postern Stair into
+## the Sallow Mire, without any loading (docs/approach/approach_plan.png).
 ##
 ## Each zone is still its own scene (and still runs on its own for the checks). Here:
 ## - the first zone keeps the parts there is only one of in a world: the player and their
@@ -19,14 +20,23 @@ extends Node3D
 ## Only one of these per world: kept in the first zone, left out of the others.
 const SHARED := ["WorldEnvironment", "Sun", "DayNight", "Players", "PlayerSpawner", "SpawnPoints",
 	"GameSession", "Hud", "Vignette", "ShadowBudget", "EnemySleep"]
-## Stand-ins and ways between zones that are walked between here: [zone, node path].
+## Stand-ins and ways out between zones that are walked between here: [zone, node path]. (Their
+## arrival points stay: a zone run on its own hands you into the open world at the right spot,
+## and Net._net_jump uses them.)
 const JOINED_OUT := [
 	["tithelands", "Highcrown"],               # the skyline model of the castle
 	["tithelands", "Exits/ToHighcrown"],
-	["tithelands", "Arrivals/from_highcrown"],
 	["highcrown", "Exits/ToTithelands"],
-	["highcrown", "Arrivals/from_tithelands"],
+	["highcrown", "Exits/ToSallowMire"],
+	["sallow_mire", "Exits/ToHighcrown"],
 ]
+## Stretches of a shared edge that stay walled: "earlier zone|later zone" -> x ranges in the
+## earlier zone's metres. Highcrown's river gorge (x 95 and east) meets the Mire low: open, you
+## could walk round the castle into the Mire and up the Postern Stair to the North Postern
+## without facing Aubrecht. The ground still meets there (no gap); only the walking is stopped.
+const KEEP_CLOSED := {
+	"highcrown|sallow_mire": [Vector2(95.0, 1000.0)],
+}
 ## How far the ground blends to the neighbour's along a shared edge (metres).
 const SEAM_BAND := 25.0
 
@@ -94,9 +104,24 @@ func _join(a_id: String, a: Node3D, b_id: String, b: Node3D) -> void:
 	var x1 := minf(ha, off.x + hb)
 	if x1 <= x0:
 		return
-	# Edge walls: open them along the shared stretch, keep the rest.
-	_open_edge(a, "EdgeN" if north else "EdgeS", x0, x1, 0.0)
-	_open_edge(b, "EdgeS" if north else "EdgeN", x0 - off.x, x1 - off.x, 0.0)
+	# Edge walls: open them along the shared stretch (less any stretch kept closed), keep the rest.
+	var opens: Array[Vector2] = [Vector2(x0, x1)]
+	for closed: Vector2 in KEEP_CLOSED.get("%s|%s" % [a_id, b_id], []):
+		var next: Array[Vector2] = []
+		for o in opens:
+			if closed.y <= o.x or closed.x >= o.y:
+				next.append(o)
+				continue
+			if closed.x > o.x:
+				next.append(Vector2(o.x, closed.x))
+			if closed.y < o.y:
+				next.append(Vector2(closed.y, o.y))
+		opens = next
+	var opens_b: Array[Vector2] = []
+	for o in opens:
+		opens_b.append(o - Vector2(off.x, off.x))
+	_open_edge(a, "EdgeN" if north else "EdgeS", opens)
+	_open_edge(b, "EdgeS" if north else "EdgeN", opens_b)
 	# The later zone's ground meets the earlier one's along the edge.
 	if "seams" in tb:
 		var edge_z_in_a := -ha if north else ha
@@ -108,8 +133,8 @@ func _join(a_id: String, a: Node3D, b_id: String, b: Node3D) -> void:
 		tb.set("seams", list)
 
 
-## Replace an edge wall (a box along x) by the parts of it outside [x0, x1] (zone metres).
-func _open_edge(root: Node3D, edge_name: String, x0: float, x1: float, _unused: float) -> void:
+## Replace an edge wall (a box along x) by the parts of it outside the open stretches (zone metres).
+func _open_edge(root: Node3D, edge_name: String, opens: Array[Vector2]) -> void:
 	var edge := root.get_node_or_null(NodePath(edge_name)) as StaticBody3D
 	if edge == null:
 		return
@@ -120,11 +145,18 @@ func _open_edge(root: Node3D, edge_name: String, x0: float, x1: float, _unused: 
 		return
 	var cx := edge.position.x
 	var half := box.size.x * 0.5
-	var pieces: Array[Vector2] = []
-	if x0 - 0.5 > cx - half:
-		pieces.append(Vector2(cx - half, x0 - 0.5))
-	if x1 + 0.5 < cx + half:
-		pieces.append(Vector2(x1 + 0.5, cx + half))
+	var pieces: Array[Vector2] = [Vector2(cx - half, cx + half)]
+	for o in opens:
+		var next: Array[Vector2] = []
+		for pc in pieces:
+			if o.y + 0.5 <= pc.x or o.x - 0.5 >= pc.y:
+				next.append(pc)
+				continue
+			if o.x - 0.5 > pc.x:
+				next.append(Vector2(pc.x, o.x - 0.5))
+			if o.y + 0.5 < pc.y:
+				next.append(Vector2(o.y + 0.5, pc.y))
+		pieces = next
 	for i in pieces.size():
 		var piece := StaticBody3D.new()
 		piece.name = "%sKeep%d" % [edge_name, i]
