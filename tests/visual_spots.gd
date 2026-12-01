@@ -1,0 +1,50 @@
+extends Node
+## Screenshots in the open world (levels/realm/realm.tscn) at hand-picked spots, loading it once.
+## Not a pass/fail check. Windowed. Saves user://shots/spot_<name>.png.
+##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_spots x,z,yaw_deg,name ...
+## Add  scene:res://levels/...tscn  to use one zone instead of the open world.
+## Yaw: 0 = north (-z), 90 = west, -90 = east, 180 = south.
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	var path := "res://levels/realm/realm.tscn"
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("scene:"):
+			path = String(a).substr(6)
+	var scene: Node = load(path).instantiate()
+	get_tree().root.add_child(scene)
+	await _frames(90)
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	cam.far = 1500.0
+	scene.add_child(cam)
+	var dn := get_tree().get_first_node_in_group(&"day_night")
+	if dn and dn.has_method(&"set_time"):
+		dn.call(&"set_time", 0.35)
+	var huds := scene.find_children("Hud", "", true, false)
+	var hud := huds[0] as CanvasLayer if not huds.is_empty() else null
+	for a in OS.get_cmdline_user_args().slice(1):
+		var bits := String(a).split(",")
+		if bits.size() < 4:
+			continue
+		var at := Vector3(float(bits[0]), 0, float(bits[1]))
+		var terrain := ZoneTerrain.at(get_tree(), at)
+		cam.global_position = Vector3(at.x, terrain.ground_y(at) + 2.4, at.z)
+		cam.rotation = Vector3(deg_to_rad(6.0), deg_to_rad(float(bits[2])), 0)
+		for i in 50:
+			cam.make_current()
+			if hud:
+				hud.visible = false
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("user://shots/spot_%s.png" % bits[3])
+	get_tree().quit()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame

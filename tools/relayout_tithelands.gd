@@ -285,7 +285,6 @@ func _initialize() -> void:
 		["Ferns", ["fern_02"], "ferns", 2.2, Vector2(1.0, 1.8), 0.0, false, false, 70.0, {}],
 		["Weeds", ["nettle_plant", "weed_plant_02", "shrub_03"], "weeds", 2.4, Vector2(0.7, 1.4), 0.55, false, false, 55.0, {}],
 		["Boulders", ["rock_moss_set_01", "rock_moss_set_02"], "rocks", 6.0, Vector2(0.5, 1.5), 0.0, true, true, 170.0, {"sink": 0.15}],
-		["CliffFaces", ["rock_face_01", "rock_face_02"], "cliffs", 4.0, Vector2(1.0, 2.2), 0.0, false, true, 230.0, {"cliff": 0.7, "keep_off_roads": 5.0, "tint": Color(0.5, 0.5, 0.52)}],
 		["Deadwood", ["tree_stump_01", "tree_stump_02", "dead_tree_trunk", "dry_branches_medium_01"], "deadwood", 8.0, Vector2(0.8, 1.2), 0.0, true, true, 90.0, {}],
 	]
 	for p in plants:
@@ -314,7 +313,7 @@ func _initialize() -> void:
 	var cull := root.get_node_or_null("UndergroundCull")
 	if cull:
 		var surf: Array[NodePath] = []
-		for n in ["Woods", "Oaks", "Grass", "Clutter", "Rocks", "Highcrown", "StoneWalls", "Dressing", "Shrubs", "Ferns", "Weeds", "Boulders", "CliffFaces", "Deadwood"]:
+		for n in ["Woods", "Oaks", "Grass", "Clutter", "Rocks", "Highcrown", "StoneWalls", "Dressing", "Shrubs", "Ferns", "Weeds", "Boulders", "Deadwood"]:
 			surf.append(NodePath("../" + n))
 		cull.set("surface", surf)
 	# --- the rest ---

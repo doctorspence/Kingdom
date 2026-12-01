@@ -1028,7 +1028,7 @@ code_ferns = false
 [node name="UndergroundCull" type="Node" parent="." unique_id=1034587490]
 script = ExtResource("ucull")
 underground = Array[NodePath]([NodePath("../Gullet")])
-surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../CliffFaces"), NodePath("../Deadwood")])
+surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood")])
 
 [node name="DistanceCull" type="Node" parent="."]
 script = ExtResource("dcull")
@@ -1091,20 +1091,6 @@ sink = 0.15
 collide = true
 seen_from = 170.0
 tint = Color(1.12, 1.1, 1.02, 1)
-
-[node name="CliffFaces" type="Node3D" parent="." unique_id=16305905 node_paths=PackedStringArray("terrain")]
-script = ExtResource("66_17ghg")
-terrain = NodePath("../Terrain")
-models = PackedStringArray("rock_face_01", "rock_face_02")
-layer = "cliffs"
-spacing = 4.0
-scatter_seed = 803
-scale_range = Vector2(1, 2.2)
-keep_off_roads = 5.0
-keep_off_tracks = 5.0
-cliff = 0.7
-seen_from = 230.0
-tint = Color(1.08, 1.06, 0.98, 1)
 
 [node name="Deadwood" type="Node3D" parent="." unique_id=1312721759 node_paths=PackedStringArray("terrain")]
 script = ExtResource("66_17ghg")
