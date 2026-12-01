@@ -48,6 +48,7 @@ A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are i
 - `qa-engineer` reviews every substantial change.
 - Agents respect the docs and canon labels (workflow section E) and never edit `SPEC.md`.
 - The older `kingdom-*` and `highcrown-*` agents are still installed; workflow section H says when to use them.
+- Team dashboard (who is doing what, start new tasks): double-click `tools/dashboard/Start dashboard.cmd` (workflow section K).
 
 ## After making changes
 - Update `HANDOFF.md` ("Where we are"), tick items in `TODO.md` / `PRIORITIES.md`, and update the area doc if the design changed.
