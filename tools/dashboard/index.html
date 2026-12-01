@@ -25,6 +25,8 @@
   .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   button { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--accent); color: #17161a; font-weight: 600; font: inherit; cursor: pointer; }
   button:disabled { opacity: .5; cursor: wait; }
+  button.retry { width: auto; margin-top: 6px; padding: 3px 12px; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.retry:hover:not(:disabled) { background: var(--accent); color: #17161a; }
   #result { margin-top: 12px; font-size: 13px; white-space: pre-wrap; }
   #result.ok { color: var(--green); } #result.err { color: #e07a7f; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
@@ -113,6 +115,29 @@ function ago(iso) {
 }
 const modelBadge = m => `<span class="badge ${esc((m||"").includes("opus")?"opus":(m||"").includes("sonnet")?"sonnet":"")}">${esc(m || "?")}</span>`;
 let agentsLoaded = false;
+const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished" : "stalled";
+// A Retry button for a dashboard task that failed or stopped; a note once it has been retried.
+const retryBit = r => r.canRetry ? `<div><button class="retry" data-retry="${esc(r.id)}">Retry</button></div>`
+  : r.retriedAs ? `<div class="sub">retried as ${esc(r.retriedAs)}</div>` : "";
+
+async function retry(id, btn) {
+  btn.disabled = true; btn.textContent = "Starting…";
+  try {
+    const r = await fetch("/api/retry", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id }) });
+    const res = await r.json();
+    btn.textContent = res.ok ? "Started" : "Failed";
+    showResult(res.ok, res.ok ? res.output : res.error);
+  } catch (e) { btn.textContent = "Failed"; showResult(false, "Can't reach the dashboard server."); }
+  setTimeout(refresh, 1500);
+}
+function showResult(ok, text) {
+  const out = document.getElementById("result");
+  out.className = ok ? "ok" : "err"; out.textContent = text;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-retry]");
+  if (b && !b.disabled) retry(b.dataset.retry, b);
+});
 
 function card(a, runs) {
   const mine = runs.filter(r => r.agent === a.name);
@@ -122,7 +147,10 @@ function card(a, runs) {
   if (live.length) {
     status = live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b><div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
   } else if (last) {
-    status = `<div class="status"><span class="dot ${esc(last.state)}"></span>Idle<div class="sub">Last: ${esc(last.task)} (${ago(last.lastActivity)}${last.model ? ", " + esc(last.model) : ""})</div></div>`;
+    const failed = last.state !== "finished";
+    status = `<div class="status"><span class="dot ${dotClass(last.state)}"></span>Idle<div class="sub">Last: ${esc(last.task)} (${ago(last.lastActivity)}${last.model ? ", " + esc(last.model) : ""})${failed ? ` <b>${esc(last.state)}</b>` : ""}</div>${retryBit(last)}</div>`;
+    // Other failed dashboard tasks for this agent also get a Retry button.
+    status += mine.filter(r => r !== last && r.canRetry).map(r => `<div class="status"><span class="dot stalled"></span><span class="sub">${esc(r.task)}: ${esc(r.state)}</span>${retryBit(r)}</div>`).join("");
   } else {
     status = `<div class="status"><span class="dot"></span>Idle<div class="sub">No runs in the last 7 days</div></div>`;
   }
@@ -141,8 +169,8 @@ async function refresh() {
     document.getElementById("team").innerHTML = team.map(a => card(a, runs)).join("");
     document.getElementById("older").innerHTML = older.map(a => card(a, runs)).join("");
     document.getElementById("runs").innerHTML = runs.slice(0, 40).map(r => `<tr>
-      <td>${esc(r.agent)}</td><td>${esc(r.task)}${r.startedBy !== "the session" ? `<div class="sub">started by ${esc(r.startedBy)}</div>` : ""}</td>
-      <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${esc(r.state)}"></span>${esc(r.state)}</td>
+      <td>${esc(r.agent)}</td><td>${esc(r.task)}${r.startedBy !== "the session" ? `<div class="sub">started by ${esc(r.startedBy)}</div>` : ""}${r.note ? `<div class="sub">Last message: ${esc(r.note)}</div>` : ""}</td>
+      <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${dotClass(r.state)}"></span>${esc(r.state)}${retryBit(r)}</td>
       <td>${esc(r.session)}</td><td>${ago(r.lastActivity)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No agent runs yet.</td></tr>`;
     sessions.sort((a, b) => (b.started || "").localeCompare(a.started || ""));
     document.getElementById("sessions").innerHTML = sessions.length ? `<table><thead><tr><th>Session</th><th>Status</th><th>Started</th></tr></thead><tbody>` +

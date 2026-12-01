@@ -14,6 +14,7 @@ desktop.ini
 
 # Team dashboard: tasks started from the page (local only)
 tools/dashboard/tasks.log
+tools/dashboard/tasks/
 
 # ChatGPT bridge: last check time and run lock (local only)
 .claude/bridge_last_check.txt
