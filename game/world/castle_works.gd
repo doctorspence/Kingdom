@@ -117,6 +117,10 @@ func _ready() -> void:
 	_smoke()
 	_ladders()
 	_water()
+	# DayNight tests the camera's world position; these boxes were gathered in this node's
+	# space, and the open world puts the zone away from the origin.
+	for b: Array in _indoor:
+		b[0] = global_transform * (b[0] as AABB)
 	DayNight.indoor_boxes = _indoor
 	# Lights fade out with distance (there are hundreds), and never cast shadows.
 	for c in get_children():
@@ -139,7 +143,9 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var p := cam.global_position
+	# In this node's space, like the ground and the wells: the open world places the zone
+	# away from the origin (Net.ZONE_ORIGINS).
+	var p := to_local(cam.global_position)
 	var show_ug := p.y < _h(p.x, p.z) - 0.3
 	if not show_ug:
 		var q := Vector2(p.x, p.z)
