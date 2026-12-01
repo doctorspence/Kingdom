@@ -21,6 +21,11 @@ extends Node
 
 var _timer := 0.0
 
+## Extra places that keep enemies awake, as if a player stood there: the intro cinematic's camera
+## (game/cinematic/intro_cinematic.gd) flies far from every player, and the enemies it shows must
+## move and animate. Empty in normal play.
+static var wake_points: Array[Vector3] = []
+
 
 func _process(delta: float) -> void:
 	_timer -= delta
@@ -30,6 +35,7 @@ func _process(delta: float) -> void:
 	var players: Array[Vector3] = []
 	for n in get_tree().get_nodes_in_group(&"player"):
 		players.append((n as Node3D).global_position)
+	players.append_array(wake_points)
 	var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy

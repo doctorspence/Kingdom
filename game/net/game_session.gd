@@ -32,6 +32,8 @@ func _ready() -> void:
 	autosave.timeout.connect(save_world)
 	add_child(autosave)
 	_spawn_player.call_deferred(1)
+	# The opening cinematic, once per character (game/cinematic/intro_cinematic.gd; never in the checks).
+	preload("res://game/cinematic/intro_cinematic.gd").maybe_play(self)
 
 
 func _on_peer_connected(id: int) -> void:
