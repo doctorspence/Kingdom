@@ -77,6 +77,25 @@ var guard_style := &""
 
 const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
 const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
+const COMBAT_BODY := preload("res://game/characters/combat_body.gd")
+
+## The combat body's guard walk, low roll and attack variants (combat_body.gd).
+## On for the player; reactions (react()) work for everyone.
+var combat_life := false
+var _combat_body: SkeletonModifier3D
+
+
+## A blow lands: the body gives with it (combat_body.gd). `push` = the way it pushes
+## (world), `strength` about 0.3-2, `kind` &"block" (on the guard) or &"flesh".
+func react(push: Vector3, strength: float, kind: StringName) -> void:
+	if _combat_body:
+		_combat_body.call(&"react", push, strength, kind)
+
+
+## The number of the animation now playing, the same on every screen (the owner's
+## play_count, or the count a copy last mirrored).
+func anim_serial() -> int:
+	return _mirrored_count if _mirrored_count >= 0 else play_count
 
 ## Standing poses the feet can step from.
 const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
@@ -144,6 +163,14 @@ func _ready() -> void:
 		_skeleton.add_child(shove)
 	else:
 		shove.free()
+	# after the guard and the shove (it moves the guard further), before the grip
+	var body: SkeletonModifier3D = COMBAT_BODY.new()
+	body.name = "CombatBody"
+	if body.setup(_skeleton, _anim, self):
+		_skeleton.add_child(body)
+		_combat_body = body
+	else:
+		body.free()
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"

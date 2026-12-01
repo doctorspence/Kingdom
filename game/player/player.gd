@@ -195,6 +195,10 @@ var net_class := &""
 var net_body := 0
 var net_color := 0
 var net_level := 1
+## The last blow this player took, for the body's reaction on every screen:
+## (push x, push z, kind 0 = flesh / 1 = block, count). The push's length is its strength.
+var net_react := Vector4.ZERO
+var _seen_react := 0.0
 ## The subclass id friends see (empty = none).
 var net_subclass := &""
 ## Item IDs in your hands (so friends see your weapon and shield).
@@ -230,6 +234,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group(&"player")
+	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
 	_make_lantern()
 	# The body itself never rotates; only the visible model turns.
 	if net_pos != Vector3.ZERO:
@@ -584,6 +589,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			_last_guard_press = -99.0
 			_guard_react = 0.2
 			model.play(&"ual2/Sword_Block", 0.04, 1.6, true)
+			_react(-to_attacker, 0.35, &"block")  # a clean deflect barely moves you
 			return HitInfo.Result.PARRIED
 		var held := _shield_in_hand()
 		var reduction := shield.block_reduction if held else weapon.block_reduction
@@ -594,9 +600,13 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		camera_rig.add_shake(0.2)
 		caster.on_blocked()
 		# A blocked blow shoves you back (a deflect doesn't).
-		var shove := -to_attacker.normalized() * tuning.block_pushback * clampf(damage / 25.0, 0.5, 1.6)
+		var weight := clampf(damage / 25.0, 0.5, 1.6)
+		var shove := -to_attacker.normalized() * tuning.block_pushback * weight
 		velocity.x += shove.x
 		velocity.z += shove.z
+		# The guard is driven back into you; harder for a heavy blow or a bare weapon.
+		var heavy_blow := hit.hit_stop >= tuning.block_heavy_hit_stop
+		_react(-to_attacker, weight * (1.3 if heavy_blow else 1.0) * (1.0 if held else 1.2), &"block")
 		var chip := damage * (1.0 - reduction)
 		if chip > 0.0:
 			_apply_damage(chip)
@@ -609,7 +619,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			CombatFx.word(chest + Vector3.UP * 0.5, "Blocked")
 		return HitInfo.Result.BLOCKED
 
-	# Clean hit.
+	# Clean hit: the body is knocked away from the blow.
+	_react(-to_attacker, clampf(damage / 18.0, 0.45, 1.8), &"flesh")
 	CombatFx.blood(chest, -to_attacker.normalized())
 	_share_fx(0, chest, -to_attacker.normalized())
 	camera_rig.add_shake(0.45 if damage >= 30.0 else 0.3)
@@ -633,6 +644,15 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		_stagger(tuning.flinch_time)
 		CombatFx.word(chest + Vector3.UP * 0.5, "Interrupted")
 	return HitInfo.Result.HIT
+
+
+## The body gives with a blow (CharacterModel.react), here and on every other screen.
+func _react(push: Vector3, strength: float, kind: StringName) -> void:
+	push.y = 0.0
+	push = push.normalized() if push.length() > 0.001 else -model.forward()
+	model.react(push, strength, kind)
+	net_react = Vector4(push.x * strength, push.z * strength, 1.0 if kind == &"block" else 0.0, net_react.w + 1.0)
+	_seen_react = net_react.w
 
 
 ## Stamina a blow costs when it lands on your guard: a flat share of max stamina
@@ -1506,6 +1526,12 @@ func _proxy_update(delta: float) -> void:
 		global_position = global_position.lerp(net_pos, 1.0 - exp(-18.0 * delta))
 	model.rotation.y = lerp_angle(model.rotation.y, net_yaw, 1.0 - exp(-18.0 * delta))
 	model.mirror(net_anim, net_anim_speed, net_anim_count)
+	if net_react.w != _seen_react:
+		var first := _seen_react == 0.0 and net_react.w > 1.0  # just joined: an old blow, not a new one
+		_seen_react = net_react.w
+		var push := Vector3(net_react.x, 0.0, net_react.y)
+		if not first and push.length() > 0.001:
+			model.react(push, push.length(), &"block" if net_react.z > 0.5 else &"flesh")
 	state = net_state as State
 	health = net_health
 	if stats and stats.level != net_level:
@@ -2372,6 +2398,7 @@ func _stagger(duration: float) -> void:
 func _guard_break() -> void:
 	_stun_time = tuning.guard_break_time
 	_set_state(State.GUARD_BREAK)
+	_react(-model.forward(), 1.8, &"block")  # the guard is battered aside
 	CombatFx.word(global_position + Vector3.UP * 2.0, "Guard broken")
 	model.play_fitted(CharacterModel.ANIM_GUARD_BREAK, tuning.guard_break_time, 0.05)
 
