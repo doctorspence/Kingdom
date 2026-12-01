@@ -182,6 +182,41 @@ func build() -> void:
 			fov_now = float(o.get("fov", _final_fov if o.get("cam", false) else fov_now))
 			fovs.append(fov_now)
 			ts.append(t)
+		# Constant speed: each key's time is the distance from the one before divided by the shot's speed.
+		var speed := float(s.get("speed", 0.0))
+		if speed > 0.0:
+			t = 0.0
+			ts[0] = 0.0
+			for i in range(1, pts.size()):
+				t += maxf(pts[i].distance_to(pts[i - 1]) / speed, 0.02)
+				ts[i] = t
+			# Slow down gradually over the last `ease_end` metres (to `ease_to` m/s at the very end).
+			var ease_m := float(s.get("ease_end", 0.0))
+			if ease_m > 0.0:
+				var total_len := 0.0
+				for i in range(1, pts.size()):
+					total_len += pts[i].distance_to(pts[i - 1])
+				var vmin := float(s.get("ease_to", 2.0))
+				var along := 0.0
+				t = 0.0
+				for i in range(1, pts.size()):
+					var seg := pts[i].distance_to(pts[i - 1])
+					var steps := 24
+					for q in steps:
+						var mid := along + seg * (q + 0.5) / steps
+						var left := total_len - mid
+						var v := speed if left >= ease_m else lerpf(vmin, speed, left / ease_m)
+						t += (seg / steps) / maxf(v, 0.1)
+					along += seg
+					ts[i] = maxf(t, ts[i - 1] + 0.02)
+		# A fixed look direction (the way the player faces, a little down): the camera never turns or tilts.
+		if s.get("look_player", false):
+			var f := -_final_xf.basis.z
+			f.y = 0.0
+			f = f.normalized()
+			for i in aims.size():
+				if aims[i] == null:
+					aims[i] = pts[i] + f * 30.0 + Vector3(0.0, -float(s.get("look_down", 2.0)), 0.0)
 		var shot := {
 			"name": s.name, "pre": float(s.get("pre", 0.0)), "fade_in": float(s.get("fade_in", 1.0)),
 			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs,
@@ -248,8 +283,9 @@ static func _hermite(vals: Array, ts: Array, t: float) -> Vector3:
 	if dt <= 0.0001:
 		return vals[i + 1]
 	var u: float = (t - float(ts[i])) / dt
-	var m0 := Vector3.ZERO
-	var m1 := Vector3.ZERO
+	# At the two ends of a shot the speed is the chord's, not zero: the camera never eases in or out.
+	var m0: Vector3 = ((vals[1] as Vector3) - (vals[0] as Vector3)) / float(ts[1] - ts[0])
+	var m1: Vector3 = ((vals[n - 1] as Vector3) - (vals[n - 2] as Vector3)) / float(ts[n - 1] - ts[n - 2])
 	if i > 0:
 		m0 = ((vals[i + 1] as Vector3) - (vals[i - 1] as Vector3)) / float(ts[i + 1] - ts[i - 1])
 	if i + 1 < n - 1:

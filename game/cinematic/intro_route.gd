@@ -45,7 +45,12 @@ const SUBTITLES := []
 ##             x to the right, y above the ground, z BEHIND the player's back)
 ##   pre       seconds of black at the start (the world is waking up behind it)
 ##   fade_in / fade_out   seconds
-##   keys      [x, y, z, seconds since the previous key, options]
+##   speed     metres per second, constant for the whole shot (the key times are worked out from the
+##             distances, so the camera never slows down or speeds up between keys)
+##   ease_end  metres before the end of the shot over which it slows down gradually, ease_to  the speed at the very end
+##   look_player  true: the camera looks the way the player faces (a little down) and never turns or tilts
+##             (look_down: how far down, metres at 30 m; default 2)
+##   keys      [x, y, z, (ignored when `speed` is set), options]
 ##             y is the FLOOR height (the camera is then `h` above it, default 1.7); NAN = the
 ##             ground under the camera at that spot, with `h` above it.
 ##   options   h: camera height above the floor, look: Vector3 aim point in the same zone,
@@ -59,104 +64,86 @@ static func shots() -> Array:
 	var k := 24.0   # the inner castle's floor
 	var nan := NAN
 	return [
-		# --- 1. The crypt: the Lord Censor stands motionless at his altar; the camera backs out of the Reliquary
-		# and along the Processional (a Z-shaped tunnel: its corner is taken wide, on the outside of the bend),
-		# past the two Knights who guard it, green light behind it.
+		# --- 1. The crypt: the Hollow Templar stands motionless at the south end of the Crypt Hall; the camera
+		# starts on him and backs away north, out of the hall's east door and along the corridor, green light behind it.
 		{
-			"name": "crypt", "zone": "highcrown", "pre": 1.0, "fade_in": 2.0, "fade_out": 0.8,
+			"name": "crypt", "zone": "highcrown", "speed": 12.0, "pre": 0.4, "fade_in": 0.5, "fade_out": 0.6,
 			"keys": [
-				[1.1, d, -74.3, 0.0, {"look": Vector3(0.0, -4.3, -78.4), "h": 1.35, "fov": 58.0}],
-				[0.6, d, -72.0, 2.0, {"lag": 9.0}],
-				[0.0, d, -65.0, 2.2, {"lag": 10.0, "fov": 62.0}],
-				[0.0, d, -59.0, 1.2],
-				[-0.5, d, -55.3, 0.9, {"lag": 8.0}],
-				[3.0, d, -53.9, 0.8],
-				[10.0, d, -54.0, 1.2],
-				[14.5, d, -54.0, 0.9],
+				[-68.4, d, -19.2, 0.0, {"look": Vector3(-68.4, -3.4, -15.5), "h": 1.3, "fov": 58.0, "lag": 22.0}],
+				[-68.4, d, -23.0, 0.0, {"lag": 22.0}],
+				[-67.6, d, -26.0, 0.0, {"lag": 20.0}],
+				[-65.0, d, -27.0, 0.0, {"lag": 14.0}],
+				[-60.0, d, -27.0, 0.0, {"lag": 10.0}],
+				[-52.0, d, -27.0, 0.0],
 			],
 		},
 		# --- 2. The sewers: the flooded Cistern, the culverts, the long drain toward the gorge.
 		{
-			"name": "sewers", "zone": "highcrown", "pre": 0.2, "fade_in": 0.9, "fade_out": 0.8,
+			"name": "sewers", "zone": "highcrown", "speed": 12.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
 			"keys": [
 				[80.3, s, 22.0, 0.0, {"look": Vector3(66.0, 0.2, 22.0), "h": 1.6, "fov": 66.0}],
-				[85.0, s, 22.0, 1.4],
-				[96.0, s, 22.0, 1.7],
-				[104.0, s, 23.5, 1.1],
-				[104.0, s, 32.0, 1.1, {"h": 2.1}],
-				[104.0, s, 38.5, 0.8],
-				[106.5, s, 44.0, 0.8],
-				[113.0, s, 46.8, 0.8, {"h": 2.3}],
-				[124.0, s, 46.8, 1.0, {"h": 2.4}],
+				[85.0, s, 22.0, 0.0],
+				[96.0, s, 22.0, 0.0],
+				[104.0, s, 23.5, 0.0],
+				[104.0, s, 32.0, 0.0, {"h": 2.1}],
+				[104.0, s, 38.5, 0.0],
+				[106.5, s, 44.0, 0.0],
+				[113.0, s, 46.8, 0.0, {"h": 2.3}],
+				[124.0, s, 46.8, 0.0, {"h": 2.4}],
+				[136.0, s, 46.8, 0.0],
 			],
 		},
-		# --- 3. The Great Hall: the camera starts at its north door with the boss in view, and backs down the east
-		# aisle (the pillars between the camera and the boss at the middle), out of the south door and down the
-		# Rule Gate's ramp.
+		# --- 3. The Great Hall: from its north door, down the east aisle (the pillars between the camera and the
+		# boss at the middle), out of the south door and down the Rule Gate's ramp.
 		{
-			"name": "keep", "zone": "highcrown", "pre": 0.2, "fade_in": 0.9, "fade_out": 0.8,
+			"name": "keep", "zone": "highcrown", "speed": 12.0, "pre": 0.2, "fade_in": 0.7, "fade_out": 0.6,
 			"keys": [
-				[10.0, k, -65.5, 0.0, {"look": Vector3(0.0, 25.7, -54.0), "h": 1.7, "fov": 66.0}],
-				[10.2, k, -60.0, 1.8, {"lag": 12.0}],
-				[10.2, k, -48.0, 1.6, {"h": 2.2}],
-				[10.0, k, -37.0, 1.3, {"h": 2.2}],
-				[4.5, k, -31.0, 1.1, {"h": 2.0}],
-				[0.6, k, -26.8, 0.8],
-				[0.0, k, -22.0, 0.8],
-				[0.0, nan, -15.0, 0.8],
-				[0.0, nan, -6.0, 0.8],
+				[10.0, k, -65.5, 0.0, {"look": Vector3(0.0, 25.7, -54.0), "h": 1.7, "fov": 66.0, "lag": 16.0}],
+				[10.2, k, -60.0, 0.0],
+				[10.2, k, -48.0, 0.0, {"h": 2.2}],
+				[10.0, k, -37.0, 0.0, {"h": 2.2}],
+				[4.5, k, -31.0, 0.0, {"h": 2.0}],
+				[0.6, k, -26.8, 0.0],
+				[0.0, k, -22.0, 0.0],
+				[0.0, nan, -15.0, 0.0],
+				[0.0, nan, -6.0, 0.0],
 			],
 		},
-		# --- 4. From the Gate Yard to the village: under the Great Gate (archers on the walls), over the drawbridge,
-		# through the barbican (Knights at the bridgehead), down the road through the siege camp, through the White
-		# Knights' village (the Highcrown zone ends at z 229, the Tithelands begin).
+		# --- 4. From the Gate Yard to the village at 22 m/s, straight and level: under the Great Gate, over the
+		# drawbridge, through the barbican, down the road through the siege camp, through the White Knights'
+		# village (the Highcrown zone ends at z 229, the Tithelands begin).
 		{
-			"name": "approach", "zone": "highcrown", "pre": 0.2, "fade_in": 0.9, "fade_out": 1.0,
+			"name": "approach", "zone": "highcrown", "speed": 22.0, "look_player": true, "look_down": 2.5,
+			"pre": 0.2, "fade_in": 0.6, "fade_out": 0.6,
 			"keys": [
-				[-2.0, nan, 58.5, 0.0, {"look": Vector3(0.0, 14.0, 40.0), "h": 1.8, "fov": 68.0}],
-				[-4.0, nan, 66.0, 1.3],
-				[-2.0, nan, 75.0, 1.1],
-				[0.0, nan, 85.0, 1.0],
-				[1.0, nan, 96.0, 0.9],
-				[-3.0, nan, 104.0, 0.8, {"h": 2.0}],
-				[0.0, nan, 112.0, 0.7],
-				[0.0, nan, 120.0, 0.7],
-				# The siege camp: straight back down the road, rising slowly, the lines and the castle either side.
-				[0.0, nan, 131.0, 1.0, {"h": 2.6}],
-				[0.0, nan, 144.0, 1.1, {"h": 3.0}],
-				[0.0, nan, 158.0, 1.1, {"h": 3.4}],
-				[0.0, nan, 172.0, 1.1, {"h": 3.8}],
-				[0.0, nan, 188.0, 1.2, {"h": 4.2}],
-				[0.0, nan, 205.0, 1.2, {"h": 4.4}],
-				[0.0, nan, 222.0, 1.2, {"h": 4.0}],
+				[0.0, nan, 58.5, 0.0, {"h": 1.9, "fov": 68.0}],
+				[0.0, nan, 85.0, 0.0],
+				[0.0, nan, 96.0, 0.0],
+				[2.0, nan, 104.0, 0.0, {"h": 2.1}],
+				[2.0, nan, 120.0, 0.0, {"h": 2.4}],
+				[0.0, nan, 135.0, 0.0, {"h": 3.0}],
+				[0.0, nan, 170.0, 0.0, {"h": 3.8}],
+				[0.0, nan, 205.0, 0.0, {"h": 4.2}],
+				[0.0, nan, 222.0, 0.0, {"h": 4.0}],
 				# The village (the Tithelands, world metres).
-				[0.0, nan, -180.0, 0.7, {"zone": "tithelands", "h": 3.2}],
-				[0.0, nan, -165.0, 1.3, {"h": 2.7}],
-				[0.0, nan, -150.0, 1.2, {"h": 2.7}],
-				[0.0, nan, -134.0, 1.2, {"h": 3.0}],
-				[0.0, nan, -118.0, 1.2, {"h": 3.4}],
-				[0.0, nan, -108.0, 0.9, {"h": 3.4}],
+				[0.0, nan, -180.0, 0.0, {"zone": "tithelands", "h": 3.4}],
+				[0.0, nan, -150.0, 0.0, {"h": 3.2}],
+				[0.0, nan, -118.0, 0.0, {"h": 3.4}],
+				[0.0, nan, -108.0, 0.0, {"h": 3.4}],
 			],
 		},
-		# --- 5. The Tithelands: out of the village's fields (the road between is cut: a dip to black), over
-		# the open country past the barn and the road patrol, and past the player's shoulder onto the game's
-		# own camera.
+		# --- 5. The Tithelands at 22 m/s: out of the fields, over the open country and straight down the player's
+		# own line onto the game's camera (it faces the same way as the player, so it never turns).
 		{
-			"name": "country", "zone": "tithelands", "pre": 0.1, "fade_in": 0.9, "fade_out": 0.0,
+			"name": "country", "zone": "tithelands", "speed": 22.0, "ease_end": 70.0, "ease_to": 2.0, "look_player": true, "look_down": 2.5,
+			"pre": 0.1, "fade_in": 0.6, "fade_out": 0.0,
 			"keys": [
-				[0.0, nan, -41.0, 0.0, {"h": 3.6, "fov": 68.0, "lag": 14.0}],
-				[0.0, nan, -26.0, 1.3, {"h": 3.7}],
-				[0.0, nan, -10.0, 1.3, {"h": 3.8}],
-				[0.0, nan, 6.0, 1.3, {"h": 3.7}],
-				[-1.0, nan, 24.0, 1.4, {"h": 3.6}],
-				# Straight down the player's own line (x 0 = the player's, z negative = ahead of them), coming
-				# down onto the game's camera: the camera and the player face the same way, so it never turns.
-				[0.0, 3.4, -96.0, 1.5, {"zone": "player"}],
-				[0.0, 3.1, -70.0, 1.6],
-				[0.0, 2.8, -46.0, 1.6],
-				[0.0, 2.5, -26.0, 1.6],
-				[0.0, 2.2, -10.0, 1.5],
-				[0.0, 0.0, 0.0, 2.3, {"cam": true}],
+				[0.0, nan, -41.0, 0.0, {"h": 3.6, "fov": 68.0}],
+				[0.0, nan, 6.0, 0.0, {"h": 3.7}],
+				[0.0, nan, 24.0, 0.0, {"h": 3.6}],
+				[0.0, 3.4, -96.0, 0.0, {"zone": "player"}],
+				[0.0, 2.2, -10.0, 0.0],
+				[0.0, 0.0, 0.0, 0.0, {"cam": true}],
 			],
 		},
 	]
