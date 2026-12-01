@@ -211,8 +211,9 @@ document.getElementById("taskForm").addEventListener("submit", async ev => {
   btn.disabled = false;
 });
 
-refresh();
-setInterval(refresh, 5000);
+// Ask again 5 s after the last answer arrived, never while one is still on its way.
+async function loop() { await refresh(); setTimeout(loop, 5000); }
+loop();
 </script>
 </body>
 </html>
