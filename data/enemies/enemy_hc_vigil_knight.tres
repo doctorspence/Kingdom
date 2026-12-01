@@ -144,7 +144,7 @@ max_use_distance = 2.8
 [resource]
 script = ExtResource("3_rualg")
 id = &"enemy_hc_vigil_knight"
-display_name = "The Vigil Knight"
+display_name = "The Hollow Templar"
 max_health = 3000.0
 level = 11
 armor = 48.0

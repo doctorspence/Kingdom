@@ -1,5 +1,5 @@
 extends RefCounted
-## The Vigil Knight: a White Knight long dead. Bare bones on the mannequin's skeleton (UAL1, so every
+## The Hollow Templar: a White Knight long dead. Bare bones on the mannequin's skeleton (UAL1, so every
 ## animation works), wearing what is left of the Order's kit, drawn from the owner's White Knight
 ## sheet exactly as white_knight.gd draws it: the bucket helm with its cross slit, the steel
 ## pauldrons, the mail coif, the belt, and the ivory tabard with its red cross, torn away below

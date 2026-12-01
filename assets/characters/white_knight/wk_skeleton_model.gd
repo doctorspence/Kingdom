@@ -1,5 +1,5 @@
 extends CharacterModel
-## The Vigil Knight's body: the mannequin's skeleton and animations, wearing WK_skeleton.scn
+## The Hollow Templar's body: the mannequin's skeleton and animations, wearing WK_skeleton.scn
 ## (wk_skeleton.gd). The mannequin's own body is hidden.
 
 const OUTFIT := preload("res://assets/characters/white_knight/WK_skeleton.scn")

@@ -1,4 +1,4 @@
-# The Vigil Knight (optional boss, the Crypt Hall's south end)
+# The Hollow Templar (optional boss, the Crypt Hall's south end)
 
 *Built 2026-11-30 on branch `feat/vigil-knight`. Not playtested by hand.*
 
@@ -9,7 +9,7 @@ cross pattee over weathered steel and mail; they condemn forbidden magic in publ
 
 So the boss claims nothing. He is a White Knight's bones in the Order's own kit, standing in the dead
 end of a crypt that is already full of hooded knight statues and sarcophagi. No name, no history, no
-text anywhere. His title is a description of what he is doing ("Vigil"), not a story. If the owner
+text anywhere. His name describes what he is (an empty, bone-and-armour Templar), not a story. If the owner
 approves crypt lore later, a name and a line of item text can be added then.
 - The green glow in his helm's cross slit is the crypt's colour (the "toxic green" look decision),
   used as a visual motif only; it does not say what the glow is.

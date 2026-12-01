@@ -498,7 +498,7 @@ static var BOSS_ROOMS := [
 	# Stage 9 (D-005): the box spans y 23..40, so a death on the grand stair or a gallery (35) still puts the pile at the door.
 	["GreatHallArena", Vector3(0, 31.5, -46.8), Vector3(25.2, 17, 39.6), Vector3(0, INNER_Y, -21.6)],
 	["ReliquaryArena", Vector3(0, DEPTHS_Y, -72.9), Vector3(27, 10, 25.2), Vector3(0, DEPTHS_Y, -54.9)],
-	# The Vigil Knight: the Crypt Hall south of its fog gate (z -23.5 to -9.5). A death inside leaves the pile north of the gate.
+	# The Hollow Templar: the Crypt Hall south of its fog gate (z -23.5 to -9.5). A death inside leaves the pile north of the gate.
 	["CryptArena", Vector3(-68.4, DEPTHS_Y, -16.5), Vector3(14.4, 7, 14.0), Vector3(-68.4, DEPTHS_Y, -26.0)],
 ]
 ## Fog gates: [name, boss id, position, width, height, yaw degrees]. Yaw 0: the gate spans x and its -Z side is the arena (turn it to face another way).
