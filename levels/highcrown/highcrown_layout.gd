@@ -77,12 +77,15 @@ static var RAVINE := [-250.0, -128.0, -96.0, -104.6, 8.0, 5.0, 5.0, 5.0, 2.5]
 
 ## Streets (painted, they follow the ground): the King's Way and the yards' paths.
 static var ROADS := [
-	{"points": PackedVector2Array([Vector2(109.8, 185.4), Vector2(72, 176.4), Vector2(27, 167.4), Vector2(0, 158.4), Vector2(0, 126), Vector2(0, 100.8)]),
+	# The road from the Tithelands village's north gate (docs/approach/approach_plan.png): straight
+	# up from the zone's south edge, through the camp's trench lines, to the barbican.
+	{"points": PackedVector2Array([Vector2(0, 229), Vector2(0, 200), Vector2(0, 158.4), Vector2(0, 126), Vector2(0, 112)]),
 		"width": 6.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 3},
 	{"points": PackedVector2Array([Vector2(0, 54), Vector2(0, 36), Vector2(0, 9), Vector2(0, -7.2), Vector2(0, -25.2)]),
 		"width": 6.0, "shoulder": 2.0, "ditch": 0.0, "smooth": 3},
 ]
 static var TRACKS := [
+	{"points": PackedVector2Array([Vector2(0, 158.4), Vector2(27, 167.4), Vector2(72, 176.4), Vector2(109.8, 185.4)])},   # to the Siege Lines Shrine and the Gorge Path
 	{"points": PackedVector2Array([Vector2(0, 158.4), Vector2(54, 135), Vector2(108, 117), Vector2(145, 101)])},   # to the cliff path
 	{"points": PackedVector2Array([Vector2(117, 162), Vector2(144, 135), Vector2(152, 115), Vector2(152, 89), Vector2(155, 72), Vector2(158.5, 58)])},  # down the Gorge Path to the Sluice
 ]
@@ -108,6 +111,11 @@ static var WALLS := [
 	[Vector2(-18, 83.7), Vector2(-18, 54), 20.0, 2.4],           # the Gate Yard's walls
 	[Vector2(18, 83.7), Vector2(18, 54), 20.0, 2.4],
 	[Vector2(-18, 54), Vector2(18, 54), 20.0, 2.4],
+	# The barbican (docs/approach/approach_plan.png): a walled forecourt before the drawbridge,
+	# 9 m walls round the road, its gate (GATES "BarbicanGate") facing the camp.
+	[Vector2(-13, 112), Vector2(13, 112), 15.0, 3.2],
+	[Vector2(-13, 112), Vector2(-13, 100.6), 15.0, 3.2],
+	[Vector2(13, 112), Vector2(13, 100.6), 15.0, 3.2],
 ]
 
 ## Gaps in the walls that are not gates: [x, z, width] (rubble is piled at their foot).
@@ -119,6 +127,7 @@ static var BREACHES := [
 ## "gate": a gateway (its door is a ShortcutGate placed by the scene); "door": a small arch.
 static var GATES := [
 	["GreatGate", 0.0, 84.6, 0.0, 7.0, "great"],
+	["BarbicanGate", 0.0, 112.0, 0.0, 6.0, "gate"],
 	["YardGate", 0.0, 54.0, 0.0, 6.0, "gate"],
 	["RuleGate", 0.0, -5.4, 0.0, 6.0, "gate"],
 	["SecretDoor", 64.8, -5.4, 0.0, 2.6, "door"],
@@ -141,6 +150,10 @@ static var TOWERS := [
 	# Index 16, the Noble Tower (stage 4, L3-10): east of the noble wing, hollow (see HOLLOW_TOWERS); the Sky Bridge
 	# leaves its top for the east mid tower.
 	[74.6, -57.0, 5.0, 46.0, 0.0, "square"],
+	# The barbican's small towers: where its walls end at the ditch (their parapets close the walks)
+	# and at its two front corners.
+	[-13.0, 100.6, 2.4, 15.0, 0.0, "square"], [13.0, 100.6, 2.4, 15.0, 0.0, "square"],
+	[-13.0, 112.0, 2.4, 15.0, 0.0, "square"], [13.0, 112.0, 2.4, 15.0, 0.0, "square"],
 ]
 
 ## Straight stairs: [bottom, top, width, options]. Options: "exit" (where you step off at
@@ -395,7 +408,7 @@ static var PALISADES := [
 	[Vector2(-10.8, 160.2), Vector2(-5.5, 152)], [Vector2(10.8, 160.2), Vector2(5.5, 152)],
 ]
 static var STAKES := [
-	[Vector2(-126, 108), Vector2(-10.8, 108)], [Vector2(10.8, 108), Vector2(126, 108)],
+	[Vector2(-126, 108), Vector2(-15, 108)], [Vector2(15, 108), Vector2(126, 108)],
 	[Vector2(-117, 145.8), Vector2(-18, 148.5)], [Vector2(18, 148.5), Vector2(117, 145.8)],
 	# Hedges of stakes in the bailey's Drill Court: they split it into lanes.
 	[Vector2(-22, 26), Vector2(-8, 26)], [Vector2(8, 16), Vector2(22, 16)],
@@ -471,12 +484,13 @@ static var BIG := []
 # ---- what the scene builder places (tools/make_zone_scenes.gd) -------------------------
 
 ## Arrivals and spawn: [x, z] (on the ground), yaw degrees.
-static var ARRIVE_TITHELANDS := [Vector2(108, 180), Vector2(104.4, 181.8), Vector2(109.8, 176.4), Vector2(102.6, 178.2)]
-const ARRIVE_TITHELANDS_YAW := 300.0
+## From the Tithelands: on the road at the south edge, just past the village's north gate, facing the castle.
+static var ARRIVE_TITHELANDS := [Vector2(0, 208), Vector2(-3, 210), Vector2(3, 210), Vector2(0, 212.5)]
+const ARRIVE_TITHELANDS_YAW := 0.0
 static var ARRIVE_MIRE := [Vector2(36, -120.6), Vector2(32.4, -122.4), Vector2(39.6, -122.4), Vector2(36, -126)]
 ## Exits: [name, to zone, arrival, place name, x, z, size].
 static var EXITS := [
-	["ToTithelands", "tithelands", "from_highcrown", "the Tithelands", 120.6, 192.6, Vector3(10, 5, 6)],
+	["ToTithelands", "tithelands", "from_highcrown", "the Tithelands (the village gate)", 0.0, 218.5, Vector3(16, 5, 4)],  # in front of the south edge wall (z 222)
 	["ToSallowMire", "sallow_mire", "from_highcrown", "the Sallow Mire", 36.0, -136.8, Vector3(8, 5, 6)],
 ]
 ## Shrines: [node, title, id, x, z, yaw, y (NAN = on the ground)].

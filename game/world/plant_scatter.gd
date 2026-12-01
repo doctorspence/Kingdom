@@ -195,10 +195,10 @@ func _place(land: Object) -> Dictionary:
 			var key := "%d|%d|%d" % [pick, floori(p.x / patch), floori(p.y / patch)]
 			if not groups.has(key):
 				groups[key] = []
-			groups[key].append(Transform3D(xf.basis, xf.origin - global_position))
+			groups[key].append(Transform3D(xf.basis, xf.origin - _in_zone()))
 			if collide:
 				var sz2: Vector3 = part[2] * s
-				cols.append([Vector3(sz2.x * 0.8, sz2.y * 0.85, sz2.z * 0.8), Vector3(p.x, base + sz2.y * 0.4, p.y) - global_position, rot])
+				cols.append([Vector3(sz2.x * 0.8, sz2.y * 0.85, sz2.z * 0.8), Vector3(p.x, base + sz2.y * 0.4, p.y) - _in_zone(), rot])
 			count += 1
 		z += spacing
 	var bufs := {}
@@ -265,3 +265,10 @@ func _rel(root: Node3D, n: Node3D) -> Transform3D:
 		t = p.transform * t
 		p = p.get_parent() as Node3D
 	return t
+
+
+## Where this node stands in its zone's own metres (the land's positions are in those). The same
+## as global_position when the zone sits at the world's origin; not in the open world, where
+## zones sit side by side (levels/realm/realm.gd).
+func _in_zone() -> Vector3:
+	return terrain.to_local(global_position) if terrain and terrain.is_inside_tree() else position

@@ -54,7 +54,7 @@ func _spawn_player(id: int) -> void:
 	p.name = str(id)  # the name is the owner's network id; see Player._enter_tree
 	var points := spawn_points.get_children() if spawn_points else []
 	# Just came from another zone: appear at the way in from there.
-	var arrivals := get_parent().get_node_or_null(NodePath("Arrivals/" + Net.arrival)) if Net.arrival != "" else null
+	var arrivals := _arrivals(Net.arrival) if Net.arrival != "" else null
 	if arrivals and arrivals.get_child_count() > 0:
 		points = arrivals.get_children()
 	var index := players_root.get_child_count()
@@ -62,13 +62,26 @@ func _spawn_player(id: int) -> void:
 	if where:
 		# Sent to the new player's machine along with the character.
 		var pos := where.global_position
-		var terrain := get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
+		var terrain := ZoneTerrain.at(get_tree(), pos)
 		if terrain and points != (spawn_points.get_children() if spawn_points else []):
-			pos.y = terrain.height_at(pos.x, pos.z) + 0.1  # arrival markers stand on the ground
+			pos.y = terrain.ground_y(pos) + 0.1  # arrival markers stand on the ground
 		p.set(&"net_pos", pos)
 		p.set(&"spawn_yaw", where.global_rotation.y)
 	players_root.add_child(p, true)
 	_update_party_size.call_deferred()
+
+
+## The arrival markers called `name_`: this zone's own, or (in the open world, where several
+## zones are loaded side by side) any loaded zone's.
+func _arrivals(name_: String) -> Node:
+	var own := get_parent().get_node_or_null(NodePath("Arrivals/" + name_))
+	if own:
+		return own
+	for holder in get_tree().current_scene.find_children("Arrivals", "", true, false):
+		var n := holder.get_node_or_null(NodePath(name_))
+		if n:
+			return n
+	return null
 
 
 func _update_party_size() -> void:
@@ -111,7 +124,7 @@ func apply_world(data: Dictionary) -> void:
 	var here: Array = []
 	_other_piles = []
 	for pile in data.get("piles", []):
-		if String(pile.get("zone", "tithelands")) == _this_zone():
+		if _loaded_zones().has(String(pile.get("zone", "tithelands"))):
 			here.append(pile)
 		else:
 			_other_piles.append(pile)
@@ -121,6 +134,24 @@ func apply_world(data: Dictionary) -> void:
 ## Death piles saved in other zones (kept as they were).
 var _other_piles: Array = []
 var _zone := ""
+
+
+## The zones loaded here: the open world's (levels/realm/realm.gd) or this map's own.
+func _loaded_zones() -> Array[String]:
+	if Net.world_scene == Net.REALM_SCENE:
+		return Net.REALM_ZONES
+	var own: Array[String] = [_this_zone()]
+	return own
+
+
+## Where the party is, for the save: in the open world, the zone the host stands in.
+func _party_zone() -> String:
+	if Net.world_scene == Net.REALM_SCENE:
+		var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
+		var z := ZoneTerrain.at(get_tree(), me.global_position) if me else null
+		if z:
+			return String(z.zone_id)
+	return Net.zone_of(Net.world_scene)
 
 
 ## The zone this map is (fixed when it loads, even while the party travels on).
@@ -140,11 +171,16 @@ func world_data() -> Dictionary:
 	var piles: Array = []
 	for pile in Loot.save_piles():
 		pile["zone"] = _this_zone()
+		var w: Array = pile.get("where", [])
+		if w.size() == 3:
+			var z := ZoneTerrain.at(get_tree(), Vector3(w[0], w[1], w[2]))
+			if z:
+				pile["zone"] = String(z.zone_id)  # the open world: the zone it lies in
 		piles.append(pile)
 	piles.append_array(_other_piles)
 	return {
 		"name": Net.world_name,
-		"zone": Net.zone_of(Net.world_scene),  # where the party is (or is going)
+		"zone": _party_zone(),  # where the party is (or is going)
 		"flags": flags,
 		"time": dn.to_dict() if dn else {},
 		"piles": piles,
@@ -173,7 +209,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("debug_zone") or not multiplayer.is_server():
 		return
 	var order := ["tithelands", "highcrown", "sallow_mire"]
-	var here := order.find(_this_zone())
+	var here := order.find(_party_zone())
 	var next: String = order[(here + 1) % order.size()]
 	Net.system_message("Travelling to %s (F9 test key)." % next)
 	Net.travel(next, "")

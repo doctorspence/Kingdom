@@ -214,7 +214,8 @@ static func road() -> Dictionary:
 		"points": PackedVector2Array([Vector2(0, -96), Vector2(0, -112), Vector2(0, -130), Vector2(0, -150), Vector2(0, -170), Vector2(0, -184)]),
 		"width": 11.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 5,
 	}
-## The moat in front of Highcrown's wall (beyond the north edge): from z0 to z1, half width hx, depth.
-const MOAT := {"z0": -183.0, "z1": -194.0, "hx": 74.0, "depth": 3.2, "water": 1.4}
-## Highcrown's backdrop: moved here from z -255; y puts its base at the ground.
-const HIGHCROWN := Vector3(0, 12.8, -205)
+## The village's north edge (outpost.gd _north_gate): a palisade at z from x -half_width to
+## +half_width, turning south return_depth metres at both ends, with a timber gatehouse on the
+## road (opening 2 x half_opening). Beyond it the cleared ground falls to Highcrown's war camp;
+## the castle itself stands about 150 m up the road (docs/approach/approach_plan.png).
+const NORTH_GATE := {"z": -176.0, "half_width": 78.0, "return_depth": 22.0, "half_opening": 6.0}

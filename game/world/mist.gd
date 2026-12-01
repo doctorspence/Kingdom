@@ -92,6 +92,6 @@ func _move_banks() -> void:
 		var offset: Vector2 = (WIND * sin(drift) + WIND.orthogonal() * sin(drift * 2.0 + bank.swell_phase) * SWAY) * bank.reach
 		var at: Vector2 = bank.home + offset
 		var volume: FogVolume = bank.volume
-		volume.position = Vector3(at.x, terrain.height_at(at.x, at.y) + bank.lift, at.y) - global_position
+		volume.position = Vector3(at.x, terrain.height_at(at.x, at.y) + bank.lift, at.y) - position  # (zone metres, the mist's own place in its zone taken off)
 		(bank.material as FogMaterial).density = bank.density * thickness * (1.0 + SWELL * sin(swell))
 		(bank.material as FogMaterial).albedo = (bank.albedo as Color).lerp(NIGHT_ALBEDO, night)

@@ -440,11 +440,12 @@ func load_dict(d: Dictionary) -> void:
 
 
 func _mood_at(p: Vector3) -> Vector3:
-	if _land == null:
-		var t := get_tree().get_first_node_in_group(&"zone_terrain")
-		if t == null or t.get("land") == null:
-			return Vector3.ZERO
-		_land = t.get("land")
+	# The zone the camera is in (the open world has several side by side), in its own metres.
+	var t := ZoneTerrain.at(get_tree(), p)
+	if t == null or t.get("land") == null:
+		return Vector3.ZERO
+	_land = t.get("land")
+	p = t.to_zone(p)
 	if not _land.has_method("mood"):
 		return Vector3.ZERO
 	# Average a few points around the camera, so one gap in the trees doesn't flicker.

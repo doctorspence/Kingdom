@@ -16,7 +16,11 @@ const PORT := 31415
 var port := PORT
 const MAX_PLAYERS := 10
 const MENU_SCENE := "res://game/ui/main_menu.tscn"
-const WORLD_SCENE := "res://levels/tithelands/tithelands.tscn"
+## The open world: the zones in REALM_ZONES loaded side by side (levels/realm/realm.gd), so you
+## walk from the Tithelands' outpost into Highcrown's war camp without a loading screen.
+const REALM_SCENE := "res://levels/realm/realm.tscn"
+const REALM_ZONES: Array[String] = ["tithelands", "highcrown"]
+const WORLD_SCENE := REALM_SCENE
 ## The world to load (automated checks use the small arena).
 var world_scene := WORLD_SCENE
 ## The name of the world being played (the host's world save). Explored maps and
@@ -84,8 +88,9 @@ func host_game() -> Error:
 		var saved := SaveSystem.load_world(world_name)
 		var z := String(saved.get("zone", ""))
 		if ZONES.has(z):
-			world_scene = ZONES[z]  # you start at its spawn, or your last shrine there
+			world_scene = scene_for(z)  # you start at your last shrine there (or its spawn)
 			arrival = ""
+			start_zone = z
 	_load_world_scene()
 	return OK
 
@@ -101,6 +106,16 @@ const ZONES := {
 	"highcrown": "res://levels/highcrown/highcrown.tscn",
 	"sallow_mire": "res://levels/sallow_mire/sallow_mire.tscn",
 }
+## Where each zone sits in the one world (realm metres: x east, y up, z south), so the zones
+## join up: the Tithelands' village road runs straight on into Highcrown's war camp, and
+## Highcrown's North Postern leads down into the Mire (docs/approach/approach_plan.png).
+## A point in a zone is at ZONE_ORIGINS[zone] + its local position. The Mire's height is a
+## placeholder until it is joined on without loading.
+const ZONE_ORIGINS := {
+	"tithelands": Vector3(0, 0, 0),
+	"highcrown": Vector3(0, 5, -412),
+	"sallow_mire": Vector3(36, 0, -842),
+}
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.
 var arrival := ""
@@ -113,17 +128,33 @@ var _retries := 0
 signal travel_started(zone_id: String)
 
 
-## The id of a zone map ("" for test arenas).
+## Where the host's game starts (the zone saved with the world): Player starts at your last
+## shrine in it, even when the open world puts its spawn in another zone.
+var start_zone := ""
+
+
+## The id of a zone map ("" for test arenas). The open world counts as its first zone.
 static func zone_of(scene_path: String) -> String:
+	if scene_path == REALM_SCENE:
+		return REALM_ZONES[0]
 	for z in ZONES:
 		if ZONES[z] == scene_path:
 			return z
 	return ""
 
 
+## The scene a zone is played in: the open world for the joined zones, else its own map.
+static func scene_for(zone_id: String) -> String:
+	return REALM_SCENE if REALM_ZONES.has(zone_id) else String(ZONES.get(zone_id, ""))
+
+
 ## Host: move the whole party to another zone, arriving at `arrival_name`.
 func travel(zone_id: String, arrival_name: String) -> void:
 	if not multiplayer.is_server() or not ZONES.has(zone_id):
+		return
+	# Already loaded beside us in the open world: everyone just goes there, no loading.
+	if scene_for(zone_id) == world_scene:
+		_net_jump.rpc(zone_id, arrival_name)
 		return
 	travel_started.emit(zone_id)
 	for id in multiplayer.get_peers():
@@ -135,7 +166,7 @@ func travel(zone_id: String, arrival_name: String) -> void:
 		await get_tree().create_timer(0.1).timeout
 		waited += 0.1
 	var session := get_tree().get_first_node_in_group(&"game_session")
-	world_scene = ZONES[zone_id]
+	world_scene = scene_for(zone_id)
 	arrival = arrival_name
 	if session:
 		session.call(&"save_world")  # remembers the new zone (GameSession.world_data)
@@ -147,7 +178,7 @@ func _net_travel(zone_id: String, arrival_name: String) -> void:
 	if not ZONES.has(zone_id):
 		return
 	travel_started.emit(zone_id)
-	_go_join(ZONES[zone_id], arrival_name)
+	_go_join(scene_for(zone_id), arrival_name)
 
 
 ## Friend: load `scene_path` and join the host there (when travelling, and when
@@ -170,8 +201,40 @@ func _go_join(scene_path: String, arrival_name: String) -> void:
 func _net_zone(zone_id: String, arrival_name: String) -> void:
 	_traveling = false
 	var here := zone_of(world_scene)
-	if ZONES.has(zone_id) and zone_id != here and here != "":
-		_go_join(ZONES[zone_id], arrival_name)
+	if ZONES.has(zone_id) and scene_for(zone_id) != scene_for(here) and here != "":
+		_go_join(scene_for(zone_id), arrival_name)
+
+
+## Everyone: go to a zone that is loaded in this same open world (no loading): your own
+## character steps to that zone's arrival point or shrine ("shrine:<id>").
+@rpc("authority", "call_local", "reliable")
+func _net_jump(zone_id: String, arrival_name: String) -> void:
+	var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
+	if me == null:
+		return
+	var to := Transform3D.IDENTITY
+	var found := false
+	if arrival_name.begins_with(SHRINE_ARRIVAL):
+		var s := Shrine.by_id(get_tree(), StringName(arrival_name.substr(SHRINE_ARRIVAL.length())))
+		if s:
+			to = s.spawn_transform()
+			found = true
+	if not found:
+		for t in get_tree().get_nodes_in_group(&"zone_terrain"):
+			if String((t as ZoneTerrain).zone_id) != zone_id:
+				continue
+			var root := (t as Node).get_parent()
+			var marks := root.get_node_or_null(NodePath("Arrivals/" + arrival_name)) if arrival_name != "" else null
+			if marks == null:
+				var all := root.get_node_or_null(^"Arrivals")
+				marks = all.get_child(0) if all and all.get_child_count() > 0 else null
+			if marks and marks.get_child_count() > 0:
+				to = (marks.get_child(0) as Node3D).global_transform
+				to.origin.y = (t as ZoneTerrain).ground_y(to.origin) + 0.1
+				found = true
+			break
+	if found:
+		me.call(&"jump_to", to)
 
 
 ## Host: tell a friend who just connected which zone this is.

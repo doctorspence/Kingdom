@@ -69,7 +69,37 @@ func _queue_rebuild() -> void:
 		_rebuild.call_deferred()
 
 
-## Ground height (meters) at a world x, z. Also used to place things on the ground.
+## The zone whose playable square holds a world position (zones sit side by side in the
+## open world, Net.ZONE_ORIGINS); outside every square, the nearest. Null without zones.
+static func at(tree: SceneTree, world: Vector3) -> ZoneTerrain:
+	var best: ZoneTerrain = null
+	var best_out := INF
+	for n in tree.get_nodes_in_group(&"zone_terrain"):
+		var t := n as ZoneTerrain
+		if t == null or not t.is_inside_tree():
+			continue
+		var l := t.to_local(world)
+		var out := maxf(absf(l.x), absf(l.z)) - t.size * 0.5
+		if out < best_out:
+			best_out = out
+			best = t
+	return best
+
+
+## A world position in this zone's own metres (what height_at, the land script, the map
+## and exploration use).
+func to_zone(world: Vector3) -> Vector3:
+	return to_local(world)
+
+
+## The ground under a world position, as a world height.
+func ground_y(world: Vector3) -> float:
+	var l := to_local(world)
+	return to_global(Vector3(l.x, height_at(l.x, l.z), l.z)).y
+
+
+## Ground height (meters) at x, z in the zone's own metres (the world's, when the zone sits at
+## the world's origin). Also used to place things on the ground; see ground_y for world positions.
 func height_at(x: float, z: float) -> float:
 	var h := _noise.get_noise_2d(x, z) * hill_height + hill_height * 1.3
 	h += _noise.get_noise_2d(x * 3.1 + 500.0, z * 3.1) * hill_height * 0.25

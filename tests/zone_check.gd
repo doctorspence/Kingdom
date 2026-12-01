@@ -87,13 +87,12 @@ func _run() -> void:
 	await _frames(5)
 	_check("resting brings far enemies back fresh", checkpoint.spawned.size() == 2 and checkpoint.spawned[0] != checkpoint_before[0])
 	_check("...but leaves the ones near you alone", hamlet.spawned == hamlet_before)
-	# The White Knights Outpost is held hard (owner, 2026-11-26): many Knights, crossbowmen on
-	# Highcrown's gate towers and wall that stay up there and can shoot over the zone's north edge.
+	# The White Knights Outpost is held hard (owner, 2026-11-26): many Knights.
 	var all := zone.get_node("Enemies").get_children()
 	var knights := all.filter(func(e: Node3D) -> bool: return "white_knight" in String((e as Enemy).data.id) and e.global_position.z < -130.0)
 	_check("the outpost is held by many White Knights (%d)" % knights.size(), knights.size() >= 20)
 	# ...but spread out in posts, so walking into one doesn't pull them all (owner, 2026-11-28).
-	var posts := ["Checkpoint", "OutpostGate", "OutpostEastPost", "OutpostGapWatch", "OutpostMarket", "OutpostInn", "OutpostForge", "OutpostStable"]
+	var posts := ["Checkpoint", "OutpostGate", "OutpostEastPost", "OutpostGapWatch", "OutpostMarket", "OutpostInn", "OutpostForge", "OutpostStable", "OutpostPalisadeW"]
 	var close_pairs := []
 	for i in posts.size():
 		for j in range(i + 1, posts.size()):
@@ -109,21 +108,20 @@ func _run() -> void:
 	for e in pulled:
 		print("  pulled: %s at %s, %.0f m from you, state %s" % [(e as Enemy).data.id, e.global_position.round(), e.global_position.distance_to(player.global_position), Enemy.State.keys()[(e as Enemy).state]])
 	_check("walking into the market guards doesn't pull the rest (%d others came)" % pulled.size(), pulled.size() <= 1)
-	(zone.get_node("Places/MillShrine") as Shrine).rest(player)
-	await _frames(5)
-	all = zone.get_node("Enemies").get_children()
+	# Outpost to keep as one place (docs/approach/approach_plan.png): no moat or stand-in castle at
+	# the village's edge; the village closes with a palisade and a north gate on the road, the way
+	# into Highcrown is that gate, and the castle stands where its real Great Gate is, 150 m up.
+	var outpost := zone.get_node("Outpost")
+	_check("no moat or drawbridge at the outpost any more", outpost.get_node_or_null("MoatWater") == null and outpost.get_node_or_null("Drawbridge") == null)
+	_check("the village's north gate stands on the road", outpost.get_node_or_null("NorthGate") != null)
+	var exit := zone.get_node("Exits/ToHighcrown") as Node3D
+	_check("the way into Highcrown is the village's north gate", absf(exit.global_position.x) < 1.0 and exit.global_position.z < -175.0)
+	var art := zone.get_node("Highcrown") as Node3D
+	_check("Highcrown's skyline stands at its real Great Gate, 150 m up the road (z %.0f)" % art.global_position.z,
+			absf(art.global_position.z - (Net.ZONE_ORIGINS["highcrown"].z + 84.6)) < 1.0)
 	var perched := all.filter(func(e: Node3D) -> bool: return e.get_meta(&"perched", false))
-	var heights := perched.map(func(e: Node3D) -> float: return e.global_position.y)
-	await _go_to(Vector3(0, 0, -172))
-	await _seconds(3.0)
-	var held := perched.size() == 6
-	for i in perched.size():
-		held = held and absf((perched[i] as Node3D).global_position.y - float(heights[i])) < 0.2
-	_check("6 crossbowmen on the castle stay on their towers and wall (%d)" % perched.size(), held)
-	var seen := perched.filter(func(e: Node3D) -> bool: return (e as Enemy)._can_see(player))
-	_check("they can see the gate over the zone's edge (%d of %d)" % [seen.size(), perched.size()], seen.size() >= 4)
-	var reach := perched.filter(func(e: Node3D) -> bool: return e.global_position.distance_to(player.global_position) < (e as Enemy).data.attack_range)
-	_check("the gate is within their crossbows' range (%d of %d)" % [reach.size(), perched.size()], reach.size() >= 4)
+	_check("the only perched crossbowmen are the two on the village gate's towers (%d)" % perched.size(),
+			perched.size() == 2 and perched.all(func(e: Node3D) -> bool: return absf(e.global_position.z + 176.0) < 1.0))
 	# Named rare: force the roll.
 	var camp := zone.get_node("EnemySpawns/HobbCamp") as SpawnPoint
 	camp.named_chance = 1.0

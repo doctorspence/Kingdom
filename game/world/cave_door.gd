@@ -61,9 +61,9 @@ func interact_position(player: Node3D) -> Vector3:
 ## Where you stand when you arrive through this door (on the ground, if it's on the surface).
 func arrival_point() -> Vector3:
 	var p := global_transform * arrive_offset
-	var zone := get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
-	if zone and global_position.y > 0.0:
-		p.y = zone.height_at(p.x, p.z) + 0.1
+	var zone := ZoneTerrain.at(get_tree(), p)
+	if zone and global_position.y > zone.global_position.y:
+		p.y = zone.ground_y(p) + 0.1
 	return p
 
 
