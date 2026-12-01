@@ -168,6 +168,7 @@ func travel(zone_id: String, arrival_name: String) -> void:
 	var session := get_tree().get_first_node_in_group(&"game_session")
 	world_scene = scene_for(zone_id)
 	arrival = arrival_name
+	start_zone = zone_id  # the open world loads that zone first (its zones are streamed)
 	if session:
 		session.call(&"save_world")  # remembers the new zone (GameSession.world_data)
 	_load_world_scene()
@@ -178,6 +179,7 @@ func _net_travel(zone_id: String, arrival_name: String) -> void:
 	if not ZONES.has(zone_id):
 		return
 	travel_started.emit(zone_id)
+	start_zone = zone_id
 	_go_join(scene_for(zone_id), arrival_name)
 
 
@@ -212,6 +214,14 @@ func _net_jump(zone_id: String, arrival_name: String) -> void:
 	var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
 	if me == null:
 		return
+	# Zones are streamed: load that one first if it isn't loaded.
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm and not realm.call(&"is_loaded", zone_id):
+		realm.call(&"ensure", zone_id)
+		var waited := 0.0
+		while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
+			await get_tree().create_timer(0.1).timeout
+			waited += 0.1
 	var to := Transform3D.IDENTITY
 	var found := false
 	if arrival_name.begins_with(SHRINE_ARRIVAL):

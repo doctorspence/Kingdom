@@ -65,8 +65,8 @@ func _spawn_player(id: int) -> void:
 		# Sent to the new player's machine along with the character.
 		var pos := where.global_position
 		var terrain := ZoneTerrain.at(get_tree(), pos)
-		if terrain and points != (spawn_points.get_children() if spawn_points else []):
-			pos.y = terrain.ground_y(pos) + 0.1  # arrival markers stand on the ground
+		if terrain:
+			pos.y = terrain.ground_y(pos) + 0.1  # on the ground (the open world's spawn points aren't snapped: they live in its Core)
 		p.set(&"net_pos", pos)
 		p.set(&"spawn_yaw", where.global_rotation.y)
 	players_root.add_child(p, true)

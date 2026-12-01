@@ -1092,10 +1092,27 @@ func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
 	var loaded := Shrine.by_id(get_tree(), StringName(shrine_id))
 	if loaded:
 		return travel_to(loaded)
+	# In the open world but not loaded just now (zones are streamed): load it, then go.
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm and Net.REALM_ZONES.has(zone_id):
+		_travel_when_loaded(realm, zone_id, shrine_id)
+		return ""
 	if not multiplayer.is_server():
 		return "Only the host can lead the party to another zone"
 	Net.travel(zone_id, Net.SHRINE_ARRIVAL + shrine_id)
 	return ""
+
+
+## Fast travel to a shrine in a zone the open world is still loading (realm.gd ensure).
+func _travel_when_loaded(realm: Node, zone_id: String, shrine_id: String) -> void:
+	realm.call(&"ensure", zone_id)
+	var waited := 0.0
+	while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	var s := Shrine.by_id(get_tree(), StringName(shrine_id))
+	if s and is_instance_valid(self):
+		jump_to(s.spawn_transform())
 
 
 ## Step straight to a spot in this same world (Net._net_jump: travel within the open world).

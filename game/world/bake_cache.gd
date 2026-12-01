@@ -25,9 +25,9 @@ static func key(script_paths: Array, extra: Variant = null) -> String:
 
 
 static func fetch(name: String, k: String) -> Variant:
-	if k == "" or not FileAccess.file_exists(_path(name)):
+	if k == "" or not FileAccess.file_exists(_path(name, k)):
 		return null
-	var f := FileAccess.open(_path(name), FileAccess.READ)
+	var f := FileAccess.open(_path(name, k), FileAccess.READ)
 	if f == null or f.get_length() < 9:
 		return null
 	var raw_size := int(f.get_64())
@@ -50,15 +50,15 @@ static func store(name: String, k: String, value: Variant) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var raw := var_to_bytes({"key": k, "value": value})
-	var tmp := "%s.%d.tmp" % [_path(name), OS.get_process_id()]
+	var tmp := "%s.%d.tmp" % [_path(name, k), OS.get_process_id()]
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_64(raw.size())
 	f.store_buffer(raw.compress(FileAccess.COMPRESSION_ZSTD))
 	f.close()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_path(name)))
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(_path(name)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_path(name, k)))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(_path(name, k)))
 
 
 ## A code-painted image: from the cache, or drawn by maker (a Callable returning Image) and stored.
@@ -95,5 +95,7 @@ static func mesh_from(data: Array, mats: Array) -> ArrayMesh:
 	return m
 
 
-static func _path(name: String) -> String:
-	return "%s/%s.bin" % [DIR, name.validate_filename()]
+## One file per name and key: several copies of the game (other branches, the checks) share this
+## folder, and a single file per name kept being overwritten by each other's versions.
+static func _path(name: String, k: String) -> String:
+	return "%s/%s_%s.bin" % [DIR, name.validate_filename(), k.substr(0, 12)]

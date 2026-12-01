@@ -74,11 +74,23 @@ func _ready() -> void:
 	if layout == null or terrain == null:
 		return
 	L = layout
+	_find_openings()
+	_find_wells()
+	# Built before with the same layout, ground and scripts: load that (BakeCache), not 13 s of building.
+	var ck := _bake_key()
+	if ck != "" and _load_baked(ck):
+		_finish()
+		return
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
-	_find_openings()
-	_find_wells()
+	_build()
+	if ck != "":
+		_save_baked(ck)
+	_finish()
+
+
+func _build() -> void:
 	for i in L.WALLS.size():
 		var w: Array = L.WALLS[i]
 		_wall_run(i, w[0], w[1], w[2], w[3])
@@ -117,13 +129,17 @@ func _ready() -> void:
 	_smoke()
 	_ladders()
 	_water()
+
+
+## After building or loading: the indoor boxes for DayNight and the lights' fading.
+func _finish() -> void:
 	# DayNight tests the camera's world position; these boxes were gathered in this node's
 	# space, and the open world puts the zone away from the origin.
 	for b: Array in _indoor:
 		b[0] = global_transform * (b[0] as AABB)
 	DayNight.indoor_boxes = _indoor
 	# Lights fade out with distance (there are hundreds), and never cast shadows.
-	for c in get_children():
+	for c in find_children("*", "OmniLight3D", true, false):
 		var l := c as OmniLight3D
 		if l:
 			l.distance_fade_enabled = true
@@ -159,6 +175,54 @@ func _process(delta: float) -> void:
 		_ug_shown = show_ug
 		for n in get_tree().get_nodes_in_group(UG_GROUP):
 			(n as Node3D).visible = show_ug
+
+
+# ---- the baked copy -------------------------------------------------------------
+# Building the fortress takes about 13 s. What it builds depends only on the layout, the
+# ground (the terrain's own cache key) and these scripts, so the result is saved once as a
+# scene in user://bake_cache/ and loaded after that. (Exported games have no script source:
+# BakeCache gives no key there and the fortress is built every time.)
+
+func _bake_key() -> String:
+	var tk: String = terrain.call(&"_cache_key") if terrain.has_method(&"_cache_key") else ""
+	if tk == "":
+		return ""
+	return BakeCache.key(["res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", (L as Script).resource_path if L is Script else ""], [tk, name])
+
+
+func scene_kind() -> String:
+	return "castle_%s" % name
+
+
+func scene_key() -> String:
+	if L == null:
+		L = layout
+	return _bake_key() if L and terrain else ""
+
+
+func _load_baked(ck: String) -> bool:
+	var holder := BakeScene.load_holder(scene_kind(), ck)
+	if holder == null:
+		return false
+	_indoor = holder.get_meta(&"indoor", [])
+	# Added in one go (about 0.1 s); moving its 700 nodes over one by one took seconds.
+	add_child(holder)
+	_body = holder.get_node_or_null(^"Collision") as StaticBody3D
+	for n in find_children("*", "MeshInstance3D", true, false):
+		if n.is_in_group(UG_GROUP):
+			_ug_nodes.append(n)
+	return true
+
+
+func _save_baked(ck: String) -> void:
+	var holder := Node3D.new()
+	holder.name = "BakedCastle"
+	holder.set_meta(&"indoor", _indoor.duplicate(true))
+	for c in get_children():
+		remove_child(c)
+		holder.add_child(c)
+	BakeScene.save(holder, scene_kind(), ck)
+	add_child(holder)  # the fortress stays inside it, as it does when loaded from the copy
 
 
 func _exit_tree() -> void:
@@ -2066,6 +2130,6 @@ func _commit() -> void:
 			mi.material_override = mat
 			add_child(mi)
 			if under:
-				mi.add_to_group(UG_GROUP)
+				mi.add_to_group(UG_GROUP, true)  # persistent: kept in the baked copy (_save_baked)
 				_ug_nodes.append(mi)
 	_batches.clear()

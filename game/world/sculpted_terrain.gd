@@ -298,8 +298,10 @@ func _apply_seam(seam: Dictionary) -> void:
 # land script, this script, the grid settings and the building pads are unchanged.
 # Exported builds (no script source) simply bake every time.
 
-func _cache_path() -> String:
-	return "user://terrain_cache_%s_%s.bin" % [zone_id, name]  # one per zone (CASTLE_SWAMP_PLAN.md)
+## One file per zone and key: several copies of the game (other branches, the checks) run side by
+## side with slightly different land, and one shared file per zone kept being overwritten by the others.
+func _cache_path(key := "") -> String:
+	return "user://terrain_cache_%s_%s_%s.bin" % [zone_id, name, key.substr(0, 12)]
 
 
 func _cache_key() -> String:
@@ -327,7 +329,7 @@ func _cache_key() -> String:
 
 
 func _load_cache(key: String) -> bool:
-	var f := FileAccess.open(_cache_path(), FileAccess.READ)
+	var f := FileAccess.open(_cache_path(key), FileAccess.READ)
 	if f == null:
 		return false
 	var raw_size := int(f.get_64())
@@ -357,7 +359,7 @@ func _load_cache(key: String) -> bool:
 
 
 func _save_cache(key: String) -> void:
-	var f := FileAccess.open(_cache_path(), FileAccess.WRITE)
+	var f := FileAccess.open(_cache_path(key), FileAccess.WRITE)
 	if f == null:
 		return
 	var d := {"key": key, "h": _h, "rd": _rd, "rw": _rw, "td": _td, "vd": _vd, "wl": _wl, "vw": _vw, "pm": _pm,
@@ -700,6 +702,14 @@ func _rebuild() -> void:
 	_load_holes()
 	if _built:
 		_built.queue_free()
+	# Built before with the same land, settings and neighbours: load that (BakeScene).
+	var skey := scene_key()
+	var held := BakeScene.load_holder(scene_kind(), skey) as Node3D
+	if held:
+		_built = held
+		add_child(_built)
+		print("SculptedTerrain: loaded %dx%d in %d ms" % [_n, _n, Time.get_ticks_msec() - t0])
+		return
 	_built = Node3D.new()
 	_built.name = "Built"
 	var t_bake := Time.get_ticks_msec() - t0
@@ -764,8 +774,27 @@ func _rebuild() -> void:
 		_built.add_child(_brook())
 	if DisplayServer.get_name() != "headless":
 		_built.add_child(_backdrop_mesh())
+	BakeScene.save(_built, scene_kind(), skey)
 	add_child(_built)
 	print("SculptedTerrain: built %dx%d in %d ms (grid %d, ground extras %d, meshes %d)" % [_n, _n, Time.get_ticks_msec() - t0, t_bake, t_extra, Time.get_ticks_msec() - t0 - t_bake - t_extra])
+
+
+## The saved copy of the built ground (BakeScene): what kind, and its key (everything the
+## meshes, collision, water and backdrop depend on; "" = not cached). The grid itself is
+## baked first (from its own cache), so this can be asked before the terrain is in the tree.
+func scene_kind() -> String:
+	return "terrain_%s_%s" % [zone_id, name]
+
+
+func scene_key() -> String:
+	if not _grid_ready:
+		_bake()
+	var gk := _cache_key()
+	if gk == "":
+		return ""
+	var lods: Array = [1] if DisplayServer.get_name() == "headless" else [1, 2, 4]
+	return BakeCache.key(["res://game/world/sculpted_terrain.gd", "res://game/world/bake_scene.gd"],
+			[gk, lods, LOD1_FROM, LOD2_FROM, str(neighbours), DisplayServer.get_name() == "headless"])
 
 
 ## One chunk of ground at the given LOD: step 1 = every grid cell, 2 = every other

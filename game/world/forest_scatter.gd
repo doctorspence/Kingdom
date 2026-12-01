@@ -54,6 +54,9 @@ var _kinds: PackedStringArray = []
 ## Per-tree LOD groups: {center: Vector2, pos: PackedVector2Array, chunks: Array of
 ## PackedFloat32Array (12 floats each), near: [MultiMeshInstance3D], far, mask: PackedByteArray}.
 var _lod: Array = []
+## Work done in one go before waiting a frame (microseconds; see _scatter).
+const SLICE_US := 4000
+var _slice_from := 0
 var _lod_next := 0
 
 
@@ -92,18 +95,29 @@ func _scatter() -> void:
 		probe.free()
 	# Where the trees stand never changes unless the land or these settings do: use the disk cache.
 	var ck := _placement_key() if as_trees else ""
+	# The trees themselves, built before from the same placements: load them (BakeScene).
+	if ck != "" and not Engine.is_editor_hint() and _load_baked(ck):
+		return
 	if ck != "":
 		var saved: Variant = BakeCache.fetch(_cache_name(), ck)
 		if saved is Dictionary:
 			_trees = saved.trees
 			placed = saved.placed
 			if not Engine.is_editor_hint():
-				_build_trees()
+				_build_and_save(ck)
 			return
+	_slice_from = Time.get_ticks_usec()
 	var z := -half
 	while z < half:
 		var x := -half
 		while x < half:
+			# Spread over frames: a zone loads while you walk (levels/realm/realm.gd), and placing
+			# hundreds of rocks in one go held the game up for about a second.
+			if Time.get_ticks_usec() - _slice_from > SLICE_US:
+				await get_tree().process_frame
+				_slice_from = Time.get_ticks_usec()
+				if not is_inside_tree():
+					return
 			var p := Vector2(x + rng.randf() * spacing, z + rng.randf() * spacing)
 			var roll := rng.randf()
 			var pick := rng.randf() * total_w
@@ -170,7 +184,74 @@ func _scatter() -> void:
 	if ck != "":
 		BakeCache.store(_cache_name(), ck, {"trees": _trees, "placed": placed})
 	if as_trees and not Engine.is_editor_hint():
-		_build_trees()
+		_build_and_save(ck)
+
+
+# ---- the saved trees (BakeScene) --------------------------------------------------------
+
+func scene_kind() -> String:
+	return "woods_%s_%s" % [terrain.zone_id if terrain else "", name]
+
+
+func _scene_key(ck: String) -> String:
+	if ck == "":
+		return ""
+	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/bake_scene.gd"],
+			[ck, per_tree_lod, near_until, shadow_proxy, leaf_shadows, DisplayServer.get_name() == "headless"])
+
+
+## The streamer's question (realm.gd): the key of the saved trees, if they can be known now.
+func scene_key() -> String:
+	if terrain == null or scenes.is_empty():
+		return ""
+	if terrain.land == null:
+		terrain.height_at(0, 0)
+	_kinds.clear()
+	for sc in scenes:
+		var probe := sc.instantiate()
+		var tree := probe is GeneratedTree
+		if tree:
+			_kinds.append((probe as GeneratedTree).kind)
+		probe.free()
+		if not tree:
+			return ""  # rocks and clutter are not saved (see _scatter)
+	return _scene_key(_placement_key())
+
+
+func _build_and_save(ck: String) -> void:
+	_build_trees()
+	var skey := _scene_key(ck)
+	if skey == "":
+		return
+	var holder := Node3D.new()
+	holder.name = "BakedTrees"
+	holder.set_meta(&"placed", placed)
+	for c in get_children():
+		remove_child(c)
+		holder.add_child(c)
+	BakeScene.save(holder, scene_kind(), skey)
+	add_child(holder)
+
+
+func _load_baked(ck: String) -> bool:
+	var holder := BakeScene.load_holder(scene_kind(), _scene_key(ck))
+	if holder == null:
+		return false
+	placed = int(holder.get_meta(&"placed", 0))
+	add_child(holder)
+	# Per-tree detail switching: the groups were noted on their far batches (_build_trees).
+	_lod.clear()
+	_lod_next = 0
+	for far in holder.find_children("*", "MultiMeshInstance3D", false, false):
+		if not far.has_meta(&"lod_xfs"):
+			continue
+		var near_mmis: Array = []
+		for nm: String in far.get_meta(&"lod_near", PackedStringArray()):
+			var n := holder.get_node_or_null(NodePath(nm))
+			if n:
+				near_mmis.append(n)
+		_add_lod_group(far.get_meta(&"lod_xfs"), near_mmis, far as MultiMeshInstance3D)
+	return true
 
 
 func _cache_name() -> String:
@@ -184,7 +265,7 @@ func _placement_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/forest_scatter.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
 		keep_off_tracks, keep_off_river, keep_off_pads, scale_range, density, max_slope, beyond_edge, sink,
-		weights, _kinds, species_from_land, landmarks, global_position])
+		weights, _kinds, species_from_land, landmarks, _in_zone()])
 
 
 ## Trees drawn in batches: one MultiMesh per patch, tree shape and part. Greenwood
@@ -261,6 +342,9 @@ func _build_trees() -> void:
 			far.visibility_range_end = GeneratedTree.SEEN_FROM + 120.0
 			if per_tree_lod:
 				_add_lod_group(xfs, near_mmis, far)
+				# Noted for the saved copy, which rebuilds the group from these (_load_baked).
+				far.set_meta(&"lod_xfs", xfs)
+				far.set_meta(&"lod_near", PackedStringArray(near_mmis.map(func(m: Node) -> String: return String(m.name))))
 			else:
 				far.visibility_range_begin = near_until
 				far.visibility_range_begin_margin = 8.0
@@ -368,6 +452,7 @@ func _batch(mesh: Mesh, xfs: Array, shadows: bool) -> MultiMeshInstance3D:
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
 	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Batch%d" % get_child_count()  # named, so the saved copy can find a group's batches again
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)

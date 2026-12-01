@@ -49,6 +49,39 @@ func _ready() -> void:
 	if layout == null or terrain == null or works == null:
 		return
 	L = layout
+	# Built before with the same layout, ground and scripts: load that (BakeScene) instead.
+	var key := scene_key()
+	var held := BakeScene.load_holder(scene_kind(), key)
+	if held:
+		add_child(held)
+		return
+	_build()
+	if key != "":
+		var holder := Node3D.new()
+		holder.name = "BakedDressing"
+		for c in get_children():
+			remove_child(c)
+			holder.add_child(c)
+		BakeScene.save(holder, scene_kind(), key)
+		add_child(holder)
+
+
+## The saved copy (BakeScene): its kind and key (the streamer, levels/realm/realm.gd, asks too).
+func scene_kind() -> String:
+	return "castle_dressing_%s" % name
+
+
+func scene_key() -> String:
+	if layout == null or terrain == null or not terrain.has_method(&"_cache_key"):
+		return ""
+	var tk: String = terrain.call(&"_cache_key")
+	if tk == "":
+		return ""
+	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
+		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", layout.resource_path], [tk, name])
+
+
+func _build() -> void:
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
@@ -1120,7 +1153,7 @@ func _commit() -> void:
 			mi.material_override = mat
 			add_child(mi)
 			if under:
-				mi.add_to_group(CastleWorks.UG_GROUP)
+				mi.add_to_group(CastleWorks.UG_GROUP, true)
 	_batches.clear()
 
 
@@ -1955,7 +1988,7 @@ func _pour(at: Vector3, yaw: float, w: float, h: float, fall_to_y: float) -> voi
 func _flow_node(n: Node3D) -> void:
 	add_child(n)
 	if _ug:
-		n.add_to_group(CastleWorks.UG_GROUP)
+		n.add_to_group(CastleWorks.UG_GROUP, true)
 
 
 ## The visible floor (the top of the step) at `s` metres along tunnel piece `i`, as CastleWorks._tunnel builds it.
@@ -2508,7 +2541,7 @@ const ATMOS_CORRUPT := ["ExperimentHall", "Reliquary", "RitualChamber", "Ossuary
 func _fx(n: Node3D) -> void:
 	add_child(n)
 	if _ug:
-		n.add_to_group(CastleWorks.UG_GROUP)
+		n.add_to_group(CastleWorks.UG_GROUP, true)
 
 
 func _room_atmosphere(r: Array) -> void:

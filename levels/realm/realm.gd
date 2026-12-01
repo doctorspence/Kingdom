@@ -1,35 +1,37 @@
 extends Node3D
-## The open world: the zones in Net.REALM_ZONES loaded side by side, each at its place in the
-## realm (Net.ZONE_ORIGINS), so you walk from the Tithelands' outpost through the village's north
-## gate into Highcrown's war camp, and on out of the North Postern down the Postern Stair into
-## the Sallow Mire, without any loading (docs/approach/approach_plan.png).
+## The open world: the zones in Net.REALM_ZONES, each at its place in the realm (Net.ZONE_ORIGINS),
+## walked between without a loading screen (docs/approach/approach_plan.png). Zones are streamed:
+## the one you start in loads at once; another loads in the background as anyone comes within
+## LOAD_DIST of it, and is let go again once everyone is past UNLOAD_DIST. Fast travel to a zone
+## that isn't loaded loads it first (ensure), then moves you.
 ##
-## Each zone is still its own scene (and still runs on its own for the checks). Here:
-## - the first zone keeps the parts there is only one of in a world: the player and their
-##   spawner, the session, the HUD, the sky, sun, day and night, enemy sleep and the shadow
-##   budget; the other zones' copies are left out;
-## - where two zones meet, their invisible edge walls, the way-out boxes between them, and
-##   the Tithelands' stand-in castle on the skyline (the real one is here now) are left out;
-##   beyond the shared stretch the edge walls stay, so you can't walk off into the backdrop;
-## - each zone's backdrop hills and their trees give way to the zone next door
-##   (SculptedTerrain.neighbours), and the later zone's ground blends to the earlier one's along
-##   the shared edge (SculptedTerrain.seams), so the two meet without a step.
-## Everything is decided before the zones enter the tree, so it is the same on every machine
-## and the network paths match (each zone keeps its own Enemies spawner).
+## - The parts there is only one of in a world (the player and their spawner, the session, the
+##   HUD, the sky, sun, day and night, enemy sleep and the shadow budget) live in Core, taken
+##   from the first zone's scene once; every zone is loaded without them.
+## - Each zone also has an "oracle": a copy of its scene that never enters the tree, whose ground
+##   answers heights while the zone itself isn't loaded (the seams need the neighbour's edge).
+## - Loading a zone: instance it, leave out the shared parts and the ways and stand-ins between
+##   zones, give its ground its neighbours and seams, start reading its builders' saved copies in
+##   the background (BakeScene), then add its parts a few at a time, frame by frame.
+## - Where two loaded zones meet their edge walls open (KEEP_CLOSED stretches stay walled);
+##   while a neighbour isn't loaded the walls stay, so nobody walks off into nothing. The
+##   Tithelands' painted castle on the skyline shows only while Highcrown isn't loaded.
+## - Co-op: the host decides what is loaded (every player counts). A friend's game loads every
+##   zone before joining, so whatever the host loads, its enemy spawners already exist there.
 
-## Only one of these per world: kept in the first zone, left out of the others.
+## Only one of these per world: kept in Core, left out of every zone.
 const SHARED := ["WorldEnvironment", "Sun", "DayNight", "Players", "PlayerSpawner", "SpawnPoints",
 	"GameSession", "Hud", "Vignette", "ShadowBudget", "EnemySleep"]
-## Stand-ins and ways out between zones that are walked between here: [zone, node path]. (Their
-## arrival points stay: a zone run on its own hands you into the open world at the right spot,
-## and Net._net_jump uses them.)
+## Ways out between zones that are walked between here: [zone, node path]. (Arrival points stay:
+## a zone run on its own hands you into the open world at the right spot, and Net._net_jump uses them.)
 const JOINED_OUT := [
-	["tithelands", "Highcrown"],               # the skyline model of the castle
 	["tithelands", "Exits/ToHighcrown"],
 	["highcrown", "Exits/ToTithelands"],
 	["highcrown", "Exits/ToSallowMire"],
 	["sallow_mire", "Exits/ToHighcrown"],
 ]
+## Skyline stand-ins: [zone it stands in, node, zone it stands for] (shown while that zone isn't loaded).
+const STAND_INS := [["tithelands", "Highcrown", "highcrown"]]
 ## Stretches of a shared edge that stay walled: "earlier zone|later zone" -> x ranges in the
 ## earlier zone's metres. Highcrown's river gorge (x 95 and east) meets the Mire low: open, you
 ## could walk round the castle into the Mire and up the Postern Stair to the North Postern
@@ -39,30 +41,80 @@ const KEEP_CLOSED := {
 }
 ## How far the ground blends to the neighbour's along a shared edge (metres).
 const SEAM_BAND := 25.0
+## A zone loads when anyone is within this of its square, and goes once everyone is past UNLOAD_DIST.
+const LOAD_DIST := 160.0
+const UNLOAD_DIST := 260.0
+## Time spent adding a loading zone's parts each frame (ms; at least one part a frame).
+const ADD_BUDGET_MS := 6
 
-var zones := {}   # zone id -> its root node
+signal zone_loaded(id: String)
+
+var core: Node3D
+var zones := {}    # zone id -> its root (loading or loaded)
+var _state := {}   # zone id -> "fetching" / "adding" / "loaded"
+var _parts := {}   # zone id -> parts still to add
+var _oracle := {}  # zone id -> a never-added copy of its scene (heights, sizes)
+var _pinned := {}  # zone id -> seconds it stays wanted (fast travel)
+var _streaming := true
+var _decide_timer := 0.0
+var _held: Node = null
 
 
 func _ready() -> void:
+	add_to_group(&"realm")
 	var ids: Array[String] = Net.REALM_ZONES
-	var built := {}
 	for id in ids:
-		var root: Node3D = (load(Net.ZONES[id]) as PackedScene).instantiate()
-		root.position = Net.ZONE_ORIGINS[id]
-		if id != ids[0]:
-			for n: String in SHARED:
-				_drop(root, n)
-		for j: Array in JOINED_OUT:
-			if j[0] == id:
-				_drop(root, j[1])
-		built[id] = root
-	# Shared edges, the backdrop and the seams: decided before any zone builds itself.
-	for i in ids.size():
-		for k in range(i + 1, ids.size()):
-			_join(ids[i], built[ids[i]], ids[k], built[ids[k]])
-	for id in ids:
-		zones[id] = built[id]
-		add_child(built[id])
+		_oracle[id] = _instance(id)
+	_build_core()
+	_streaming = Net.mode != Net.Mode.JOIN
+	if not _streaming:
+		for id in ids:
+			_load_now(id)  # a friend: everything, before connecting (see the top)
+		return
+	var start := Net.start_zone if ids.has(Net.start_zone) else ids[0]
+	_load_now(start)
+	if start != ids[0]:
+		_spawn_in(start)
+
+
+func _instance(id: String) -> Node3D:
+	var root: Node3D = (load(Net.ZONES[id]) as PackedScene).instantiate()
+	root.position = Net.ZONE_ORIGINS[id]
+	for n: String in SHARED:
+		_drop(root, n)
+	for j: Array in JOINED_OUT:
+		if j[0] == id:
+			_drop(root, j[1])
+	_setup_ground(id, root)
+	return root
+
+
+## Core: the first zone's one-per-world parts, taken from a fresh copy of its scene.
+func _build_core() -> void:
+	core = Node3D.new()
+	core.name = "Core"
+	var src: Node = (load(Net.ZONES[Net.REALM_ZONES[0]]) as PackedScene).instantiate()
+	for n: String in SHARED:
+		var part := src.get_node_or_null(NodePath(n))
+		if part:
+			src.remove_child(part)
+			core.add_child(part)
+	src.free()
+	add_child(core)
+
+
+## Starting in another zone than the first: the spawn points stand at its way in.
+func _spawn_in(id: String) -> void:
+	var arrivals := (zones[id] as Node).get_node_or_null(^"Arrivals")
+	var marks: Node = arrivals.get_child(0) if arrivals and arrivals.get_child_count() > 0 else null
+	var points := core.get_node_or_null(^"SpawnPoints")
+	if marks == null or points == null:
+		return
+	var i := 0
+	for p in points.get_children():
+		var m := marks.get_child(i % marks.get_child_count()) as Node3D
+		(p as Node3D).global_transform = m.global_transform
+		i += 1
 
 
 func _drop(root: Node, path: String) -> void:
@@ -76,35 +128,31 @@ func _terrain(root: Node) -> ZoneTerrain:
 	return root.get_node_or_null(^"Terrain") as ZoneTerrain
 
 
-## Two zones loaded together: if they touch along a north/south edge, open that edge.
-func _join(a_id: String, a: Node3D, b_id: String, b: Node3D) -> void:
-	var ta := _terrain(a)
-	var tb := _terrain(b)
-	if ta == null or tb == null:
-		return
-	var off := b.position - a.position          # b's origin in a's metres
-	# Each backdrop gives way to the other zone.
-	for pair in [[ta, tb, off], [tb, ta, -off]]:
-		var t: ZoneTerrain = pair[0]
-		var other: ZoneTerrain = pair[1]
-		var o: Vector3 = pair[2]
-		if "neighbours" in t:
-			var list: Array[Rect2] = t.get("neighbours")
-			list.append(Rect2(o.x - other.size * 0.5, o.z - other.size * 0.5, other.size, other.size))
-			t.set("neighbours", list)
-	# Which edge they share: b north of a (a's north edge on b's south edge), or b south of a.
+# ---- where zones meet ---------------------------------------------------------------
+
+## The square of a zone, in realm metres.
+func _square(id: String) -> Rect2:
+	var o: Vector3 = Net.ZONE_ORIGINS[id]
+	var s := (_terrain(_oracle[id]) as ZoneTerrain).size
+	return Rect2(o.x - s * 0.5, o.z - s * 0.5, s, s)
+
+
+## How a pair of zones meets: {} if not along a north/south edge, else the earlier zone's
+## edge ("EdgeN"/"EdgeS"), the later's, the open stretches in each one's metres, and the seam.
+func _meeting(a_id: String, b_id: String) -> Dictionary:
+	var ta := _terrain(_oracle[a_id]) as ZoneTerrain
+	var tb := _terrain(_oracle[b_id]) as ZoneTerrain
+	var off: Vector3 = Net.ZONE_ORIGINS[b_id] - Net.ZONE_ORIGINS[a_id]
 	var ha := ta.size * 0.5
 	var hb := tb.size * 0.5
 	var north: bool = absf((off.z + hb) - (-ha)) < 1.0
 	var south: bool = absf((off.z - hb) - ha) < 1.0
 	if not north and not south:
-		return
-	# The shared stretch along x, in a's metres.
+		return {}
 	var x0 := maxf(-ha, off.x - hb)
 	var x1 := minf(ha, off.x + hb)
 	if x1 <= x0:
-		return
-	# Edge walls: open them along the shared stretch (less any stretch kept closed), keep the rest.
+		return {}
 	var opens: Array[Vector2] = [Vector2(x0, x1)]
 	for closed: Vector2 in KEEP_CLOSED.get("%s|%s" % [a_id, b_id], []):
 		var next: Array[Vector2] = []
@@ -120,33 +168,105 @@ func _join(a_id: String, a: Node3D, b_id: String, b: Node3D) -> void:
 	var opens_b: Array[Vector2] = []
 	for o in opens:
 		opens_b.append(o - Vector2(off.x, off.x))
-	_open_edge(a, "EdgeN" if north else "EdgeS", opens)
-	_open_edge(b, "EdgeS" if north else "EdgeN", opens_b)
-	# The later zone's ground meets the earlier one's along the edge.
-	if "seams" in tb:
-		var edge_z_in_a := -ha if north else ha
-		var dy := a.position.y - b.position.y
-		var seam := {"side": "south" if north else "north", "x0": x0 - off.x, "x1": x1 - off.x, "band": SEAM_BAND,
-			"height": func(xb: float) -> float: return ta.height_at(xb + off.x, edge_z_in_a) + dy}
-		var list: Array[Dictionary] = tb.get("seams")
-		list.append(seam)
-		tb.set("seams", list)
+	return {"edge_a": "EdgeN" if north else "EdgeS", "edge_b": "EdgeS" if north else "EdgeN",
+		"opens_a": opens, "opens_b": opens_b, "off": off, "north": north, "x0": x0, "x1": x1}
 
 
-## Replace an edge wall (a box along x) by the parts of it outside the open stretches (zone metres).
-func _open_edge(root: Node3D, edge_name: String, opens: Array[Vector2]) -> void:
-	var edge := root.get_node_or_null(NodePath(edge_name)) as StaticBody3D
-	if edge == null:
+## A zone's ground: every other zone's square (its backdrop gives way) and, from each earlier zone
+## it meets, a seam along that edge (heights from the earlier zone's oracle, so they are the same
+## whether or not that zone is loaded).
+func _setup_ground(id: String, root: Node3D) -> void:
+	var t := _terrain(root)
+	if t == null:
 		return
-	var cs := edge.get_node_or_null(^"Shape") as CollisionShape3D
-	var box := cs.shape as BoxShape3D if cs else null
-	if box == null:
-		_drop(root, edge_name)
+	var ids: Array[String] = Net.REALM_ZONES
+	var me: int = ids.find(id)
+	if "neighbours" in t:
+		var list: Array[Rect2] = []
+		for other in ids:
+			if other == id:
+				continue
+			var o: Vector3 = Net.ZONE_ORIGINS[other] - Net.ZONE_ORIGINS[id]
+			var s := (_terrain(_oracle[other]) as ZoneTerrain).size if _oracle.has(other) else _size_of(other)
+			list.append(Rect2(o.x - s * 0.5, o.z - s * 0.5, s, s))
+		t.set("neighbours", list)
+	if not ("seams" in t):
 		return
-	var cx := edge.position.x
-	var half := box.size.x * 0.5
-	var pieces: Array[Vector2] = [Vector2(cx - half, cx + half)]
-	for o in opens:
+	var seams: Array[Dictionary] = []
+	for k in me:
+		var a_id: String = ids[k]
+		if not _oracle.has(a_id):
+			continue
+		var m := _meeting(a_id, id) if _oracle.has(id) else _meeting_early(a_id, id, t)
+		if m.is_empty():
+			continue
+		var ta := _terrain(_oracle[a_id]) as ZoneTerrain
+		var off: Vector3 = m.off
+		var edge_z_in_a := -ta.size * 0.5 if m.north else ta.size * 0.5
+		seams.append({"side": "south" if m.north else "north", "x0": float(m.x0) - off.x, "x1": float(m.x1) - off.x,
+			"band": SEAM_BAND, "height": func(xb: float) -> float: return ta.height_at(xb + off.x, edge_z_in_a) - off.y})
+	t.set("seams", seams)
+
+
+## _meeting for a zone whose oracle is being made right now (its own ground is `t`).
+func _meeting_early(a_id: String, b_id: String, t: ZoneTerrain) -> Dictionary:
+	_oracle[b_id] = t.get_parent()
+	var m := _meeting(a_id, b_id)
+	_oracle.erase(b_id)
+	return m
+
+
+func _size_of(id: String) -> float:
+	var root: Node = (load(Net.ZONES[id]) as PackedScene).instantiate()
+	var s := (_terrain(root) as ZoneTerrain).size
+	root.free()
+	return s
+
+
+## Edge walls of a loaded zone: open where a loaded neighbour meets it, closed everywhere else.
+func _refresh_edges(id: String) -> void:
+	var root: Node3D = zones.get(id)
+	if root == null or not _state.get(id, "") == "loaded":
+		return
+	var opens := {}  # edge name -> open stretches
+	for other: String in Net.REALM_ZONES:
+		if other == id or _state.get(other, "") != "loaded":
+			continue
+		var ids: Array[String] = Net.REALM_ZONES
+		var earlier := ids.find(other) < ids.find(id)
+		var m := _meeting(other, id) if earlier else _meeting(id, other)
+		if m.is_empty():
+			continue
+		var edge: String = m.edge_b if earlier else m.edge_a
+		var list: Array = opens.get(edge, [])
+		list.append_array(m.opens_b if earlier else m.opens_a)
+		opens[edge] = list
+	var specs: Dictionary = root.get_meta(&"edge_specs", {})
+	for edge: String in specs:
+		for c in root.get_children():
+			if String(c.name) == edge or String(c.name).begins_with(edge + "Keep"):
+				root.remove_child(c)
+				c.free()
+		_build_edge(root, edge, specs[edge], opens.get(edge, []))
+
+
+## Note a zone's edge walls (before it enters the tree), so they can be rebuilt as neighbours come and go.
+func _note_edges(root: Node3D) -> void:
+	var specs := {}
+	for edge in ["EdgeN", "EdgeS", "EdgeE", "EdgeW"]:
+		var e := root.get_node_or_null(NodePath(edge)) as StaticBody3D
+		var cs := e.get_node_or_null(^"Shape") as CollisionShape3D if e else null
+		var box := cs.shape as BoxShape3D if cs else null
+		if box:
+			specs[edge] = {"pos": e.position, "size": box.size, "groups": e.get_groups()}
+	root.set_meta(&"edge_specs", specs)
+
+
+func _build_edge(root: Node3D, edge: String, spec: Dictionary, opens: Array) -> void:
+	var pos: Vector3 = spec.pos
+	var size: Vector3 = spec.size
+	var pieces: Array[Vector2] = [Vector2(pos.x - size.x * 0.5, pos.x + size.x * 0.5)]
+	for o: Vector2 in opens:
 		var next: Array[Vector2] = []
 		for pc in pieces:
 			if o.y + 0.5 <= pc.x or o.x - 0.5 >= pc.y:
@@ -159,14 +279,179 @@ func _open_edge(root: Node3D, edge_name: String, opens: Array[Vector2]) -> void:
 		pieces = next
 	for i in pieces.size():
 		var piece := StaticBody3D.new()
-		piece.name = "%sKeep%d" % [edge_name, i]
-		for g in edge.get_groups():
+		piece.name = edge if pieces.size() == 1 and opens.is_empty() else "%sKeep%d" % [edge, i]
+		for g in spec.groups:
 			piece.add_to_group(g)
-		piece.position = Vector3((pieces[i].x + pieces[i].y) * 0.5, edge.position.y, edge.position.z)
+		piece.position = Vector3((pieces[i].x + pieces[i].y) * 0.5, pos.y, pos.z)
 		var pcs := CollisionShape3D.new()
+		pcs.name = "Shape"
 		var pb := BoxShape3D.new()
-		pb.size = Vector3(pieces[i].y - pieces[i].x, box.size.y, box.size.z)
+		pb.size = Vector3(pieces[i].y - pieces[i].x, size.y, size.z)
 		pcs.shape = pb
 		piece.add_child(pcs)
 		root.add_child(piece)
-	_drop(root, edge_name)
+
+
+func _refresh_stand_ins() -> void:
+	for s: Array in STAND_INS:
+		var host: Node = zones.get(s[0])
+		var n := host.get_node_or_null(NodePath(s[1])) as Node3D if host else null
+		if n:
+			n.visible = _state.get(s[2], "") != "loaded"
+
+
+# ---- loading and letting go -----------------------------------------------------------
+
+## Load a zone completely, now (the start, or a friend's game before joining).
+func _load_now(id: String) -> void:
+	var root := _instance(id)
+	_note_edges(root)
+	zones[id] = root
+	add_child(root)
+	_state[id] = "loaded"
+	_after_load(id)
+
+
+## Start loading a zone in the background (nothing happens if it is loaded or loading).
+func _begin(id: String) -> void:
+	if zones.has(id):
+		return
+	var root := _instance(id)
+	_note_edges(root)
+	zones[id] = root
+	_state[id] = "fetching"
+	# The builders' saved copies: start reading them on worker threads.
+	var t := _terrain(root)
+	for n in [t] + root.find_children("*", "", true, false):
+		if n and n.has_method(&"scene_key") and n.has_method(&"scene_kind"):
+			var k: String = n.call(&"scene_key")
+			if k != "":
+				BakeScene.prefetch(n.call(&"scene_kind"), k)
+	# Its parts are added a few a frame; the root goes in first, empty.
+	var parts: Array = root.get_children()
+	for p in parts:
+		root.remove_child(p)
+	# The enemy spawner last: it fills the zone's spawn points the frame it arrives, so they must all be there.
+	var spawners := parts.filter(func(p: Node) -> bool: return p is SpawnDirector)
+	for sp in spawners:
+		parts.erase(sp)
+	parts.append_array(spawners)
+	_parts[id] = parts
+
+
+func _let_go(id: String) -> void:
+	var root: Node = zones.get(id)
+	zones.erase(id)
+	_state.erase(id)
+	_parts.erase(id)
+	if root:
+		if root.is_inside_tree():
+			root.queue_free()
+		else:
+			root.free()
+	for other in zones:
+		_refresh_edges(other)
+	_refresh_stand_ins()
+
+
+func _after_load(id: String) -> void:
+	for other in zones:
+		_refresh_edges(other)
+	_refresh_stand_ins()
+	zone_loaded.emit(id)
+
+
+func is_loaded(id: String) -> bool:
+	return _state.get(id, "") == "loaded"
+
+
+## Make sure a zone is (or will be) loaded, and keep it for a while (fast travel); await zone_loaded.
+func ensure(id: String, keep_s := 20.0) -> void:
+	if not Net.REALM_ZONES.has(id):
+		return
+	_pinned[id] = maxf(float(_pinned.get(id, 0.0)), keep_s)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		_net_ensure.rpc_id(1, id)
+	elif not zones.has(id):
+		_begin(id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_ensure(id: String) -> void:
+	if multiplayer.is_server():
+		ensure(id)
+
+
+func _process(delta: float) -> void:
+	for id in _pinned.keys():
+		_pinned[id] = float(_pinned[id]) - delta
+		if float(_pinned[id]) <= 0.0:
+			_pinned.erase(id)
+	_step_loading()
+	_hold_unplaced(delta)
+	if not _streaming:
+		return
+	_decide_timer -= delta
+	if _decide_timer <= 0.0:
+		_decide_timer = 0.5
+		_decide()
+
+
+## Which zones are wanted: within LOAD_DIST of anyone (kept to UNLOAD_DIST once loaded), or pinned.
+func _decide() -> void:
+	var where: Array[Vector3] = []
+	for n in get_tree().get_nodes_in_group(&"player"):
+		where.append((n as Node3D).global_position)
+	for id: String in Net.REALM_ZONES:
+		var sq := _square(id)
+		var best := INF
+		for p in where:
+			best = minf(best, maxf(maxf(sq.position.x - p.x, p.x - sq.end.x), maxf(sq.position.y - p.z, p.z - sq.end.y)))
+		var keep := LOAD_DIST if not zones.has(id) else UNLOAD_DIST
+		var wanted := best < keep or _pinned.has(id)
+		if wanted and not zones.has(id):
+			_begin(id)
+		elif not wanted and zones.has(id) and _state.get(id, "") == "loaded" and not where.is_empty():
+			_let_go(id)
+
+
+func _step_loading() -> void:
+	for id: String in _parts.keys():
+		var root: Node3D = zones.get(id)
+		if root == null:
+			continue
+		if _state[id] == "fetching":
+			if not BakeScene.all_ready():
+				return
+			_state[id] = "adding"
+			add_child(root)
+		var parts: Array = _parts[id]
+		var t0 := Time.get_ticks_msec()
+		while not parts.is_empty():
+			root.add_child(parts.pop_front())
+			if Time.get_ticks_msec() - t0 >= ADD_BUDGET_MS:
+				break
+		if parts.is_empty():
+			_parts.erase(id)
+			_state[id] = "loaded"
+			_after_load(id)
+		return  # one zone at a time
+
+
+## Your character stands still (no falling) while the ground under it isn't loaded yet.
+func _hold_unplaced(_delta: float) -> void:
+	var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
+	if me == null:
+		return
+	var inside := false
+	for id: String in zones:
+		# (Grown a little: right on the border between two loaded zones counts as on the ground.)
+		if _state.get(id, "") == "loaded" and _square(id).grow(2.0).has_point(Vector2(me.global_position.x, me.global_position.z)):
+			inside = true
+			break
+	if not inside and me.process_mode != Node.PROCESS_MODE_DISABLED:
+		me.process_mode = Node.PROCESS_MODE_DISABLED
+		_held = me
+	elif inside and _held == me:
+		me.process_mode = Node.PROCESS_MODE_INHERIT
+		_held = null
