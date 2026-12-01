@@ -1037,7 +1037,7 @@ func _bridge(a: Vector3, b: Vector3, width: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		var off := basis.x * s * (width * 0.5 - 0.06)
 		_box(WOOD, Transform3D(basis, mid + off + Vector3.UP * 1.0), Vector3(0.1, 0.1, len_ + 1.2), false)
-		_collision_box(Transform3D(basis, mid + off + Vector3.UP * 0.55), Vector3(0.12, 1.1, len_))
+		_box(WOOD, Transform3D(basis, mid + off + Vector3.UP * 0.55), Vector3(0.12, 1.1, len_), true)
 		for k in 3:
 			_box(WOOD, Transform3D(basis, a.lerp(b, k / 2.0) + off + Vector3.UP * 0.5), Vector3(0.1, 1.0, 0.1), false)
 	for k in 4:
@@ -1614,7 +1614,7 @@ func _ledge(pts: Array, opts: Dictionary = {}) -> void:
 			var gaps: Array = opts.get("rail_gaps", [])
 			for sx: float in [-1.0, 1.0]:
 				if gaps.is_empty():
-					_collision_box(Transform3D(slope, rc + basis.x * sx * 1.25), Vector3(0.12, 1.1, rail_len))
+					_box(WOOD, Transform3D(slope, rc + basis.x * sx * 1.25), Vector3(0.12, 1.1, rail_len), true)
 					continue
 				# With gaps (a door on the ledge): the rail in pieces, the ones near a gap's centre left out
 				# on the side of the gap's x (the cliff side's rail stays).
@@ -1630,7 +1630,7 @@ func _ledge(pts: Array, opts: Dictionary = {}) -> void:
 						if Vector2(pc.x, pc.z).distance_to(gc) < float(gp[1]) and (pc.x - gc.x) * gside > -1.0:
 							skip = true
 					if not skip:
-						_collision_box(Transform3D(slope, pc), Vector3(0.12, 1.1, rail_len / pieces + 0.02))
+						_box(WOOD, Transform3D(slope, pc), Vector3(0.12, 1.1, rail_len / pieces + 0.02), true)
 		# A ledge that ends at a tower's door ("cap_end"): a flat pad of "end_pad" metres past the last point (so the whole
 		# doorway has plank in front of it), a rail on the drop side of the pad and a rail across its end (narrower than the
 		# door's jambs; the other side is the door's wall).
@@ -1641,8 +1641,8 @@ func _ledge(pts: Array, opts: Dictionary = {}) -> void:
 				var pm := b + d3 * (pad * 0.5)
 				_box(PLANK, Transform3D(basis, pm - Vector3.UP * 0.15), Vector3(2.4, 0.3, pad + 0.2), true)
 				var rs := signf(basis.x.dot(drop_dir))
-				_collision_box(Transform3D(basis, pm + basis.x * rs * 1.25 + Vector3.UP * 0.55), Vector3(0.12, 1.1, pad + 0.1))
-			_collision_box(Transform3D(basis, b + d3 * (pad + 0.06) + Vector3.UP * 0.55), Vector3(2.3, 1.1, 0.12))
+				_box(WOOD, Transform3D(basis, pm + basis.x * rs * 1.25 + Vector3.UP * 0.55), Vector3(0.12, 1.1, pad + 0.1), true)
+			_box(WOOD, Transform3D(basis, b + d3 * (pad + 0.06) + Vector3.UP * 0.55), Vector3(2.3, 1.1, 0.12), true)
 		# Posts down to the cliff, a rope rail on the open (drop) side.
 		for k in int(run / 3.0) + 1:
 			var p := a.lerp(b, k * 3.0 / run)

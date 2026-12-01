@@ -388,7 +388,9 @@ func _keep_guardroom(inner: Rect2, fy: float, ceil_y: float) -> void:
 		_box(IRON, Transform3D(Basis(), Vector3(6.5, fy + 2.2, z1 - 1.0)), Vector3(0.5, 0.1, 0.1), false)
 		_box(IRON, Transform3D(Basis(), Vector3(6.7, fy + 1.8, z1 - 1.0)), Vector3(0.1, 0.8, 0.1), false)
 		_box(IRON, Transform3D(Basis(), Vector3(5.0, fy + 3.2, z1 - 0.7)), Vector3(0.1, 2.0, 0.1), false)
-		_collision_box(Transform3D(Basis(), Vector3(5.0, fy + 1.4, z1 - 1.0)), Vector3(2.5, 2.8, 1.2))
+		for px: float in [3.9, 6.1]:
+			_collision_box(Transform3D(Basis(), Vector3(px, fy + 1.4, z1 - 1.0)), Vector3(0.25, 2.8, 0.7))
+		_collision_box(Transform3D(Basis(), Vector3(5.0, fy + 2.2, z1 - 1.0)), Vector3(1.9, 0.8, 0.8))
 	for z: float in [-91.5, -89.0, -79.5, -77.0]:
 		_weapon_rack(Vector2(x1 - 0.5, z), fy, true)
 	_table(Vector2(5.0, -91.0), fy, Vector2(3.2, 1.1), 0.9)
@@ -811,7 +813,8 @@ func _table(c: Vector2, fy: float, size: Vector2, h: float) -> void:
 		return
 	_box(PLANK, Transform3D(Basis(), Vector3(c.x, fy + h - 0.05, c.y)), Vector3(size.x, 0.1, size.y), false)
 	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + (h - 0.1) * 0.5, c.y)), Vector3(maxf(size.x - 0.3, 0.1), h - 0.1, maxf(size.y - 0.3, 0.1)), false)
-	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + h * 0.5, c.y)), Vector3(size.x, h, size.y))
+	# (The collider is the drawn base; the top overhangs it a little and is not solid.)
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + h * 0.5, c.y)), Vector3(maxf(size.x - 0.3, 0.1), h, maxf(size.y - 0.3, 0.1)))
 
 
 func _chair(at: Vector3, n: Vector2) -> void:
@@ -880,7 +883,9 @@ func _weapon_rack(c: Vector2, fy: float, along_z: bool) -> void:
 		_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 2.3, c.y) + o), Vector3(0.07, 0.25, 0.07), false)
 	for sgn: float in [-1.0, 1.0]:
 		_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.75, c.y) + long_v * sgn * 0.9), Vector3(0.12, 1.5, 0.12), false)
-	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.9, c.y)), Vector3(half.x * 2.0, 1.8, half.y * 2.0))
+	# A backboard the weapons hang on: the solid part (the collider is the board).
+	var bd := Vector3(0.12, 1.8, 1.9) if along_z else Vector3(1.9, 1.8, 0.12)
+	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.9, c.y)), bd, true)
 
 
 func _armour_stand(c: Vector2, fy: float, n: Vector2) -> void:
@@ -2029,7 +2034,13 @@ func _giant_head(at: Vector3, yaw: float) -> void:
 	_bb(_um("void"), c, b, Vector3(0, -0.72, 1.05), Vector3(0.85, 0.16, 0.2))
 	_bb(_um("vein"), c, b, Vector3(0.3, 0.9, 0.5), Vector3(0.05, 0.05, 1.5))
 	_bb(_um("vein"), c, b, Vector3(-0.2, 1.1, 0.0), Vector3(0.05, 0.05, 1.8))
-	_collision_box(Transform3D(Basis(Vector3.UP, yaw), c + Vector3(0, -0.1, 0)), Vector3(2.5, 2.4, 2.7))
+	# A ball that fits the drawn head (a box around it stood well clear of the stone at the corners).
+	var hs := CollisionShape3D.new()
+	var hsp := SphereShape3D.new()
+	hsp.radius = 1.25
+	hs.shape = hsp
+	hs.position = c
+	_body.add_child(hs)
 
 
 # ---- the rooms ----------------------------------------------------------------------------------
@@ -2117,6 +2128,11 @@ func _vault(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
 			for pz: float in [-2.3, 0.0, 2.3]:
 				_box(WOOD, Transform3D(Basis(), Vector3(x, fy + 1.5, zc + pz)), Vector3(0.12, 3.0, 0.12), false)
 			_collision_box(Transform3D(Basis(), Vector3(x, fy + 1.5, zc)), Vector3(0.9, 3.0, 4.6))
+			# A board down the aisle side, so the solid shelving is drawn where you bump it.
+			_box(WOOD, Transform3D(Basis(), Vector3(x - sx * 0.43, fy + 1.5, zc)), Vector3(0.05, 3.0, 4.6), false)
+			_box(WOOD, Transform3D(Basis(), Vector3(x + sx * 0.43, fy + 1.5, zc)), Vector3(0.05, 3.0, 4.6), false)
+			for ez: float in [-2.3, 2.3]:
+				_box(WOOD, Transform3D(Basis(), Vector3(x, fy + 1.5, zc + ez)), Vector3(0.9, 3.0, 0.05), false)
 			for y: float in [0.45, 1.5, 2.55]:
 				_box(WOOD, Transform3D(Basis(), Vector3(x, fy + y, zc)), Vector3(0.9, 0.08, 4.6), false)
 				for n in 6:
@@ -2157,6 +2173,10 @@ func _experiment_hall(c: Vector2, fy: float, w: float, d: float, hh: float) -> v
 	var ex := c.x + w * 0.5 - 0.5
 	if _prop_ok(Vector2(ex, c.y + 8.0), Vector2(0.4, 2.0)):
 		_collision_box(Transform3D(Basis(), Vector3(ex, fy + 1.0, c.y + 8.0)), Vector3(0.7, 2.0, 4.0))
+		_box(WOOD, Transform3D(Basis(), Vector3(ex - 0.33, fy + 1.0, c.y + 8.0)), Vector3(0.05, 2.0, 4.0), false)
+		_box(WOOD, Transform3D(Basis(), Vector3(ex + 0.33, fy + 1.0, c.y + 8.0)), Vector3(0.05, 2.0, 4.0), false)
+		for ez: float in [-2.0, 2.0]:
+			_box(WOOD, Transform3D(Basis(), Vector3(ex, fy + 1.0, c.y + 8.0 + ez)), Vector3(0.7, 2.0, 0.05), false)
 		for y: float in [0.6, 1.2, 1.8]:
 			_box(WOOD, Transform3D(Basis(), Vector3(ex, fy + y, c.y + 8.0)), Vector3(0.6, 0.06, 4.0), false)
 			for n in 8:
