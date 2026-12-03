@@ -82,7 +82,45 @@ func _run() -> void:
 	_check(player.net_react.w == count + 1.0, "net_react counts the blow")
 	_check(absf(Vector2(player.net_react.x, player.net_react.y).length() - 1.2) < 0.01 and player.net_react.z == 1.0,
 			"net_react carries strength and kind")
+	await _enemy_checks()
 	_finish()
+
+
+## Enemies get the same reactions, from _show_hit (which runs on every screen).
+func _enemy_checks() -> void:
+	var enemies := get_tree().get_nodes_in_group(&"enemies")
+	_check(not enemies.is_empty(), "the test arena has enemies")
+	var without := []
+	for e in enemies:
+		if (e as Enemy).model._combat_body == null:
+			without.append(e.name)
+	_check(without.is_empty(), "every enemy has a combat body %s" % [without])
+	if enemies.is_empty():
+		return
+	var enemy := enemies[0] as Enemy
+	var eb: Object = enemy.model._combat_body
+	if eb == null:
+		return
+	# A clean blow from straight in front rocks it back, then it settles.
+	var front := enemy.global_position + enemy.model.forward() * 1.5
+	enemy._show_hit(20.0, false, front)
+	var peak := 0.0
+	for i in 20:
+		await get_tree().process_frame
+		peak = maxf(peak, (eb.get(&"_pitch") as Vector2).x)
+	_check(rad_to_deg(peak) > 5.0, "a blow from the front rocks an enemy back (%.1f deg)" % rad_to_deg(peak))
+	await _seconds(1.2)
+	_check(absf((eb.get(&"_pitch") as Vector2).x) < 0.01, "the enemy settles again")
+	# Its own swings and walk are left alone: combat life stays player-only.
+	_check(not enemy.model.combat_life, "enemies keep their own swings (no attack variants)")
+	# A boss barely budges compared with a bandit.
+	var boss_strength := 0.0
+	var plain: float = enemy._react_strength(20.0, false)
+	var was_boss := enemy.data.boss
+	enemy.data.boss = true
+	boss_strength = enemy._react_strength(20.0, false)
+	enemy.data.boss = was_boss
+	_check(boss_strength < plain * 0.6, "a boss reacts less (%.2f vs %.2f)" % [boss_strength, plain])
 
 
 ## A stand-in for the variant choice alone (same rule as combat_body.gd).
