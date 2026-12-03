@@ -402,8 +402,10 @@ func _take_over_game() -> void:
 		_saved_time = dn.time
 		_saved_rain = DayNight.raining
 		dn.set_time(Route.LOOK_TIME)
-		if Route.CLEAR_WEATHER:
-			dn.set_rain(false)
+		dn.set_rain(Route.RAIN)
+		if Route.RAIN:
+			dn.rain_amount = 1.0   # pouring from the first frame, not fading in over 20 s
+			dn.set(&"_weather_timer", 600.0)   # the random weather does not stop it for ten minutes
 
 
 ## Move the clock between the cinematic's time of day and the world's own as the look eases back.
@@ -455,7 +457,8 @@ func _put_game_back() -> void:
 	var dn := get_tree().get_first_node_in_group(&"day_night") as DayNight
 	if dn and _saved_time >= 0.0:
 		dn.set_time(_saved_time)
-		dn.set_rain(_saved_rain)
+		if not Route.RAIN_STAYS:
+			dn.set_rain(_saved_rain)   # (otherwise it keeps raining as the game begins)
 	for h in _huds:
 		if is_instance_valid(h):
 			(h as CanvasLayer).visible = true

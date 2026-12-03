@@ -18,8 +18,9 @@ extends RefCounted
 ## Time of day while it plays (DayNight.time, 0 = dawn .. 0.667 = dusk). The world's own clock is
 ## put back afterwards. Cold, flat morning light.
 const LOOK_TIME := 0.27
-## No rain during the cinematic.
-const CLEAR_WEATHER := true
+## Rain during the cinematic, and (RAIN_STAYS) it carries on raining as the game begins.
+const RAIN := true
+const RAIN_STAYS := true
 ## Outdoors the fog is this share of the game's own (1 = unchanged) and the exposure this much brighter.
 const FOG_MULT := 0.3
 const EXPOSURE_MULT := 1.35
