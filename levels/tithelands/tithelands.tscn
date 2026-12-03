@@ -184,11 +184,15 @@ script = ExtResource("snap")
 terrain = NodePath("../Terrain")
 
 [node name="CrossroadsShrine" parent="Places" unique_id=473828881 instance=ExtResource("shrine")]
-transform = Transform3D(-0.8660254, 0, 0.50000006, 0, 1, 0, -0.50000006, 0, -0.8660254, -9, 0, 116)
+transform = Transform3D(0.8660254, 0, -0.5000000, 0, 1, 0, 0.5000000, 0, 0.8660254, -9, 0, 116)
 shrine_name = "Crossroads Shrine"
 shrine_id = &"crossroads"
 metadata/pad = Vector2(3, 3)
 metadata/pad_blend = 2.0
+
+[node name="FlameLight" parent="Places/CrossroadsShrine" index="4"]
+light_energy = 5.5
+omni_range = 17.0
 
 [node name="Camp" parent="Places" unique_id=198783081 instance=ExtResource("shrine")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 40, 0, 128)
