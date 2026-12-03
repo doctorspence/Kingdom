@@ -85,10 +85,10 @@ var items := [
 	["Storage_Containers/crate_large", 10.5, -110.0, 0.0],
 	["Storage_Containers/barrel_small", 11.4, -112.6, 0.0],
 	["Environmental_Props/weapon_rack", -9.5, -115.0, 90.0, 1.0, -0.53],
-	# The quarry: crane over the floor, the winch on the bench, ore carts, tools, the workers' shelter.
+	# The quarry: crane over the floor, the winch on the bench, tools, the workers' shelter.
+	# (The two iron-wheeled hideout mine carts were removed 2026-12-02, Gullet overhaul area 1: quarry_works.gd has wooden carts.)
 	["Mining_Equipment/pulley_gantry", -150.0, -108.5, 0.0],
 	["Mining_Equipment/winch", -154.0, -113.6, 0.0],
-	["Mining_Equipment/mine_cart_loaded", -145.0, -96.0, 90.0],
 	["Mining_Equipment/ore_pile", -160.0, -95.0, 0.0],
 	["Mining_Equipment/rubble_large", -165.0, -102.5, 40.0],
 	["Mining_Equipment/rubble_small", -138.0, -90.0, 0.0],
@@ -103,7 +103,6 @@ var items := [
 	["Wooden_Structures/ladder_3m", -163.6, -106.6, 0.0],
 	["Wooden_Structures/ladder_3m", -143.0, -106.6, 0.0],
 	["Wooden_Structures/scaffold", -167.6, -105.0, 90.0],
-	["Mining_Equipment/mine_cart_empty", -162.0, -94.0, 75.0],
 	["Mining_Equipment/rubble_large", -127.0, -121.0, 10.0, 1.0, -0.5],
 	["Mining_Equipment/rubble_large", -131.0, -124.0, 140.0, 1.0, -0.5],
 	["Mining_Equipment/rubble_small", -124.0, -118.0, 0.0],
