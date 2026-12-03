@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/keep/keep_plinth.png" id="1_ndosa"]
+
+[resource]
+resource_name = "keep_plinth"
+albedo_texture = ExtResource("1_ndosa")
+metallic_specular = 0.15
+roughness = 0.95
+texture_filter = 5

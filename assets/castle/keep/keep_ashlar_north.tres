@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/keep/keep_ashlar.png" id="1_gfetl"]
+
+[resource]
+resource_name = "keep_ashlar_north"
+albedo_color = Color(1.1, 1.12, 1.14, 1)
+albedo_texture = ExtResource("1_gfetl")
+metallic_specular = 0.15
+roughness = 0.95
+uv1_scale = Vector3(0.20833333, 0.20833333, 0.20833333)
+uv1_triplanar = true
+texture_filter = 5
