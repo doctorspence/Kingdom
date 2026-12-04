@@ -556,9 +556,22 @@ func _show_hit(damage: float, is_crit: bool, origin: Vector3) -> void:
 		CombatFx.sparks(chest + model.forward() * 0.45, -away)
 		CombatFx.word(chest + Vector3.UP * 0.7, "Guarded")
 		_bar_timer = HEALTH_BAR_SHOW_TIME
+		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
 	CombatFx.blood(chest, away.normalized(), 1.6 if is_crit else 1.0)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
+	model.react(away, _react_strength(damage, is_crit), &"flesh")
+
+
+## How hard a blow rocks its body (the same springs as the player's, combat_body.gd).
+## Runs on every machine from _show_hit, so nothing extra is synced. Big ones and
+## bosses barely budge.
+func _react_strength(damage: float, is_crit: bool) -> float:
+	var s := clampf(damage / 18.0, 0.45, 1.8) * (1.3 if is_crit else 1.0)
+	s /= maxf(data.scale, 0.5) / 1.12  # the usual bandit size is 1.12
+	if data.boss:
+		s *= 0.45
+	return s
 
 
 ## The damage number: the health it REALLY lost (after shield blocks, a raised guard,

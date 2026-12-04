@@ -4,7 +4,7 @@ extends Node
 ## variants. Not a pass/fail check. Run WITHOUT --headless:
 ##   Godot_console.exe --path . --resolution 1280x720 --script res://tests/run.gd -- visual_combat_body [tag] [sheets]
 ## `tag` names the files (e.g. "before" / "after"); `sheets` is a comma list of
-## roll, guard, block, hit, light, heavy (default: all).
+## roll, guard, block, hit, light, heavy, enemy (default: all).
 ## Pictures go to user://shots/combat_<sheet>_<tag>.png: one row per case, one column per moment.
 
 const CELL := Vector2i(260, 340)
@@ -26,7 +26,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1:
 		tag = args[1]
-	var wanted := ["roll", "guard", "block", "hit", "light", "heavy"]
+	var wanted := ["roll", "guard", "block", "hit", "light", "heavy", "enemy"]
 	if args.size() > 2:
 		wanted = Array(args[2].split(","))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
@@ -55,6 +55,7 @@ func _run() -> void:
 			"hit": await _hit_sheet()
 			"light": await _attack_sheet("light", [&"ual2/Sword_Regular_A", &"ual2/Sword_Regular_B", &"ual2/Sword_Regular_C"])
 			"heavy": await _attack_sheet("heavy", [&"ual2/Sword_Heavy_Combo"])
+			"enemy": await _enemy_sheet()
 	get_tree().quit()
 
 
@@ -236,3 +237,49 @@ func _save(sheet_name: String) -> void:
 func _physics(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+## An enemy struck from the front, its left and its right (as _show_hit does it on every screen).
+func _enemy_sheet() -> void:
+	var enemies := get_tree().get_nodes_in_group(&"enemies")
+	if enemies.is_empty():
+		return
+	var enemy := enemies[0] as Enemy
+	enemy.set_physics_process(false)
+	enemy.set_process(false)
+	_begin(3)
+	# where the blow comes from, in the enemy's space (+z its front, +x its left)
+	for from in [Vector3(0, 0, 1.5), Vector3(1.5, 0, 0.4), Vector3(-1.5, 0, 0.4)]:
+		enemy.global_position = Vector3(0, 0.05, 12)
+		enemy.model.face_instantly(Vector3.BACK)
+		enemy.reset_physics_interpolation()
+		enemy.model.play(enemy.model.idle_anim, 0.0)
+		await _physics(20)
+		enemy._show_hit(22.0, false, enemy.global_position + enemy.model.global_basis * from)
+		var times := [0.0, 0.04, 0.08, 0.14, 0.22, 0.34, 0.55]
+		var waited := 0.0
+		for c in COLS:
+			while waited < times[c] - 0.001:
+				await get_tree().physics_frame
+				waited += 1.0 / Engine.physics_ticks_per_second
+			await _shot_of(enemy, c, Vector3(1.6, 1.4, 2.6), Vector3(0, 1.1, 0))
+			waited += 1.0 / Engine.physics_ticks_per_second
+		_row += 1
+	enemy.global_position = Vector3(60, 0, 60)
+	_save("enemy")
+
+
+func _shot_of(who: Node3D, col: int, view: Vector3, look: Vector3) -> void:
+	var at := who.global_position
+	cam.global_position = at + view
+	cam.look_at(at + look)
+	cam.make_current()
+	if col == 0:
+		await RenderingServer.frame_post_draw  # the camera has only just moved
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	var cw := img.get_height() * CELL.x / CELL.y
+	var crop := img.get_region(Rect2i((img.get_width() - cw) / 2, 0, cw, img.get_height()))
+	crop.resize(CELL.x, CELL.y)
+	sheet.blit_rect(crop, Rect2i(Vector2i.ZERO, CELL), Vector2i(col * CELL.x, _row * CELL.y))
