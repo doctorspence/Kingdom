@@ -7,6 +7,8 @@
 # of -Thumb px wide thumbnails with the name under each.
 # -PairSource <folder>: before/after mode. Each cell shows the Source picture (left, 'before') and the picture of the
 #   same name and extension in PairSource (right, 'after') side by side; -Labels sets the two captions.
+#   Several folders, comma-separated ("round1,round2"), put one picture per folder after the Source picture, left to
+#   right; -Labels then needs one caption per picture ("before,round 1,round 2"). A missing picture shows "(none)".
 param(
 	[Parameter(Mandatory = $true)][string]$Source,
 	[string]$Pattern = "*.png",
@@ -61,7 +63,9 @@ $label = 22
 $pad = 6
 $top = if ($Title -ne "") { 40 } else { 0 }
 $pair = $PairSource -ne ""
-$cw = if ($pair) { 2 * $Thumb + 4 } else { $Thumb }
+$pairDirs = @()
+if ($pair) { $pairDirs = @($PairSource.Split(",") | ForEach-Object { $_.Trim() }) }   # @() kept: one folder must stay an array, not a string
+$cw = (1 + $pairDirs.Count) * $Thumb + 4 * $pairDirs.Count
 $sw = $Columns * ($cw + $pad) + $pad
 $sh = $top + $rows * ($th + $label + $pad) + $pad
 $sheetBmp = New-Object System.Drawing.Bitmap $sw, $sh
@@ -90,13 +94,18 @@ for ($i = 0; $i -lt $files.Count; $i++) {
 	if ($pair) {
 		$cap = $Labels.Split(",")
 		$sg.DrawString($cap[0], $font, $brush, $x + 4, $y + 2)
-		$pf = Join-Path $PairSource ($f.BaseName + $f.Extension)
-		if (Test-Path $pf) {
-			$pimg = [System.Drawing.Image]::FromFile((Resolve-Path $pf).Path)
-			$sg.DrawImage($pimg, $x + $Thumb + 4, $y, $Thumb, $th)
-			$pimg.Dispose()
+		for ($k = 0; $k -lt $pairDirs.Count; $k++) {
+			$px = $x + ($k + 1) * ($Thumb + 4)
+			$pf = Join-Path $pairDirs[$k] ($f.BaseName + $f.Extension)
+			if (Test-Path $pf) {
+				$pimg = [System.Drawing.Image]::FromFile((Resolve-Path $pf).Path)
+				$sg.DrawImage($pimg, $px, $y, $Thumb, $th)
+				$pimg.Dispose()
+			} else {
+				$sg.DrawString("(none)",$font, $brush, $px + 8, $y + 24)
+			}
+			if ($cap.Count -gt $k + 1) { $sg.DrawString($cap[$k + 1], $font, $brush, $px + 4, $y + 2) }
 		}
-		$sg.DrawString($cap[1], $font, $brush, $x + $Thumb + 8, $y + 2)
 	}
 	$img.Dispose()
 }

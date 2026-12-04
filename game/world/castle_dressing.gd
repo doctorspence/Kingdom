@@ -98,6 +98,7 @@ func _build() -> void:
 	_keep_dressing()
 	_spire_stair_and_towers()
 	_k_light_pass()
+	_k_flames = []   # keep mode ends here: the rooms and towers dressed below keep their own flames
 	_noble_tower()
 	_armoury_tower()
 	_ug = true
@@ -616,7 +617,7 @@ func _keep_quarters(inner: Rect2, fy: float, ceil_y: float, holes: Array) -> voi
 	_k_torch(Vector3(x0 + 0.05, fy + 3.2, -80.0), Vector2(1, 0), true)
 	_k_torch(Vector3(-0.5 - 2.0, fy + 3.2, z0 + 0.05), Vector2(0, 1), false)
 	_k_torch(Vector3(2.5, fy + 3.2, z0 + 0.05), Vector2(0, 1), false)
-	_k_torch(Vector3(x1 - 0.05, fy + 3.2, -86.0), Vector2(-1, 0), true)
+	_k_torch(Vector3(x1 - 0.05, fy + 3.2, -89.0), Vector2(-1, 0), true)   # clear of the east hanging (z -87.1..-83.9)
 	_k_furnish_k2(inner, fy)
 
 
@@ -885,6 +886,9 @@ func _spire_stair_and_towers() -> void:
 	var tc := Vector2(kc.x - ks.x * 0.5, kc.y + ks.z * 0.5)
 	_spiral_torches(tc, tspec, 0.45, 0.5, 2, [315.0])
 	_k_spire_stair(tc, tspec)
+	# The other hollow towers are not the keep: switch the keep's flame materials and glow sprites off for them.
+	var k_fl: Array = _k_flames
+	_k_flames = []
 	for ht: Dictionary in L.HOLLOW_TOWERS:
 		var t: Array = L.TOWERS[int(ht.tower)]
 		var tcen := Vector2(t[0], t[1])
@@ -902,6 +906,7 @@ func _spire_stair_and_towers() -> void:
 		for a: float in [35.0, 145.0, 215.0, 325.0]:
 			var ar2 := deg_to_rad(a)
 			_shield(Vector3(tcen.x + cos(ar2) * (bore - 0.1), fy + 3.6, tcen.y + sin(ar2) * (bore - 0.1)), Vector2(-cos(ar2), -sin(ar2)))
+	_k_flames = k_fl
 
 
 ## Torches on the outside wall of a spiral stair, one every `step` of a turn, climbing with the stair;
@@ -3780,7 +3785,7 @@ func _k_furnish_k1(inner: Rect2, fy: float) -> void:
 	var z1 := inner.end.y
 	for z: float in [-87.8, -85.6, -83.4]:
 		_weapon_rack(Vector2(x0 + 0.5, z), fy, true)
-	_k_hanging(Vector2(x0, -85.6), Vector2(1, 0), 2.8, fy + 4.6, fy + 8.4, RED, _gold())
+	_k_hanging(Vector2(x0, -85.6), Vector2(1, 0), 2.8, fy + 3.0, fy + 6.0, RED, _gold())   # below the stair torch at y 32.1
 	_k_hanging(Vector2(x0, -80.6), Vector2(1, 0), 1.6, fy + 4.9, fy + 8.1, _km("ink"), RED)
 	_barrel(Vector3(x0 + 0.7, fy, -77.7))
 	_barrel(Vector3(x0 + 0.7, fy, -78.9))
