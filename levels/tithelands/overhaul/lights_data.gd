@@ -1,0 +1,88 @@
+class_name TitheLightsData
+extends RefCounted
+## Data for OverhaulLights (Stage 2: spawn area, shrine, green).
+## LIGHTS entries: [asset, x, z, turn_deg, lift, opts]
+##   asset prefixes: "props:", "outpost:", "hideout:" or a full res:// path.
+##   opts: night (bool: burns only at night, fades with DayNight), energy (cap for every light
+##   in the instance), range (cap), solid (keep collision, default false), shadow (default false).
+## OMNIS entries: ["omni", x, y_above_ground, z, color, energy, range, opts]  (same opts)
+## Lamps stay redder and dimmer than the amber shrine flame (energy 3.5, range 12).
+
+const LIGHTS := [
+	# L1: lantern post at the mouth of Mill Lane, under the oak's edge (arm points east to the road).
+	["props:lighting/LT04_lantern_post", -8.0, 106.5, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	# L2: lantern post at the mouth of East Lane (arm points west to the road).
+	["props:lighting/LT04_lantern_post", 9.0, 110.5, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	# L3: shrine candles on the ring NE of the shrine (4.4 m out, K4 needs 3), seen from the spawn; burn day and night.
+	["props:lighting/LT07_shrine_candles", -12.4, 116.6, 0.0, 0.0, {"energy": 0.6, "range": 4.0}],
+	# L4: alehouse wall lantern, NE face of VillageW (-24, 96), outward normal toward (0.78, 0.63).
+	["outpost:vfx/FX04_wall_mounted_lantern", -21.5, 98.5, 51.0, 2.1, {"night": true, "energy": 1.0, "range": 6.0}],
+	# L5: the alehouse cooking fire in the side yard; burns always.
+	["outpost:vfx/FX09_campfire", -30.0, 99.0, 0.0, 0.0, {"energy": 1.5, "range": 6.0}],
+	# L7: breadcrumb lantern posts up the road north.
+	["props:lighting/LT04_lantern_post", 13.4, 86.0, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	["props:lighting/LT04_lantern_post", -8.8, 19.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+]
+
+# ["omni", x, y_above_ground, z, color, energy, range, opts]; opts.flicker adds the fire flicker.
+const OMNIS := [
+	# L6: coal glow over the smithy's BS12_coal_pile.
+	["omni", 23.7, 0.45, 98.8, Color(1.0, 0.4, 0.15), 0.6, 3.0, {"flicker": true}],
+	# L8: embers in the scorch at the raiders' camp edge.
+	["omni", 54.0, 0.4, 136.0, Color(1.0, 0.3, 0.1), 0.4, 2.5, {"flicker": true}],
+]
+
+## Subtractive fog "clearings": [cx, cz, size_x, height, size_z, density(negative), albedo].
+## They thin the global volumetric fog locally so near objects separate from the far haze.
+const CLEARINGS := [
+	# The green and the first 40 m north of the spawn (-2.8, 120.4).
+	# Round 2: shrunk from 50 x 8 x 56 m (QA: ~0.5 ms) to roughly a third of the volume.
+	[-3.0, 105.0, 30.0, 5.0, 42.0, -0.021],
+]
+
+## Light pools (emission-only decals, night only), see materials/light_pools.gd.
+## Ground entries: ["ground", x, z, diameter, kind]   kind: lamp, window, fire
+## Wall entries:   ["wall", x, y_above_ground, z, normal_deg (outward, 0 = +x, 90 = +z), width, height, kind]
+## Fire kinds flicker. Window pools are found at run time (WINDOW_HOUSES).
+const POOLS := [
+	["ground", -8.0, 106.5, 6.5, "lamp"],    # L1 lantern post, Mill Lane mouth
+	["ground", 9.0, 110.5, 6.5, "lamp"],     # L2 lantern post, East Lane mouth
+	["ground", 13.4, 86.0, 6.5, "lamp"],     # L7 lantern post, road north
+	["ground", -8.8, 19.0, 6.5, "lamp"],     # L7 second post
+	["ground", -20.6, 99.7, 5.0, "lamp"],    # L4 alehouse lantern, ground below it
+	["wall", -21.6, 1.9, 98.6, 51.0, 3.6, 3.0, "lamp"],  # L4 on the alehouse wall
+	["ground", -30.0, 99.0, 6.0, "fire"],    # L5 cooking fire
+	["ground", 23.7, 98.8, 4.5, "fire"],     # L6 smithy coal glow
+	["ground", 46.0, 125.4, 5.5, "lamp"],    # camp lean-to lantern
+]
+
+## Cottages whose lit windows get a pool on the ground outside: [x, z]. At most WINDOW_MAX each.
+## Farm1 (-46, 84) is fled: no window pool, it stays dark.
+const WINDOW_HOUSES := [[-24.0, 96.0], [18.0, 98.0], [-20.0, 124.0], [-36.0, 121.0]]
+const WINDOW_MAX := 2
+
+
+## Round 2 item 4 (world-designer 6.3). Positions are read at run time from the built zone, never
+## copied: ["outpost", scene file name] = a building instanced under the Outpost node,
+## ["place", node name] = a child of Places.
+## Chimney smoke from the White Knights Outpost cottages and inn (none anywhere else: the village and
+## the camps already smoke). The column starts at the building's own Smoke node if it has one,
+## else at the top of its roof.
+const DISTANT_SMOKE := [
+	["outpost", "B08_medium_cottage"],
+	["outpost", "B07_small_cottage"],
+	["outpost", "B01_roadside_inn"],
+]
+
+## Distant warm lights at night: [source, name, kind, size_m]. kind "window" = steady lit pane on the
+## south face; "fire" = low flickering firelight in a doorway (raider-held barn and mill: no home windows).
+## Colours stay redder and dimmer than the shrine flame.
+const DISTANT_LIGHTS := [
+	["outpost", "B08_medium_cottage", "window", 2.6],
+	["outpost", "B07_small_cottage", "window", 2.6],
+	["outpost", "B01_roadside_inn", "window", 3.4],
+	["place", "TitheBarn", "fire", 2.4],
+	["place", "Mill", "fire", 2.4],
+]
+const DISTANT_WINDOW_COLOR := Color(0.55, 0.26, 0.09)
+const DISTANT_FIRE_COLOR := Color(0.6, 0.18, 0.05)

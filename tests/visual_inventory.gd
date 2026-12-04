@@ -86,6 +86,25 @@ func _run() -> void:
 	hud._show_book_page("character")
 	await _frames(5)
 	await _shot("inv_character")
+	# the abilities under the stats: a hover card, then a pinned one
+	book._hover_ability = 0
+	book._redraw()
+	await _frames(3)
+	await _shot("inv_character_ability_hover")
+	book._hover_ability = -1
+	book._pin_ability(1)
+	await _frames(3)
+	await _shot("inv_character_ability_pinned")
+	book._pinned_ability = -1
+	# a path chosen: six tiles, one still locked, focused as with a gamepad
+	player.stats.set_level(15)
+	player.stats.set_subclass(Subclasses.by_id(&"subclass_guardian"))
+	book._ability_tiles[5].grab_focus()
+	book._redraw()
+	await _frames(3)
+	await _shot("inv_character_ability_path")
+	player.stats.clear_subclass()
+	player.stats.set_level(7)
 	hud._show_book_page("talents")
 	await _frames(5)
 	await _shot("inv_talents")

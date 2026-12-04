@@ -1,6 +1,9 @@
 extends Node
 ## The open world (levels/realm/realm.gd, docs/approach/approach_plan.png), playing alone as the
-## host: the Tithelands and Highcrown load side by side, with one player, session, HUD and sky;
+## host: the Tithelands, Highcrown and the Sallow Mire load side by side, with one player,
+## session, HUD and sky; you also walk out of the North Postern down the Postern Stair into the
+## Mire (no loading; the stretch by Highcrown's gorge stays walled so the castle can't be gone
+## round);
 ## nothing walls the road where they meet and the ground meets without a step; you walk out of
 ## the village's north gate over the border into the war camp with no loading (the same scene
 ## all the way), and the map and exploration switch to Highcrown as you cross; Highcrown's
@@ -32,9 +35,11 @@ func _run() -> void:
 	var realm := get_tree().current_scene
 	var tl := realm.get_node_or_null(^"Tithelands") as Node3D
 	var hc := realm.get_node_or_null(^"Highcrown") as Node3D
-	_ok(tl != null and hc != null, "the Tithelands and Highcrown are both loaded")
-	if tl == null or hc == null:
+	var mire := realm.get_node_or_null(^"SallowMire") as Node3D
+	_ok(tl != null and hc != null and mire != null, "the Tithelands, Highcrown and the Sallow Mire are all loaded")
+	if tl == null or hc == null or mire == null:
 		return _end()
+	_ok(mire.global_position.is_equal_approx(Net.ZONE_ORIGINS["sallow_mire"]), "the Mire lies at its place under the castle's north side %s" % mire.global_position)
 	_ok(hc.global_position.is_equal_approx(Net.ZONE_ORIGINS["highcrown"]), "Highcrown stands at its place in the world %s" % hc.global_position)
 	for g in [&"game_session", &"day_night", &"player"]:
 		_ok(get_tree().get_nodes_in_group(g).size() == 1, "one %s (%d)" % [g, get_tree().get_nodes_in_group(g).size()])
@@ -94,6 +99,52 @@ func _run() -> void:
 	var hc_key := p.world_key()
 	_ok(p.exploration.revealed_fraction(hc_key) > 0.0, "the map uncovers Highcrown as you walk in")
 
+	# Out of the North Postern, down the Postern Stair, into the Mire.
+	var ht := hc.get_node(^"Terrain") as ZoneTerrain
+	var mt := mire.get_node(^"Terrain") as ZoneTerrain
+	var worst_m := 0.0
+	var worst_mx := 0.0
+	var xm := -150.0
+	while xm <= 90.0:   # Highcrown's metres; east of 95 the gorge stretch stays walled
+		var w := hc.to_global(Vector3(xm, 0, -229.9))
+		var a2 := ht.ground_y(w)
+		var b2 := mt.ground_y(w + Vector3(0, 0, -0.2))
+		if absf(a2 - b2) > worst_m:
+			worst_m = absf(a2 - b2)
+			worst_mx = xm
+		xm += 5.0
+	_ok(worst_m < 0.5, "Highcrown's north side meets the Mire's cliff top without a step (worst %.2f m at x %.0f)" % [worst_m, worst_mx])
+	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 15, -215)), hc.to_global(Vector3(130, 15, -245)), 1)
+	gq.exclude = [p.get_rid()]
+	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
+	_clear_enemies()
+	var start := hc.to_global(Vector3(36, 0, -125))
+	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
+	p.velocity = Vector3.ZERO
+	var foot := mire.to_global(Vector3(0, 0, 112))
+	var zones_m := []
+	fell = false
+	Input.action_press("move_forward")
+	for i in 3600:  # up to 60 s
+		await get_tree().physics_frame
+		(p.camera_rig as PlayerCamera).yaw = 0.0
+		var z := p.zone()
+		if z and not zones_m.has(String(z.zone_id)):
+			zones_m.append(String(z.zone_id))
+		var zz := ZoneTerrain.at(get_tree(), p.global_position)
+		if zz and p.global_position.y < zz.ground_y(p.global_position) - 1.0:
+			fell = true
+		if p.global_position.z < foot.z:
+			break
+	Input.action_release("move_forward")
+	print("  walked to %s, zones %s" % [p.global_position.round(), zones_m])
+	_ok(get_tree().current_scene == scene_before, "no loading on the way into the Mire")
+	_ok(p.global_position.z < foot.z + 3.0, "walked down the Postern Stair to its foot in the Mire (z %.0f)" % p.global_position.z)
+	_ok(not fell, "never fell through the ground on the way")
+	_ok(zones_m == ["highcrown", "sallow_mire"], "the zone you're in changed as you went down (%s)" % [zones_m])
+	_ok(p.world_key().ends_with("/sallow_mire"), "exploration is filed under the Sallow Mire now")
+	_clear_enemies()
+
 	# Fast travel between the two zones' shrines: no loading either.
 	var t_shrine := Shrine.by_id(get_tree(), &"crossroads")
 	var h_shrine := Shrine.by_id(get_tree(), &"hc_siege")
@@ -108,6 +159,19 @@ func _run() -> void:
 		await _secs(0.5)
 		_ok(why == "" and p.global_position.distance_to(t_shrine.spawn_transform().origin) < 2.0 and get_tree().current_scene == scene_before,
 				"fast travel from Highcrown to the Crossroads, no loading (%s)" % (why if why != "" else "ok"))
+
+	# Highcrown's underground is drawn where you can see it, with the zone away from the origin.
+	_clear_enemies()
+	for spot: Array in [["by the Midden drain", Vector3(-125.0, 8.3, -27.0)], ["in the Crypt Hall", Vector3(-68.4, -5.7, -16.0)]]:
+		p.global_position = hc.to_global(spot[1])
+		p.velocity = Vector3.ZERO
+		await _secs(0.8)
+		var meshes := get_tree().get_nodes_in_group(CastleWorks.UG_GROUP)
+		var hidden := meshes.filter(func(n: Node3D) -> bool: return not n.visible).size()
+		_ok(not meshes.is_empty() and hidden == 0, "the underground walls are drawn %s (%d of %d hidden)" % [spot[0], hidden, meshes.size()])
+	var cam := get_viewport().get_camera_3d()
+	_ok(DayNight.indoor_boxes.any(func(b: Array) -> bool: return (b[0] as AABB).has_point(cam.global_position)),
+			"the Crypt Hall counts as indoors for the light")
 	_end()
 
 

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOM team dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #17161a; --panel: #211f25; --line: #34313a; --text: #e6e0d2; --muted: #9b9488;
+    --accent: #c3a45b; --red: #a52f35; --green: #6f9a5b; --blue: #6c8fb3; --amber: #d39a45;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .08em; color: var(--accent); }
+  h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  #updated { color: var(--muted); font-size: 12px; margin-left: auto; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 24px; padding: 24px 28px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  section { margin-bottom: 28px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+  input, textarea, select { width: 100%; background: #141317; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: inherit; }
+  textarea { min-height: 140px; resize: vertical; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  button { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--accent); color: #17161a; font-weight: 600; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.retry { width: auto; margin-top: 6px; padding: 3px 12px; font-size: 12px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.retry:hover:not(:disabled) { background: var(--accent); color: #17161a; }
+  #result { margin-top: 12px; font-size: 13px; white-space: pre-wrap; }
+  #result.ok { color: var(--green); } #result.err { color: #e07a7f; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .card.working { border-color: var(--amber); }
+  .card .top { display: flex; align-items: center; gap: 8px; }
+  .card .name { font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.opus { color: var(--accent); border-color: #5c5133; }
+  .badge.sonnet { color: var(--blue); border-color: #36475a; }
+  .status { margin-top: 8px; font-size: 13px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--line); }
+  .dot.working { background: var(--amber); } .dot.finished { background: var(--green); } .dot.stalled { background: var(--red); }
+  .dot.busy { background: var(--amber); } .dot.idle { background: var(--green); }
+  .dot.needs { background: #e0565c; box-shadow: 0 0 0 3px rgba(224,86,92,.25); }
+  .card.needs { border-color: #e0565c; }
+  .needs-text { color: #ef8a8e; font-weight: 600; }
+  button.open { width: auto; margin: 6px 6px 0 0; padding: 3px 12px; font-size: 12px; background: #e0565c; color: #17161a; }
+  button.open.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  #needsBanner { display: none; margin: 0 28px; margin-top: 16px; padding: 10px 14px; border: 1px solid #e0565c; border-radius: 8px; background: rgba(224,86,92,.1); color: #ef8a8e; font-weight: 600; }
+  .sub { font-size: 12px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  details summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
+  .empty { color: var(--muted); font-style: italic; }
+  #accounts { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 28px 0; }
+  .acct { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .acct.limited { border-color: var(--amber); }
+  .acct.out { border-color: #e0565c; }
+  .acct .name { font-weight: 600; }
+  .acct button { width: auto; margin: 0; padding: 3px 12px; font-size: 12px; }
+  .acct-tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid #36475a; color: var(--blue); white-space: nowrap; }
+  #acctHint.warn { color: var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <h1>KINGDOM · TEAM</h1>
+  <span class="sub">Agents, what they're doing, and new tasks</span>
+  <span id="updated">loading…</span>
+</header>
+<div id="accounts"></div>
+<div id="needsBanner"></div>
+<main>
+  <div>
+    <section class="panel">
+      <h2>New task</h2>
+      <form id="taskForm">
+        <label for="title">Short title</label>
+        <input id="title" maxlength="80" placeholder="e.g. Fix the outpost gate collision" required>
+        <label for="prompt">What should be done?</label>
+        <textarea id="prompt" placeholder="Describe it the way you would in chat." required></textarea>
+        <label for="account">Which Claude account runs it</label>
+        <select id="account">
+          <option value="claude1">Claude1 (Spencer2)</option>
+          <option value="claude2">Claude2 (Spencer)</option>
+        </select>
+        <div class="hint" id="acctHint">Both accounts work in the same project folder; each task is told what the other tasks are doing.</div>
+        <label for="agent">Who leads it</label>
+        <select id="agent"></select>
+        <div class="hint">The Technical Director plans big jobs and starts the other agents itself.</div>
+        <label for="mode">How much it may do without asking</label>
+        <select id="mode">
+          <option value="auto">Auto: works on its own, safety checks still apply</option>
+          <option value="acceptEdits">Accept edits: edits files, asks before other commands</option>
+          <option value="plan">Plan only: reads and writes a plan, changes nothing</option>
+          <option value="manual">Ask me: asks before every action</option>
+        </select>
+        <div class="hint">It starts as a new background Claude Code session (not in the Claude app's sidebar). When it needs your approval it turns red here with an <b>Open</b> button that opens it in a terminal window.</div>
+        <button id="go" type="submit">Start task</button>
+        <div id="result"></div>
+      </form>
+    </section>
+    <section>
+      <h2>Claude Code sessions</h2>
+      <div id="sessions" class="panel"></div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>The team</h2>
+      <div id="team" class="grid"></div>
+    </section>
+    <section>
+      <h2>Recent agent runs (7 days)</h2>
+      <div class="panel"><table><thead><tr><th>Agent</th><th>Task</th><th>Model used</th><th>State</th><th>Session</th><th>Last activity</th></tr></thead><tbody id="runs"></tbody></table></div>
+    </section>
+    <section>
+      <details>
+        <summary>Older studio agents (kingdom-*, highcrown-*)</summary>
+        <div id="older" class="grid"></div>
+      </details>
+    </section>
+  </div>
+</main>
+<script>
+const TOKEN = "__TOKEN__";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const asArray = v => v == null ? [] : (Array.isArray(v) ? v : [v]);
+function ago(iso) {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+const modelBadge = m => `<span class="badge ${esc((m||"").includes("opus")?"opus":(m||"").includes("sonnet")?"sonnet":"")}">${esc(m || "?")}</span>`;
+let agentsLoaded = false;
+const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished" : String(s).startsWith("needs you") ? "needs" : "stalled";
+// An Open button: a terminal window attached to the task, to answer it or talk to it.
+const openBit = (r, quiet) => r.canOpen || (r.kind === "background" && r.id)
+  ? `<button class="open ${quiet ? "quiet" : ""}" data-open="${esc(r.id)}">Open</button>` : "";
+// A Retry button for a dashboard task that failed or stopped; a note once it has been retried.
+// After a usage limit the orchestrator retries on the other account, and the button says so.
+const retryBit = r => r.canRetry ? `<div><button class="retry" data-retry="${esc(r.id)}" data-account="${esc(r.retryAccount || "")}">Retry${r.retryAccount && r.retryAccount !== r.account ? " on " + esc(r.retryAccountLabel) : ""}</button></div>`
+  : r.retriedAs ? `<div class="sub">retried as ${esc(r.retriedAs)}</div>` : "";
+const acctTag = x => x && x.accountLabel ? ` <span class="acct-tag">${esc(x.accountLabel)}</span>` : "";
+let accountState = [];
+
+async function post(path, data) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify(data) });
+  return r.json();
+}
+async function login(account, btn) {
+  btn.disabled = true;
+  try { const res = await post("/api/login", { account }); showResult(res.ok, res.ok ? res.output : res.error); }
+  catch (e) { showResult(false, "Can't reach the dashboard server."); }
+  btn.disabled = false;
+}
+function renderAccounts() {
+  document.getElementById("accounts").innerHTML = accountState.map(a => {
+    const cls = !a.signedIn ? "out" : a.limitedAt ? "limited" : "";
+    const status = !a.signedIn ? `<span class="needs-text">not signed in</span> <button data-login="${esc(a.id)}">Log in</button>`
+      : `<span class="sub">signed in as ${esc(a.signedInAs || "?")} · ${a.busy} busy${a.limitedAt ? ` · <span style="color:var(--amber)">hit its usage limit ${ago(a.limitedAt)}</span>` : ""}</span>`;
+    return `<div class="acct ${cls}"><span class="name">${esc(a.label)}</span>${status}</div>`;
+  }).join("");
+  // Warn about the account picked in the form, and point at the other one.
+  const pick = accountState.find(a => a.id === document.getElementById("account").value);
+  const other = accountState.find(a => pick && a.id !== pick.id && a.signedIn && !a.limitedAt);
+  const hint = document.getElementById("acctHint");
+  let warn = "";
+  if (pick && !pick.signedIn) warn = `${pick.label} isn't signed in yet: press its Log in button at the top.`;
+  else if (pick && pick.limitedAt) warn = `${pick.label} hit its usage limit ${ago(pick.limitedAt)}.` + (other ? ` ${other.label} has room.` : "");
+  hint.className = "hint" + (warn ? " warn" : "");
+  hint.textContent = warn || "Both accounts work in the same project folder; each task is told what the other tasks are doing.";
+}
+
+async function retry(id, btn) {
+  btn.disabled = true; btn.textContent = "Starting…";
+  try {
+    const r = await fetch("/api/retry", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id, account: btn.dataset.account || undefined }) });
+    const res = await r.json();
+    btn.textContent = res.ok ? "Started" : "Failed";
+    showResult(res.ok, res.ok ? res.output : res.error);
+  } catch (e) { btn.textContent = "Failed"; showResult(false, "Can't reach the dashboard server."); }
+  setTimeout(refresh, 1500);
+}
+function showResult(ok, text) {
+  const out = document.getElementById("result");
+  out.className = ok ? "ok" : "err"; out.textContent = text;
+}
+async function openTask(id, btn) {
+  btn.disabled = true; btn.textContent = "Opening…";
+  try {
+    const r = await fetch("/api/open", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id }) });
+    const res = await r.json();
+    showResult(res.ok, res.ok ? res.output : res.error);
+  } catch (e) { showResult(false, "Can't reach the dashboard server."); }
+  btn.disabled = false; btn.textContent = "Open";
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-retry]");
+  if (b && !b.disabled) retry(b.dataset.retry, b);
+  const o = ev.target.closest("button[data-open]");
+  if (o && !o.disabled) openTask(o.dataset.open, o);
+  const l = ev.target.closest("button[data-login]");
+  if (l && !l.disabled) login(l.dataset.login, l);
+});
+// The form remembers the last account picked.
+const acctSel = document.getElementById("account");
+if (localStorage.getItem("kingdomAccount")) acctSel.value = localStorage.getItem("kingdomAccount");
+acctSel.addEventListener("change", () => { localStorage.setItem("kingdomAccount", acctSel.value); renderAccounts(); });
+
+function card(a, runs) {
+  const mine = runs.filter(r => r.agent === a.name);
+  const live = mine.filter(r => r.state === "working");
+  const needs = mine.filter(r => r.needsYou);
+  const last = mine[0];
+  let status;
+  if (needs.length) {
+    status = needs.map(r => `<div class="status"><span class="dot needs"></span><span class="needs-text">Needs you</span> (${esc(r.state.replace(/^needs you: /, ""))}) on <b>${esc(r.task)}</b>${acctTag(r)}<div>${openBit(r)}</div></div>`).join("")
+      + live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b>${acctTag(r)}<div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
+  } else if (live.length) {
+    status = live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b>${acctTag(r)}<div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
+  } else if (last) {
+    const failed = last.state !== "finished";
+    status = `<div class="status"><span class="dot ${dotClass(last.state)}"></span>Idle<div class="sub">Last: ${esc(last.task)} (${ago(last.lastActivity)}${last.model ? ", " + esc(last.model) : ""})${failed ? ` <b>${esc(last.state)}</b>` : ""}</div>${retryBit(last)}</div>`;
+    // Other failed dashboard tasks for this agent also get a Retry button.
+    status += mine.filter(r => r !== last && r.canRetry).map(r => `<div class="status"><span class="dot stalled"></span><span class="sub">${esc(r.task)}: ${esc(r.state)}</span>${retryBit(r)}</div>`).join("");
+  } else {
+    status = `<div class="status"><span class="dot"></span>Idle<div class="sub">No runs in the last 7 days</div></div>`;
+  }
+  return `<div class="card ${needs.length ? "needs" : live.length ? "working" : ""}" title="${esc(a.description)}">
+    <div class="top"><span class="name">${esc(a.name)}</span>${modelBadge(a.model)}</div>${status}</div>`;
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    const st = await r.json();
+    const agents = asArray(st.agents), runs = asArray(st.runs), sessions = asArray(st.sessions);
+    accountState = asArray(st.accounts);
+    renderAccounts();
+    const team = agents.filter(a => a.team), older = agents.filter(a => !a.team);
+    const order = ["technical-director","gameplay-programmer","ai-programmer","multiplayer-engineer","qa-engineer","environment-artist","architecture-artist","lighting-atmosphere-artist","world-designer","character-artist","creature-enemy-artist","animation-specialist"];
+    team.sort((a, b) => (order.indexOf(a.name) + 99) % 99 - (order.indexOf(b.name) + 99) % 99);
+    document.getElementById("team").innerHTML = team.map(a => card(a, runs)).join("");
+    document.getElementById("older").innerHTML = older.map(a => card(a, runs)).join("");
+    document.getElementById("runs").innerHTML = runs.slice(0, 40).map(r => `<tr>
+      <td>${esc(r.agent)}</td><td>${esc(r.task)}${r.startedBy !== "the session" ? `<div class="sub">started by ${esc(r.startedBy)}</div>` : ""}${r.note ? `<div class="sub">Last message: ${esc(r.note)}</div>` : ""}</td>
+      <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${dotClass(r.state)}"></span><span class="${r.needsYou ? "needs-text" : ""}">${esc(r.state)}</span>${retryBit(r)}${r.id ? `<div>${openBit(r, !r.needsYou)}</div>` : ""}</td>
+      <td>${esc(r.session)}${acctTag(r)}</td><td>${ago(r.lastActivity)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No agent runs yet.</td></tr>`;
+    sessions.sort((a, b) => (b.started || "").localeCompare(a.started || ""));
+    document.getElementById("sessions").innerHTML = sessions.length ? `<table><thead><tr><th>Session</th><th>Status</th><th>Started</th></tr></thead><tbody>` +
+      sessions.map(s => {
+        const waiting = s.status === "waiting";
+        const label = waiting ? "needs you: " + (s.waitingFor || "an answer") : (s.status || (s.kind === "background" ? "stopped" : ""));
+        return `<tr><td>${esc(s.name || s.sessionId)}${acctTag(s)}<div class="sub">${esc(s.kind === "background" ? "dashboard / background task" : "Claude app or terminal")}</div></td>
+        <td><span class="dot ${waiting ? "needs" : s.status === "busy" ? "busy" : "idle"}"></span><span class="${waiting ? "needs-text" : ""}">${esc(label)}</span>${s.kind === "background" && s.id ? `<div>${openBit(s, !waiting)}</div>` : ""}</td><td>${ago(s.started)}</td></tr>`;
+      }).join("") + `</tbody></table>`
+      : `<div class="empty">No open Claude Code sessions in this project.</div>`;
+    if (!agentsLoaded) {
+      const sel = document.getElementById("agent");
+      sel.innerHTML = `<optgroup label="Team">` + team.map(a => `<option value="${esc(a.name)}">${esc(a.name)} (${esc(a.model)})</option>`).join("") + `</optgroup>` +
+        `<option value="">No agent: a normal Claude Code session</option>` +
+        `<optgroup label="Older studio">` + older.map(a => `<option value="${esc(a.name)}">${esc(a.name)} (${esc(a.model)})</option>`).join("") + `</optgroup>`;
+      sel.value = "technical-director";
+      agentsLoaded = true;
+    }
+    const waitingNow = sessions.filter(s => s.status === "waiting");
+    const banner = document.getElementById("needsBanner");
+    banner.style.display = waitingNow.length ? "block" : "none";
+    banner.innerHTML = waitingNow.length ? `${waitingNow.length} task${waitingNow.length > 1 ? "s need" : " needs"} you: ` +
+      waitingNow.map(s => `${esc(s.name)} (${esc(s.waitingFor || "an answer")}) ${s.kind === "background" && s.id ? openBit(s) : ""}`).join(" · ") : "";
+    document.title = (waitingNow.length ? `(${waitingNow.length}) ` : "") + "KINGDOM team dashboard";
+    document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  } catch (e) {
+    document.getElementById("updated").textContent = "Can't reach the dashboard server. Is its window still open?";
+  }
+}
+
+document.getElementById("taskForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const btn = document.getElementById("go"), out = document.getElementById("result");
+  btn.disabled = true; out.className = ""; out.textContent = "Starting…";
+  try {
+    const r = await fetch("/api/task", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN },
+      body: JSON.stringify({ title: document.getElementById("title").value, prompt: document.getElementById("prompt").value,
+        agent: document.getElementById("agent").value, mode: document.getElementById("mode").value,
+        account: document.getElementById("account").value })
+    });
+    const res = await r.json();
+    if (res.ok) {
+      out.className = "ok"; out.textContent = "Started. " + (res.output || "");
+      document.getElementById("title").value = ""; document.getElementById("prompt").value = "";
+      setTimeout(refresh, 1500);
+    } else { out.className = "err"; out.textContent = res.error || "Something went wrong."; }
+  } catch (e) { out.className = "err"; out.textContent = "Can't reach the dashboard server."; }
+  btn.disabled = false;
+});
+
+// Ask again 5 s after the last answer arrived, never while one is still on its way.
+async function loop() { await refresh(); setTimeout(loop, 5000); }
+loop();
+</script>
+</body>
+</html>

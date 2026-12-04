@@ -226,6 +226,7 @@ func modify_strike_hit(a: AbilityData, hit: HitInfo, target: Node3D) -> void:
 	hit.status = a.status
 	hit.status_amount = a.status_amount
 	hit.threat_mult *= a.threat_mult
+	hit.knockdown_chance = a.knockdown_chance
 	match a.kind:
 		AbilityData.Kind.WHIRLWIND:
 			hit.damage *= stats().mod_mult("whirlwind_damage_mult")

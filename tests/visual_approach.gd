@@ -17,6 +17,9 @@ func _run() -> void:
 	await _shot("res://levels/realm/realm.tscn", Vector3(0, 0, -200), "user://shots/approach_camp.png")
 	await _shot("res://levels/realm/realm.tscn", Vector3(0, 0, -262), "user://shots/approach_barbican.png")
 	await _shot("res://levels/realm/realm.tscn", Vector3(0, 0, -215), "user://shots/approach_back_south.png", PI)
+	# Out of the North Postern: the top of the Postern Stair looking down into the Mire, and back up from its foot.
+	await _shot("res://levels/realm/realm.tscn", Vector3(36, 0, -625), "user://shots/approach_stair_top.png")
+	await _shot("res://levels/realm/realm.tscn", Vector3(36, 0, -742), "user://shots/approach_stair_foot.png", PI)
 	get_tree().quit()
 
 

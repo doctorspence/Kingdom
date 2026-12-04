@@ -9,13 +9,16 @@ extends RefCounted
 ## Also holds every position the scene builder (tools/make_zone_scenes.gd) uses.
 
 const WATER := 1.6
+## The Postern Stair: where its ramp starts (the stair foot) and the cliff top it climbs to.
+const STAIR_FOOT_Z := 108.0
+const RIM_TOP := 25.8
 
 var noise: FastNoiseLite
 
 ## The causeway and the side paths (raised a little above the pools).
 static var ROADS := [
 	{  # The Old Causeway: from the stair foot north through the mire to the sunken chapel.
-		"points": PackedVector2Array([Vector2(0, 176), Vector2(2, 150), Vector2(4, 122), Vector2(-8, 90), Vector2(-36, 56),
+		"points": PackedVector2Array([Vector2(0, 199), Vector2(0, 176), Vector2(0, 150), Vector2(1, 122), Vector2(3, 104), Vector2(-8, 90), Vector2(-36, 56),
 			Vector2(-58, 22), Vector2(-52, -22), Vector2(-34, -70), Vector2(-24, -100)]),
 		"width": 4.0, "shoulder": 2.5, "ditch": 0.0, "smooth": 5,
 	},
@@ -37,7 +40,7 @@ static var TRACKS := [
 
 ## Level spots: (x, z, radius, blend).
 static var FLATS := PackedVector4Array([
-	Vector4(0, 160, 9, 4),        # the stair foot (arrival)
+	Vector4(0, 104, 9, 4),        # the stair foot (arrival), at the bottom of the Postern Stair's ramp
 	Vector4(-100, 60, 16, 5),     # the drowned hamlet's green
 	Vector4(104, -40, 9, 4),      # the witch's hut
 	Vector4(-24, -112, 14, 5),    # the sunken chapel
@@ -45,12 +48,14 @@ static var FLATS := PackedVector4Array([
 ])
 
 static var CLEARINGS := PackedVector3Array([
-	Vector3(0, 160, 8), Vector3(-100, 60, 14), Vector3(104, -40, 8), Vector3(-24, -112, 12), Vector3(96, 96, 14),
+	Vector3(0, 104, 8), Vector3(-100, 60, 14), Vector3(104, -40, 8), Vector3(-24, -112, 12), Vector3(96, 96, 14),
 ])
 
 static var KEEP_CLEAR := PackedVector3Array([
-	Vector3(0, 160, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
-	Vector3(8, 148, 4), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
+	Vector3(0, 104, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
+	Vector3(8, 96, 4),
+	# The Postern Stair's ramp, kept clear of trees all the way up.
+	Vector3(0, 122, 6), Vector3(0, 140, 6), Vector3(0, 158, 6), Vector3(0, 176, 6), Vector3(0, 194, 6), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
 ])
 
 ## The drowned hamlet's houses, sunk into the mire: [scene key, x, z, yaw, sink].
@@ -118,9 +123,15 @@ func natural(x: float, z: float) -> float:
 	var rim := maxf(maxf(absf(x) - 170.0, -z - 170.0), 0.0)
 	h += 10.0 * smoothstep(0.0, 26.0, rim) + noise.get_noise_2d(x * 0.8, z * 0.8) * 4.0 * smoothstep(0.0, 20.0, rim)
 	if z > 166.0:
-		var up := z - 166.0
-		var stair := 1.0 - smoothstep(4.0, 12.0, absf(x))
-		h += lerpf(24.0, 6.0, stair) * smoothstep(0.0, 22.0, up)
+		h += 24.0 * smoothstep(0.0, 22.0, z - 166.0)
+	# The Postern Stair: a ramp cut up the cliff from the stair foot (z 108) to the top (z 199),
+	# about 17 degrees, in line with Highcrown's North Postern (the open world joins the two here,
+	# levels/realm/realm.gd); its banks fall away steeply either side.
+	if z > 100.0:
+		var t := clampf((z - STAIR_FOOT_Z) / (199.0 - STAIR_FOOT_Z), 0.0, 1.0)
+		var top := lerpf(WATER + 0.6, RIM_TOP, t)
+		var w := (1.0 - smoothstep(3.5, 7.0, absf(x))) * smoothstep(100.0, STAIR_FOOT_Z, z)
+		h = lerpf(h, top, w)
 	return h
 
 

@@ -68,12 +68,12 @@ size = Vector2(420, 420)
 subdivide_width = 40
 subdivide_depth = 40
 
-[node name="SallowMire" type="Node3D" unique_id=1245932956]
+[node name="SallowMire" type="Node3D" unique_id=1769486779]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2053225475]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=54281990]
 environment = ExtResource("1_ydni0")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1473196888]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=519185514]
 transform = Transform3D(0.81915206, -0.43938506, 0.36868784, 0, 0.64278764, 0.76604444, -0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
 light_color = Color(0.76, 0.81, 0.84, 1)
 light_energy = 0.95
@@ -83,12 +83,12 @@ directional_shadow_mode = 1
 directional_shadow_max_distance = 130.0
 sky_mode = 1
 
-[node name="DayNight" type="Node" parent="." unique_id=1876970300 node_paths=PackedStringArray("environment", "sun")]
+[node name="DayNight" type="Node" parent="." unique_id=957684996 node_paths=PackedStringArray("environment", "sun")]
 script = ExtResource("2_tx2bn")
 environment = NodePath("../WorldEnvironment")
 sun = NodePath("../Sun")
 
-[node name="Terrain" type="Node3D" parent="." unique_id=215121899]
+[node name="Terrain" type="Node3D" parent="." unique_id=705423334]
 script = ExtResource("3_nmfg6")
 land_script = ExtResource("4_dq5wc")
 pad_root = NodePath("../Places")
@@ -103,73 +103,73 @@ clearings = PackedVector3Array()
 water_material = ExtResource("5_a7rce")
 material = ExtResource("6_uv81o")
 
-[node name="Places" type="Node3D" parent="." unique_id=1847064779 node_paths=PackedStringArray("terrain")]
+[node name="Places" type="Node3D" parent="." unique_id=373698100 node_paths=PackedStringArray("terrain")]
 script = ExtResource("7_gef22")
 terrain = NodePath("../Terrain")
 
-[node name="House0" type="Node3D" parent="Places" unique_id=2112940354 instance=ExtResource("8_fub3d")]
+[node name="House0" type="Node3D" parent="Places" unique_id=661640899 instance=ExtResource("8_fub3d")]
 transform = Transform3D(-0.9384048, 0.049179714, 0.3420202, 0.05233596, 0.9986295, 0, -0.34155148, 0.017899957, -0.9396926, -88, 0, 72)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("10_dillt"), ExtResource("11_qa6iy"), ExtResource("12_epgvy")])
 metadata/y_offset = -0.6
 
-[node name="House1" type="Node3D" parent="Places" unique_id=868651749 instance=ExtResource("8_fub3d")]
+[node name="House1" type="Node3D" parent="Places" unique_id=960519063 instance=ExtResource("8_fub3d")]
 transform = Transform3D(-0.93958116, -0.019689875, -0.34175947, -0.006741089, 0.99921507, -0.03903511, 0.34225982, -0.034372825, -0.9389764, -114, 0, 74)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("10_dillt"), ExtResource("11_qa6iy"), ExtResource("12_epgvy")])
 metadata/y_offset = -0.8
 
-[node name="House2" type="Node3D" parent="Places" unique_id=49137960 instance=ExtResource("13_f3nqd")]
+[node name="House2" type="Node3D" parent="Places" unique_id=2096450716 instance=ExtResource("13_f3nqd")]
 transform = Transform3D(0.0026314538, -0.05193945, 0.9986468, -0.050531346, 0.99736756, 0.052006066, -0.99871904, -0.050599813, -4.365224e-08, -120, 0, 50)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("14_fuq0g"), ExtResource("15_ur05y"), ExtResource("16_i6yuw"), ExtResource("17_y2fo4")])
 metadata/y_offset = -0.7
 
-[node name="House3" type="Node3D" parent="Places" unique_id=414851302 instance=ExtResource("8_fub3d")]
+[node name="House3" type="Node3D" parent="Places" unique_id=333282254 instance=ExtResource("8_fub3d")]
 transform = Transform3D(0.93971354, -0.008240955, 0.34186327, 0.019780502, 0.99934566, -0.030282404, -0.34138998, 0.035219014, 0.9392617, -96, 0, 40)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("10_dillt"), ExtResource("11_qa6iy"), ExtResource("12_epgvy")])
 metadata/y_offset = -0.9
 
-[node name="House4" type="Node3D" parent="Places" unique_id=962708405 instance=ExtResource("8_fub3d")]
+[node name="House4" type="Node3D" parent="Places" unique_id=1979503505 instance=ExtResource("8_fub3d")]
 transform = Transform3D(0.93853754, -0.046748806, -0.34199682, 0.045502726, 0.998896, -0.011670224, 0.34216484, -0.0046088444, 0.9396286, -76, 0, 34)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("10_dillt"), ExtResource("11_qa6iy"), ExtResource("12_epgvy")])
 metadata/y_offset = -0.5
 
-[node name="House5" type="Node3D" parent="Places" unique_id=1544069831 instance=ExtResource("13_f3nqd")]
+[node name="House5" type="Node3D" parent="Places" unique_id=579401853 instance=ExtResource("13_f3nqd")]
 transform = Transform3D(-0.99950325, -0.031516045, -8.7330946e-08, -0.031482942, 0.9984534, 0.045822516, -0.0014440572, 0.04579976, -0.9989496, 104, 0, -46)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("14_fuq0g"), ExtResource("15_ur05y"), ExtResource("16_i6yuw"), ExtResource("17_y2fo4")])
 metadata/y_offset = -0.2
 
-[node name="House6" type="Node3D" parent="Places" unique_id=2001982420 instance=ExtResource("8_fub3d")]
+[node name="House6" type="Node3D" parent="Places" unique_id=1528446889 instance=ExtResource("8_fub3d")]
 transform = Transform3D(-0.0018468059, 0.049357146, 0.9987795, -0.03734451, 0.998081, -0.049391683, -0.9993007, -0.03739015, -4.3658037e-08, 84, 0, 104)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("10_dillt"), ExtResource("11_qa6iy"), ExtResource("12_epgvy")])
 metadata/y_offset = -0.4
 
-[node name="Chapel" type="Node3D" parent="Places" unique_id=1079578034 instance=ExtResource("18_t6c4c")]
+[node name="Chapel" type="Node3D" parent="Places" unique_id=934225467 instance=ExtResource("18_t6c4c")]
 transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, -24, 0, -116)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("19_3f0fw")])
 metadata/y_offset = -0.9
 
-[node name="Barrow" type="Node3D" parent="Places" unique_id=1706985160 instance=ExtResource("20_os0hr")]
+[node name="Barrow" type="Node3D" parent="Places" unique_id=908376633 instance=ExtResource("20_os0hr")]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 60, 0, -130)
 script = ExtResource("9_4tp46")
 variants = Array[PackedScene]([ExtResource("21_o8jum")])
 metadata/y_offset = -0.3
 
-[node name="StairfootShrine" type="Node3D" parent="Places" unique_id=1401415913 instance=ExtResource("22_ld3h0")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8, 0, 148)
+[node name="StairfootShrine" type="Node3D" parent="Places" unique_id=1947647687 instance=ExtResource("22_ld3h0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8, 0, 96)
 script = ExtResource("23_jpxhb")
 shrine_name = "Stairfoot Shrine"
 shrine_id = &"sm_stairfoot"
 metadata/pad = Vector2(3, 3)
 metadata/pad_blend = 2.0
 
-[node name="HamletShrine" type="Node3D" parent="Places" unique_id=1923011792 instance=ExtResource("22_ld3h0")]
+[node name="HamletShrine" type="Node3D" parent="Places" unique_id=167227922 instance=ExtResource("22_ld3h0")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -80, 0, 44)
 script = ExtResource("23_jpxhb")
 shrine_name = "Drowned Hamlet Shrine"
@@ -177,7 +177,7 @@ shrine_id = &"sm_hamlet"
 metadata/pad = Vector2(3, 3)
 metadata/pad_blend = 2.0
 
-[node name="ChapelShrine" type="Node3D" parent="Places" unique_id=1422579865 instance=ExtResource("22_ld3h0")]
+[node name="ChapelShrine" type="Node3D" parent="Places" unique_id=1976095709 instance=ExtResource("22_ld3h0")]
 transform = Transform3D(-0.9396926, 0, -0.34202015, 0, 1, 0, 0.34202015, 0, -0.9396926, -6, 0, -94)
 script = ExtResource("23_jpxhb")
 shrine_name = "Chapel Shrine"
@@ -185,106 +185,106 @@ shrine_id = &"sm_chapel"
 metadata/pad = Vector2(3, 3)
 metadata/pad_blend = 2.0
 
-[node name="Players" type="Node3D" parent="." unique_id=426076145]
+[node name="Players" type="Node3D" parent="." unique_id=985791632]
 
-[node name="PlayerSpawner" type="MultiplayerSpawner" parent="." unique_id=2110342997]
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="." unique_id=976736087]
 _spawnable_scenes = PackedStringArray("res://game/player/player.tscn")
 spawn_path = NodePath("../Players")
 
-[node name="SpawnPoints" type="Node3D" parent="." unique_id=1593376207 node_paths=PackedStringArray("terrain")]
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=342669939 node_paths=PackedStringArray("terrain")]
 script = ExtResource("7_gef22")
 terrain = NodePath("../Terrain")
 
-[node name="Spawn0" type="Marker3D" parent="SpawnPoints" unique_id=1946977831]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 160)
+[node name="Spawn0" type="Marker3D" parent="SpawnPoints" unique_id=707971992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 104)
 metadata/y_offset = 0.1
 
-[node name="Spawn1" type="Marker3D" parent="SpawnPoints" unique_id=1605043434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 158)
+[node name="Spawn1" type="Marker3D" parent="SpawnPoints" unique_id=1560606199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 102)
 metadata/y_offset = 0.1
 
-[node name="Spawn2" type="Marker3D" parent="SpawnPoints" unique_id=868486201]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 158)
+[node name="Spawn2" type="Marker3D" parent="SpawnPoints" unique_id=1422732620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 102)
 metadata/y_offset = 0.1
 
-[node name="Spawn3" type="Marker3D" parent="SpawnPoints" unique_id=87344951]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 154)
+[node name="Spawn3" type="Marker3D" parent="SpawnPoints" unique_id=1604293465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 98)
 metadata/y_offset = 0.1
 
-[node name="Arrivals" type="Node3D" parent="." unique_id=415964273]
+[node name="Arrivals" type="Node3D" parent="." unique_id=2029768705]
 
-[node name="from_highcrown" type="Node3D" parent="Arrivals" unique_id=380977444 node_paths=PackedStringArray("terrain")]
+[node name="from_highcrown" type="Node3D" parent="Arrivals" unique_id=1914906913 node_paths=PackedStringArray("terrain")]
 script = ExtResource("7_gef22")
 terrain = NodePath("../../Terrain")
 
-[node name="A0" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=989134878]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 160)
+[node name="A0" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=516581514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 104)
 metadata/y_offset = 0.1
 
-[node name="A1" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=1870730674]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 158)
+[node name="A1" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=887217092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 102)
 metadata/y_offset = 0.1
 
-[node name="A2" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=579906694]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 158)
+[node name="A2" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=1549644009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 102)
 metadata/y_offset = 0.1
 
-[node name="A3" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=1474603908]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 154)
+[node name="A3" type="Marker3D" parent="Arrivals/from_highcrown" unique_id=1530352197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 98)
 metadata/y_offset = 0.1
 
-[node name="GameSession" type="Node" parent="." unique_id=1415020110 node_paths=PackedStringArray("spawn_points", "players_root")]
+[node name="GameSession" type="Node" parent="." unique_id=1877508846 node_paths=PackedStringArray("spawn_points", "players_root")]
 script = ExtResource("24_fhmy7")
 spawn_points = NodePath("../SpawnPoints")
 players_root = NodePath("../Players")
 
-[node name="Hud" type="CanvasLayer" parent="." unique_id=954665187 instance=ExtResource("25_o2a5a")]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1440692492 instance=ExtResource("25_o2a5a")]
 script = ExtResource("26_vg6pi")
 
-[node name="Enemies" type="Node3D" parent="." unique_id=1994256027]
+[node name="Enemies" type="Node3D" parent="." unique_id=53433786]
 
-[node name="EnemySpawner" type="MultiplayerSpawner" parent="." unique_id=968639570]
+[node name="EnemySpawner" type="MultiplayerSpawner" parent="." unique_id=11680331]
 _spawnable_scenes = PackedStringArray("res://game/enemies/acolyte.tscn", "res://game/enemies/bandit_archer.tscn", "res://game/enemies/bandit_archer_ambush.tscn", "res://game/enemies/bandit_captain.tscn", "res://game/enemies/bandit_lookout.tscn", "res://game/enemies/bandit_pick.tscn", "res://game/enemies/bandit_rook.tscn", "res://game/enemies/bandit_sword.tscn", "res://game/enemies/bleacher.tscn", "res://game/enemies/bog_brute.tscn", "res://game/enemies/bog_lantern.tscn", "res://game/enemies/da_berserker.tscn", "res://game/enemies/da_blackguard.tscn", "res://game/enemies/da_blood_cultist.tscn", "res://game/enemies/da_plague_brute.tscn", "res://game/enemies/da_raider.tscn", "res://game/enemies/da_shaman.tscn", "res://game/enemies/drowned.tscn", "res://game/enemies/harl.tscn", "res://game/enemies/hc_aldous_grey.tscn", "res://game/enemies/hc_aubrecht.tscn", "res://game/enemies/hc_odo_vane.tscn", "res://game/enemies/hobb.tscn", "res://game/enemies/hound.tscn", "res://game/enemies/marauder.tscn", "res://game/enemies/mire_hound.tscn", "res://game/enemies/mire_witch.tscn", "res://game/enemies/sir_gaspard.tscn", "res://game/enemies/tallow.tscn", "res://game/enemies/war_dog.tscn", "res://game/enemies/wk_acolyte.tscn", "res://game/enemies/wk_bellringer.tscn", "res://game/enemies/wk_cleanser.tscn", "res://game/enemies/wk_crossbowman.tscn", "res://game/enemies/wk_executioner.tscn", "res://game/enemies/wk_inquisitor.tscn", "res://game/enemies/wk_recruit.tscn", "res://game/enemies/wk_sergeant.tscn", "res://game/enemies/wk_templar.tscn", "res://game/enemies/zealot.tscn")
 spawn_path = NodePath("../Enemies")
 
-[node name="SpawnDirector" type="Node" parent="." unique_id=1154000638 node_paths=PackedStringArray("enemies_root", "terrain")]
+[node name="SpawnDirector" type="Node" parent="." unique_id=911482702 node_paths=PackedStringArray("enemies_root", "terrain")]
 script = ExtResource("27_6405s")
 enemies_root = NodePath("../Enemies")
 terrain = NodePath("../Terrain")
 
-[node name="EnemySpawns" type="Node3D" parent="." unique_id=1032271676]
+[node name="EnemySpawns" type="Node3D" parent="." unique_id=2079922251]
 
-[node name="Causeway" type="Marker3D" parent="EnemySpawns" unique_id=596246927]
+[node name="Causeway" type="Marker3D" parent="EnemySpawns" unique_id=1658151099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 116)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="CausewayHounds" type="Marker3D" parent="EnemySpawns" unique_id=672615111]
+[node name="CausewayHounds" type="Marker3D" parent="EnemySpawns" unique_id=698124962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 80)
 script = ExtResource("28_aejx7")
 table = ExtResource("30_8duw2")
 patrol = PackedVector3Array()
 
-[node name="Hamlet" type="Marker3D" parent="EnemySpawns" unique_id=1754351623]
+[node name="Hamlet" type="Marker3D" parent="EnemySpawns" unique_id=1244107065]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0, 62)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="HamletWitch" type="Marker3D" parent="EnemySpawns" unique_id=60495556]
+[node name="HamletWitch" type="Marker3D" parent="EnemySpawns" unique_id=1984004504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -112, 0, 46)
 script = ExtResource("28_aejx7")
 table = ExtResource("31_270fv")
 patrol = PackedVector3Array()
 
-[node name="HamletWest" type="Marker3D" parent="EnemySpawns" unique_id=749133660]
+[node name="HamletWest" type="Marker3D" parent="EnemySpawns" unique_id=1705465814]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0, 30)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="Cuttings" type="Marker3D" parent="EnemySpawns" unique_id=873689163]
+[node name="Cuttings" type="Marker3D" parent="EnemySpawns" unique_id=171831569]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 96)
 script = ExtResource("28_aejx7")
 table = ExtResource("32_rmfm0")
@@ -292,19 +292,19 @@ patrol = PackedVector3Array()
 named_scene = ExtResource("33_l4034")
 named_chance = 0.12
 
-[node name="CuttingsCrew" type="Marker3D" parent="EnemySpawns" unique_id=1604517524]
+[node name="CuttingsCrew" type="Marker3D" parent="EnemySpawns" unique_id=116756376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, 84)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="CuttingsNorth" type="Marker3D" parent="EnemySpawns" unique_id=134424450]
+[node name="CuttingsNorth" type="Marker3D" parent="EnemySpawns" unique_id=694883302]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, 58)
 script = ExtResource("28_aejx7")
 table = ExtResource("30_8duw2")
 patrol = PackedVector3Array()
 
-[node name="WarCamp" type="Marker3D" parent="EnemySpawns" unique_id=1444570945]
+[node name="WarCamp" type="Marker3D" parent="EnemySpawns" unique_id=586762196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 0, 28)
 script = ExtResource("28_aejx7")
 table = ExtResource("34_lvq3v")
@@ -312,7 +312,7 @@ patrol = PackedVector3Array()
 named_scene = ExtResource("35_82e3u")
 named_chance = 0.12
 
-[node name="WarCampFire" type="Marker3D" parent="EnemySpawns" unique_id=946337113]
+[node name="WarCampFire" type="Marker3D" parent="EnemySpawns" unique_id=1453971051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134, 0, 44)
 script = ExtResource("28_aejx7")
 table = ExtResource("36_dyt6s")
@@ -320,19 +320,19 @@ patrol = PackedVector3Array()
 named_scene = ExtResource("37_46xrq")
 named_chance = 0.12
 
-[node name="WitchHut" type="Marker3D" parent="EnemySpawns" unique_id=1793751685]
+[node name="WitchHut" type="Marker3D" parent="EnemySpawns" unique_id=1736618463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, -36)
 script = ExtResource("28_aejx7")
 table = ExtResource("31_270fv")
 patrol = PackedVector3Array()
 
-[node name="RiverCrossing" type="Marker3D" parent="EnemySpawns" unique_id=1457010280]
+[node name="RiverCrossing" type="Marker3D" parent="EnemySpawns" unique_id=1919446634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -54, 0, -44)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="MidEast" type="Marker3D" parent="EnemySpawns" unique_id=2017718679]
+[node name="MidEast" type="Marker3D" parent="EnemySpawns" unique_id=2016419504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 30)
 script = ExtResource("28_aejx7")
 table = ExtResource("34_lvq3v")
@@ -340,13 +340,13 @@ patrol = PackedVector3Array()
 named_scene = ExtResource("38_8a6nm")
 named_chance = 0.12
 
-[node name="MidWest" type="Marker3D" parent="EnemySpawns" unique_id=835339172]
+[node name="MidWest" type="Marker3D" parent="EnemySpawns" unique_id=820384281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, -8)
 script = ExtResource("28_aejx7")
 table = ExtResource("32_rmfm0")
 patrol = PackedVector3Array()
 
-[node name="WestRaiders" type="Marker3D" parent="EnemySpawns" unique_id=1513127370]
+[node name="WestRaiders" type="Marker3D" parent="EnemySpawns" unique_id=44622050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, -20)
 script = ExtResource("28_aejx7")
 table = ExtResource("36_dyt6s")
@@ -354,67 +354,67 @@ patrol = PackedVector3Array()
 named_scene = ExtResource("38_8a6nm")
 named_chance = 0.12
 
-[node name="ChapelApproach" type="Marker3D" parent="EnemySpawns" unique_id=2034216761]
+[node name="ChapelApproach" type="Marker3D" parent="EnemySpawns" unique_id=890492929]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, -80)
 script = ExtResource("28_aejx7")
 table = ExtResource("39_cxt7r")
 patrol = PackedVector3Array()
 
-[node name="Chapel" type="Marker3D" parent="EnemySpawns" unique_id=1088291807]
+[node name="Chapel" type="Marker3D" parent="EnemySpawns" unique_id=1367713613]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -108)
 script = ExtResource("28_aejx7")
 table = ExtResource("40_3tfie")
 patrol = PackedVector3Array()
 
-[node name="Barrow" type="Marker3D" parent="EnemySpawns" unique_id=1444307840]
+[node name="Barrow" type="Marker3D" parent="EnemySpawns" unique_id=1543458012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -116)
 script = ExtResource("28_aejx7")
 table = ExtResource("32_rmfm0")
 patrol = PackedVector3Array()
 
-[node name="BarrowHounds" type="Marker3D" parent="EnemySpawns" unique_id=1462035153]
+[node name="BarrowHounds" type="Marker3D" parent="EnemySpawns" unique_id=1034121547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 0, -100)
 script = ExtResource("28_aejx7")
 table = ExtResource("30_8duw2")
 patrol = PackedVector3Array()
 
-[node name="East" type="Marker3D" parent="EnemySpawns" unique_id=2087318710]
+[node name="East" type="Marker3D" parent="EnemySpawns" unique_id=2032526876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 0, 0)
 script = ExtResource("28_aejx7")
 table = ExtResource("30_8duw2")
 patrol = PackedVector3Array()
 
-[node name="West" type="Marker3D" parent="EnemySpawns" unique_id=300226567]
+[node name="West" type="Marker3D" parent="EnemySpawns" unique_id=534108452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -140, 0, -60)
 script = ExtResource("28_aejx7")
 table = ExtResource("29_uffc5")
 patrol = PackedVector3Array()
 
-[node name="EdgeN" type="StaticBody3D" parent="." unique_id=2014788100 groups=["see_through"]]
+[node name="EdgeN" type="StaticBody3D" parent="." unique_id=335644217 groups=["see_through"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -192)
 
-[node name="Shape" type="CollisionShape3D" parent="EdgeN" unique_id=1747208808]
+[node name="Shape" type="CollisionShape3D" parent="EdgeN" unique_id=1925698817]
 shape = SubResource("BoxShape3D_oxtvj")
 
-[node name="EdgeS" type="StaticBody3D" parent="." unique_id=837041727 groups=["see_through"]]
+[node name="EdgeS" type="StaticBody3D" parent="." unique_id=1032670120 groups=["see_through"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 192)
 
-[node name="Shape" type="CollisionShape3D" parent="EdgeS" unique_id=1863490845]
+[node name="Shape" type="CollisionShape3D" parent="EdgeS" unique_id=556841487]
 shape = SubResource("BoxShape3D_ensqy")
 
-[node name="EdgeW" type="StaticBody3D" parent="." unique_id=205261944 groups=["see_through"]]
+[node name="EdgeW" type="StaticBody3D" parent="." unique_id=379886942 groups=["see_through"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -192, 20, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="EdgeW" unique_id=1575632443]
+[node name="Shape" type="CollisionShape3D" parent="EdgeW" unique_id=1325880230]
 shape = SubResource("BoxShape3D_m4owh")
 
-[node name="EdgeE" type="StaticBody3D" parent="." unique_id=2110021763 groups=["see_through"]]
+[node name="EdgeE" type="StaticBody3D" parent="." unique_id=129154685 groups=["see_through"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 192, 20, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="EdgeE" unique_id=949302000]
+[node name="Shape" type="CollisionShape3D" parent="EdgeE" unique_id=213300262]
 shape = SubResource("BoxShape3D_05vfp")
 
-[node name="Woods" type="Node3D" parent="." unique_id=1883932025 node_paths=PackedStringArray("terrain")]
+[node name="Woods" type="Node3D" parent="." unique_id=452982989 node_paths=PackedStringArray("terrain")]
 script = ExtResource("41_6oukx")
 terrain = NodePath("../Terrain")
 scenes = Array[PackedScene]([ExtResource("42_t6ufv")])
@@ -430,7 +430,7 @@ species_from_land = true
 near_until = 40.0
 per_tree_lod = true
 
-[node name="Rocks" type="Node3D" parent="." unique_id=1294012151 node_paths=PackedStringArray("terrain")]
+[node name="Rocks" type="Node3D" parent="." unique_id=24492258 node_paths=PackedStringArray("terrain")]
 script = ExtResource("41_6oukx")
 terrain = NodePath("../Terrain")
 scenes = Array[PackedScene]([ExtResource("43_7af8i")])
@@ -444,14 +444,14 @@ density = 0.45
 max_slope = 2.0
 sink = 0.35
 
-[node name="Shrubs" type="Node3D" parent="." unique_id=1305049082 node_paths=PackedStringArray("terrain")]
+[node name="Shrubs" type="Node3D" parent="." unique_id=1313728347 node_paths=PackedStringArray("terrain")]
 script = ExtResource("44_31bs5")
 terrain = NodePath("../Terrain")
 models = PackedStringArray("shrub_02", "shrub_03")
 spacing = 3.5
 scatter_seed = 317
 
-[node name="Ferns" type="Node3D" parent="." unique_id=1044434479 node_paths=PackedStringArray("terrain")]
+[node name="Ferns" type="Node3D" parent="." unique_id=109183410 node_paths=PackedStringArray("terrain")]
 script = ExtResource("44_31bs5")
 terrain = NodePath("../Terrain")
 models = PackedStringArray("fern_02")
@@ -459,14 +459,14 @@ layer = "ferns"
 spacing = 2.5
 scatter_seed = 41
 
-[node name="Weeds" type="Node3D" parent="." unique_id=1025472107 node_paths=PackedStringArray("terrain")]
+[node name="Weeds" type="Node3D" parent="." unique_id=222028484 node_paths=PackedStringArray("terrain")]
 script = ExtResource("44_31bs5")
 terrain = NodePath("../Terrain")
 models = PackedStringArray("nettle_plant", "weed_plant_02")
 layer = "weeds"
 scatter_seed = 91
 
-[node name="Deadwood" type="Node3D" parent="." unique_id=614508425 node_paths=PackedStringArray("terrain")]
+[node name="Deadwood" type="Node3D" parent="." unique_id=1726815277 node_paths=PackedStringArray("terrain")]
 script = ExtResource("44_31bs5")
 terrain = NodePath("../Terrain")
 models = PackedStringArray("tree_stump_01", "tree_stump_02", "dead_tree_trunk", "dry_branches_medium_01")
@@ -474,47 +474,47 @@ layer = "deadwood"
 spacing = 6.0
 scatter_seed = 13
 
-[node name="Fungi" type="Node3D" parent="." unique_id=1276167120 node_paths=PackedStringArray("terrain")]
+[node name="Fungi" type="Node3D" parent="." unique_id=1589209354 node_paths=PackedStringArray("terrain")]
 script = ExtResource("44_31bs5")
 terrain = NodePath("../Terrain")
 models = PackedStringArray("plant:fungi")
 layer = "fungi"
 scatter_seed = 160
 
-[node name="Vignette" type="CanvasLayer" parent="." unique_id=564961710]
+[node name="Vignette" type="CanvasLayer" parent="." unique_id=1364933263]
 layer = 0
 
-[node name="Rect" type="ColorRect" parent="Vignette" unique_id=1397204327]
+[node name="Rect" type="ColorRect" parent="Vignette" unique_id=1585783822]
 material = ExtResource("45_e2eje")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="DistanceCull" type="Node" parent="." unique_id=2031077536]
+[node name="DistanceCull" type="Node" parent="." unique_id=2028389982]
 script = ExtResource("46_luysm")
 
-[node name="ShadowBudget" type="Node" parent="." unique_id=1684882436]
+[node name="ShadowBudget" type="Node" parent="." unique_id=694308365]
 script = ExtResource("47_28mxa")
 
-[node name="EnemySleep" type="Node" parent="." unique_id=189069303]
+[node name="EnemySleep" type="Node" parent="." unique_id=227902494]
 script = ExtResource("48_68m45")
 
-[node name="Mist" type="Node3D" parent="." unique_id=790721829 node_paths=PackedStringArray("terrain")]
+[node name="Mist" type="Node3D" parent="." unique_id=1079129335 node_paths=PackedStringArray("terrain")]
 script = ExtResource("49_ro12k")
 terrain = NodePath("../Terrain")
 
-[node name="Pools" type="MeshInstance3D" parent="." unique_id=564322980]
+[node name="Pools" type="MeshInstance3D" parent="." unique_id=526294132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 material_override = ExtResource("5_a7rce")
 mesh = SubResource("PlaneMesh_6e26x")
 
-[node name="Exits" type="Node3D" parent="." unique_id=796407785 node_paths=PackedStringArray("terrain")]
+[node name="Exits" type="Node3D" parent="." unique_id=618232543 node_paths=PackedStringArray("terrain")]
 script = ExtResource("7_gef22")
 terrain = NodePath("../Terrain")
 
-[node name="ToHighcrown" type="Node3D" parent="Exits" unique_id=1817113291]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 176)
+[node name="ToHighcrown" type="Node3D" parent="Exits" unique_id=1640883415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 180)
 script = ExtResource("50_4sqdv")
 arrival = "from_sallow_mire"
 place_name = "Highcrown (the Postern Stair)"

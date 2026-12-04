@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kingdom-dashboard",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$env:KINGDOM_DASHBOARD_NO_BROWSER='1'; & ./tools/dashboard/server.ps1"],
+      "port": 8765
+    }
+  ]
+}

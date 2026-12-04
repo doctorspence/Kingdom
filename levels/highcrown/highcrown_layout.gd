@@ -83,6 +83,10 @@ static var ROADS := [
 		"width": 6.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 3},
 	{"points": PackedVector2Array([Vector2(0, 54), Vector2(0, 36), Vector2(0, 9), Vector2(0, -7.2), Vector2(0, -25.2)]),
 		"width": 6.0, "shoulder": 2.0, "ditch": 0.0, "smooth": 3},
+	# Out of the North Postern to the top of the Postern Stair, down into the Sallow Mire (the open
+	# world joins it on at the north edge, x 36 here is the Mire's x 0).
+	{"points": PackedVector2Array([Vector2(36, -110), Vector2(36, -140), Vector2(36, -180), Vector2(36, -229)]),
+		"width": 4.0, "shoulder": 2.0, "ditch": 0.0, "smooth": 5},
 ]
 static var TRACKS := [
 	{"points": PackedVector2Array([Vector2(0, 158.4), Vector2(27, 167.4), Vector2(72, 176.4), Vector2(109.8, 185.4)])},   # to the Siege Lines Shrine and the Gorge Path

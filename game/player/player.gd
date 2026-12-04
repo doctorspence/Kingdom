@@ -195,6 +195,10 @@ var net_class := &""
 var net_body := 0
 var net_color := 0
 var net_level := 1
+## The last blow this player took, for the body's reaction on every screen:
+## (push x, push z, kind 0 = flesh / 1 = block, count). The push's length is its strength.
+var net_react := Vector4.ZERO
+var _seen_react := 0.0
 ## The subclass id friends see (empty = none).
 var net_subclass := &""
 ## Item IDs in your hands (so friends see your weapon and shield).
@@ -230,6 +234,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group(&"player")
+	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
 	_make_lantern()
 	# The body itself never rotates; only the visible model turns.
 	if net_pos != Vector3.ZERO:
@@ -345,12 +350,28 @@ func _apply_look() -> void:
 		model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
+	model.guard_style = _guard_style()
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1)
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
 		model.set_armor(pair[0], worn.model_scene if worn else null)
 	model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+
+
+## How the raised guard looks: with a shield, behind the shield ("", the animation as
+## it is); without one, behind the weapon (see game/characters/weapon_guard.gd).
+func _guard_style() -> StringName:
+	if shield or weapon == null or weapon.visual_scene == null:
+		return &""
+	var id := String(weapon.id)
+	if weapon.light_combo.size() > 0 and weapon.light_combo[0].projectile_speed > 0.0 and id.ends_with("bow"):
+		return &"bow"
+	if id.ends_with("staff") or id.ends_with("spear"):
+		return &"staff"
+	if id.ends_with("dagger"):
+		return &"dagger"
+	return &"two_hand" if weapon.two_handed else &"one_hand"
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -547,7 +568,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	to_attacker.y = 0.0
 	var holding_line := effects.any("block_all")
 	var in_front := holding_line or rad_to_deg(model.forward().angle_to(to_attacker)) <= tuning.block_arc * 0.5
-	var damage := hit.damage * (1.0 - HitInfo.armor_reduction(armor(), hit.attacker_level)) * effects.damage_taken_mult()
+	var damage := hit.damage * (1.0 - HitInfo.armor_reduction(stats.effective_armor() if stats else armor(), hit.attacker_level)) * effects.damage_taken_mult()
 	if (is_blocking or holding_line) and in_front and not hit.unblockable:
 		if hit.parryable and is_parrying():
 			# Deflects in a row ring higher each time: the rhythm you can hear.
@@ -568,6 +589,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			_last_guard_press = -99.0
 			_guard_react = 0.2
 			model.play(&"ual2/Sword_Block", 0.04, 1.6, true)
+			_react(-to_attacker, 0.35, &"block")  # a clean deflect barely moves you
 			return HitInfo.Result.PARRIED
 		var held := _shield_in_hand()
 		var reduction := shield.block_reduction if held else weapon.block_reduction
@@ -578,9 +600,13 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		camera_rig.add_shake(0.2)
 		caster.on_blocked()
 		# A blocked blow shoves you back (a deflect doesn't).
-		var shove := -to_attacker.normalized() * tuning.block_pushback * clampf(damage / 25.0, 0.5, 1.6)
+		var weight := clampf(damage / 25.0, 0.5, 1.6)
+		var shove := -to_attacker.normalized() * tuning.block_pushback * weight
 		velocity.x += shove.x
 		velocity.z += shove.z
+		# The guard is driven back into you; harder for a heavy blow or a bare weapon.
+		var heavy_blow := hit.hit_stop >= tuning.block_heavy_hit_stop
+		_react(-to_attacker, weight * (1.3 if heavy_blow else 1.0) * (1.0 if held else 1.2), &"block")
 		var chip := damage * (1.0 - reduction)
 		if chip > 0.0:
 			_apply_damage(chip)
@@ -593,7 +619,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			CombatFx.word(chest + Vector3.UP * 0.5, "Blocked")
 		return HitInfo.Result.BLOCKED
 
-	# Clean hit.
+	# Clean hit: the body is knocked away from the blow.
+	_react(-to_attacker, clampf(damage / 18.0, 0.45, 1.8), &"flesh")
 	CombatFx.blood(chest, -to_attacker.normalized())
 	_share_fx(0, chest, -to_attacker.normalized())
 	camera_rig.add_shake(0.45 if damage >= 30.0 else 0.3)
@@ -617,6 +644,15 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		_stagger(tuning.flinch_time)
 		CombatFx.word(chest + Vector3.UP * 0.5, "Interrupted")
 	return HitInfo.Result.HIT
+
+
+## The body gives with a blow (CharacterModel.react), here and on every other screen.
+func _react(push: Vector3, strength: float, kind: StringName) -> void:
+	push.y = 0.0
+	push = push.normalized() if push.length() > 0.001 else -model.forward()
+	model.react(push, strength, kind)
+	net_react = Vector4(push.x * strength, push.z * strength, 1.0 if kind == &"block" else 0.0, net_react.w + 1.0)
+	_seen_react = net_react.w
 
 
 ## Stamina a blow costs when it lands on your guard: a flat share of max stamina
@@ -1473,6 +1509,12 @@ func _proxy_update(delta: float) -> void:
 		global_position = global_position.lerp(net_pos, 1.0 - exp(-18.0 * delta))
 	model.rotation.y = lerp_angle(model.rotation.y, net_yaw, 1.0 - exp(-18.0 * delta))
 	model.mirror(net_anim, net_anim_speed, net_anim_count)
+	if net_react.w != _seen_react:
+		var first := _seen_react == 0.0 and net_react.w > 1.0  # just joined: an old blow, not a new one
+		_seen_react = net_react.w
+		var push := Vector3(net_react.x, 0.0, net_react.y)
+		if not first and push.length() > 0.001:
+			model.react(push, push.length(), &"block" if net_react.z > 0.5 else &"flesh")
 	state = net_state as State
 	health = net_health
 	if stats and stats.level != net_level:
@@ -2339,6 +2381,7 @@ func _stagger(duration: float) -> void:
 func _guard_break() -> void:
 	_stun_time = tuning.guard_break_time
 	_set_state(State.GUARD_BREAK)
+	_react(-model.forward(), 1.8, &"block")  # the guard is battered aside
 	CombatFx.word(global_position + Vector3.UP * 2.0, "Guard broken")
 	model.play_fitted(CharacterModel.ANIM_GUARD_BREAK, tuning.guard_break_time, 0.05)
 

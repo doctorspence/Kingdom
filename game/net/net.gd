@@ -19,7 +19,7 @@ const MENU_SCENE := "res://game/ui/main_menu.tscn"
 ## The open world: the zones in REALM_ZONES loaded side by side (levels/realm/realm.gd), so you
 ## walk from the Tithelands' outpost into Highcrown's war camp without a loading screen.
 const REALM_SCENE := "res://levels/realm/realm.tscn"
-const REALM_ZONES: Array[String] = ["tithelands", "highcrown"]
+const REALM_ZONES: Array[String] = ["tithelands", "highcrown", "sallow_mire"]
 const WORLD_SCENE := REALM_SCENE
 ## The world to load (automated checks use the small arena).
 var world_scene := WORLD_SCENE
@@ -108,13 +108,13 @@ const ZONES := {
 }
 ## Where each zone sits in the one world (realm metres: x east, y up, z south), so the zones
 ## join up: the Tithelands' village road runs straight on into Highcrown's war camp, and
-## Highcrown's North Postern leads down into the Mire (docs/approach/approach_plan.png).
-## A point in a zone is at ZONE_ORIGINS[zone] + its local position. The Mire's height is a
-## placeholder until it is joined on without loading.
+## Highcrown's North Postern leads down the Postern Stair into the Mire, a basin under the
+## castle's north side whose cliff top is level with Highcrown's ground (docs/approach/approach_plan.png).
+## A point in a zone is at ZONE_ORIGINS[zone] + its local position.
 const ZONE_ORIGINS := {
 	"tithelands": Vector3(0, 0, 0),
 	"highcrown": Vector3(0, 5, -412),
-	"sallow_mire": Vector3(36, 0, -842),
+	"sallow_mire": Vector3(36, -7.5, -842),
 }
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.

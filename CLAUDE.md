@@ -28,6 +28,7 @@ Before working on an area, read its doc:
 | Checklist by phase, playtest (🧪) items | `TODO.md` |
 | The development team: 12 agents in `.claude/agents/` (see "Agent team" below) | `KINGDOM_AGENT_WORKFLOW.md` |
 | The older AI studio (`kingdom-*` agents) and its board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
+| ChatGPT ⇄ Claude bridge: inbox entry types, approval rule, outbox, game reports with screenshots, the scheduled check | `CHATGPT_BRIDGE.md` + `CLAUDE_OUTBOX.md` + `reports/LATEST.md` |
 | Highcrown (castle, zone 2), the Sallow Mire (swamp, zone 3), zone travel, the faction tiers, the new enemies | `CASTLE_SWAMP_PLAN.md` |
 
 ## How to work (from SPEC.md)
@@ -48,6 +49,7 @@ A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are i
 - `qa-engineer` reviews every substantial change.
 - Agents respect the docs and canon labels (workflow section E) and never edit `SPEC.md`.
 - The older `kingdom-*` and `highcrown-*` agents are still installed; workflow section H says when to use them.
+- Team dashboard (who is doing what, start new tasks): double-click `tools/dashboard/Start dashboard.cmd` (workflow section K).
 
 ## After making changes
 - Update `HANDOFF.md` ("Where we are"), tick items in `TODO.md` / `PRIORITIES.md`, and update the area doc if the design changed.
@@ -56,3 +58,5 @@ A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are i
 
 ## Design decisions made in ChatGPT
 They arrive in `DESIGN_INBOX.md`: written there by ChatGPT or Codex through GitHub, or pasted in by the owner. If the owner pastes a decision straight into chat, add it to the inbox under "Waiting" first, then handle it like the others.
+
+Since 2026-12-01 the **bridge** in `CHATGPT_BRIDGE.md` applies: an inbox entry marked "decided" counts as the owner's approval (stop only on clashes with `SPEC.md` or established canon, and the other cases listed there). Answer every entry in `CLAUDE_OUTBOX.md`, and run `tools/game_report.ps1` so ChatGPT can see the result in `reports/LATEST.md`. A scheduled task on the owner's PC checks the inbox.

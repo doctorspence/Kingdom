@@ -4,8 +4,9 @@ extends Node
 ##   a:    joins (the open world is the default, so nothing is reloaded), then walks out of the
 ##         village's north gate over the border into Highcrown's war camp: no loading, and the
 ##         host sees it get there.
-## Then both walk into the exit to the Sallow Mire; the host moves the party, the friend
-## loads the mire and joins again. Prints RESULT lines. Start the host first:
+## Then the host takes the party to the Sallow Mire (also in the open world): both step to the
+## foot of the Postern Stair, nothing loads, and they still see each other. Prints RESULT lines.
+## Start the host first:
 ##   Godot_console --headless --path . --script res://tests/run.gd -- net_travel_check host
 ##   Godot_console --headless --path . --script res://tests/run.gd -- net_travel_check a
 ## (tests/run_net_travel_check.ps1 does both.)
@@ -58,17 +59,22 @@ func _host() -> void:
 		await get_tree().create_timer(0.2).timeout
 		t += 0.2
 	_result(crossed, "the host sees the friend walk into Highcrown's war camp (no loading)")
-	await _gather("ToSallowMire", "SallowMire", 40.0)
-	p = await _wait_scene("SallowMire", 60.0)
-	_result(p != null, "the host is in the Sallow Mire")
-	ok = await _wait_players(2, 90.0)
-	_result(ok, "the friend joined again in the Sallow Mire")
-	if ok:
-		await get_tree().create_timer(3.0).timeout
-		for q in get_tree().get_nodes_in_group(&"player"):
-			if q != get_tree().get_first_node_in_group(&"local_player"):
-				var d := Vector2(q.global_position.x, q.global_position.z).distance_to(Vector2(0, 158))
-				_result(d < 12.0, "the friend stands at the stair foot here too (%.1f m)" % d)
+	await get_tree().create_timer(6.0).timeout  # the friend has walked into the camp
+	var scene := get_tree().current_scene
+	_clear_enemies()
+	Net.travel("sallow_mire", "")
+	await get_tree().create_timer(4.0).timeout
+	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 103)
+	_result(get_tree().current_scene == scene, "the party went to the Sallow Mire without loading")
+	_result(p.zone() != null and String(p.zone().zone_id) == "sallow_mire", "the host is in the Sallow Mire")
+	var seen := false
+	for q in get_tree().get_nodes_in_group(&"player"):
+		if q != get_tree().get_first_node_in_group(&"local_player"):
+			var d := Vector2(q.global_position.x, q.global_position.z).distance_to(Vector2(foot.x, foot.z))
+			seen = d < 12.0
+			_result(seen, "the friend stands at the stair foot here too (%.1f m)" % d)
+	if not seen:
+		_result(false, "the friend is there at all")
 	await get_tree().create_timer(6.0).timeout  # let the friend finish
 
 
@@ -95,15 +101,16 @@ func _friend() -> void:
 	await get_tree().create_timer(2.0).timeout
 	_result(get_tree().current_scene == scene, "walked into Highcrown's war camp without loading")
 	_result(p.zone() != null and String(p.zone().zone_id) == "highcrown", "the friend is in Highcrown now")
-	await _gather("ToSallowMire", "SallowMire", 40.0)
-	p = await _wait_scene("SallowMire", 90.0)
-	_result(p != null, "followed the party into the Sallow Mire")
-	if p:
-		await get_tree().create_timer(2.0).timeout
-		_result(multiplayer.has_multiplayer_peer() and multiplayer.get_unique_id() != 1, "connected again after travelling")
-		var d := Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(0, 158))
-		_result(d < 12.0, "standing at the foot of the Postern Stair (%.1f m)" % d)
-		_result(Net.mode == Net.Mode.JOIN, "still a friend (not hosting)")
+	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 103)
+	var t := 0.0
+	while t < 30.0 and Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(foot.x, foot.z)) > 12.0:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	_result(get_tree().current_scene == scene, "followed the party into the Sallow Mire without loading")
+	var d := Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(foot.x, foot.z))
+	_result(d < 12.0, "standing at the foot of the Postern Stair (%.1f m)" % d)
+	_result(multiplayer.has_multiplayer_peer() and multiplayer.get_unique_id() != 1, "still connected")
+	_result(Net.mode == Net.Mode.JOIN, "still a friend (not hosting)")
 
 
 ## Keep our own character in the exit until the zone changes.
