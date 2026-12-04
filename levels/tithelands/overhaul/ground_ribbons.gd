@@ -141,20 +141,31 @@ void fragment() {
 	vec3 col = mix(path_c * vec3(0.5, 0.44, 0.4), dirt_c * vec3(0.7, 0.58, 0.5), smoothstep(0.35, 0.7, n1));
 	float splash = smoothstep(0.52, 0.72, n2 + 0.2 * n3) * (1.0 - crown) * (1.0 - groove);
 	col = mix(col, mud_c * vec3(0.38, 0.31, 0.26), splash * 0.8);
-	col = mix(col, mud_c * vec3(0.2, 0.165, 0.14), groove);
-	// a faint lighter lip where the groove wall catches the light
-	float lip = groove * (1.0 - groove) * 4.0;
-	col += vec3(0.05, 0.043, 0.035) * lip * (1.0 - 0.5 * wetness);
+	// Grooves: ragged edges and uneven width (noise pushes the mask in and out), a dark rough floor that is
+	// darkest down the middle, and a pale dry lip on both banks so the cut reads from far away and at night.
+	float gm = groove + (n4 - 0.5) * 0.5 + (n3 - 0.5) * 0.3 * (0.4 + groove);
+	float cut = smoothstep(0.26, 0.5, gm);
+	float deep = smoothstep(0.55, 0.95, groove + (n3 - 0.5) * 0.3);
+	col = mix(col, mud_c * vec3(0.17, 0.14, 0.115), cut);
+	col = mix(col, mud_c * vec3(0.07, 0.057, 0.047), cut * (0.35 + 0.65 * deep));
+	float lipm = smoothstep(0.08, 0.26, gm) * (1.0 - smoothstep(0.26, 0.46, gm));
+	float lipn = 0.55 + 0.9 * smoothstep(0.3, 0.7, n2);
+	col += (dirt_c * vec3(0.55, 0.46, 0.36)) * lipm * lipn * (1.0 - 0.5 * wetness);
+	// Hoof-churned patches: pitted, broken earth along the road where the herds were driven.
+	float patch = smoothstep(0.56, 0.7, vn(w * 0.33 + 17.0)) * (1.0 - cut) * (1.0 - 0.6 * crown);
+	float pits = smoothstep(0.5, 0.72, n4 + 0.2 * (n3 - 0.5));
+	col = mix(col, col * 0.4, patch * pits);
+	col += vec3(0.05, 0.042, 0.032) * patch * smoothstep(0.72, 0.8, n4) * (1.0 - 0.5 * wetness);
 	float gravel = smoothstep(0.76, 0.86, n4) * crown;
 	col = mix(col, vec3(0.1, 0.095, 0.09), gravel * 0.75);
-	float tuft = smoothstep(0.64, 0.74, n3 + 0.15 * n2) * crown * (1.0 - groove);
+	float tuft = smoothstep(0.64, 0.74, n3 + 0.15 * n2) * crown * (1.0 - cut);
 	col = mix(col, vec3(0.09, 0.08, 0.05), tuft * 0.3);
 	// keep the earth muted and cool: less orange, so it sits with the terrain at night
 	float lum = dot(col, vec3(0.33, 0.34, 0.33));
 	col = mix(vec3(lum), col, 0.6) * 0.88;
 	float wet = wetness;
-	col *= 1.0 - 0.38 * wet * (0.5 + 0.5 * (groove + splash));
-	float rough = mix(0.94, 0.55, wet * (0.4 + 0.6 * max(groove, splash)));
+	col *= 1.0 - 0.38 * wet * (0.5 + 0.5 * (cut + splash));
+	float rough = mix(0.95 + 0.04 * cut, 0.55, wet * (0.4 + 0.6 * max(groove, splash)));
 	// uneven pools: the deepest spots fill first, broken by slow noise, joining up only when soaked
 	float pn = clamp(0.5 * vn(w * 1.3 + 31.0) + 0.5 * vn(w * 0.45 + 5.0), 0.0, 1.0);
 	float level = 1.12 - 0.85 * wet;
@@ -369,7 +380,7 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 	var l := 0.0
 	while l <= span + 0.001:
 		lat.append(minf(l, span))
-		l += 0.2 if l < 1.5 else 0.4
+		l += 0.12 if l < 1.7 else 0.4
 	var cols: Array = []
 	for i in range(lat.size() - 1, 0, -1):
 		cols.append(-float(lat[i]))
@@ -404,7 +415,7 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			df = minf(1.0, df + 0.35)
 		var gl := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7, p.y * 0.7 + 50.0)
 		var gr := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7 + 90.0, p.y * 0.7)
-		var gw := 0.26 + 0.1 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
+		var gw := 0.31 + 0.12 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		var edge := minf(minf(p.x - bounds.position.x, bounds.end.x - p.x), minf(p.y - bounds.position.y, bounds.end.y - p.y))
 		var endfade := smoothstep(0.0, 4.0, edge)
 		for c in n:
@@ -414,8 +425,10 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			var gm := exp(-pow((a - gc) / gw, 2.0))
 			if a < 0.3:
 				gm = maxf(gm, 0.25 * df * (1.0 - a / 0.3) * (0.5 + noise.get_noise_2d(p.x * 3.0, p.y * 3.0)))  # the hoof-worn middle dips a little
-			var shoulder := 0.05 * (1.0 - smoothstep(half - 1.0, span, a))
-			var y := 0.018 + shoulder + 0.012 * (1.0 - smoothstep(0.0, 0.5, a)) - 0.06 * df * gm
+			var shoulder := 0.04 * (1.0 - smoothstep(half - 1.0, span, a))
+			# a low lip of thrown-up earth on the outer bank of each groove (the crown stays within +0.08 m)
+			var lipr := 0.02 * df * exp(-pow((a - (gc + gw * 1.3)) / (gw * 0.55), 2.0))
+			var y := 0.018 + shoulder + lipr + 0.012 * (1.0 - smoothstep(0.0, 0.5, a)) - 0.065 * df * gm
 			var lowness := df * gm
 			if ditch:
 				var dit := exp(-pow((a - (half + 1.5)) / 0.55, 2.0))

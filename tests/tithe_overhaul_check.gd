@@ -1,11 +1,12 @@
 extends Node
 ## Automated check of the Tithelands overhaul dressing and lights (docs/tithelands_overhaul/PLAN.md 1.5).
 ##   Godot --headless --path . --script res://tests/run.gd -- tithe_overhaul_check [nodress]
-## "nodress" frees OverhaulDressing and OverhaulLights before the zone is added (A/B baseline).
+## "nodress" frees OverhaulDressing, OverhaulLights and the round-2 nodes before the zone is added (A/B baseline).
 ## Checks: both nodes exist (with item counts and a checksum), the keep-out rules, walk sweeps with a
 ## player-sized capsule, a raid march to the real Camp Hearth with and without the dressing, no forbidden scenes.
 
 const KeepOut := preload("res://levels/tithelands/overhaul/keep_out.gd")
+const ROUND2 := ["OverhaulFields", "OverhaulWalls", "OverhaulCottages", "OverhaulCrows", "OverhaulBushes"]  # round 2 nodes (ROUND2_PLAN.md)
 
 var zone: Node3D
 var terrain: ZoneTerrain
@@ -23,7 +24,7 @@ func _run() -> void:
 	var nodress := "nodress" in OS.get_cmdline_user_args()
 	zone = load("res://levels/tithelands/tithelands.tscn").instantiate()
 	if nodress:
-		for n in ["OverhaulDressing", "OverhaulLights"]:
+		for n in ["OverhaulDressing", "OverhaulLights"] + ROUND2:
 			var node := zone.get_node_or_null(n)
 			if node:
 				node.free()
@@ -102,6 +103,16 @@ func _keep_out() -> void:
 		var solid := not n3.find_children("*", "CollisionObject3D", true, false).is_empty()
 		for v in KeepOut.check(zone, terrain, n3.global_position, box, solid, ""):
 			print("  KEEP-OUT (lights) %s: %s" % [n3.name, v])
+			bad += 1
+	# Round-2 nodes report their own KeepOut findings in `violations`.
+	for n in ROUND2:
+		var r2 := zone.get_node_or_null(n)
+		if r2 == null:
+			print("  KEEP-OUT %s missing" % n)
+			bad += 1
+			continue
+		for v in r2.get("violations"):
+			print("  KEEP-OUT (%s) %s" % [n, v])
 			bad += 1
 	_check("keep-out rules: %d violations" % bad, bad == 0)
 
@@ -231,6 +242,10 @@ func _raids(nodress: bool) -> void:
 	# arrives without it must arrive with it, no more than 15% (+1.5 s of noise) slower.
 	dress.free()
 	lights.free()
+	for n in ROUND2:
+		var r2 := zone.get_node_or_null(n)
+		if r2:
+			r2.free()
 	dress = null
 	lights = null
 	await _frames(5)

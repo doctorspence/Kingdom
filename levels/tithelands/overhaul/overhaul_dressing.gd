@@ -7,21 +7,40 @@ extends Node3D
 ## GROUPS : [centre_x, centre_z, turn_deg, [ITEM, ...]]   ITEM = [asset, x, z, turn_deg, lift, opts]
 ##   asset: "outpost:folder/ID_name", "props:folder/ID_name", "hideout:folder/name", "nature:id" or res://...
 ##   opts : solid (default false: collision removed), tilt (Vector3 degrees, local, after the turn),
-##          scale (float), shadow (bool; default on only if taller than 1 m), settle (default true for
+##          scale (float), shadow (bool; default on only if taller than 2.5 m, or solid and taller than 1 m), settle (default true for
 ##          tilted items: rest the lowest point on the ground, lift then means sink if negative).
 ## DEBRIS : ["disc", source, cx, cz, radius, count, seed, scale_min, scale_max, sink, opts]
 ##          ["line", source, which, off_min, off_max, per_100m, seed, scale_min, scale_max, sink, z_min, z_max]
 ##          source "plant:<kind>", "kit:<kind>" or a scene path; which = tithe_road|mill_lane|east_lane|walls|fields.
 ##          opts (disc): rmin (inner radius), arc ([from_deg, to_deg], math angle in x/z).
+## FENCES : static func fences() -> Array in any data script; entries [asset, [Vector2 corner, ...], opts]
+##   asset: a fence section scene with a post at both ends ("outpost:cottages/CO07_garden_fence" or
+##          "outpost:stable/ST13_horse_fence_section"; other sections need a row in fence_run.gd HINTS).
+##   corners: world metres (x, z) of the post centres where fences meet; the run follows them in order.
+##   opts : closed (bool, last corner joins the first), gaps ([segment index, ...] left open: segment i runs from
+##          corner i to corner i+1), fallen ([segment index, ...] laid down on the ground), lean ({segment: degrees}
+##          rolled about its length, leaning), fall_sign (1 or -1: which side fallen pieces tip to), solid (default
+##          false: no collision; true adds box colliders).
+##   Sections are laid end to end per segment (stretched a little to fit a whole number), ONE post per corner, rails end
+##   at the post and never cross past it (a corner post belongs to the segment that starts there; a segment next to a gap
+##   or a fallen one keeps its own end post). Direction d = corner i to corner i+1; a positive roll / fallen tips the top
+##   to the right of d seen from above (x east, z south: going north, i.e. decreasing z, that is east); fall_sign -1 the
+##   other way. Posts stay one per joint only if corners are the post centres: measure a new section type and add it to
+##   fence_run.gd HINTS. Sections tilt half the ground slope. One merged mesh per run, no shadow, drawn to 100 m.
 ## PUDDLES: [x, z, radius]      DECALS: [preset, x, z, yaw_deg, size_x, size_z]
 ## No randomness without a fixed seed: the same build always gives the same zone (the check prints a checksum).
 
 const KeepOut := preload("res://levels/tithelands/overhaul/keep_out.gd")
 const Ribbons := preload("res://levels/tithelands/overhaul/ground_ribbons.gd")
+const FenceRun := preload("res://levels/tithelands/overhaul/fence_run.gd")
 const DATA := [
 	preload("res://levels/tithelands/overhaul/dressing_spawn.gd"),
 	preload("res://levels/tithelands/overhaul/dressing_village.gd"),
 	preload("res://levels/tithelands/overhaul/dressing_camp.gd"),
+	# Round 2 (ROUND2_PLAN.md): one data file per owner.
+	preload("res://levels/tithelands/overhaul/dressing_r2_fields.gd"),
+	preload("res://levels/tithelands/overhaul/dressing_r2_walls.gd"),
+	preload("res://levels/tithelands/overhaul/dressing_r2_cottages.gd"),
 ]
 
 @export var terrain: ZoneTerrain
@@ -36,8 +55,13 @@ var ribbon_count := 0
 var ribbon_tris := 0
 var checksum := 0
 var violations := PackedStringArray()
+var merged_count := 0
+var merged_meshes := 0
+var fence_runs := 0
+var fence_sections := 0
 
 var _index := 0
+var _fence_boxes: Array = []  # [name, AABB world, solid, file]
 var _cache := {}
 var _dbatch := {}
 var _noise := FastNoiseLite.new()
@@ -54,6 +78,10 @@ func _ready() -> void:
 		if d.has_method("groups"):
 			for g in d.groups():
 				_place_group(g)
+	for d in DATA:
+		if d.has_method("fences"):
+			for e in d.fences():
+				_place_fence_run(e)
 	if not headless:
 		var specs: Array = []
 		for d in DATA:
@@ -101,6 +129,14 @@ func _finish() -> void:
 			for v in KeepOut.check(zone, terrain, n3.global_position, box, solid, String(n3.get_meta("ov_file", ""))):
 				violations.append("%s: %s" % [n3.name, v])
 				push_warning("OVERHAUL keep-out: %s: %s" % [n3.name, v])
+		for fb in _fence_boxes:
+			var fbox: AABB = fb[1]
+			var fc := fbox.get_center()
+			for v in KeepOut.check(zone, terrain, Vector3(fc.x, terrain.height_at(fc.x, fc.z), fc.z), fbox, fb[2], fb[3]):
+				violations.append("%s @(%.1f,%.1f): %s" % [fb[0], fc.x, fc.z, v])
+				push_warning("OVERHAUL keep-out: %s @(%.1f,%.1f): %s" % [fb[0], fc.x, fc.z, v])
+	if DisplayServer.get_name() != "headless":
+		_merge_statics()
 
 
 # ---- scene instances --------------------------------------------------------
@@ -174,12 +210,224 @@ func _place_group(g: Array) -> void:
 		elif lift != 0.0:
 			n.set_meta("ov_lift", true)  # deliberately sunk or raised (on a table, half buried)
 		var tall := box.size.y
-		var want_shadow: bool = opts.get("shadow", tall > 1.0)
+		var want_shadow: bool = opts.get("shadow", tall > 2.5 or (solid and tall > 1.0))  # every shadow caster is drawn once per cascade: only the tall ones
 		for gi in n.find_children("*", "GeometryInstance3D", true, false):
 			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		instance_count += 1
 		if solid:
 			solid_count += 1
+
+
+# ---- merging (draw calls) -------------------------------------------------------
+
+const MERGE_CELL := 640.0  # the zone is 364 m wide, centred on 0: the grid is shifted so it is ONE cell
+
+## The walk-around props of round 1 (non-solid, plain meshes) are baked into a few meshes per 400 m cell (the whole zone: one mesh per material) (the whole dressing is ~100k triangles: drawing a cell's worth costs less than the draw calls it saves): one surface
+## per distinct material, pieces that cast shadows (the 2.5 m+ dead trees) are left alone. Collision-free and
+## static, so nothing else changes; the keep-out check above has already run on the individual pieces. Solid pieces,
+## fences, ribbons, debris and anything with lights or scripts stay as they are.
+func _merge_statics() -> void:
+	var cells := {}  # "cx|cz|shadow" -> {sig: {"mat": Material, "arr": Dictionary}}
+	var files := {}
+	var counts := {}
+	var merged_nodes: Array = []
+	for c in get_children():
+		var n3 := c as Node3D
+		if n3 == null or n3 is MultiMeshInstance3D or n3 is Decal or n3.has_meta("ov_skip") or n3.get_meta("ov_solid", false):
+			continue
+		var meshes: Array = []
+		if not _mergeable(n3, meshes) or meshes.is_empty():
+			continue
+		var shadow := false
+		for mi in meshes:
+			if (mi as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				shadow = true
+		if shadow:
+			continue  # the tall dead trees keep their own node and shadow (measured: a merged shadow mesh costs more draws than five trees)
+		var key := "%d|%d|%d" % [floori((n3.global_position.x + MERGE_CELL * 0.5) / MERGE_CELL), floori((n3.global_position.z + MERGE_CELL * 0.5) / MERGE_CELL), 1 if shadow else 0]
+		if not cells.has(key):
+			cells[key] = {}
+			files[key] = []
+			counts[key] = 0
+		for mi in meshes:
+			var m := mi as MeshInstance3D
+			for si in m.mesh.get_surface_count():
+				var arr := _surface_arrays(m.mesh, si)
+				var mat := m.get_active_material(si)
+				var tint_key := ""
+				if _is_simple(mat):
+					# Plain tinted materials share one material per texture: the tint moves into the vertex colours.
+					var fb := mat as BaseMaterial3D
+					tint_key = _simple_key(fb)
+					var cols := PackedColorArray()
+					cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+					cols.fill(fb.albedo_color)
+					arr = arr.duplicate()
+					arr[Mesh.ARRAY_COLOR] = cols
+					mat = _simple_material(fb, tint_key)
+				var sig := (tint_key if tint_key != "" else _mat_sig(mat)) + "|%d%d%d%d" % [int(arr[Mesh.ARRAY_NORMAL] != null), int(arr[Mesh.ARRAY_TEX_UV] != null), int(arr[Mesh.ARRAY_COLOR] != null), int(arr[Mesh.ARRAY_TANGENT] != null)]
+				var cell: Dictionary = cells[key]
+				if not cell.has(sig):
+					cell[sig] = {"mat": mat, "arr": {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "tan": PackedFloat32Array(), "col": PackedColorArray(), "idx": PackedInt32Array()}}
+				FenceRun._append(cell[sig].arr, arr, m.global_transform)
+		(files[key] as Array).append(String(n3.get_meta("ov_file", n3.name)))
+		counts[key] += 1
+		merged_nodes.append(n3)
+	var keys: Array = cells.keys()
+	keys.sort()
+	var surfaces := 0
+	for key in keys:
+		var mesh := ArrayMesh.new()
+		var sigs: Array = (cells[key] as Dictionary).keys()
+		sigs.sort()
+		for sig in sigs:
+			var d: Dictionary = cells[key][sig]
+			var a: Dictionary = d.arr
+			var arrays: Array = []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = a.v
+			if not (a.n as PackedVector3Array).is_empty():
+				arrays[Mesh.ARRAY_NORMAL] = a.n
+			if not (a.tan as PackedFloat32Array).is_empty():
+				arrays[Mesh.ARRAY_TANGENT] = a.tan
+			if not (a.col as PackedColorArray).is_empty():
+				arrays[Mesh.ARRAY_COLOR] = a.col
+			if not (a.uv as PackedVector2Array).is_empty():
+				arrays[Mesh.ARRAY_TEX_UV] = a.uv
+			arrays[Mesh.ARRAY_INDEX] = a.idx
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, d.mat)
+			surfaces += 1
+		var mi := MeshInstance3D.new()
+		mi.name = "Merged_%s" % String(key).replace("|", "_").replace("-", "m")
+		mi.mesh = mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if String(key).ends_with("|1") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("ov_skip", true)
+		mi.set_meta("ov_files", PackedStringArray(files[key]))
+		add_child(mi)
+	for n3 in merged_nodes:
+		remove_child(n3)
+		n3.queue_free()
+	merged_count = merged_nodes.size()
+	merged_meshes = keys.size()
+	print("OverhaulDressing: merged %d props into %d meshes (%d surfaces)" % [merged_nodes.size(), keys.size(), surfaces])
+
+
+## True if the node and everything under it is a plain Node3D / MeshInstance3D with opaque or cut-out materials.
+func _mergeable(n: Node, out: Array) -> bool:
+	if n.get_script() != null and not (n is MeshInstance3D):
+		return false
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.skin != null or mi.get_class() != "MeshInstance3D":
+			return false
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(si)
+			if mat == null:
+				return false
+			if mat is BaseMaterial3D:
+				var t: int = (mat as BaseMaterial3D).transparency
+				if t == BaseMaterial3D.TRANSPARENCY_ALPHA or t == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+					return false
+			elif not (mat is ShaderMaterial):
+				return false
+			if mat is ShaderMaterial:
+				return false
+		if mi.visible:
+			out.append(mi)
+	elif n.get_class() != "Node3D":
+		return false
+	for ch in n.get_children():
+		if not _mergeable(ch, out):
+			return false
+	return true
+
+
+## A material that is only a texture (or none), a tint, roughness and metallic.
+func _is_simple(mat: Material) -> bool:
+	if not (mat is BaseMaterial3D):
+		return false
+	var b := mat as BaseMaterial3D
+	return b.normal_enabled == false and b.emission_enabled == false and b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED 		and not b.vertex_color_use_as_albedo and b.cull_mode == BaseMaterial3D.CULL_BACK and b.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL 		and b.next_pass == null and not b.rim_enabled and not b.clearcoat_enabled and not b.heightmap_enabled and not b.ao_enabled 		and not b.refraction_enabled and not b.subsurf_scatter_enabled and not b.detail_enabled and b.albedo_texture_force_srgb == false 		and (b.albedo_texture == null or b.albedo_texture.resource_path != "")
+
+
+func _simple_key(b: BaseMaterial3D) -> String:
+	var tex := "-" if b.albedo_texture == null else b.albedo_texture.resource_path
+	return "simple|%s|%.1f|%.1f|%s|%s|%d|%d" % [tex, snappedf(b.roughness, 0.1), snappedf(b.metallic, 0.1), str(b.uv1_scale), str(b.uv1_offset), b.texture_filter, int(b.uv1_triplanar)]
+
+
+func _simple_material(src: BaseMaterial3D, key: String) -> StandardMaterial3D:
+	var ck := "simplemat:" + key
+	if _cache.has(ck):
+		return _cache[ck]
+	var m := StandardMaterial3D.new()
+	m.resource_name = "ov_" + (src.resource_name if src.resource_name != "" else "flat")
+	m.albedo_texture = src.albedo_texture
+	m.albedo_color = Color.WHITE
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = snappedf(src.roughness, 0.1)
+	m.metallic = snappedf(src.metallic, 0.1)
+	m.uv1_scale = src.uv1_scale
+	m.uv1_offset = src.uv1_offset
+	m.uv1_triplanar = src.uv1_triplanar
+	m.texture_filter = src.texture_filter
+	_cache[ck] = m
+	return m
+
+
+func _surface_arrays(mesh: Mesh, si: int) -> Array:
+	var key := "arr:%d:%d" % [mesh.get_instance_id(), si]
+	if _cache.has(key):
+		return _cache[key]
+	var arr := mesh.surface_get_arrays(si)
+	if arr[Mesh.ARRAY_INDEX] == null or (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+		var seq := PackedInt32Array()
+		for vi in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			seq.append(vi)
+		arr[Mesh.ARRAY_INDEX] = seq
+	_cache[key] = arr
+	return arr
+
+
+## A string that is equal for materials that look the same (so props from different scenes share one surface).
+func _mat_sig(mat: Material) -> String:
+	if mat.resource_path != "" and not mat.resource_path.contains("::"):
+		return mat.resource_path
+	if mat is BaseMaterial3D:
+		var b := mat as BaseMaterial3D
+		var tex := func(t: Texture2D) -> String: return "" if t == null else (t.resource_path if t.resource_path != "" else str(t.get_instance_id()))
+		return "std|%s|%s|%s|%.3f|%.3f|%d|%d|%d|%s|%s|%.3f|%s" % [b.albedo_color.to_html(), tex.call(b.albedo_texture), tex.call(b.normal_texture), b.roughness, b.metallic, b.transparency, b.cull_mode, b.shading_mode, str(b.uv1_scale), str(b.uv1_offset), b.alpha_scissor_threshold, str(b.vertex_color_use_as_albedo)]
+	return str(mat.get_instance_id())
+
+
+# ---- fences -------------------------------------------------------------------
+
+func _place_fence_run(e: Array) -> void:
+	var path := _path(e[0])
+	if not _cache.has(path):
+		_cache[path] = load(path)
+	var ps := _cache[path] as PackedScene
+	if ps == null:
+		push_warning("OverhaulDressing: missing %s" % path)
+		return
+	var r := FenceRun.build(e, ps, path, terrain, _cache)
+	if r.is_empty():
+		return
+	var n: Node3D = r.node
+	n.name = "Fence_%s_%d" % [path.get_file().get_basename(), _index]
+	_index += 1
+	n.set_meta("ov_skip", true)  # keep-out is checked per section below, not per merged box
+	n.set_meta("ov_solid", r.solid)
+	n.set_meta("ov_file", path)
+	add_child(n)
+	fence_runs += 1
+	fence_sections += r.sections
+	instance_count += r.sections
+	if r.solid:
+		solid_count += r.sections
+	for b in r.boxes:
+		_fence_boxes.append([n.name, b, r.solid, path])
 
 
 # ---- debris (MultiMesh) -----------------------------------------------------
@@ -295,8 +543,8 @@ func _flush_debris() -> void:
 		mmi.name = "Debris_%s_%s_%s_%s" % [source.get_file().replace(":", "_"), parts[1], parts[2], parts[3]]
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = 55.0
-		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_end = 42.0
+		mmi.visibility_range_end_margin = 8.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mmi)
 		debris_count += xf.size()

@@ -1,6 +1,8 @@
 extends Node
 ## Screenshots of the Tithelands overhaul spots (not pass/fail). Windowed.
 ##   Godot --path . --resolution 1600x900 --script res://tests/run.gd -- visual_tithe_overhaul <label> [time:day,dusk,night] [only:spot,spot] [audit] [set:Node.prop=value]
+## Extra spots: at:name,x,z,tx,tz (the player's third-person camera) or cam:name,x,z,tx,tz[,height] (a free camera at
+## ground + height, default 1.6 m, looking at the target 0.5 m above ground: close-ups of props from gameplay height).
 ## Saves user://shots/tto_<label>_<spot>_<time>.png and prints the FPS, draw calls and primitives.
 ## "audit" also lists every dressing instance that fails the keep-out rules for buildings / ground.
 
@@ -41,6 +43,7 @@ func _run() -> void:
 	var only: Array = []
 	var audit := false
 	var extra: Array = []
+	var free_cam: Camera3D = null
 	var hide_player := false
 	var pitch_deg := 6.0
 	var rain := false
@@ -62,6 +65,10 @@ func _run() -> void:
 			var b := s.substr(3).split(",")
 			if b.size() == 5:
 				extra.append([b[0], float(b[1]), float(b[2]), float(b[3]), float(b[4])])
+		elif s.begins_with("cam:"):  # cam:name,x,z,target_x,target_z[,height]
+			var c := s.substr(4).split(",")
+			if c.size() >= 5:
+				extra.append([c[0], float(c[1]), float(c[2]), float(c[3]), float(c[4]), true, (float(c[5]) if c.size() > 5 else 1.6)])
 	var scene: Node = load("res://levels/tithelands/tithelands.tscn").instantiate()
 	for a in args:
 		var s := String(a)
@@ -113,6 +120,31 @@ func _run() -> void:
 			continue
 		var x: float = spot[1]
 		var z: float = spot[2]
+		if spot.size() > 5:  # a free camera spot
+			if free_cam == null:
+				free_cam = Camera3D.new()
+				free_cam.far = 400.0
+				free_cam.fov = 70.0
+				scene.add_child(free_cam)
+			free_cam.global_position = Vector3(x, terrain.height_at(x, z) + float(spot[6]), z)
+			free_cam.look_at(Vector3(float(spot[3]), terrain.height_at(float(spot[3]), float(spot[4])) + 0.5, float(spot[4])))
+			free_cam.make_current()
+			player.global_position = Vector3(x + 2.0, terrain.height_at(x, z) + 0.2, z)
+			for m in player.find_children("*", "VisualInstance3D", true, false):
+				(m as VisualInstance3D).visible = false
+			await _frames(45)
+			for tname in times:
+				if dn:
+					dn.call("set_time", float(TIMES.get(tname, 0.3)))
+					DayNight.raining = false
+					if rain:
+						dn.set("wet_ground", 1.0)
+						dn.set("rain_amount", 0.0)
+				await _frames(45)
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("user://shots/tto_%s_%s_%s.png" % [label, spot[0], tname])
+				print("FPS %s %s: %d (%d draw calls, %dk primitives)" % [spot[0], tname, Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+			continue
 		player.global_position = Vector3(x, terrain.height_at(x, z) + 0.2, z)
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()

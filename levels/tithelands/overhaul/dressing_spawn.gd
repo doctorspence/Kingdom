@@ -38,11 +38,8 @@ static func groups() -> Array:
 	items.append(["outpost:cottages/CO09_hanging_linen", -26.5, 122.5, 35.0, 0.0])
 	items.append(["outpost:cottages/CO10_laundry_basket", -25.0, 121.2, 70.0, 0.0])
 	items.append(["outpost:cottages/CO06_vegetable_garden", -14.0, 127.5, 0.0, 0.0])
-	items.append(["outpost:cottages/CO07_garden_fence", -14.0, 125.4, 0.0, 0.0])
-	items.append(["outpost:cottages/CO07_garden_fence", -11.9, 127.5, 90.0, 0.0])
-	items.append(["outpost:cottages/CO07_garden_fence", -16.2, 127.5, 90.0, 0.0, {"tilt": Vector3(20.0, 0.0, 0.0)}])
+	# (its fence is in fences() below)
 	# S6 Wall feet behind the spawn: the walls along the road are old; a hurdle was propped against one.
-	items.append(["outpost:cottages/CO07_garden_fence", -6.0, 131.0, 90.0, 0.0, {"tilt": Vector3(15.0, 0.0, 0.0)}])
 	items.append([P + "DT01_abandoned_wooden_bucket", -7.2, 129.5, 0.0, 0.0])
 	# S7 Crossroads trough: animals are watered at the crossroads before the road north.
 	items.append(["outpost:stable/ST08_water_trough", 11.5, 119.5, 90.0, 0.0, {"solid": true}])
@@ -50,12 +47,20 @@ static func groups() -> Array:
 	items.append(["outpost:blacksmith/BS15_water_bucket", 10.2, 118.6, 0.0, 0.0])
 	items.append([P + "DT15_animal_tracks_and_hoofprints", 9.5, 120.5, 20.0, 0.0])
 	# S8 East verge fence: an old rail fence along the green's edge, half fallen (it frames the right of the first view).
-	items.append(["outpost:stable/ST13_horse_fence_section", 6.6, 118.6, 90.0, 0.0])
-	items.append(["outpost:stable/ST13_horse_fence_section", 6.7, 121.2, 90.0, 0.0])
-	items.append(["outpost:stable/ST13_horse_fence_section", 6.8, 123.8, 90.0, 0.0, {"tilt": Vector3(80.0, 0.0, 0.0)}])
+	# (its rail fence is in fences() below)
 	# S9 West foreground: the edge of the green going wild toward VillageS.
 	items.append(["outpost:environment/ENV19_tree_stumps", -14.5, 120.5, 40.0, 0.0])
 	return [[0.0, 0.0, 0.0, items]]
+
+
+## S5 the garden plot's fence (open on the cottage side, the south side laid down), S6 a hurdle propped against the wall
+## foot, S8 the old rail fence on the east verge (the south end fallen). Corners run so that fallen pieces tip away from the road.
+static func fences() -> Array:
+	return [
+		["outpost:cottages/CO07_garden_fence", [Vector2(-14.4, 125.6), Vector2(-11.9, 125.6), Vector2(-11.9, 129.6), Vector2(-14.4, 129.6)], {"fallen": [2], "fall_sign": -1}],
+		["outpost:cottages/CO07_garden_fence", [Vector2(-6.0, 132.2), Vector2(-6.0, 129.8)], {"lean": {0: 15.0}}],
+		["outpost:stable/ST13_horse_fence_section", [Vector2(6.8, 125.3), Vector2(6.7, 122.6), Vector2(6.65, 117.1)], {"fallen": [0]}],
+	]
 
 
 static func debris() -> Array:
