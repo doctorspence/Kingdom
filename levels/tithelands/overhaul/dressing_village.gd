@@ -42,9 +42,7 @@ static func groups() -> Array:
 	# ---- R3 A cart left at the roadside after losing a wheel, a split-rail fence behind it with gaps.
 	items.append([P + "DT10_broken_wagon_wheel", 14.2, 68.4, 30.0, 0.0])
 	items.append([CR + "CR12_cart_wheels", 17.0, 66.8, 65.0, 0.0, {"tilt": Vector3(0.0, 0.0, 78.0)}])
-	for z in [58.5, 62.0, 70.5]:
-		items.append([ST + "ST13_horse_fence_section", 17.8, z, 90.0, 0.0])
-	items.append([ST + "ST13_horse_fence_section", 17.9, 66.0, 90.0, 0.0, {"tilt": Vector3(0.0, 0.0, 74.0), "settle": true}])
+	# (the split-rail fence is in fences() below)
 	# ---- Big readable pieces along the north road: hay at the east milestone, a woodstore and a stranded wain on the west.
 	items.append([ST + "ST04_rectangular_hay_bales", 15.5, 88.5, 20.0, 0.0, {"scale": 1.5}])
 	items.append([ST + "ST04_rectangular_hay_bales", 18.2, 90.3, -35.0, 0.0, {"scale": 1.5}])
@@ -73,11 +71,11 @@ static func groups() -> Array:
 	# ---- R5 Farmstead A: the animals are gone. Empty pen, gate open, coop door hanging.
 	items.append([CO + "CO13_chicken_coop", -56.8, 84.6, 70.0, 0.0])
 	items.append([CO + "CO12_animal_pen", -50.0, 76.0, 10.0, 0.0])
-	items.append([ST + "ST14_stable_gate", -52.6, 78.2, 60.0, 0.0])
+	# The gate hangs open from the pen's gap post (hinge post on the pen's own post, swung 90 degrees out, so nothing crosses the pen wall).
+	items.append([ST + "ST14_stable_gate", -49.87, 79.06, -80.0, 0.0])
 	items.append([ST + "ST07_wooden_feeding_trough", -50.2, 76.0, 0.0, 0.0])
 	items.append([P + "DT01_abandoned_wooden_bucket", -49.6, 78.0, 0.0, 0.0, {"tilt": Vector3(90.0, 0.0, 0.0)}])
 	items.append([P + "DT08_rusted_tools", -50.6, 82.4, 100.0, 0.0])
-	items.append([ST + "ST13_horse_fence_section", -53.8, 72.6, 20.0, 0.0, {"tilt": Vector3(0.0, 0.0, 80.0)}])
 	# ---- R6 Farmstead B still works its wood: a big woodpile at the wall, a chopping block, a barrow, tools.
 	items.append([BS + "BS13_firewood_stack", -31.4, 123.2, 90.0, 0.0, {"scale": 1.8, "solid": true}])
 	items.append(["outpost:environment/ENV19_tree_stumps", -42.6, 115.8, 20.0, 0.0, {"scale": 0.8}])
@@ -86,13 +84,22 @@ static func groups() -> Array:
 	items.append([ST + "ST23_wheelbarrow", -39.2, 114.0, 35.0, 0.0])
 	items.append([CO + "CO15_household_tools", -41.2, 121.8, 90.0, 0.0])
 	items.append([CO + "CO06_vegetable_garden", -42.0, 110.6, 0.0, 0.0])
-	items.append([CO + "CO07_garden_fence", -42.0, 108.8, 0.0, 0.0])
-	items.append([CO + "CO07_garden_fence", -42.0, 112.5, 0.0, 0.0, {"tilt": Vector3(25.0, 0.0, 0.0)}])
 	# ---- R7 The burned hamlet: looted, smashed, fought over.
 	items.append([P + "DT20_abandoned_spear", -81.0, 69.2, 100.0, 0.0])
 	items.append([P + "DT10_broken_wagon_wheel", -57.4, 66.0, 20.0, 0.0])
 	items.append(["hideout:Mining_Equipment/rubble_small", -84.0, 48.6, 0.0, 0.0])
 	return [[0.0, 0.0, 0.0, items]]
+
+
+## R3 the split-rail fence behind the lost-wheel cart (one section lies in the gap), R5 a rail section fallen beside the
+## empty pen, R6 the two fences of the farm B garden (the south one leaning). See overhaul_dressing.gd for the format.
+static func fences() -> Array:
+	return [
+		["outpost:stable/ST13_horse_fence_section", [Vector2(17.8, 72.0), Vector2(17.9, 69.0), Vector2(17.9, 66.0), Vector2(17.9, 63.5), Vector2(17.8, 57.0)], {"gaps": [2], "fallen": [1]}],
+		["outpost:stable/ST13_horse_fence_section", [Vector2(-55.2, 73.1), Vector2(-52.4, 72.1)], {"fallen": [0]}],
+		["outpost:cottages/CO07_garden_fence", [Vector2(-43.2, 108.8), Vector2(-40.8, 108.8)], {}],
+		["outpost:cottages/CO07_garden_fence", [Vector2(-43.2, 112.5), Vector2(-40.8, 112.5)], {"lean": {0: 25.0}}],
+	]
 
 
 static func debris() -> Array:

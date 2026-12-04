@@ -34,6 +34,13 @@ func _build() -> void:
 	_body = StaticBody3D.new()
 	_body.name = "WallColliders"
 	add_child(_body)
+	for w in lines_of(land):
+		for r in runs_of(terrain, w):
+			_run(r[0], r[1], float(w.get("piers", 0.0)), r[2])
+
+
+## Every wall line of a land script: its `walls`, plus the edges of the `fields` that ask for a wall.
+static func lines_of(land: Object) -> Array:
 	var lines: Array = []
 	if land.get("walls") != null:
 		lines.append_array(land.walls)
@@ -43,8 +50,41 @@ func _build() -> void:
 				var pts: PackedVector2Array = (f.poly as PackedVector2Array).duplicate()
 				pts.append(pts[0])
 				lines.append({"points": pts, "height": f.get("wall_height", 1.0), "gate": f.get("gate", 0)})
-	for w in lines:
-		_wall(w)
+	return lines
+
+
+## Worn stretches of the Tithelands' own walls (ROUND2_PLAN 3.2, 6.2): [x, z, radius, share of the height left, (collider share: 0.8 = top level with the repair, 1.0 m)].
+## A mended low spot (hurdle / planks, drawn by OverhaulWalls) keeps its full-height collider so the repair is as solid as it looks.
+## 0.0 = fallen: the wall is open there (the stones lie spilled, drawn by OverhaulWalls); 0.5-0.8 = slumped or
+## mended low. Only ever lowers or opens a wall, never adds to one; the collider follows the same run heights.
+const SLUMPS := [
+	[-4.72, 131.0, 1.3, 0.64],   # RW1 west road wall, top courses slumped outward
+	[6.57, 151.5, 1.6, 0.82],    # RW2 east road wall, cap stones missing
+	[-37.1, 142.0, 1.6, 0.5],    # field A west, spilled into the field
+	[-29.0, 152.0, 1.1, 0.55, 0.8],   # field A south, a hurdle fills the low spot
+	[22.0, 157.3, 1.1, 0.55, 0.8],    # field B south, hurdle
+	[35.5, 150.0, 1.1, 0.55, 0.8],    # field B east, hurdle
+	[-52.9, 122.5, 1.1, 0.6, 0.8],    # field C, rough planks over the low spot
+	[-72.0, 116.0, 1.8, 0.0],    # field C west, a fallen run
+	[-52.0, 48.0, 1.8, 0.0],     # field D west, fallen
+	[-40.0, 38.0, 1.8, 0.0],     # field D north, fallen
+]
+
+
+## 1.0 = untouched, 0.0 = open, else the share of the height left at this point of a wall.
+static func collide_at(p: Vector2) -> float:
+	for s in SLUMPS:
+		if p.distance_to(Vector2(s[0], s[1])) < float(s[2]):
+			return float(s[4]) if s.size() > 4 else float(s[3])
+	return 1.0
+
+
+static func slump_at(p: Vector2) -> float:
+	for s in SLUMPS:
+		if p.distance_to(Vector2(s[0], s[1])) < float(s[2]):
+			return float(s[3])
+	return 1.0
+
 
 
 func _material() -> StandardMaterial3D:
@@ -60,7 +100,7 @@ func _material() -> StandardMaterial3D:
 
 
 ## Is this spot free for a wall? Not on roads, tracks, pads or in the river.
-func _free(p: Vector2) -> bool:
+static func _free(terrain: SculptedTerrain, p: Vector2) -> bool:
 	if terrain._distance_to_lines(terrain.roads, p) < 4.0:
 		return false
 	if terrain._distance_to_lines(terrain.tracks, p) < 1.7:
@@ -72,10 +112,10 @@ func _free(p: Vector2) -> bool:
 	return true
 
 
-func _wall(w: Dictionary) -> void:
+## The free runs of one wall line: [[points, height], ...] (slumped stretches are their own, lower runs).
+static func runs_of(terrain: SculptedTerrain, w: Dictionary) -> Array:
 	var pts: PackedVector2Array = w.points
 	var height := float(w.get("height", 1.1))
-	var pier_every := float(w.get("piers", 0.0))
 	var gate := int(w.get("gate", -1))
 	# Ruined walls: tumbled gaps (share of the length) and runs of different heights.
 	var ruin := float(w.get("ruin", 0.0))
@@ -84,9 +124,10 @@ func _wall(w: Dictionary) -> void:
 	var walked := 0.0
 	var bucket := -1
 	var fallen := false
-	# Walk the line in 0.25 m steps and cut it into free runs.
-	var runs: Array = []
+	var raw: Array = []
+	# Walk the line in 0.25 m steps and cut it into free runs (a new run where the slump share changes).
 	var run := PackedVector2Array()
+	var tag := 1.0
 	for i in pts.size() - 1:
 		var a := pts[i]
 		var b := pts[i + 1]
@@ -99,20 +140,31 @@ func _wall(w: Dictionary) -> void:
 				bucket = int(walked / 2.5)
 				fallen = rrng.randf() < ruin
 			gap = gap or fallen
-			if _free(p) and not gap:
+			var sl := slump_at(p)
+			gap = gap or sl <= 0.0
+			if _free(terrain, p) and not gap:
+				if sl != tag and run.size() > 0:
+					raw.append([run, tag])
+					run = PackedVector2Array()
+				tag = sl
 				run.append(p)
 			elif run.size() > 0:
-				runs.append(run)
+				raw.append([run, tag])
 				run = PackedVector2Array()
 	if run.size() > 0:
-		runs.append(run)
-	for r in runs:
-		if r.size() < 8:
+		raw.append([run, tag])
+	var out: Array = []
+	for r in raw:
+		if r[0].size() < 8:
 			continue  # less than 2 m: not worth a stub
-		_run(r, height * (rrng.randf_range(0.35, 1.0) if ruin > 0.0 else 1.0), pier_every)
+		var hh := height * (rrng.randf_range(0.35, 1.0) if ruin > 0.0 else 1.0)
+		out.append([r[0], hh * r[1], hh * collide_at(r[0][r[0].size() / 2])])
+	return out
 
 
-func _run(r: PackedVector2Array, height: float, pier_every: float) -> void:
+func _run(r: PackedVector2Array, height: float, pier_every: float, col_height := -1.0) -> void:
+	if col_height < 0.0:
+		col_height = height
 	# Arc length along the run.
 	var s := PackedFloat32Array([0.0])
 	for i in range(1, r.size()):
@@ -178,10 +230,10 @@ func _run(r: PackedVector2Array, height: float, pier_every: float) -> void:
 			var b := _at(r, s, c1)
 			var m := (a + b) * 0.5
 			var shape := BoxShape3D.new()
-			shape.size = Vector3(0.6, height + 0.3, maxf(a.distance_to(b), 0.3))
+			shape.size = Vector3(0.6, col_height + 0.3, maxf(a.distance_to(b), 0.3))
 			var cs := CollisionShape3D.new()
 			cs.shape = shape
-			cs.position = Vector3(m.x, terrain.height_at(m.x, m.y) + (height + 0.3) * 0.5 - 0.1, m.y)
+			cs.position = Vector3(m.x, terrain.height_at(m.x, m.y) + (col_height + 0.3) * 0.5 - 0.1, m.y)
 			cs.rotation.y = atan2(b.x - a.x, b.y - a.y)
 			_body.add_child(cs)
 			c = c1
