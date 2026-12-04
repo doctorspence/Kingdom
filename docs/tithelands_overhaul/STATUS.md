@@ -22,3 +22,16 @@ PASS: `tithe_overhaul_check` (keep-out, walk sweeps, raid march identical to no-
 
 ## Agents used
 kingdom-technical-architect (Opus) as architect; kingdom-world-level (Sonnet) as environment builder, 3 runs (one cut off by the usage limit); kingdom-technical-artist (Sonnet) as lighting specialist; kingdom-qa-playtest (Opus) as QA reviewer. Each model set explicitly per launch.
+
+## Round 2 (2026-12-03)
+Owner asked for all six improvements plus fence corners and smaller, varied bushes. Plan and file owners: `ROUND2_PLAN.md`; QA: `QA_REPORT.md` "Round 2" (recheck: all checks pass incl. 3-player net check; perf at spawn_north within noise of no-overhaul).
+- **Walls** (`r2_walls.gd`, `game/world/stone_walls.gd` `SLUMPS`): moss, ivy, dirt and weeds at the foot, spilled stones, hurdle and plank repairs (colliders match their tops), fallen runs opening fields C and D only.
+- **Fields and hedges** (`r2_fields.gd`, `r2_plants/`): hedgerows H1-H7 with gate gaps; field A cropped, B pasture, C half worked, D gone to weed; four hay ricks.
+- **Bushes** (`r2_bushes.gd`): 543 small varied shrubs in 25 clusters; the old big `Shrubs` thinned and shrunk at load inside the overhaul area only (instances compacted out).
+- **Cottages** (`r2_cottages.gd`, `r2_arch/`): each of the six differs (pentices, ale-stake, smithy shelter, tool sheds, log stores, boarded/barred windows, foundation moss); Farm1 reads abandoned: cold chimney, dark windows (lamps kept, cull mask 0, so WindowLights isn't broken).
+- **Life** (`r2_crows.gd`, `materials/distant_life.gd`, `r2_arch/cloth_wind.gdshader`): 5 local-only crow flocks that take off at 9 m and return; cloth swaying in wind; 3 distant smoke columns and 5 distant warm lights (subtle).
+- **Light pools** (`materials/light_pools.gd`): night glows on ground and walls by windows and lanterns; still 0 shadowed overhaul lights.
+- **Polish:** ruts read better from the gameplay camera; fences share one post per corner (`fence_run.gd`); dressing merged to fewer draw calls.
+- **Not built:** carving uneven ground into the terrain: `tithelands_land.gd` still has the other session's uncommitted edits.
+- **Nits left:** crows faint at night from a distance; distant smoke and lights are subtle in the fog; field C's gate is wider (4.75 m); RW2 extra piers. Not tested on two real PCs.
+- **Agents launched (models set explicitly):** technical-director (opus, team lead), world-designer (opus, canon/placement review), environment-artist (sonnet, ruts/fences/perf; a second run for fields/hedges/bushes), architecture-artist (sonnet, cottages/walls/cloth), lighting-atmosphere-artist (sonnet, light pools, distant life, Farm1), creature-enemy-artist (sonnet, crows), qa-engineer (opus, review and recheck). The orchestrator made the final Farm1 lamp fix.
