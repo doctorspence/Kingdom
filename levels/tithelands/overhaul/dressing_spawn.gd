@@ -1,0 +1,115 @@
+extends RefCounted
+## Stage 2 data: the spawn-area blockout (PLAN 2.1, clusters S1-S10). Every cluster has a reason that fits
+## what is already in the zone; nothing here is new lore. Coordinates are zone metres (x east, z south).
+## Shapes: see overhaul_dressing.gd. Non-solid unless marked.
+
+const P := "outpost:props/"
+const SHRINE := Vector2(-9.0, 116.0)
+
+
+static func groups() -> Array:
+	var items: Array = []
+	# S1 Shrine precinct: the oldest thing at the crossroads. Travellers leave small offerings (as at the
+	# wayside shrines); worn flags break the perfect circle of the cobble disc on the W, S and N sides.
+	items.append([P + "DT14_stone_piles", -12.8, 119.8, 40.0, 0.0, {"scale": 0.8}])      # a cairn of offerings, W side
+	items.append([P + "DT05_clay_plate", -9.4, 119.6, 20.0, 0.0])                         # left at the base, S side
+	items.append(["outpost:market/MK14_clay_pots", -7.9, 119.4, 200.0, 0.0, {"scale": 0.8}])
+	# S2 The great oak: its shade is where people sit on the green.
+	items.append(["outpost:inn/IN03_outdoor_bench", -6.6, 101.2, 90.0, 0.0, {"solid": true}])
+	# S3 Alehouse (VillageW): it still serves. A trestle table and stools stand in the yard already.
+	items.append(["outpost:inn/IN09_wooden_mugs", -18.5, 100.0, 15.0, 0.78])
+	items.append(["outpost:market/MK15_ceramic_jugs", -17.9, 99.7, 80.0, 0.78])
+	items.append(["outpost:inn/IN06_wooden_stools", -16.2, 101.7, 40.0, 0.0, {"tilt": Vector3(90.0, 0.0, 0.0)}])
+	items.append(["outpost:blacksmith/BS13_firewood_stack", -31.3, 97.3, 100.0, 0.0, {"solid": true}])
+	items.append(["outpost:inn/IN13_firewood_basket", -27.3, 93.9, 20.0, 0.0])
+	items.append(["outpost:carpenter/CR08_cut_logs", -30.3, 94.4, 70.0, 0.0])
+	items.append(["outpost:environment/ENV19_tree_stumps", -26.3, 88.3, 0.0, 0.0, {"scale": 0.7}])
+	items.append(["outpost:carpenter/CR05_wooden_mallet", -26.3, 88.3, 30.0, 0.5])
+	items.append([P + "DT12_scattered_firewood", -25.3, 87.6, 110.0, 0.0])
+	# S4 Smithy (VillageE): Old Wenna trades here (rack, water barrel and bucket already stand on the W side).
+	items.append(["outpost:blacksmith/BS03_anvil_on_stump", 22.3, 96.8, 70.0, 0.0])  # not solid (anvil, barrel): solid ones snagged a raider marching to the camp
+	items.append(["outpost:blacksmith/BS14_quenching_barrel", 24.2, 95.0, 0.0, 0.0])
+	items.append(["outpost:blacksmith/BS12_coal_pile", 23.7, 98.8, 30.0, 0.0])
+	items.append(["outpost:blacksmith/BS21_ash_pile", 25.0, 97.6, 0.0, 0.0])
+	items.append(["outpost:blacksmith/BS18_iron_tools", 23.0, 101.0, 120.0, 0.0])
+	items.append([P + "DT07_old_iron_chain", 22.8, 94.0, 60.0, 0.0])
+	# S5 VillageS: the household of the harvest cottage hangs its washing and keeps a garden going to weed.
+	items.append(["outpost:cottages/CO08_clothesline", -26.5, 122.5, 35.0, 0.0])
+	items.append(["outpost:cottages/CO09_hanging_linen", -26.5, 122.5, 35.0, 0.0])
+	items.append(["outpost:cottages/CO10_laundry_basket", -25.0, 121.2, 70.0, 0.0])
+	items.append(["outpost:cottages/CO06_vegetable_garden", -14.0, 127.5, 0.0, 0.0])
+	# (its fence is in fences() below)
+	# S6 Wall feet behind the spawn: the walls along the road are old; a hurdle was propped against one.
+	items.append([P + "DT01_abandoned_wooden_bucket", -7.2, 129.5, 0.0, 0.0])
+	# S7 Crossroads trough: animals are watered at the crossroads before the road north.
+	items.append(["outpost:stable/ST08_water_trough", 11.5, 119.5, 90.0, 0.0, {"solid": true}])
+	items.append(["outpost:stable/ST12_hitching_post", 11.5, 121.8, 90.0, 0.0, {"solid": true}])
+	items.append(["outpost:blacksmith/BS15_water_bucket", 10.2, 118.6, 0.0, 0.0])
+	items.append([P + "DT15_animal_tracks_and_hoofprints", 9.5, 120.5, 20.0, 0.0])
+	# S8 East verge fence: an old rail fence along the green's edge, half fallen (it frames the right of the first view).
+	# (its rail fence is in fences() below)
+	# S9 West foreground: the edge of the green going wild toward VillageS.
+	items.append(["outpost:environment/ENV19_tree_stumps", -14.5, 120.5, 40.0, 0.0])
+	return [[0.0, 0.0, 0.0, items]]
+
+
+## S5 the garden plot's fence (open on the cottage side, the south side laid down), S6 a hurdle propped against the wall
+## foot, S8 the old rail fence on the east verge (the south end fallen). Corners run so that fallen pieces tip away from the road.
+static func fences() -> Array:
+	return [
+		["outpost:cottages/CO07_garden_fence", [Vector2(-14.4, 125.6), Vector2(-11.9, 125.6), Vector2(-11.9, 129.6), Vector2(-14.4, 129.6)], {"fallen": [2], "fall_sign": -1}],
+		["outpost:cottages/CO07_garden_fence", [Vector2(-6.0, 132.2), Vector2(-6.0, 129.8)], {"lean": {0: 15.0}}],
+		["outpost:stable/ST13_horse_fence_section", [Vector2(6.8, 125.3), Vector2(6.7, 122.6), Vector2(6.65, 117.1)], {"fallen": [0]}],
+	]
+
+
+static func debris() -> Array:
+	return [
+		# S1: ivy and fungi creeping over the shrine's W half
+		["disc", "plant:ivy", -9.0, 116.0, 5.0, 10, 101, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
+		["disc", "plant:fungi", -9.0, 116.0, 5.0, 4, 102, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
+		["disc", "kit:block_broken", -9.0, 116.0, 5.6, 4, 103, 0.45, 0.7, 0.15, {"rmin": 4.0, "arc": [100.0, 300.0]}],
+		# S2: rubble among the oak's roots
+		["disc", "kit:rubble", -10.0, 103.0, 5.5, 6, 104, 0.5, 0.8, 0.04, {"rmin": 2.2}],
+		# S5: sorrel gone to weed in the garden
+		["disc", "plant:sorrel", -14.0, 127.5, 1.8, 8, 105, 0.9, 1.3, 0.0],
+		# S6: bramble and foxglove along the wall feet behind the spawn
+		["line", "plant:bramble", "walls", 0.4, 1.0, 8.0, 106, 0.8, 1.2, 0.0, 124.0, 140.0],
+		["line", "plant:foxglove", "walls", 0.4, 1.0, 8.0, 107, 0.8, 1.2, 0.0, 124.0, 140.0],
+		# S8: bramble at the fence foot
+		["disc", "plant:bramble", 6.7, 121.0, 2.2, 6, 108, 0.7, 1.0, 0.0, {"rmin": 0.6}],
+		# S9
+		["disc", "kit:rubble", -14.5, 120.5, 2.5, 5, 109, 0.4, 0.7, 0.03, {"rmin": 1.0}],
+		["disc", "plant:bracken", -14.5, 120.5, 2.8, 4, 110, 0.6, 0.8, 0.0, {"rmin": 1.2}],
+		["disc", "plant:foxglove", -14.5, 120.5, 2.8, 3, 111, 0.8, 1.1, 0.0, {"rmin": 1.2}],
+	]
+
+
+static func puddles() -> Array:
+	# S10 The junction is trodden to mud: puddles in the ruts, z 106-118, x -3..5.
+	return [
+		[-2.6, 108.0, 0.8], [3.8, 106.6, 0.6], [4.6, 112.0, 0.9], [-2.9, 113.8, 0.7],
+		[-2.0, 117.0, 0.6], [4.4, 116.8, 0.8], [-1.2, 110.4, 0.5], [3.2, 109.6, 0.5],
+	]
+
+
+static func decals() -> Array:
+	return [
+		# S1 moss on the disc's west half
+		["moss", -11.8, 118.6, 20.0, 2.6, 1.8], ["moss", -12.4, 114.6, 100.0, 2.2, 1.6], ["moss", -8.6, 112.6, 60.0, 2.0, 1.4],
+		# S2 leaf litter under the oak's crown
+		["leaf_litter", -11.5, 101.0, 30.0, 4.5, 3.5], ["leaf_litter", -8.0, 105.5, 100.0, 3.5, 3.0], ["leaf_litter", -13.5, 105.0, 70.0, 3.5, 3.0],
+		# S6 moss along the wall bases behind the spawn
+		["moss", -5.2, 127.0, 90.0, 3.0, 1.0], ["moss", -5.4, 132.5, 85.0, 3.0, 1.0], ["moss", -5.7, 138.0, 85.0, 3.0, 1.0],
+		["moss", 5.6, 129.0, 95.0, 3.0, 1.0], ["moss", 5.9, 135.0, 95.0, 3.0, 1.0],
+		# S7 mud round the trough
+		["mud", 10.6, 120.2, 40.0, 3.4, 2.6], ["mud", 12.8, 118.0, 100.0, 2.4, 2.0],
+		# Ground variety round the green and the spawn: trampled bare earth, clover-moss, straw, litter.
+		["path_wear", -2.0, 124.0, 30.0, 6.0, 4.0], ["path_wear", 3.0, 128.0, 100.0, 5.0, 3.5], ["path_wear", -13.0, 111.0, 60.0, 5.0, 3.0],
+		["path_wear", 9.0, 106.0, 10.0, 4.5, 3.0], ["path_wear", -6.0, 98.0, 80.0, 5.0, 3.0], ["path_wear", 12.0, 125.5, 20.0, 4.0, 3.0],
+		["moss", -4.0, 126.0, 50.0, 4.0, 3.0], ["moss", 2.0, 100.0, 20.0, 4.5, 3.0], ["moss", -16.0, 117.0, 70.0, 4.0, 3.0], ["moss", 8.5, 114.0, 120.0, 3.5, 2.6],
+		["leaf_litter", -12.0, 109.0, 40.0, 4.0, 3.0], ["leaf_litter", -7.5, 100.0, 110.0, 3.5, 3.0],
+		["mud", 9.5, 123.0, 60.0, 3.0, 2.2], ["mud", -9.5, 126.5, 20.0, 3.0, 2.2],
+		# S10 mud at the lane mouths
+		["mud", -6.0, 110.0, 10.0, 3.2, 2.4], ["mud", 6.0, 113.0, 80.0, 3.2, 2.4], ["damp", 1.0, 106.0, 0.0, 3.0, 2.0],
+	]

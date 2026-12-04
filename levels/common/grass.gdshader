@@ -14,6 +14,8 @@ global uniform float wetness;  // 0 dry .. 1 soaked (set by DayNight)
 
 varying float v_patch;
 varying float v_gust;
+varying float v_hue;  // INSTANCE_CUSTOM.g: 0 yellow-olive clover, 0.5 normal, 1 deep green
+varying float v_dry;  // 0..1 extra dryness per tuft (INSTANCE_CUSTOM.r, set by GrassField.patchiness)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -31,6 +33,8 @@ void vertex() {
 	// Wind: a travelling wave (gusts roll across the field) plus a small flutter.
 	float wave = sin(TIME * wind_speed - dot(root.xz, vec2(0.21, 0.13)) * 1.6) * 0.5 + 0.5;
 	v_gust = wave;
+	v_dry = INSTANCE_CUSTOM.r;
+	v_hue = mix(0.5, INSTANCE_CUSTOM.g, INSTANCE_CUSTOM.b);
 	float lean = (wave * 0.8 + 0.2) * sway;
 	vec2 dir = normalize(vec2(0.8, 0.45));
 	float flutter = sin(TIME * 3.1 + wp.x * 1.7 + wp.z * 1.3) * 0.25 * sway * h;
@@ -51,6 +55,11 @@ void fragment() {
 	float dry = smoothstep(0.52, 0.8, v_patch);
 	vec3 dried = mix(lush, dry_color * (0.6 + 0.4 * h), smoothstep(0.1, 0.9, h));
 	vec3 col = mix(lush, dried, dry);
+	col = mix(col, dry_color * (0.55 + 0.45 * h) * vec3(1.08, 1.0, 0.85), 0.8 * v_dry * smoothstep(0.02, 0.7, h));
+	// several-metre colour drift: olive and yellow-brown one way, deep clover green the other
+	float hd = v_hue - 0.5;
+	col = mix(col, col * vec3(1.6, 1.3, 0.5), clamp(-hd * 2.0, 0.0, 0.85));
+	col = mix(col, col * vec3(0.65, 1.05, 0.9), clamp(hd * 2.0, 0.0, 0.7));
 	col *= 0.72 + 0.5 * COLOR.g;
 	// Root shadow: where blades crowd together the ground is dark.
 	col *= mix(0.45, 1.0, smoothstep(0.0, 0.35, h));

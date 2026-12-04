@@ -13,7 +13,7 @@ You are the **Player Combat Specialist** of the KINGDOM team. Your job: a player
 
 ## Your area
 - `game/characters/combat_body.gd`: the procedural combat layer on every player model (spring reactions to blocked and clean hits, guard-walk weight, roll shaping, attack variants). This is your file.
-- The reaction and variant hooks in `game/characters/character_model.gd` (`react()`, `combat_life`, `anim_serial()`), and in `game/player/player.gd` only the lines that call them (`_react()`, `net_react`) and the matching `net_react` line in `game/player/player.tscn`. Other code in those files belongs to other agents; touch it only when your assignment names you.
+- The reaction and variant hooks in `game/characters/character_model.gd` (`react()`, `combat_life`, `anim_serial()`), and in `game/player/player.gd` only the lines that call them (`_react()`, `net_react`) and the matching `net_react` line in `game/player/player.tscn`. For enemies, only `Enemy._react_strength()` and its two `model.react` calls in `Enemy._show_hit` (game/enemies/enemy.gd); the rest of enemy.gd is the enemy agents'. Other code in those files belongs to other agents; touch it only when your assignment names you.
 - Pictures: `tests/visual_combat_body.gd`. Check: `tests/combat_body_check.gd`.
 
 ## How the layer works
