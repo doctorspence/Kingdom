@@ -38,8 +38,7 @@ func _ready() -> void:
 	_plankway(wood)
 	var stone_m := QuarryKit.stone_material().duplicate() as StandardMaterial3D
 	stone_m.vertex_color_use_as_albedo = true
-	var rock_m := stone_m.duplicate() as StandardMaterial3D
-	rock_m.albedo_color = Color(0.7, 0.68, 0.63)  # the tunnel's own walls, in shadow
+	var rock_m := QuarryDescent.rock_mat()
 	for pair in [[stone, stone_m], [rock, rock_m], [wood, QuarryDescent.timber_mat()], [fx, QuarryDescent.fixture_mat()]]:
 		var st: SurfaceTool = pair[0]
 		st.generate_normals()
@@ -51,6 +50,7 @@ func _ready() -> void:
 	_collision()
 	_props()
 	_rope_and_lantern()
+	_inner_lantern()
 
 
 # ---- The cut face -----------------------------------------------------------------------------
@@ -358,3 +358,37 @@ func _rope_and_lantern() -> void:
 		var l := lantern.instantiate() as Node3D
 		l.position = Vector3(bx, by - 0.6, pz + 0.95)
 		add_child(l)
+
+
+## The one light inside the adit: a lantern on an iron arm off the left wall between the first
+## and second oak set, so the timber and the walls read at the edge of its pool and the way
+## on stays dark.
+func _inner_lantern() -> void:
+	var fx := SurfaceTool.new()
+	fx.begin(Mesh.PRIMITIVE_TRIANGLES)
+	fx.set_smooth_group(0xFFFFFFFF)
+	var iron := QuarryDescent.IRON
+	var wx := -(W * 0.5 + 0.02)
+	var z := -3.75
+	var y := H - 0.75
+	QuarryDescent.beam(fx, Vector3(wx, y, z), Vector3(wx + 0.5, y + 0.02, z), 0.05, 0.05, iron)
+	QuarryDescent.beam(fx, Vector3(wx, y - 0.55, z), Vector3(wx + 0.36, y - 0.03, z), 0.04, 0.04, iron)
+	QuarryDescent.beam(fx, Vector3(wx + 0.5, y, z), Vector3(wx + 0.5, y - 0.12, z), 0.03, 0.03, iron)
+	fx.generate_normals()
+	fx.set_material(QuarryDescent.fixture_mat())
+	var mi := MeshInstance3D.new()
+	mi.mesh = fx.commit()
+	add_child(mi)
+	var pos := Vector3(wx + 0.5, y - 0.4, z)
+	var lantern := load("res://assets/hideout/Lighting_Props/lantern.scn") as PackedScene
+	if lantern:
+		var l := lantern.instantiate() as Node3D
+		l.position = pos
+		add_child(l)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.3)
+	light.light_energy = 1.7
+	light.omni_range = 6.0
+	light.shadow_enabled = true
+	light.position = pos + Vector3(0.12, 0.2, 0)
+	add_child(light)
