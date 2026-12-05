@@ -40,10 +40,10 @@ const SLOT_NAMES := {"head": "Helmet", "shoulders": "Shoulders", "chest": "Chest
 		"legs": "Legs", "feet": "Boots", "neck": "Necklace", "ring1": "Ring", "main": "Main hand",
 		"off": "Off hand", "cloak": "Utility (cloak)"}
 ## A faint picture in each empty slot.
-const EMPTY_ICONS := {"head": &"item_kettle_helm", "shoulders": &"item_leather_pauldrons", "chest": &"item_platebody",
+const EMPTY_ICONS := {"head": &"item_leather_hood", "shoulders": &"item_leather_pauldrons", "chest": &"item_platebody",
 		"hands": &"item_mail_gauntlets", "legs": &"item_plate_legs", "feet": &"item_leather_boots",
 		"neck": &"item_bone_amulet", "ring1": &"item_iron_ring", "main": &"item_bronze_sword",
-		"off": &"item_kite_shield", "cloak": &"item_tattered_cloak"}
+		"off": &"item_kite_shield", "cloak": &"item_wizard_cloak"}
 ## Filter tabs: [title, category (-1 = all, -2 = junk), icon item].
 const FILTERS := [
 	["All Items", -1, &""],
@@ -1395,10 +1395,13 @@ func _draw_ability_tile(i: int, c: Control) -> void:
 	c.draw_rect(inner, col)
 	c.draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.4)), Color(1, 1, 1, 0.06))
 	c.draw_rect(inner, Color(0, 0, 0, 0.5), false, 1.0)
+	var icon_r := Rect2(r.grow(-8).position + Vector2(0, 2), r.grow(-8).size)
 	if unlocked:
-		UiStyle.text(c, Vector2(0, r.get_center().y + 13), _initials(a.display_name), 24, UiStyle.IVORY,
-				HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
+		if not AbilityIcons.draw(c, a, icon_r):
+			UiStyle.text(c, Vector2(0, r.get_center().y + 13), _initials(a.display_name), 24, UiStyle.IVORY,
+					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
 	else:
+		AbilityIcons.draw(c, a, icon_r, Color(0.6, 0.6, 0.6, 0.25))
 		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level, 17, UiStyle.MUTED,
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# the key, in a small dark corner tab

@@ -35,6 +35,8 @@ H: enemy health bars on/off    N: damage numbers on/off
 Page Up: gain a level    Page Down: back to level 1"""
 
 const StealthEyeScript := preload("res://game/ui/stealth_eye.gd")
+## Enemy names (and bars) show out to this far from the camera, in meters.
+const TAG_RANGE := 30.0
 const CHAT_LINES := 8
 const CHAT_FADE_TIME := 12.0
 
@@ -63,7 +65,7 @@ var _resource_bar: ResourceBar
 var _resource_label: Label
 var _level_label: Label
 var _xp_bar: ResourceBar
-var _effects_label: Label
+var _status_icons: StatusIcons  # buffs and debuffs, under the bars
 var _banner: Label
 var _banner_time := 0.0
 var _talents: TalentPanel
@@ -195,12 +197,7 @@ func _process(delta: float) -> void:
 	var s := player.stats
 	_level_label.text = "%s  ·  Level %d" % [s.class_data.display_name, s.level]
 	_xp_bar.set_values(float(s.xp), float(maxi(s.xp_to_next(), 1)))
-	var fx := player.effects.active_names()
-	for status in [Effects.Status.BLEED, Effects.Status.POISON, Effects.Status.FROST]:
-		var b: float = player.effects.buildup[status]
-		if b > 1.0:
-			fx.append("%s buildup %d%%" % [["", "Bleed", "Poison", "Frost"][status], roundi(b)])
-	_effects_label.text = "\n".join(fx)
+	_status_icons.refresh(player.effects)
 	_banner_time -= delta
 	_banner.visible = _banner_time > 0.0
 	_banner.modulate.a = clampf(_banner_time, 0.0, 1.0)
@@ -606,33 +603,7 @@ func _draw_marker() -> void:
 	_marker.draw_circle(center, 1.5, Color(1, 1, 1, 0.7))
 	_draw_boss_bar()
 	_draw_raid_status()
-	# Enemy health bars (once hurt or targeted).
-	if CombatFx.show_enemy_health_bars:
-		for n in get_tree().get_nodes_in_group(&"enemies"):
-			var e := n as Node3D
-			if e == null:
-				continue
-			var targeted := player.targeting.target == e
-			if not (e.call(&"wants_health_bar") or (targeted and e.call(&"can_be_locked"))):
-				continue
-			var at: Vector3 = e.call(&"bar_point")
-			if cam.is_position_behind(at) or cam.global_position.distance_to(at) > 30.0:
-				continue
-			var p := cam.unproject_position(at)
-			var w := 90.0
-			var ratio: float = e.call(&"health_ratio")
-			var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, 7))
-			_marker.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8))
-			_marker.draw_rect(Rect2(r.position, Vector2(w * ratio, 7)), Color(0.62, 0.08, 0.06))
-			if e.has_method(&"balance_ratio"):
-				_draw_balance(Rect2(r.position + Vector2(0, 10), Vector2(w, 4)), e.call(&"balance_ratio"))
-			var ed = e.get(&"data")
-			if ed is EnemyData and (ed as EnemyData).named:
-				var font: Font = ThemeDB.fallback_font
-				var label: String = (ed as EnemyData).display_name
-				var tw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-				_marker.draw_string(font, p + Vector2(-tw * 0.5 + 1, -5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0, 0, 0, 0.8))
-				_marker.draw_string(font, p + Vector2(-tw * 0.5, -6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.8, 0.45))
+	_draw_enemy_tags(cam)
 	# Off balance and close enough: a bright diamond says "strike now for a critical".
 	for n in get_tree().get_nodes_in_group(&"hittable"):
 		var e := n as Node3D
@@ -655,6 +626,50 @@ func _draw_marker() -> void:
 	var pos := cam.unproject_position(point)
 	_marker.draw_circle(pos, 7.0, Color(0, 0, 0, 0.6))
 	_marker.draw_circle(pos, 4.5, Color(0.95, 0.9, 0.8, 0.95))
+
+
+## Over every enemy's head: its name, and once you have hit it (or locked on) its
+## health bar. A bar that has been hit also shows the hit points left.
+func _draw_enemy_tags(cam: Camera3D) -> void:
+	var font: Font = ThemeDB.fallback_font
+	var space := cam.get_world_3d().direct_space_state
+	var skip := Enemy.see_through(get_tree())
+	for n in get_tree().get_nodes_in_group(&"enemies"):
+		var e := n as Enemy
+		if e == null or not e.can_be_locked():  # dead
+			continue
+		var at := e.bar_point()
+		var distance := cam.global_position.distance_to(at)
+		if distance > TAG_RANGE or cam.is_position_behind(at):
+			continue
+		# Not through walls or hills.
+		var sight := PhysicsRayQueryParameters3D.create(cam.global_position, at, 1, skip)
+		if not space.intersect_ray(sight).is_empty():
+			continue
+		var fade := clampf((TAG_RANGE - distance) / 6.0, 0.0, 1.0)
+		var p := cam.unproject_position(at)
+		var hurt := e.wants_health_bar()
+		if CombatFx.show_enemy_health_bars and (hurt or player.targeting.target == e):
+			var w := 120.0
+			var h := 16.0 if hurt else 7.0
+			var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, h))
+			_marker.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8))
+			_marker.draw_rect(Rect2(r.position, Vector2(w * clampf(e.health_ratio(), 0.0, 1.0), h)), Color(0.62, 0.08, 0.06))
+			if hurt:
+				# never "0" while it still stands
+				var points := "%d / %d" % [maxi(ceili(e.health), 1), ceili(e.max_health)]
+				_draw_tag_text(font, p + Vector2(0, 13), points, 14, Color(1, 1, 1))
+			_draw_balance(Rect2(r.position + Vector2(0, h + 3), Vector2(w, 4)), e.balance_ratio())
+		var color := Color(0.95, 0.8, 0.45) if e.is_named() else Color(0.93, 0.9, 0.83)
+		_draw_tag_text(font, p + Vector2(0, -6), e.display_name(), 8, Color(color, fade))
+
+
+## Outlined text centred on `at` (its baseline).
+func _draw_tag_text(font: Font, at: Vector2, text: String, size: int, color: Color) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var from := (at - Vector2(width * 0.5, 0)).round()
+	_marker.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 2 if size <= 8 else 4, Color(0, 0, 0, 0.85 * color.a))
+	_marker.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
 ## The camp: raid messages, and a strength bar at the top while a raid is on.
@@ -777,10 +792,6 @@ func _build() -> void:
 	_xp_bar.fill_color = Color(0.55, 0.45, 0.85)
 	_xp_bar.chip_color = Color(0.55, 0.45, 0.85)
 	bars.add_child(_xp_bar)
-
-	_effects_label = _make_label(16)
-	_effects_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.55))
-	bars.add_child(_effects_label)
 
 	_hotbar = Hotbar.new()
 	_place(_hotbar, Control.PRESET_CENTER_BOTTOM, Rect2(-224, -110, 448, 90))
@@ -938,6 +949,10 @@ func _build() -> void:
 	_money_label = _make_label(16)
 	_money_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
 	bars.add_child(_money_label)
+
+	# Buffs and debuffs (Iron Resolve, slowed, poisoned...): icons with seconds left.
+	_status_icons = StatusIcons.new()
+	bars.add_child(_status_icons)
 
 	_talents = TalentPanel.new()
 	_place(_talents, Control.PRESET_CENTER, Rect2(-400, -260, 800, 520))

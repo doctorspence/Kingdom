@@ -44,10 +44,14 @@ func _draw() -> void:
 		elif reason != "" and player.caster.cooldown_left(a) <= 0.0:
 			col = col.darkened(0.6)
 		draw_rect(r, col)
-		# First letters as a placeholder icon.
-		var initials := a.display_name.substr(0, 2) if unlocked else "Lv%d" % a.unlock_level
-		draw_string(font, r.position + Vector2(6, 38), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
-				Color(1, 1, 1, 0.9) if unlocked else Color(0.6, 0.6, 0.6))
+		# The ability's icon (first letters while it has none); dimmed and "Lv N" while locked.
+		var icon_r := r.grow(-9)
+		icon_r.position.y += 3
+		var has_icon := AbilityIcons.draw(self, a, icon_r, Color.WHITE if unlocked else Color(0.6, 0.6, 0.6, 0.25))
+		if not unlocked or not has_icon:
+			var initials := a.display_name.substr(0, 2) if unlocked else "Lv%d" % a.unlock_level
+			draw_string(font, r.position + Vector2(6, 38), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
+					Color(1, 1, 1, 0.9) if unlocked else Color(0.6, 0.6, 0.6))
 		# Cooldown sweep (darkens from the top) and seconds left.
 		var cd := player.caster.cooldown_left(a)
 		if cd > 0.0:
