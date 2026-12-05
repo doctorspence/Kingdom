@@ -2,6 +2,7 @@
 
 *Dedicated source of truth for the world's setting, history, factions, cultures, mythology, regions and narrative mysteries.*
 *Created: 2026-11-30.*
+*Last updated: 2026-12-05 — added owner-approved player experience philosophy and visual reference.*
 *Status key: **ESTABLISHED** = supported by the owner's brief or an explicit owner decision; **PROPOSED** = a direction discussed but not approved as canon; **OPEN** = unanswered.*
 
 This document records the world as it is currently established and keeps future lore proposals separate. Do not silently turn proposals into canon. When a detail is not decided, preserve that uncertainty and ask the owner before building story-critical content around it.
@@ -21,6 +22,63 @@ This document records the world as it is currently established and keeps future 
 - The player characters may be connected to a fallen civilization. This could give the Outcasts a deeper shared history without making them a formal faction.
 - The disappearance or collapse of that civilization may be connected to the old shrines, blackstone and forbidden knowledge.
 - These ideas need owner approval before becoming established history.
+
+## 1A. Player experience philosophy — attachment, immersion and earned progression
+
+**ESTABLISHED — OWNER DESIGN DIRECTION (2026-12-05)**
+
+The world must support a player experience in which characters feel personally owned and the world feels worth inhabiting. Players should become attached to the character they create, the equipment they earn, the people they meet, the places they help build and the stories that emerge from their decisions.
+
+KINGDOM should feel like a dangerous medieval world that existed before the player arrived and will continue beyond any single expedition. Its systems should reinforce that feeling rather than expose themselves as disconnected engagement mechanics.
+
+### The player's relationship with the world
+- **Identity:** Character appearance, class, equipment, abilities, skills and accomplishments should create a recognizable personal identity.
+- **Belonging:** Allies, factions, shared camps and settlements should create meaningful social and physical places in which the player has a stake. The Outcasts' camp should feel like a foothold built by displaced people, not a detached management interface.
+- **History:** Ruins, roads, buildings, shrines, objects and settlements should imply previous lives and practical purposes. Environmental storytelling should carry much of this history.
+- **Discovery:** Exploration should invite curiosity. Hidden spaces, unusual landmarks, rare resources, dangerous encounters and fragments of history should be found through observation and risk—not only through map markers or constant notifications.
+- **Emergent stories:** Combat, cooperation, danger, preparation, setbacks and returns to safety should create player memories that are not limited to scripted quest beats.
+
+### Meaningful progression
+Progression should be felt in the player's capabilities and place in the world, not only measured by levels or percentages.
+- Character growth should open new tactics, abilities, specializations and ways to approach danger.
+- Equipment should feel like a meaningful acquisition through its use, silhouette, materials, history or distinctive properties.
+- Exploration should increase knowledge and access as well as inventory.
+- Faction and relationship changes should be reflected in trust, recognition, access or consequences where appropriate.
+- Settlement growth should visibly and functionally change protection, capacity, services and strategic identity.
+- Personal progression and settlement progression should reinforce each other: capable characters help defend and develop the settlement; a stronger settlement gives characters a more meaningful home and a reason to return.
+
+### The grounded experience loop
+**Explore → encounter danger → discover something meaningful → return and recover → prepare and improve → venture farther.**
+
+This loop should remain understandable in the fiction. The player should have reasons to leave, reasons to return and reasons to take greater risks as their character and community grow.
+
+### Keep the world coherent; avoid gimmicks
+- Do not flood the player with XP popups, reward fireworks, arbitrary currencies or constant celebratory notifications.
+- Do not make loot so abundant or disposable that discoveries lose meaning.
+- Do not rely on rarity colors alone to communicate value; equipment should have recognizable functional, visual or narrative distinctions.
+- Do not add daily chores, battle-pass-like pressure, artificial timers or engagement mechanics whose main purpose is to manufacture return visits.
+- Do not let quest markers and UI instructions replace observation and discovery everywhere.
+- Do not introduce mechanics that have no believable purpose in the world or contradict established rules.
+- Preserve the existing grounded-to-supernatural escalation: extraordinary things should feel consequential because the ordinary world has a consistent baseline.
+
+### System approval questions
+For each major feature, ask:
+1. Does it strengthen character identity, world believability, meaningful choice, discovery, belonging or earned progression?
+2. Does the player understand why it exists in the world?
+3. Does it create a meaningful decision or a memorable experience?
+4. Does it respect the player's time without becoming a chore?
+5. Would it remain satisfying without popups, reward fanfare or artificial urgency?
+
+A feature that mainly manufactures engagement or inflates playtime should be simplified or rejected.
+
+**Scope note:** This is an owner-approved experience and creative direction. It does not silently rewrite existing lore, alter implemented mechanics or approve every proposed progression system. Preserve established facts and mark new lore or implementation details according to this bible's canon and change-control rules.
+
+### Visual reference — character, settlement and discovery
+The companion concept image illustrates the intended emotional range: a lone adventurer looking out over a dangerous landscape, a lived-in settlement worth returning to, and a mysterious place worth exploring. It is a mood reference, not a literal asset or a specification for existing locations.
+
+![KINGDOM player attachment, settlement and discovery visual reference](docs/world_bible/player_attachment_reference.jpg)
+
+---
 
 ## 2. Factions and people
 
