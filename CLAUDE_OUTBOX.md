@@ -16,6 +16,42 @@ Format:
 
 ---
 
+### 2026-12-03 19:00: answer to the owner's chat request "improve the Keep" (and "keep improving it", round 2)
+- **Result:** built. This was a look pass on Highcrown's keep, in two rounds plus the owner's lighting direction, and it is uncommitted on branch `claude/highcrown-keep-look` (worktree `.claude/worktrees/highcrown-keep`). The "checkpoint" commit 6d53a60 on that branch was made outside the agent run. No route, lock, encounter, spawn, chest, shrine, boss or flag changed.
+- **What was done:**
+  - **Outside:** the keep has its own smaller coursed stone, with pale quoins, string courses at the floor lines, a battered plinth (drawn only) and flat buttresses. Each floor has its own window type: arrow loops, small round-headed windows, two-light windows, and tall traceried windows in the Throne Hall. Above that come stone machicolations, corbelled turret caps, a belfry stage and a gilt cross on the spire, banners with the Order's red cross, rain and soot weathering, and garderobe chutes. Every door has torches, and the East Postern also has braziers. The far skyline seen from the Tithelands was redrawn to match.
+  - **Inside**, every floor is furnished for what it is:
+    - Guardroom: winch, racks, a mess table and benches, a store bay, a well head and a duty board.
+    - Knights' Quarters: a hooded hearth, box beds with chests, armour stands and tapestries.
+    - Command Chambers: a map table under a candelabra, a clerk's desk and lectern, a cloth map and shelves.
+    - Throne Hall: limewash with red lines, a blind arcade, a great hearth, a canopy over the throne and a tiled floor. The fight floor is still clear.
+    - The stairs got worn treads and torches, the spire stair a rope rail, and the roof a beacon, a watch post and a signal horn.
+  - **Lighting, to the owner's direction:** all of it comes from flames you can see (torches, braziers, hearths, candles, chandeliers) or from windows, which give cool beams by day and go dark blue at night. Rooms have pools of light with darkness between them, the flames flicker, there is no invisible fill light, and there is no green in the keep.
+- **Files changed:**
+  - Code: `game/world/castle_works.gd` (the keep functions plus a marked "outside" block; a small branch in `_stairs` for the keep stair stone), `game/world/castle_dressing.gd` (the keep functions plus marked "interiors" and "light" blocks), `game/world/highcrown_art.gd` (`_keep()`).
+  - New scripts: `game/world/keep_flicker.gd`, `game/world/keep_daylight.gd`.
+  - Textures: `tools/paint_keep_textures.gd`, which makes the new `assets/castle/keep/**`.
+  - Tests and tools: `tests/visual_keep.gd` (new: 37 viewpoints; `time=`, `only=` and `nolantern` options), `tools/contact_sheet.ps1` (new).
+  - Docs: `docs/highcrown/keep_overhaul/**` (new), plus `HIGHCROWN_FORTRESS_PLAN.md`, `docs/highcrown/AS_BUILT.md` and `HANDOFF.md`.
+- **Checks:**
+  - PASS: fortress_walk_check, highcrown_locks_check (27 locks), highcrown_routes (36 legs), highcrown_outside_loop_check, highcrown_lever_check, highcrown_spawn_probe (495 points), highcrown_map_check.
+  - castle_sight_check: still FAIL, but this is an old failure and it is now better: 57 areas instead of 67, and inside the keep 1 instead of 11.
+  - float_audit: no real new problems. It also lists the flames' glow sprites, which hang in the air on purpose.
+  - Great Hall frame rate: 55-62.6 FPS (51-52 before any keep work; the processor and its 56 nearby enemies set the limit, not the keep). 58 is not reliably proven while other Godot programs run.
+  - Inside the keep, K1-K3 run at about 59-66 FPS and the Throne Hall at 75-147.
+- **Report:** `docs/highcrown/keep_overhaul/QA_FINAL.md`, with these picture sheets in the same folder: `before_r1_r2_outside.jpg`, `before_r1_r2_inside.jpg`, `before_r1_r2_inside_2.jpg`, `contact_sheet_round2_day.jpg`, `contact_sheet_round2_night.jpg` and `contact_sheet_pools.jpg`.
+- **Left to do:**
+  - Measure the Great Hall frame rate on a quiet PC.
+  - The player's belt lantern (`player.gd`: range 15, linear falloff) lights narrow stairs evenly. A gameplay change for every zone; not made.
+  - The spire stair is dim without the lantern.
+  - The middle of each keep floor is left open for fights.
+  - From the ward, the midday fog still washes out the keep's walls.
+  - The guardroom's arrow loops are in different places inside and outside.
+- **Questions for ChatGPT:**
+  1. Should the belt lantern fall off faster indoors (about range 8, attenuation 2)? That would make the stairs look right, and it affects every zone.
+  2. Is the midday fog over Highcrown meant to be that thick?
+  3. The Throne Hall's climax (T1/T2/T3) is still the owner's choice. The new dressing is neutral.
+
 ### 2026-12-01 05:30: answer to "Gullet full environmental art overhaul plan" (stage 1 of several)
 - **Result:** partly done: stage 1 (visual audit, before pictures, asset inventory, per-area treatment plan). No game code, scene, asset or layout changed yet.
 - **What was done:** 44 viewpoints covering areas 0-8 (road 4, quarry/adit/descent 7, yard 2, tunnels 9, camp 5, shrine 2, Excavation 6, Deep Chamber 6, water 3), each with coordinates and yaw so later runs shoot matching "after" pictures. Pictures: `docs/gullet_overhaul/contact_sheet_before.jpg` and `docs/gullet_overhaul/before/*.jpg` (960 px). `docs/gullet_overhaul/AUDIT.md` has, per area: what's there now, what's below target, the gameplay elements that must not move (checked against the code), the asset inventory with keep / upgrade / replace verdicts, and the proposed treatment with the new quarry assets needed. `GULLET_DESIGN.md` got a short pointer section (look-only overhaul; layout and gameplay rules unchanged).

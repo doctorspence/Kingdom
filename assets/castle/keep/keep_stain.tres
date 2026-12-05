@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/keep/keep_stain.png" id="1_i2mim"]
+
+[resource]
+resource_name = "keep_stain"
+transparency = 1
+albedo_texture = ExtResource("1_i2mim")
+metallic_specular = 0.0
+texture_filter = 5
+texture_repeat = false
