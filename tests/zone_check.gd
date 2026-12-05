@@ -33,7 +33,7 @@ func _run() -> void:
 	await _go_to(ladder.climb_point(0.0) + ladder.global_transform.basis.z * 0.6)
 	player.start_climb(ladder)
 	Input.action_press("move_forward")
-	await _seconds(7.0)
+	await _seconds(9.0)
 	Input.action_release("move_forward")
 	await _frames(10)
 	_check("climb the watchtower ladder to the platform (height %.1f)" % (player.global_position.y - tower.global_position.y),

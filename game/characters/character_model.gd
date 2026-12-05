@@ -18,7 +18,7 @@ signal anim_started(anim_name: StringName)
 var audio: CharacterAudio
 
 ## Animations that should loop but don't in the source files.
-const FORCE_LOOP := [&"Sword_Idle", &"ual2/ClimbUp_1m"]
+const FORCE_LOOP := [&"Sword_Idle"]
 
 const ANIM_IDLE := &"Idle"
 const ANIM_WALK := &"Walk"
@@ -171,6 +171,14 @@ func _ready() -> void:
 		_combat_body = body
 	else:
 		body.free()
+	# on a ladder the hands and feet go on the rungs (ladder_climb.gd), over the guard and combat poses
+	var ladder_mod := LadderClimb.new()
+	ladder_mod.name = "LadderClimb"
+	if ladder_mod.setup(_skeleton):
+		_skeleton.add_child(ladder_mod)
+		_ladder_climb = ladder_mod
+	else:
+		ladder_mod.free()
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"
@@ -349,6 +357,22 @@ func _update_stance_steps(delta: float) -> void:
 		_steps.phase = fposmod(_steps.phase + speed * delta / _steps.stride, 1.0)
 	# Fade in and out quickly, so starting and stopping don't snap.
 	_steps.weight = move_toward(_steps.weight, want, delta / 0.15)
+
+
+var _ladder_climb: LadderClimb
+
+
+## Climb pose on a ladder: hands and feet on its rungs, `height` metres up it. `on` false
+## lets go (the pose fades out). `rail_top` is the highest point of the rails (ladder space).
+func ladder_pose(on: bool, ladder_xf := Transform3D.IDENTITY, height := 0.0, rail_top := 99.0, rung_gap := 0.35) -> void:
+	if _ladder_climb == null:
+		return
+	_ladder_climb.climbing = on
+	if on:
+		_ladder_climb.ladder_xf = ladder_xf
+		_ladder_climb.progress = height / rung_gap
+		_ladder_climb.rail_top = rail_top
+		_ladder_climb.rung_gap = rung_gap
 
 
 func face_instantly(direction: Vector3) -> void:

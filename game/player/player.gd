@@ -909,43 +909,151 @@ func set_level(new_level: int) -> void:
 
 
 ## Grab a ladder (from the bottom, or from the top if you're up there).
+## From the bottom you step onto the rungs; from the top you walk to the edge, turn
+## round and lower yourself onto them. At the top you pull up, step off and walk clear.
 func start_climb(l: Ladder) -> void:
 	if state != State.MOVE:
 		return
 	_ladder = l
 	var base_y := l.global_position.y
-	_climb_h = l.height if global_position.y > base_y + l.height * 0.5 else 0.0
+	var from_top := global_position.y > base_y + l.height * 0.5
+	_climb_h = l.height if from_top else 0.0
 	velocity = Vector3.ZERO
 	is_sprinting = false
 	_stop_blocking()
 	targeting.clear()
-	model.face_instantly(l.facing())
+	_climb_stage = ClimbStage.MOUNT
+	_climb_t = 0.0
+	_climb_to = l.climb_point(_climb_h)
+	_climb_from = global_position
+	_climb_walk = 0.0
+	if from_top:
+		# walk to the edge from where you stand (at most 2 m of it is shown)
+		var away := Vector3(_climb_from.x - _climb_to.x, 0.0, _climb_from.z - _climb_to.z)
+		if away.length() > 2.0:
+			_climb_from = _climb_to + away.normalized() * 2.0
+			global_position = _climb_from
+			reset_physics_interpolation()
+		_climb_from.y = _climb_to.y
+		_climb_walk = maxf(away.length() / CLIMB_WALK_SPEED, 0.2) if away.length() <= 2.0 else 2.0 / CLIMB_WALK_SPEED
+	else:
+		model.face_instantly(l.facing())
 	_set_state(State.CLIMB)
 
 
 const CLIMB_SPEED := 1.8
+const CLIMB_WALK_SPEED := 1.4
+## Seconds to turn round and take hold, and to pull up over the top.
+const CLIMB_TURN := 0.3
+const CLIMB_PULL_UP := 0.4
+
+enum ClimbStage { MOUNT, CLIMB, EXIT }
+var _climb_stage := ClimbStage.CLIMB
+var _climb_t := 0.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _climb_walk := 0.0
+var _climb_exit_dur := 1.0
+
+
+func _climb_pose(h: float) -> void:
+	model.ladder_pose(true, _ladder.global_transform, h, _ladder.rail_top(), Ladder.RUNG_GAP)
 
 
 func _state_climb(delta: float) -> void:
 	if not is_instance_valid(_ladder):
 		_set_state(State.MOVE)
 		return
-	var v := -_move_input().y
-	_climb_h = clampf(_climb_h + v * CLIMB_SPEED * delta, 0.0, _ladder.height)
-	global_position = _ladder.climb_point(_climb_h)
 	velocity = Vector3.ZERO
+	_climb_t += delta
+	match _climb_stage:
+		ClimbStage.MOUNT:
+			_climb_mount(delta)
+		ClimbStage.CLIMB:
+			_climb_rungs(delta)
+		ClimbStage.EXIT:
+			_climb_exit(delta)
+
+
+func _climb_mount(delta: float) -> void:
+	if _climb_t < _climb_walk:
+		# walking to the edge, facing the way you go
+		var k := _climb_t / _climb_walk
+		global_position = _climb_from.lerp(_climb_to, k)
+		model.turn_smooth(_climb_to - _climb_from, 12.0, 360.0, delta)
+		model.update_locomotion(CLIMB_WALK_SPEED, false, true)
+		model.ladder_pose(false)
+		return
+	# turn round and take hold (from the bottom there is no walk: you only step onto it)
+	global_position = _climb_to
+	var turned := _climb_t - _climb_walk
+	model.turn_smooth(_ladder.facing(), 14.0, 540.0, delta)
+	model.update_locomotion(0.0, false, false)
+	_climb_pose(_climb_h)
+	if turned >= CLIMB_TURN:
+		model.face_instantly(_ladder.facing())
+		_climb_stage = ClimbStage.CLIMB
+		_climb_t = 0.0
+
+
+func _climb_rungs(delta: float) -> void:
+	var v := -_move_input().y
+	if absf(v) > 0.1:
+		_climb_h = clampf(_climb_h + v * CLIMB_SPEED * delta, 0.0, _ladder.height)
+	else:
+		# stop with both hands and both feet on rungs
+		var rest := clampf(roundf(_climb_h / Ladder.RUNG_GAP) * Ladder.RUNG_GAP, 0.0, _ladder.height)
+		_climb_h = move_toward(_climb_h, rest, CLIMB_SPEED * 0.5 * delta)
+	global_position = _ladder.climb_point(_climb_h)
 	model.face_instantly(_ladder.facing())
-	model.play(&"ual2/ClimbUp_1m", 0.15, absf(v) * 1.2)
+	model.update_locomotion(0.0, false, false)
+	_climb_pose(_climb_h)
 	if _consume(&"jump"):
 		# Let go.
 		global_position += -_ladder.facing() * 0.4
 		_enter_air(false)
 		return
 	if _climb_h >= _ladder.height and v > 0.0:
+		_climb_stage = ClimbStage.EXIT
+		_climb_t = 0.0
+		_climb_from = _ladder.climb_point(_ladder.height)
+		_climb_to = _ladder.top_exit_point()
+		var flat := Vector2(_climb_to.x - _climb_from.x, _climb_to.z - _climb_from.z).length()
+		_climb_exit_dur = CLIMB_PULL_UP + clampf(flat / CLIMB_WALK_SPEED, 0.5, 1.8)
+	elif _climb_h <= 0.0 and v < 0.0:
+		_set_state(State.MOVE)
+
+
+## Top of the ladder: one more step up the rungs, a heave, then step off and walk clear.
+func _climb_exit(delta: float) -> void:
+	var walk_dur := _climb_exit_dur - CLIMB_PULL_UP
+	if _climb_t < CLIMB_PULL_UP:
+		var k := _climb_t / CLIMB_PULL_UP
+		var up := sin(PI * 0.5 * k) * 0.12
+		global_position = _climb_from + Vector3(0.0, up, 0.0)
+		model.face_instantly(_ladder.facing())
+		model.update_locomotion(0.0, false, false)
+		# the next hand-over-hand step goes past the top: one rung more
+		_climb_pose(_ladder.height + Ladder.RUNG_GAP * k)
+		return
+	var k2 := clampf((_climb_t - CLIMB_PULL_UP) / walk_dur, 0.0, 1.0)
+	var path := _climb_to - _climb_from
+	var flat_dir := Vector3(path.x, 0.0, path.z)
+	var eased := smoothstep(0.0, 1.0, k2)
+	var pos := _climb_from + path * eased
+	pos.y = lerpf(_climb_from.y + 0.12, _climb_to.y, eased) + sin(PI * clampf(k2 * 2.0, 0.0, 1.0)) * 0.05
+	global_position = pos
+	# hands let go early in the walk, the body turns toward where it's going
+	if k2 < 0.25:
+		_climb_pose(_ladder.height + Ladder.RUNG_GAP)
+	else:
+		model.ladder_pose(false)
+	if flat_dir.length() > 0.05:
+		model.turn_smooth(flat_dir, 12.0, 360.0, delta)
+	model.update_locomotion(minf(flat_dir.length() / walk_dur, 2.2), false, true)
+	if _climb_t >= _climb_exit_dur:
 		global_position = _ladder.top_exit_point()
 		reset_physics_interpolation()
-		_set_state(State.MOVE)
-	elif _climb_h <= 0.0 and v < 0.0:
 		_set_state(State.MOVE)
 
 
@@ -1597,6 +1705,8 @@ func _tick_effects(delta: float) -> void:
 
 
 func _set_state(new_state: State) -> void:
+	if state == State.CLIMB and new_state != State.CLIMB:
+		model.ladder_pose(false)
 	# Leaving a cast by any road (stagger, guard break, roll, down, death...) interrupts
 	# a channel that has not released yet. The caster knows whether one is running.
 	if state == State.CAST and new_state != State.CAST and caster != null:
