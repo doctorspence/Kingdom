@@ -320,8 +320,14 @@ func forest(x: float, z: float) -> float:
 	# the quarry camp has cut for its timber (Gullet overhaul, area 0).
 	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
 		f = maxf(f, 0.85 * lane_woods(x, z))
-		var cd := Vector2(x, z).distance_to(FELLED)
-		f = minf(f, lerpf(0.03, 1.0, smoothstep(FELLED_R - 4.0, FELLED_R + 7.0, cd)))
+		# A ragged edge: the woods run on toward the clearing, with tongues of trees reaching in and holes
+		# cut out, before the felling takes everything.
+		var cd := Vector2(x, z).distance_to(FELLED) + 7.0 * noise.get_noise_2d(x * 0.08 - 40.0, z * 0.08 + 70.0)
+		# Trees along the lane's verges survive deeper into the felling (the wood closes in on the lane
+		# longest), so the clearing is a reveal at the end of a tree-lined stretch, not heath from afar.
+		var lat := _line_dist(Vector2(x, z), LANE_WOOD).x
+		cd += 8.0 * smoothstep(4.0, 8.0, lat) * (1.0 - smoothstep(14.0, 22.0, lat))
+		f = minf(f, lerpf(0.03, 1.0, smoothstep(FELLED_R - 3.0, FELLED_R + 5.0, cd)))
 	return f
 
 
@@ -332,7 +338,12 @@ func lane_woods(x: float, z: float) -> float:
 	var s := l.y * LANE_WOOD_LEN
 	var depth := lerpf(36.0, 22.0, smoothstep(30.0, 58.0, s))
 	var side := 1.0 - smoothstep(depth - 10.0, depth, l.x)
-	var along := lerpf(1.0, 0.18, smoothstep(34.0, 60.0, s))  # thinning: still some trees, many stumps
+	# Thinning: full woods carry on to about s=44, then a ragged band of half-cleared gaps (patches of
+	# standing trees between cut-over ground) before the felling takes everything.
+	var thin := smoothstep(40.0, 66.0, s)
+	var along := lerpf(1.0, 0.3, smoothstep(46.0, 70.0, s))
+	var patch := smoothstep(-0.25, 0.2, noise.get_noise_2d(x * 0.09 + 300.0, z * 0.09 - 120.0))
+	along *= lerpf(1.0, 0.3 + 0.7 * patch, thin)
 	var start := 1.0 - smoothstep(-24.0, -17.0, z)            # leaves the mill and the weir's banks alone
 	return side * along * start
 
@@ -479,7 +490,11 @@ func ivy(x: float, z: float) -> float:
 	var r := 0.0
 	for site: Vector2 in [Vector2(-50, 160), Vector2(150, -140), Vector2(-72, 58), Vector2(122, -84), Vector2(105, 26)]:
 		r = maxf(r, 0.5 * (1.0 - smoothstep(8.0, 20.0, p.distance_to(site))))
-	return maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	var iv := maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	# Old woodland along Mill Lane: more ivy on the floor under the trunks.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		iv = maxf(iv, 0.3 * smoothstep(0.35, 0.8, forest(x, z)) * _patch(x, z, 140.0, -0.1))
+	return iv
 
 
 ## Mushrooms and bracket fungus: shaded, damp corners where dead wood lies.
@@ -508,7 +523,11 @@ func cliffs(_x: float, _z: float) -> float:
 
 ## Fallen wood: in the woods.
 func deadwood(x: float, z: float) -> float:
-	return 0.04 + 0.35 * forest(x, z)
+	var d := 0.04 + 0.35 * forest(x, z)
+	# Mill Lane's old woodland: more fallen limbs and rotting trunks on the floor.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		d += 0.22 * smoothstep(0.3, 0.8, forest(x, z))
+	return d
 
 
 # ---- The Greenwood's trees (see GREENWOOD_OVERHAUL.md 7.1) ---------------------------
@@ -557,6 +576,23 @@ func tree_kind(x: float, z: float, roll: float) -> String:
 	var f := forest(x, z)
 	var dr := absf(z - river_z(x))
 	var p := Vector2(x, z)
+	# Mill Lane's old woodland: a mixed stand (not all broad oaks), in patches of birch and beech, with
+	# a few yews and dead snags (Gullet overhaul, area 0). Same band as lane_woods(); not the quarry brow.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0 and p.distance_to(Vector2(-150.0, -98.0)) > 32.0:
+		var n1 := noise.get_noise_2d(x * 0.06 + 500.0, z * 0.06 + 90.0)
+		var n2 := noise.get_noise_2d(x * 0.07 - 250.0, z * 0.07 + 640.0)
+		var thin := smoothstep(40.0, 66.0, _line_dist(p, LANE_WOOD).y * LANE_WOOD_LEN)
+		var lw: Array = [["yew", 0.05], ["birch", 0.12 + 0.2 * smoothstep(-0.1, 0.4, n1) + 0.08 * thin],
+				["beech", 0.1 + 0.2 * smoothstep(-0.1, 0.4, n2)], ["ash", 0.22], ["oak_dead", 0.06 + 0.06 * thin]]
+		var tot := 0.34
+		for e: Array in lw:
+			tot += float(e[1])
+		var rr := roll * tot
+		for e: Array in lw:
+			if rr < float(e[1]):
+				return e[0]
+			rr -= float(e[1])
+		return "oak"
 	# Ominous places: churchyard, barrow, quarry brow, a dark pocket deep in the East Woods.
 	var yew := 0.0
 	yew = maxf(yew, 0.9 * (1.0 - smoothstep(18.0, 34.0, p.distance_to(Vector2(-50, 160)))))
