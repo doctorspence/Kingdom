@@ -16,6 +16,45 @@ const SPOTS := [
 ]
 
 
+## Area 4 (Bandit Camp), added by qa-engineer 2026-12-05: run with the "camp" argument.
+const CAMP_SPOTS := [
+	["camp_entry", "g", -14.0, -2.0, -90.0],
+	["campfire", "g", 1.0, -1.0, -80.0],
+	["camp_from_east", "g", 27.0, 1.0, 95.0],
+	["camp_table_awning", "g", 4.0, -6.0, 120.0],
+	["camp_west_stores", "g", -4.0, 4.0, 100.0],
+	["camp_spring", "g", 15.0, -12.0, 60.0],
+	["walkway_west", "k", -9.0, -16.0, -90.0],
+	["walkway_east", "k", 20.0, -16.0, 90.0],
+]
+## Area 3 (Old Tunnels), added by qa-engineer 2026-12-05: run with the "tunnels" argument.
+## Area 5 (Halfway Shrine), added by qa-engineer 2026-12-05: run with the "shrine" argument.
+const SHRINE_SPOTS := [
+	["shrine_corridor", "g", 17.0, 11.0, 180.0],
+	["shrine_frame", "g", 17.0, 13.0, 180.0],
+	["shrine_alcove_w", "g", 12.0, 17.6, -90.0],
+	["shrine_bench", "g", 22.5, 16.5, 120.0],
+]
+## Area 6 (Excavation), added by lighting-atmosphere-artist 2026-12-05: run with the "dig" argument.
+const DIG_SPOTS := [
+	["dig_entry", "g", 31.0, -2.0, -90.0],
+	["dig_from_east", "g", 66.0, -8.0, 90.0],
+	["falls", "g", 48.0, -6.0, 180.0],
+]
+const TUNNEL_SPOTS := [
+	["tunnel_from_yard", "g", -38.0, 25.0, -90.0],
+	["long_hall", "g", -27.0, 26.0, 0.0],
+	["archer_nook", "g", -29.0, 14.0, 42.0],
+	["west_tunnel", "g", -39.0, 12.0, 0.0],
+	["secret_wall", "g", -39.0, 4.0, 90.0],
+	["hidden_chest", "g", -49.5, 4.0, 90.0],
+	["barricade_camp", "g", -18.0, -2.0, 180.0],
+	["barricade_front", "g", -18.0, 12.0, 0.0],
+	["leg_to_camp", "g", -38.0, -5.0, -90.0],
+	["hall_patrol_b03", "g", -27.0, 17.0, 180.0],
+]
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -38,7 +77,8 @@ func _run() -> void:
 	var o := (scene.get_node("Gullet") as Node3D).global_position
 	QuarryDescent.compute()
 	var vp := get_viewport().get_viewport_rid()
-	for spot in SPOTS:
+	var spots: Array = DIG_SPOTS if "dig" in OS.get_cmdline_user_args() else SHRINE_SPOTS if "shrine" in OS.get_cmdline_user_args() else TUNNEL_SPOTS if "tunnels" in OS.get_cmdline_user_args() else (CAMP_SPOTS if "camp" in OS.get_cmdline_user_args() else SPOTS)
+	for spot in spots:
 		var pos := Vector3.ZERO
 		var yaw: float = spot[4]
 		match String(spot[1]):
@@ -57,6 +97,8 @@ func _run() -> void:
 				yaw += rad_to_deg(atan2(-dir.x, -dir.z))
 			"g":
 				pos = o + Vector3(spot[2], 0.2, spot[3])
+			"k":  # on the camp walkway deck (top at 4 m)
+				pos = o + Vector3(spot[2], 4.2, spot[3])
 		player.global_position = pos
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()

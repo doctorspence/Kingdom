@@ -87,7 +87,7 @@ func _run() -> void:
 			day_time = String(a).substr(5).to_float()
 	var scene: Node = load("res://levels/tithelands/tithelands.tscn").instantiate()
 	get_tree().root.add_child(scene)
-	await _frames(90)
+	await _frames(600)  # ForestFelling builds over ~7 s in slices; let it finish before the first shot
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	var g: Node3D = scene.get_node("Gullet")
 	var o := g.global_position

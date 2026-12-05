@@ -33,6 +33,7 @@ var _tris := PackedVector3Array()        # collision
 var _fx: SurfaceTool                     # iron, rope and other small fixtures (vertex-coloured)
 static var _tmat: StandardMaterial3D
 static var _fmat: StandardMaterial3D
+static var _rmat: StandardMaterial3D
 
 
 # ---- Route (static, so any system can ask about it) -----------------------------------------
@@ -133,13 +134,7 @@ func _ready() -> void:
 	_fx.set_smooth_group(0xFFFFFFFF)
 	_shell(stone)
 	_frames_and_cleats(wood, _fx)
-	var sm := QuarryKit.stone_material().duplicate() as StandardMaterial3D
-	sm.albedo_color = Color(1.0, 1.08, 1.15)  # cooler, so the lantern light supplies the warmth
-	sm.vertex_color_use_as_albedo = true
-	sm.cull_mode = BaseMaterial3D.CULL_BACK
-	# Finer, sharper projection: the old wide blend smeared the texture into streaks on the sloping walls.
-	sm.uv1_scale = Vector3(0.3, 0.3, 0.3)
-	sm.uv1_triplanar_sharpness = 4.0
+	var sm := rock_mat()
 	stone.generate_normals()
 	stone.set_material(sm)
 	wood.generate_normals()
@@ -174,8 +169,19 @@ func _tint(p: Vector3) -> Color:
 	var n := _noise.get_noise_3dv(p * 0.45)
 	var band := 0.5 + 0.5 * sin(p.y * 4.2 + n * 4.0)
 	var big := _noise.get_noise_3dv(p * 0.18 + Vector3(9, 3, 21))  # large patches break up the texture repeat
-	var k := (0.86 + 0.14 * band) * (1.0 + 0.3 * big)
+	var k := (0.86 + 0.14 * band) * (1.0 + 0.4 * big)
 	k *= 1.0 - 0.38 * smoothstep(0.15, 0.6, _noise.get_noise_3dv(p * 0.8 + Vector3(40, 0, 7)))  # damp, darker patches
+	# Seams and cracks: dark thin lines where a slowly changing noise crosses zero (two sets, one steeper).
+	var seam := absf(_noise.get_noise_3dv(Vector3(p.x * 0.9, p.y * 0.35, p.z * 0.9) + Vector3(5, 17, 2)))
+	k *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.06, seam))
+	var seam2 := absf(_noise.get_noise_3dv(Vector3(p.x * 0.4, p.y * 1.4, p.z * 0.4) + Vector3(70, 3, 11)))
+	k *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.05, seam2))
+	# Wet streaks: tall narrow dark runs, strongest low down, where seeps run to the floor.
+	var streak := _noise.get_noise_3dv(Vector3(p.x * 2.6, p.y * 0.12, p.z * 2.6) + Vector3(13, 0, 29))
+	k *= 1.0 - 0.45 * smoothstep(0.25, 0.55, streak) * (0.5 + 0.5 * smoothstep(MOUTH_Y - 24.0, MOUTH_Y - 10.0, p.y) + 0.0)
+	# Pick marks: close-set bands of light and dark every metre or so, strongest beside the frames.
+	var pick := 0.5 + 0.5 * sin(p.x * 5.1 + p.z * 4.3 + p.y * 7.0 + 3.0 * _noise.get_noise_3dv(p * 1.7))
+	k *= 0.93 + 0.1 * pick
 	return Color(c.r * k, c.g * k, c.b * k * (1.0 + 0.05 * (1.0 - k)))
 
 
@@ -273,12 +279,37 @@ func _near_corner(s: float, margin: float) -> bool:
 
 # ---- Shared timber kit (the adit uses these too) ---------------------------------------------
 
+## The hewn rock of the adit's tunnel and the descent: a neutral grey cave texture (the old
+## cliff texture had a strong horizontal grain that smeared on the walls), projected triplanar
+## at a big scale with a hard blend, so there are no stretched edges; the vertex colour carries
+## the cracks, wet streaks and pick marks.
+static func rock_mat() -> StandardMaterial3D:
+	if _rmat == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/textures_painted/cave_rock/color.png")
+		m.albedo_color = Color(1.2, 1.2, 1.2)  # the dark grey scan lifted so the lantern pools can show it
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/textures_painted/cave_rock/normal.png")
+		m.normal_scale = 1.0
+		m.vertex_color_use_as_albedo = true
+		m.uv1_triplanar = true
+		m.uv1_triplanar_sharpness = 10.0
+		m.uv1_scale = Vector3(0.22, 0.22, 0.22)
+		m.roughness = 0.95
+		m.metallic_specular = 0.1
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_rmat = m
+	return _rmat
+
+
 ## Oak with a per-beam tint carried in vertex colour: dark aged oak is the old quarry's own
-## framing, pale fresh oak is what the outlaws have wedged in since.
+## framing, pale fresh oak is what the outlaws have wedged in since. The wood texture is orange-
+## brown, so the vertex colours below are grey-blue and the material multiplies them back up.
 static func timber_mat() -> StandardMaterial3D:
 	if _tmat == null:
 		_tmat = (load("res://assets/hideout/Materials/wood_aged.tres") as StandardMaterial3D).duplicate()
-		_tmat.albedo_color = Color(1.0, 1.06, 1.08)
+		_tmat.albedo_color = Color(2.4, 2.4, 2.4)
 		_tmat.roughness_texture = null
 		_tmat.roughness = 0.95
 		_tmat.metallic_specular = 0.1
@@ -302,12 +333,12 @@ static func fixture_mat() -> StandardMaterial3D:
 static func aged_col(rng: RandomNumberGenerator) -> Color:
 	var k := rng.randf_range(0.8, 1.15)
 	# Grey-brown oak: the wood_aged texture is itself orange, so the tint must pull it toward grey.
-	return Color(0.3 * k, 0.31 * k, 0.3 * k)
+	return Color(0.17 * k, 0.21 * k, 0.25 * k)
 
 
 static func fresh_col(rng: RandomNumberGenerator) -> Color:
 	var k := rng.randf_range(0.9, 1.0)
-	return Color(0.98 * k, 0.9 * k, 0.7 * k)
+	return Color(0.4 * k, 0.5 * k, 0.55 * k)
 
 
 const IRON := Color(0.13, 0.125, 0.12)
@@ -533,9 +564,10 @@ func _lanterns() -> void:
 				l.position = pos
 				add_child(l)
 			var light := OmniLight3D.new()
-			light.light_color = Color(1.0, 0.62, 0.3)
-			light.light_energy = 1.8
-			light.omni_range = 8.5
+			light.light_color = Color(1.0, 0.8, 0.55)
+			light.light_energy = 1.7
+			light.omni_range = 5.0
+			light.omni_attenuation = 1.6
 			light.shadow_enabled = false
 			light.distance_fade_enabled = true
 			light.distance_fade_begin = 45.0
