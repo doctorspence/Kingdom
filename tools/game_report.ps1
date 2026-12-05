@@ -5,6 +5,7 @@
 #
 # Examples (from the project folder):
 #   powershell -ExecutionPolicy Bypass -File tools/game_report.ps1 -Note "Default look at zone 1"
+#   (after writing the report, the new screenshots are also posted to Discord; see -Sender and -NoDiscord below)
 #   powershell -ExecutionPolicy Bypass -File tools/game_report.ps1 -Spots "0,-380,0,highcrown_gate" -Checks combat,zone -Note "Gate fix"
 #   ... -Scene res://levels/highcrown/highcrown.tscn -Spots "150,100,180,gorge" -NoEnv
 #
@@ -13,13 +14,17 @@
 # -Checks  check names for tests/run.gd (combat, zone, enemy ...). Run one at a time.
 # -NoEnv   skip the 7 standard Tithelands shots (tests/visual_env.gd).
 # -Request the inbox entry this report answers (title), shown at the top.
+# -Sender  who made this report, shown at the start of the Discord caption, e.g. claude-1 or claude-2.
+# -NoDiscord  don't post the screenshots to Discord (it is skipped on its own if the webhook isn't set up).
 param(
     [string]$Note = "",
     [string]$Request = "",
     [string[]]$Spots = @(),
     [string]$Scene = "",
     [string[]]$Checks = @(),
-    [switch]$NoEnv
+    [switch]$NoEnv,
+    [string]$Sender = "claude",
+    [switch]$NoDiscord
 )
 
 $ErrorActionPreference = "Stop"
@@ -138,3 +143,20 @@ if ($problems.Count -gt 0) {
 }
 [System.IO.File]::WriteAllText((Join-Path $outDir "LATEST.md"), $sb.ToString(), (New-Object System.Text.UTF8Encoding $false))
 Write-Output "Report written: reports/LATEST.md ($($shots.Count) screenshots, $($Checks.Count) checks, $($problems.Count) problems)"
+
+# 5. Post the screenshots to Discord (optional; a failure here never breaks the report).
+# Uses the Bridge's sender and the webhook the owner saved (data\discord-webhook.secret in the Bridge folder).
+if (-not $NoDiscord -and $shots.Count -gt 0) {
+    try {
+        $sender = Join-Path $env:USERPROFILE "Documents\KINGDOM-AI-BRIDGE\discord\Send-DiscordScreenshots.ps1"
+        $secret = Join-Path $env:USERPROFILE "Documents\KINGDOM-AI-BRIDGE\data\discord-webhook.secret"
+        if ((Test-Path $sender) -and (Test-Path $secret)) {
+            $caption = "[$Sender] Game report"
+            if ($Note) { $caption += ": $Note" }
+            if ($problems.Count -gt 0) { $caption += " ($($problems.Count) problem(s), see reports/LATEST.md)" }
+            if ($caption.Length -gt 1800) { $caption = $caption.Substring(0, 1800) }
+            $files = @($shots | ForEach-Object { Join-Path $shotsOut ($_.BaseName + ".jpg") } | Where-Object { Test-Path $_ })
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $sender -Caption $caption @files | ForEach-Object { Write-Output "Discord: $_" }
+        } else { Write-Output "Discord: skipped (webhook not set up)." }
+    } catch { Write-Output "Discord: skipped ($($_.Exception.Message))" }
+}

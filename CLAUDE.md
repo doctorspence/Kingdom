@@ -29,6 +29,7 @@ Before working on an area, read its doc:
 | The development team: 12 agents in `.claude/agents/` (see "Agent team" below) | `KINGDOM_AGENT_WORKFLOW.md` |
 | The older AI studio (`kingdom-*` agents) and its board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
 | ChatGPT ⇄ Claude bridge: inbox entry types, approval rule, outbox, game reports with screenshots, the scheduled check | `CHATGPT_BRIDGE.md` + `CLAUDE_OUTBOX.md` + `reports/LATEST.md` |
+| The opening cinematic (camera flight from the crypt to the player's shoulder; route, timing, voice-over) | `docs/INTRO_CINEMATIC.md` + `game/cinematic/intro_route.gd` |
 | Highcrown (castle, zone 2), the Sallow Mire (swamp, zone 3), zone travel, the faction tiers, the new enemies | `CASTLE_SWAMP_PLAN.md` |
 
 ## How to work (from SPEC.md)
@@ -60,3 +61,10 @@ A permanent team of 12 specialist agents lives in `.claude/agents/`. Rules are i
 They arrive in `DESIGN_INBOX.md`: written there by ChatGPT or Codex through GitHub, or pasted in by the owner. If the owner pastes a decision straight into chat, add it to the inbox under "Waiting" first, then handle it like the others.
 
 Since 2026-12-01 the **bridge** in `CHATGPT_BRIDGE.md` applies: an inbox entry marked "decided" counts as the owner's approval (stop only on clashes with `SPEC.md` or established canon, and the other cases listed there). Answer every entry in `CLAUDE_OUTBOX.md`, and run `tools/game_report.ps1` so ChatGPT can see the result in `reports/LATEST.md`. A scheduled task on the owner's PC checks the inbox.
+
+## Posting screenshots to Discord
+When the owner asks for a screenshot in Discord, run this (any Claude account on this PC can; the webhook is saved for this Windows user). Start the caption with your Bridge client id (`claude-1` or `claude-2`, from `bridge_whoami`; if unavailable, your account label) so posts show who sent them:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\reals\Documents\KINGDOM-AI-BRIDGE\discord\Send-DiscordScreenshots.ps1" -Caption "[claude-1] what the picture shows" "C:\full\path\image.jpg"
+```
+`tools/game_report.ps1` now posts its new screenshots to Discord by itself (pass `-Sender claude-1`/`claude-2`, or `-NoDiscord` to skip). Game screenshots and videos under 9 MB only. Never print or ask for the webhook URL. Only post when asked.

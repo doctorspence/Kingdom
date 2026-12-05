@@ -11,7 +11,7 @@ A game-start cinematic, 50-60 seconds, with a short voice-over to come later. Th
 - Enemies far from every player are put to sleep to save time (`EnemySleep`). The cinematic keeps the ones near the camera (and 3 s ahead of it) awake through `EnemySleep.wake_points`, so they move.
 - The camera always looks back along the path it has just travelled (that is what makes it a backward track); `look` keys point it at a boss or a fire for a moment.
 - The last key is the player's own camera (`cam: true`): the path ends exactly on it, the sway fades out, and the game's camera takes over with no jump. The letterbox bars close at the same time. The HUD is hidden and input is held until then.
-- While it plays: time of day is set (`LOOK_TIME`), rain off, boss fog gates and shortcut gates hidden, and outdoors the fog is thinned and the exposure raised a little (`FOG_MULT`, `EXPOSURE_MULT`; set just before each frame is drawn, so the game's own look is untouched). All of it is put back afterwards.
+- While it plays: time of day is set (`LOOK_TIME`), rain on (it keeps raining as the game begins), boss fog gates and shortcut gates hidden, and outdoors the fog is thinned and the exposure raised a little (`FOG_MULT`, `EXPOSURE_MULT`; set just before each frame is drawn, so the game's own look is untouched). All of it is put back afterwards.
 
 ## The route (about 65 seconds; each shot is joined to the next by a dip to black)
 1. **Crypt (0-11 s):** the Reliquary in Highcrown's Forbidden Depths: the Lord Censor Aubrecht standing at his altar in green light; the camera backs out of the door and along the Processional, past two Knights on guard.
@@ -33,7 +33,9 @@ The brief's order was crypt, sewers, keep, siege, outpost. On the map the Great 
   - `... -- visual_intro walls` : where the camera passes through or too near a wall
   - `... -- visual_intro spots highcrown x,y,z,yaw,pitch,name ...` : free-camera pictures at hand-picked spots
 
-## Voice-over and music (not made yet)
+## Voice-over (first version) and music (not made yet)
+`assets/audio/cinematic/intro_voiceover.ogg` is a generated narrator (2026-12-01, owner asked in chat): the free Kokoro-82M voice model (Apache-2.0), a blend of two British voices ("C_warm_storyteller"), lowered and put in a light stone echo, 64.75 s. Not yet approved by ear. Two other takes (A old wizard, B deep gravel) and the model are in `F:\ai\kokoro\`. The script, line timings and voice settings are in `tools/narrate_intro.py`; re-record with `F:\ai\kokoro\venv\Scripts\python.exe -I tools/narrate_intro.py F:\ai\kokoro\models game/cinematic/intro_route.gd <out folder>` and copy the chosen `.ogg` here. The lines are timed to the shots, so re-record after changing the route.
+
 Put `intro_voiceover.ogg` (or .wav / .mp3) and `intro_music.ogg` in `assets/audio/cinematic/`: they play by themselves. If the voice-over is longer than the picture, the **whole route is slowed down to fit it**, so write the voice-over first and the timing follows. Subtitles: fill `SUBTITLES` in `intro_route.gd` as `[from s, to s, "text"]`. An optional title card: `TITLE`.
 
 ## Known limits

@@ -163,7 +163,7 @@ Every weapon also has these, made from its light and heavy attacks unless its da
 The weapon data holds these as optional `jump_light`, `jump_heavy`, `plunge`, `guard_counter`, `running_heavy`, `rolling_heavy` and `backstep_attack`.
 
 ### 5.4 Guard, deflect, riposte *(rhythm pass 2026-11-22, Sekiro / Nioh 2-style timing)*
-- **Guard** (hold): covers a 120° arc in front of you. Shields stop nearly all physical damage; weapons stop ~60%. Holding it drains stamina, and each blocked hit costs more (5.1), scaled by the shield's stability; a blocked hit **shoves you back** a little.
+- **Guard** (hold): covers a 120° arc in front of you. Shields stop nearly all physical damage; weapons stop ~60%. With a shield you guard behind the shield; without one you (and enemies) hold the **weapon itself** up across the body (never an empty arm), and weapon or shield stays up, kicking back, when a blow lands on it. Holding it drains stamina, and each blocked hit costs more (5.1), scaled by the shield's stability; a blocked hit **shoves you back** a little.
 - **Deflect** (the old parry): the first ~0.18 s after you raise your guard (~0.25 s with light shields, 0.15 s with only a weapon) *(start)*. A deflect stops the whole blow, **gives you 8 stamina back**, and knocks the attacker's **balance** (5.5).
   - **Every blow needs its own press.** A calm press for each blow of a combo deflects them all, in rhythm. Mashing doesn't work: every press within 0.45 s of the last halves the window (0.18 → 0.09 → 0.045 s). A clean deflect resets that, so the next calm press gets the full window again.
   - Deflect the **last blow** of an enemy's attack and it **recoils** for ~0.55 s: your opening to strike.
@@ -203,7 +203,9 @@ The fight is a conversation: you strike, they answer, you deflect, you strike ag
 - **Hit-stop**: a tiny freeze on impact (0.05 s light, 0.09 s heavy, 0.15 s critical) plus camera shake.
 - **Blood**: spurts at the hit point and splatter decals on the ground and walls (they fade after a few minutes). A gore option in settings: Off / Low / High (default High). Dismemberment comes later.
 - **Floating damage numbers**, WoW-style: white (your damage), big yellow (crits), orange (status bursts), green (heals), gray words ("Blocked", "Deflect!", "Guarded", "Off balance!", "Flawless", "Steady", "Evaded", "Step-in!", "Interrupted"). Toggle in settings.
-- **Enemy health bars** above heads appear once an enemy is hurt or targeted. Toggle in settings.
+- **Enemy names** show in text above their heads (within 30 m, when you can see them; named rares in gold).
+- **Enemy health bars** above heads appear once an enemy is hurt or targeted; once it has been hit the bar also shows its **hit points** ("162 / 200"). Toggle in settings (names stay).
+- **Loot on the ground** shows the item's own 3D model, lying where it fell, with a faint glint, a rarity light beam (Uncommon and up) and its name when you're close.
 
 ### 5.7 Targeting
 - **Soft target (default)**: when you attack, your character turns toward the best enemy within ~4 m in the direction you're pushing (or facing). No camera lock.
@@ -253,7 +255,7 @@ Three fixed classes at launch. **Names and kits are my suggestions; rename freel
 > | Class | Level 2 | Level 4 | Level 6 |
 > |---|---|---|---|
 > | Martial | **Lunge**: dash at your target and strike | **Whirlwind**: spin, hit everything around you | **Battle Fury**: 10 s, +25% damage, +25% attack speed (45 s cooldown) |
-> | Vanguard | **Shield Bash**: damage and stagger (needs shield) | **Shield Throw**: shield flies through a line of enemies and returns (needs shield) | **Iron Resolve**: 8 s, -40% damage taken, much harder to stagger (40 s cooldown) |
+> | Vanguard | **Shield Bash**: 2× weapon damage, 75% knockdown (shield, or weapon if no shield) | **Shield Throw**: shield flies through a line of enemies and returns (needs shield) | **Iron Resolve**: 8 s, -40% damage taken, much harder to stagger (40 s cooldown) |
 > | Mystic | **Arcane Surge** (level 1, replaced Arcane Bolt 2026-11-27): a 0.33 s two-handed cast, then a blue wave rolls 36 m ahead, 6 m wide and spreading 0.2 m per metre. Hits up to 3 enemies (55 first, 35 the others, × spell power), stopped by walls, +15% on Hexed enemies. 20 Mana, 4 s cooldown, both spent only when it fires (an interrupted cast is free) | **Mend**: heal the friend you face, else yourself | **Hex**: 12 s, enemy deals -25%, takes +20% (25 s cooldown) |
 >
 > The old per-class tables below (levels 1/3/6/10/15/20) describe the previous kits. Their abilities (Challenge, Rallying Bellow, Hold the Line, Unbroken, Kindle, Vigil Lantern, Snuff, Flare, Beacon, Pyre, Hamstring, Behead, Cleave, Feint, Red Mist, Shoulder Charge) still exist in the code and are the first candidates for subclass abilities. Talents were rewritten to fit the new abilities.
@@ -265,13 +267,13 @@ Three fixed classes at launch. **Names and kits are my suggestions; rename freel
 | Lvl | Ability | What it does | Cooldown | Cost |
 |---|---|---|---|---|
 | 1 | Challenge | Taunt one enemy (20 m): it must attack you for 6 s, and you go to the top of its threat table. | 10 s | none |
-| 3 | Shield Bash | Short-range bash: heavy poise damage, interrupts, big threat. Needs a shield. | 8 s | 10 |
+| 3 | Shield Bash | Shove the shield forward (the braced weapon if no shield): 2× weapon damage, 75% chance to knock down (stunned, open to a riposte; bosses immune), big threat. | 8 s | 10 |
 | 6 | Shoulder Charge | Rush 6 m. Knocks down light enemies and staggers medium ones. | 15 s | 20 |
 | 10 | Rallying Bellow | Taunt every enemy within 8 m for 4 s. Nearby allies take 10% less damage for 6 s. | 30 s | 30 |
 | 15 | Hold the Line | Plant your shield for up to 5 s: you block from all sides and allies right behind you take 50% less damage. You can't move. | 40 s | 25 |
 | 20 | Unbroken | For 8 s you can't drop below 1 health and take 40% less damage. | 120 s | 50 |
 
-**Passive, Shield-Born:** +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat.
+**Passive, Shield-Born:** +20% health, armor counts 15% more against blows, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat.
 **Talent examples:** *Spiked Rim* (Shield Bash causes bleed), *Stubborn* (Unbroken refills 50 stamina), *Bodyguard* (Challenge shields the ally your target was attacking).
 
 ### 6.2 Lamplighter: the healer
