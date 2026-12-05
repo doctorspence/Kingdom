@@ -34,7 +34,7 @@ func _run() -> void:
 		var at := Vector3(float(bits[0]), 0, float(bits[1]))
 		var terrain := ZoneTerrain.at(get_tree(), at)
 		cam.global_position = Vector3(at.x, terrain.ground_y(at) + 2.4, at.z)
-		cam.rotation = Vector3(deg_to_rad(6.0), deg_to_rad(float(bits[2])), 0)
+		cam.rotation = Vector3(deg_to_rad(float(bits[4]) if bits.size() > 4 else 6.0), deg_to_rad(float(bits[2])), 0)
 		for i in 50:
 			cam.make_current()
 			if hud:

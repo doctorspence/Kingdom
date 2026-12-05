@@ -41,6 +41,7 @@ func _ready() -> void:
 			n.rotation.y = turn + deg_to_rad(float(it[3]))
 			group.add_child(n)
 			placed += 1
+	_hill_rocks()
 	_north_gate()
 
 
@@ -48,8 +49,32 @@ func _ground(x: float, z: float) -> float:
 	return terrain.height_at(x, z) if terrain else 0.0
 
 
+## The boulders on the western hill (Layout.HILL_ROCKS): each lies along the slope and is pushed
+## down until no part of its underside hangs in the air.
+func _hill_rocks() -> void:
+	for r: Array in Layout.HILL_ROCKS:
+		var x: float = r[0]
+		var z: float = r[1]
+		var radius: float = r[2]
+		var squash: Vector3 = r[4]
+		var slope := Vector3(_ground(x - 1.5, z) - _ground(x + 1.5, z), 3.0, _ground(x, z - 1.5) - _ground(x, z + 1.5))
+		var bas := Basis(Quaternion(Vector3.UP, slope.normalized())) * Basis(Vector3.UP, deg_to_rad(float(r[3])))
+		var centre := Vector3(x, _ground(x, z), z)
+		var drop := 0.0
+		for i in 16:
+			var a := TAU * i / 16.0
+			var rim := centre + bas * (Vector3(cos(a) * squash.x * 0.95, -0.08, sin(a) * squash.z * 0.95) * radius)
+			drop = maxf(drop, rim.y - _ground(rim.x, rim.z))
+		var rock := Boulder.new()
+		rock.radius = radius
+		rock.squash = squash
+		rock.detail = 4 if radius > 2.0 else 3
+		rock.transform = Transform3D(bas, centre + Vector3.DOWN * drop)
+		add_child(rock)
+
+
 ## The village's north edge (outpost_layout.gd NORTH_GATE): a palisade of sharpened stakes
-## along the ridge of the village's land, turning south at both ends, and a timber gatehouse
+## along the ridge of the village's land, out to the zone's side edge walls so nobody walks round it, and a timber gatehouse
 ## where the road leaves for the war camp: two towers, a fighting walk over the road, the
 ## gates standing open. Real castle towns closed their edge like this; the castle's own
 ## defences (barbican, ditch, drawbridge) are up the road, in front of its walls.
@@ -61,9 +86,8 @@ func _north_gate() -> void:
 	var raw := K.oak("weathered")
 	var b := HK.MB.new(1700)
 	var cols: Array = []
-	# The palisade runs: along the north edge both sides of the gate, then south at the ends.
-	for run: Array in [[Vector2(-g.half_width, z + g.return_depth), Vector2(-g.half_width, z)], [Vector2(-g.half_width, z), Vector2(-half - 2.0, z)],
-			[Vector2(half + 2.0, z), Vector2(g.half_width, z)], [Vector2(g.half_width, z), Vector2(g.half_width, z + g.return_depth)]]:
+	# The palisade runs: along the north edge both sides of the gate, out to the zone's side edge walls.
+	for run: Array in [[Vector2(-g.half_width, z), Vector2(-half - 2.0, z)], [Vector2(half + 2.0, z), Vector2(g.half_width, z)]]:
 		_palisade(b, raw, run[0], run[1], cols)
 	# The gatehouse: a tower each side of the road, a covered walk across at 5.2 m.
 	var y0 := _ground(0.0, z)
@@ -100,26 +124,67 @@ func _north_gate() -> void:
 	add_child(node)
 
 
-## A run of sharpened stakes (3.2 m, about 0.45 m apart) from a to b, standing on the ground,
-## with a waist-high rail behind them and a collision box per 6 m.
+## A run of sharpened stakes (3.2 m, about 0.45 to 0.5 m apart) from a to c, standing on the
+## ground, with a waist-high rail behind them, and a wall of collision with no gaps. The run
+## goes along x (a.y == c.y). The ground is sampled every 0.5 m and the run is cut into pieces
+## where it changes height by more than 0.5 m (down to 0.5 m long on a cliff); each box reaches
+## 1 m below the lowest ground under it and 3 m above the highest ground within 3 m of the line
+## (a cliff edge crosses the line on a slant, so ground just south of it can be higher), so nothing
+## slips under or over. Stakes grow taller where that nearby ground rises above the line.
 func _palisade(b: HK.MB, wood: Material, a: Vector2, c: Vector2, cols: Array) -> void:
 	var length := a.distance_to(c)
-	var n := maxi(int(length / 0.45), 1)
+	var spacing := 0.45 if minf(absf(a.x), absf(c.x)) < 60.0 else 0.5   # the long outer stretches are a touch wider
+	var n := maxi(int(length / spacing), 1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(a.x * 31.0 + a.y * 17.0)
 	for i in n + 1:
 		var p := a.lerp(c, float(i) / n)
 		var y := _ground(p.x, p.y)
+		# On a steep face the stake's foot reaches the lower ground either side of it.
+		var foot := minf(y, minf(_ground(p.x - 0.25, p.y), _ground(p.x + 0.25, p.y)))
 		var hgt := rng.randf_range(2.9, 3.4)
-		b.cyl(wood, Vector3(p.x, y - 0.4, p.y), Vector3(p.x, y + hgt - 0.5, p.y), 0.2, 0.19, 6)
-		b.cyl(wood, Vector3(p.x, y + hgt - 0.5, p.y), Vector3(p.x, y + hgt, p.y), 0.19, 0.02, 6)
-	var dir := (c - a).normalized()
-	var back := Vector2(-dir.y, dir.x) * 0.35
-	var segs := maxi(int(ceil(length / 6.0)), 1)
-	for k in segs:
-		var p0 := a.lerp(c, float(k) / segs)
-		var p1 := a.lerp(c, float(k + 1) / segs)
+		var top_y := maxf(y + hgt, _near_high(p) + 2.6)
+		b.cyl(wood, Vector3(p.x, foot - 0.4, p.y), Vector3(p.x, top_y - 0.5, p.y), 0.2, 0.19, 6)
+		b.cyl(wood, Vector3(p.x, top_y - 0.5, p.y), Vector3(p.x, top_y, p.y), 0.19, 0.02, 6)
+	# Ground samples every 0.5 m, then greedy pieces up to 6 m with under 0.5 m of height change.
+	var steps := maxi(int(ceil(length / 0.5)), 1)
+	var hs := PackedFloat32Array()     # highest ground within 3 m of the line, per sample
+	var ls := PackedFloat32Array()     # ground on the line itself
+	for i in steps + 1:
+		var p := a.lerp(c, float(i) / steps)
+		ls.append(_ground(p.x, p.y))
+		hs.append(maxf(_near_high(p), ls[i]))
+	var max_len := int(6.0 / (length / steps))
+	var i0 := 0
+	while i0 < steps:
+		var lo := minf(ls[i0], ls[i0 + 1])
+		var hi := maxf(hs[i0], hs[i0 + 1])
+		var hlo := minf(hs[i0], hs[i0 + 1])
+		var i1 := i0 + 1
+		while i1 < steps and i1 - i0 < max_len:
+			var nlo := minf(lo, ls[i1 + 1])
+			var nhi := maxf(hi, hs[i1 + 1])
+			var nhlo := minf(hlo, hs[i1 + 1])
+			if nhi - nhlo > 0.5:
+				break
+			lo = nlo
+			hi = nhi
+			hlo = nhlo
+			i1 += 1
+		var p0 := a.lerp(c, float(i0) / steps)
+		var p1 := a.lerp(c, float(i1) / steps)
 		var mid := (p0 + p1) * 0.5
-		var y := (_ground(p0.x, p0.y) + _ground(p1.x, p1.y)) * 0.5
-		b.box(wood, Vector3(mid.x + back.x, y + 1.1, mid.y + back.y), Vector3(p0.distance_to(p1) if absf(dir.x) > 0.5 else 0.18, 0.18, p0.distance_to(p1) if absf(dir.x) <= 0.5 else 0.18))
-		cols.append(["box", Vector3(mid.x, y + 1.4, mid.y), Vector3(p0.distance_to(p1) + 0.3 if absf(dir.x) > 0.5 else 0.6, 3.6, p0.distance_to(p1) + 0.3 if absf(dir.x) <= 0.5 else 0.6)])
+		var seg := p0.distance_to(p1)
+		var bottom := lo - 1.0
+		var top := hi + 3.0
+		b.box(wood, Vector3(mid.x, (hs[i0] + hs[i1]) * 0.5 + 1.1, mid.y + 0.35), Vector3(seg, 0.18, 0.18))
+		cols.append(["box", Vector3(mid.x, (bottom + top) * 0.5, mid.y), Vector3(seg + 0.3, top - bottom, 0.6)])
+		i0 = i1
+
+
+## The highest ground within 3 m (north or south) of a point on the palisade line, sampled every 1 m.
+func _near_high(p: Vector2) -> float:
+	var h := -1000.0
+	for k in 7:
+		h = maxf(h, _ground(p.x, p.y - 3.0 + k))
+	return h

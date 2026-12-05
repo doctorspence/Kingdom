@@ -207,15 +207,57 @@ const KEEP := [
 	Vector3(0, -168, 21), Vector3(-24, -158, 15), Vector3(-44, -160, 9), Vector3(26, -152, 13), Vector3(41, -169, 12),
 	Vector3(28, -87, 12), Vector3(-28, -85, 13), Vector3(-50, -72, 12), Vector3(-14, -100, 6), Vector3(-42, -62, 6),
 	Vector3(12, -126, 6), Vector3(0, -138, 9),
+	# The north palisade out to the side walls (z -176): a clear band either side of the fence line.
+	Vector3(-10, -176, 4), Vector3(-15, -176, 4), Vector3(-20, -176, 4), Vector3(-25, -176, 4), Vector3(-30, -176, 4), Vector3(-35, -176, 4),
+	Vector3(-40, -176, 4), Vector3(-45, -176, 4), Vector3(-50, -176, 4), Vector3(-55, -176, 4), Vector3(-60, -176, 4), Vector3(-65, -176, 4),
+	Vector3(-70, -176, 4), Vector3(-75, -176, 4), Vector3(-80, -176, 4), Vector3(-85, -176, 4), Vector3(-90, -176, 4), Vector3(-95, -176, 4),
+	Vector3(-100, -176, 4), Vector3(-105, -176, 4), Vector3(-110, -176, 4), Vector3(-115, -176, 4), Vector3(-120, -176, 4), Vector3(-125, -176, 4),
+	Vector3(-130, -176, 4), Vector3(-135, -176, 4), Vector3(-140, -176, 4), Vector3(-145, -176, 4), Vector3(-150, -176, 4), Vector3(-155, -176, 4),
+	Vector3(-160, -176, 4), Vector3(-165, -176, 4), Vector3(-170, -176, 4), Vector3(-175, -176, 4), Vector3(-179.5, -176, 4), Vector3(10, -176, 4),
+	Vector3(15, -176, 4), Vector3(20, -176, 4), Vector3(25, -176, 4), Vector3(30, -176, 4), Vector3(35, -176, 4), Vector3(40, -176, 4),
+	Vector3(45, -176, 4), Vector3(50, -176, 4), Vector3(55, -176, 4), Vector3(60, -176, 4), Vector3(65, -176, 4), Vector3(70, -176, 4),
+	Vector3(75, -176, 4), Vector3(80, -176, 4), Vector3(85, -176, 4), Vector3(90, -176, 4), Vector3(95, -176, 4), Vector3(100, -176, 4),
+	Vector3(105, -176, 4), Vector3(110, -176, 4), Vector3(115, -176, 4), Vector3(120, -176, 4), Vector3(125, -176, 4), Vector3(130, -176, 4),
+	Vector3(135, -176, 4), Vector3(140, -176, 4), Vector3(145, -176, 4), Vector3(150, -176, 4), Vector3(155, -176, 4), Vector3(160, -176, 4),
+	Vector3(165, -176, 4), Vector3(170, -176, 4), Vector3(175, -176, 4), Vector3(179.5, -176, 4),
 ]
+## The limestone outcrops on the hill west of Knight's Gap: solid boulders (game/world/boulder.gd),
+## bedded into the slope by outpost.gd. They replace the scanned cliff faces there, which are thin
+## one-sided sheets and stuck out of the knob like fins (the land script keeps those off this hill).
+## Each is [x, z, radius, turn (degrees), squash (wide, tall, deep)].
+const HILL_ROCKS := [
+	[-23.0, -113.0, 2.5, 20.0, Vector3(1.3, 0.85, 1.0)],
+	[-25.6, -109.8, 1.1, 130.0, Vector3(1.1, 0.8, 1.0)],
+	[-23.5, -121.0, 1.7, 250.0, Vector3(1.2, 0.8, 1.0)],
+	[-36.5, -108.0, 2.7, 75.0, Vector3(1.35, 0.8, 1.05)],
+	[-40.4, -105.8, 1.2, 300.0, Vector3(1.0, 0.85, 1.1)],
+	[-44.5, -111.5, 1.9, 190.0, Vector3(1.25, 0.9, 0.95)],
+	[-53.5, -107.5, 3.0, 340.0, Vector3(1.3, 0.85, 1.05)],
+	[-49.2, -104.6, 1.3, 45.0, Vector3(1.15, 0.75, 1.0)],
+	[-55.8, -115.0, 2.3, 110.0, Vector3(1.2, 0.9, 1.0)],
+	[-45.0, -127.5, 1.7, 220.0, Vector3(1.3, 0.75, 1.1)],
+	[-58.5, -136.0, 2.7, 160.0, Vector3(1.25, 0.85, 1.0)],
+	[-55.0, -132.4, 1.1, 10.0, Vector3(1.1, 0.8, 1.05)],
+]
+
+
+## Ground the hill rocks need to themselves (no trees or plants growing through them): (x, z, radius).
+static func hill_rock_keep() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for r: Array in HILL_ROCKS:
+		out.append(Vector3(r[0], r[1], float(r[2]) * (r[4] as Vector3).x + 0.6))
+	return out
+
+
 ## The road through the outpost: 12 m wide from Knight's Gap to the drawbridge.
 static func road() -> Dictionary:
 	return {
 		"points": PackedVector2Array([Vector2(0, -96), Vector2(0, -112), Vector2(0, -130), Vector2(0, -150), Vector2(0, -170), Vector2(0, -184)]),
 		"width": 11.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 5,
 	}
-## The village's north edge (outpost.gd _north_gate): a palisade at z from x -half_width to
-## +half_width, turning south return_depth metres at both ends, with a timber gatehouse on the
-## road (opening 2 x half_opening). Beyond it the cleared ground falls to Highcrown's war camp;
-## the castle itself stands about 150 m up the road (docs/approach/approach_plan.png).
-const NORTH_GATE := {"z": -176.0, "half_width": 78.0, "return_depth": 22.0, "half_opening": 6.0}
+## The village's north edge (outpost.gd _north_gate): a palisade along z from x -half_width to
+## +half_width. half_width reaches the zone's side edge walls (x = +-178.5), so there is no way
+## round it; the only way north is the road, through the timber gatehouse (opening 2 x half_opening).
+## Beyond it the cleared ground falls to Highcrown's war camp; the castle itself stands about
+## 150 m up the road (docs/approach/approach_plan.png).
+const NORTH_GATE := {"z": -176.0, "half_width": 179.5, "half_opening": 6.0}

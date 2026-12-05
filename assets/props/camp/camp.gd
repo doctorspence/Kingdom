@@ -97,7 +97,10 @@ static func cauldron_tripod() -> Node3D:
 static func _pack(b: HK.MB, pos: Vector3, yaw: float, k: float, seed_: int, tint := 0) -> void:
 	var cv := canvas() if tint == 0 else K.cloth("pack_green", Color(0.38, 0.4, 0.28))
 	var lt := dark_leather()
-	b.push(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), pos))
+	# Lying on its back, straps down and flap up (pos is where its back rests on the ground): the body is
+	# about 0.3 m thick front to back, so it sits 0.15 m up when tipped over.
+	var lay := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(k, k, k))
+	b.push(Transform3D(lay, pos + Vector3(0.0, 0.16 * k, 0.0)))
 	b.blob(cv, Vector3(0, 0.24, 0), Vector3(0.22, 0.26, 0.14), seed_, 0.12, 1.5, 6, 10, Basis(), false, 0.0)
 	b.blob(cv, Vector3(0, 0.36, 0.06), Vector3(0.2, 0.1, 0.13), seed_ + 1, 0.12, 1.5, 4, 9)
 	b.blob(lt, Vector3(0.2, 0.12, 0.05), Vector3(0.04, 0.07, 0.07), seed_ + 2, 0.1, 1.5, 4, 8)
@@ -113,22 +116,23 @@ static func _pack(b: HK.MB, pos: Vector3, yaw: float, k: float, seed_: int, tint
 static func travel_pack() -> Node3D:
 	var b := HK.MB.new(4003)
 	_pack(b, Vector3.ZERO, 0.3, 1.0, 4030)
-	return K.asset("CM03_travel_pack", b, [["box", Vector3(0, 0.3, 0), Vector3(0.45, 0.6, 0.3)]])
+	return K.asset("CM03_travel_pack", b, [["box", Vector3(0, 0.15, 0), Vector3(0.45, 0.3, 0.6)]])
 
 
-## CM04: a pile of travel gear: three packs, a roped bundle, a coil of rope, a sack. 0.9 m high.
+## CM04: a pile of travel gear on the ground: three packs lying on their backs, a roped bundle, a coil
+## of rope, a sack. Nothing is stacked or in the air. 0.35 m high.
 static func pack_pile() -> Node3D:
 	var b := HK.MB.new(4004)
-	_pack(b, Vector3(-0.3, 0.0, 0.0), 0.5, 1.0, 4040)
-	_pack(b, Vector3(0.3, 0.0, 0.05), -0.4, 0.9, 4050, 1)
-	_pack(b, Vector3(0.0, 0.5, -0.05), 0.1, 0.8, 4060)
-	b.blob(K.cloth("bundle", Color(0.55, 0.45, 0.33)), Vector3(0.05, 0.14, 0.45), Vector3(0.32, 0.14, 0.2), 4070, 0.18, 1.5, 5, 10, Basis(Vector3.UP, 0.3), false, 0.0)
+	_pack(b, Vector3(-0.45, 0.0, -0.1), 0.5, 1.0, 4040)
+	_pack(b, Vector3(0.4, 0.0, -0.05), -0.4, 0.9, 4050, 1)
+	_pack(b, Vector3(-0.05, 0.0, -0.75), 0.1, 0.8, 4060)
+	b.blob(K.cloth("bundle", Color(0.55, 0.45, 0.33)), Vector3(0.05, 0.14, 0.55), Vector3(0.32, 0.14, 0.2), 4070, 0.18, 1.5, 5, 10, Basis(Vector3.UP, 0.3), false, 0.0)
 	for x in [-0.12, 0.0, 0.12]:
-		b.box(K.rope(), Vector3(0.05 + x, 0.275, 0.45), Vector3(0.02, 0.012, 0.36), Basis(Vector3.UP, 0.3))
+		b.box(K.rope(), Vector3(0.05 + x, 0.275, 0.55), Vector3(0.02, 0.012, 0.36), Basis(Vector3.UP, 0.3))
 	for i in 4:
-		K.ring(b, K.rope(), Vector3(-0.55, 0.03 + 0.03 * i, 0.5), Vector3.UP, 0.1 - 0.005 * i, 0.014, 10, 4)
-	b.blob(K.cloth("sack", Color(0.5, 0.42, 0.3)), Vector3(0.5, 0.14, 0.5), Vector3(0.17, 0.16, 0.15), 4071, 0.2, 1.5, 5, 9, Basis(), false, 0.0)
-	return K.asset("CM04_pack_pile", b, [["box", Vector3(0, 0.4, 0.1), Vector3(1.1, 0.8, 0.8)]])
+		K.ring(b, K.rope(), Vector3(-0.75, 0.03 + 0.03 * i, 0.6), Vector3.UP, 0.1 - 0.005 * i, 0.014, 10, 4)
+	b.blob(K.cloth("sack", Color(0.5, 0.42, 0.3)), Vector3(0.7, 0.14, 0.55), Vector3(0.17, 0.16, 0.15), 4071, 0.2, 1.5, 5, 9, Basis(), false, 0.0)
+	return K.asset("CM04_pack_pile", b, [["box", Vector3(0, 0.15, -0.05), Vector3(1.5, 0.3, 1.9)]])
 
 
 ## CM05: a water skin lying on the ground, strap and wooden stopper. 0.35 m.

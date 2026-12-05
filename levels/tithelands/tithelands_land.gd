@@ -466,7 +466,10 @@ func scree(x: float, z: float) -> float:
 
 
 ## Rock faces on steep ground (the scatter keeps only the steep spots).
-func cliffs(_x: float, _z: float) -> float:
+func cliffs(x: float, z: float) -> float:
+	# Not on the hill west of Knight's Gap: its knobs carry solid boulders instead (OL.HILL_ROCKS).
+	if Vector2(x, z).distance_to(Vector2(-44.0, -124.0)) < 32.0:
+		return 0.0
 	return 0.55
 
 
@@ -584,6 +587,7 @@ func _init() -> void:
 		clearings.append(c)
 	for c: Vector3 in OL.KEEP:
 		keep_clear.append(c)
+	keep_clear.append_array(OL.hill_rock_keep())
 	roads.append(OL.road())
 	for s: Vector2 in SPAWN_CLEAR:
 		keep_clear.append(Vector3(s.x, s.y, 5.0))
