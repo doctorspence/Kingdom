@@ -55,6 +55,11 @@ func _run() -> void:
 	_ok(hc.global_position.is_equal_approx(Net.ZONE_ORIGINS["highcrown"]), "Highcrown stands at its place in the world %s" % hc.global_position)
 	_ok(not stand_in.visible, "the painted castle gives way to the real one")
 	_ok(absf(p.global_position.y - tt.ground_y(p.global_position)) < 1.0, "you stayed on your feet while it loaded")
+	var pad_low := 1.0
+	for c: Node3D in hc.get_node(^"Places").get_children():
+		if c.has_meta(&"pad"):
+			pad_low = minf(pad_low, float(hc.get_node(^"Terrain").call(&"in_pad", c.position.x, c.position.z)))
+	_ok(pad_low > 0.9, "the ground is levelled under its shrines, as when it loads whole (%.2f)" % pad_low)
 
 	# The border on the road: no wall, and the ground meets without a step.
 	var space := p.get_world_3d().direct_space_state
