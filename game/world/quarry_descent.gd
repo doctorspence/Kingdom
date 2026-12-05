@@ -30,6 +30,9 @@ static var slope := 0.0
 
 var _noise := FastNoiseLite.new()
 var _tris := PackedVector3Array()        # collision
+var _fx: SurfaceTool                     # iron, rope and other small fixtures (vertex-coloured)
+static var _tmat: StandardMaterial3D
+static var _fmat: StandardMaterial3D
 
 
 # ---- Route (static, so any system can ask about it) -----------------------------------------
@@ -121,19 +124,30 @@ func _ready() -> void:
 	_noise.frequency = 0.55
 	var stone := SurfaceTool.new()
 	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.set_smooth_group(0xFFFFFFFF)  # flat facets: shared corners must not smear the normals (that was the streaked-wall look)
 	var wood := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wood.set_smooth_group(0xFFFFFFFF)
+	_fx = SurfaceTool.new()
+	_fx.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_fx.set_smooth_group(0xFFFFFFFF)
 	_shell(stone)
-	_frames_and_cleats(wood)
+	_frames_and_cleats(wood, _fx)
 	var sm := QuarryKit.stone_material().duplicate() as StandardMaterial3D
-	sm.albedo_color = Color(1, 1, 1)
+	sm.albedo_color = Color(1.0, 1.08, 1.15)  # cooler, so the lantern light supplies the warmth
 	sm.vertex_color_use_as_albedo = true
 	sm.cull_mode = BaseMaterial3D.CULL_BACK
+	# Finer, sharper projection: the old wide blend smeared the texture into streaks on the sloping walls.
+	sm.uv1_scale = Vector3(0.3, 0.3, 0.3)
+	sm.uv1_triplanar_sharpness = 4.0
 	stone.generate_normals()
 	stone.set_material(sm)
 	wood.generate_normals()
-	wood.set_material(QuarryKit.timber_material())
-	for st: SurfaceTool in [stone, wood]:
+	wood.set_material(timber_mat())
+	_lanterns()
+	_fx.generate_normals()
+	_fx.set_material(fixture_mat())
+	for st: SurfaceTool in [stone, wood, _fx]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
 		add_child(mi)
@@ -145,7 +159,6 @@ func _ready() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	_lanterns()
 
 
 static func _hdir(a: Vector3, b: Vector3) -> Vector3:
@@ -153,10 +166,17 @@ static func _hdir(a: Vector3, b: Vector3) -> Vector3:
 	return d.normalized() if d.length() > 0.0001 else Vector3.FORWARD
 
 
-func _tint(y: float) -> Color:
-	# Pale quarry limestone at the mouth, sinking to the Gullet's dark stone.
-	var t := smoothstep(MOUTH_Y, MOUTH_Y - 20.0, y)
-	return Color(0.95, 0.9, 0.82).lerp(Color(0.5, 0.47, 0.45), t)
+func _tint(p: Vector3) -> Color:
+	# Pale quarry limestone at the mouth, sinking to the Gullet's dark stone; bedding bands
+	# and damp patches break the colour up so the walls do not read as one repeated skin.
+	var t := smoothstep(MOUTH_Y, MOUTH_Y - 20.0, p.y)
+	var c := Color(0.9, 0.88, 0.84).lerp(Color(0.5, 0.48, 0.47), t)
+	var n := _noise.get_noise_3dv(p * 0.45)
+	var band := 0.5 + 0.5 * sin(p.y * 4.2 + n * 4.0)
+	var big := _noise.get_noise_3dv(p * 0.18 + Vector3(9, 3, 21))  # large patches break up the texture repeat
+	var k := (0.86 + 0.14 * band) * (1.0 + 0.3 * big)
+	k *= 1.0 - 0.38 * smoothstep(0.15, 0.6, _noise.get_noise_3dv(p * 0.8 + Vector3(40, 0, 7)))  # damp, darker patches
+	return Color(c.r * k, c.g * k, c.b * k * (1.0 + 0.05 * (1.0 - k)))
 
 
 ## One triangle, wound so it faces `toward`.
@@ -164,7 +184,7 @@ func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, toward: Vector3) 
 	var n := (b - a).cross(c - a)
 	var pts3 := [a, c, b] if n.dot(toward) > 0.0 else [a, b, c]
 	for v: Vector3 in pts3:
-		st.set_color(_tint(v.y))
+		st.set_color(_tint(v))
 		st.add_vertex(v)
 		_tris.append(v)
 
@@ -251,7 +271,51 @@ func _near_corner(s: float, margin: float) -> bool:
 	return false
 
 
-static func _box(st: SurfaceTool, center: Vector3, basis: Basis, size: Vector3) -> void:
+# ---- Shared timber kit (the adit uses these too) ---------------------------------------------
+
+## Oak with a per-beam tint carried in vertex colour: dark aged oak is the old quarry's own
+## framing, pale fresh oak is what the outlaws have wedged in since.
+static func timber_mat() -> StandardMaterial3D:
+	if _tmat == null:
+		_tmat = (load("res://assets/hideout/Materials/wood_aged.tres") as StandardMaterial3D).duplicate()
+		_tmat.albedo_color = Color(1.0, 1.06, 1.08)
+		_tmat.roughness_texture = null
+		_tmat.roughness = 0.95
+		_tmat.metallic_specular = 0.1
+		_tmat.vertex_color_use_as_albedo = true
+		_tmat.uv1_triplanar = true
+		_tmat.uv1_triplanar_sharpness = 5.0
+		_tmat.uv1_scale = Vector3(1.1, 1.1, 1.1)
+	return _tmat
+
+
+## Plain vertex-coloured surface for iron, rope and cord.
+static func fixture_mat() -> StandardMaterial3D:
+	if _fmat == null:
+		_fmat = StandardMaterial3D.new()
+		_fmat.vertex_color_use_as_albedo = true
+		_fmat.roughness = 1.0
+		_fmat.metallic_specular = 0.0
+	return _fmat
+
+
+static func aged_col(rng: RandomNumberGenerator) -> Color:
+	var k := rng.randf_range(0.8, 1.15)
+	# Grey-brown oak: the wood_aged texture is itself orange, so the tint must pull it toward grey.
+	return Color(0.3 * k, 0.31 * k, 0.3 * k)
+
+
+static func fresh_col(rng: RandomNumberGenerator) -> Color:
+	var k := rng.randf_range(0.9, 1.0)
+	return Color(0.98 * k, 0.9 * k, 0.7 * k)
+
+
+const IRON := Color(0.13, 0.125, 0.12)
+const ROPE := Color(0.34, 0.28, 0.19)
+const TAR := Color(0.025, 0.02, 0.012)
+
+
+static func box_c(st: SurfaceTool, center: Vector3, basis: Basis, size: Vector3, col: Color) -> void:
 	var h := size * 0.5
 	var c: Array[Vector3] = []
 	for i in 8:
@@ -265,26 +329,150 @@ static func _box(st: SurfaceTool, center: Vector3, basis: Basis, size: Vector3) 
 		var nrm := (b - a).cross(cc - a)
 		var mid := (a + b + cc + d) * 0.25
 		var order := [a, cc, b, a, d, cc] if nrm.dot(mid - center) > 0.0 else [a, b, cc, a, cc, d]
+		st.set_color(col)
 		for v: Vector3 in order:
 			st.add_vertex(v)
 
 
-func _frames_and_cleats(st: SurfaceTool) -> void:
+## A square-ish beam from a to b: w across, t deep (t is the "up" side of a level beam).
+static func beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float, t: float, col: Color) -> void:
+	var dv := b - a
+	var l := dv.length()
+	if l < 0.001:
+		return
+	var dn := dv / l
+	var upv := Vector3.UP if absf(dn.y) < 0.95 else Vector3.RIGHT
+	box_c(st, (a + b) * 0.5, Basis.looking_at(dn, upv), Vector3(w, t, l), col)
+
+
+## One oak shoring set across a tunnel. `p` is the floor centre, `d` the horizontal direction of
+## travel, `hw` half the clear width, `h` the clear height. Variants: 0 full set with cap and knee
+## braces, 1 old sagging set with a split cap and a fresh prop wedged under it, 2 a set with
+## lagging boards behind it.
+static func frame(wood: SurfaceTool, fx: SurfaceTool, p: Vector3, d: Vector3, hw: float, h: float, variant: int, rng: RandomNumberGenerator) -> void:
+	var lat := Vector3(d.z, 0.0, -d.x)
+	var up := Vector3.UP
+	var cap_y := h - 0.1
+	var ac := aged_col(rng)
+	var pw := rng.randf_range(0.28, 0.36)
+	var sag := 0.0
+	var split := 0.0
+	if variant == 1:
+		sag = rng.randf_range(0.1, 0.16) * (1.0 if rng.randf() < 0.5 else -1.0)
+		split = rng.randf_range(0.25, 0.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+	for side: float in [-1.0, 1.0]:
+		var foot := p + lat * side * (hw - 0.15)
+		var top := foot + up * cap_y + lat * (sag + rng.randf_range(-0.03, 0.03))
+		beam(wood, foot, top, pw, pw, aged_col(rng))
+		box_c(wood, foot + up * 0.06, Basis.looking_at(d), Vector3(0.52, 0.12, 0.52), ac * 0.85)  # sill block
+	var cap_a := p - lat * (hw + 0.12) + up * cap_y + lat * sag
+	var cap_b := p + lat * (hw + 0.12) + up * cap_y + lat * sag
+	if variant == 1:
+		# Old cap, cracked through and sagging at the break; the outlaws jammed a fresh prop under it.
+		var brk := p + lat * split + up * cap_y + lat * sag
+		beam(wood, cap_a, brk - lat * 0.03 - up * 0.03, 0.38, 0.34, ac)
+		beam(wood, brk + lat * 0.03 - up * 0.13, cap_b + up * 0.04, 0.38, 0.34, ac * 0.92)
+		box_c(wood, brk + up * 0.12 + d * 0.05, Basis.looking_at(d), Vector3(0.05, 0.3, 0.1), ac * 0.5)  # splinters
+		var near := signf(split)
+		# The prop stands upright beside the post (never slanting across the walkway).
+		var prop_x := near * (hw - 0.56)
+		var prop_foot := p + lat * prop_x
+		var prop_top := p + lat * (prop_x + near * 0.03) + up * (cap_y - 0.2)
+		beam(wood, prop_foot, prop_top, 0.2, 0.2, fresh_col(rng))
+		for k in 2:  # driven wedges, pale
+			var wy := prop_top + up * (0.02 + 0.07 * k) + lat * (0.03 if k == 0 else -0.03)
+			beam(wood, wy - lat * 0.12, wy + lat * 0.12, 0.2, 0.06, fresh_col(rng))
+		beam(wood, prop_foot - lat * 0.14 + up * 0.05, prop_foot + lat * 0.14 + up * 0.09, 0.2, 0.06, fresh_col(rng))
+	else:
+		beam(wood, cap_a, cap_b, 0.38, 0.34, ac)
+		if variant == 0:
+			for side: float in [-1.0, 1.0]:
+				var k0 := p + lat * side * (hw - 0.15) + up * (cap_y - 1.05)
+				var k1 := p + lat * side * (hw - 1.0) + up * (cap_y - 0.17)
+				beam(wood, k0, k1, 0.2, 0.2, ac * 1.05)
+			if rng.randf() < 0.5:
+				var sd := 1.0 if rng.randf() < 0.5 else -1.0
+				var wj := p + lat * sd * (hw - 0.15) + up * (cap_y - 0.25)
+				beam(wood, wj - lat * 0.16 + d * 0.2, wj + lat * 0.16 + d * 0.2, 0.18, 0.06, fresh_col(rng))
+		else:
+			# Thin planks (4-6 cm) with narrow gaps, uneven widths, lengths and tilt; a few gone or split,
+			# a couple of pale replacements among the dark old ones.
+			var run := rng.randf_range(1.8, 2.6)
+			for side: float in [-1.0, 1.0]:
+				var y := 0.2
+				while y < h - 0.3:
+					var bw := rng.randf_range(0.15, 0.26)
+					if rng.randf() > 0.1:  # else: a missing board
+						var blen := rng.randf_range(1.2, run)
+						if rng.randf() < 0.12:
+							blen *= rng.randf_range(0.35, 0.6)  # snapped short
+						var off := rng.randf_range(-0.3, 0.3)
+						var col := fresh_col(rng) if rng.randf() < 0.14 else aged_col(rng) * rng.randf_range(0.85, 1.05)
+						var tilt := Basis.from_euler(Vector3(rng.randf_range(-0.03, 0.03), 0.0, rng.randf_range(-0.025, 0.025)))
+						box_c(wood, p + lat * side * (hw - 0.03) + up * (y + bw * 0.5) + d * off, Basis.looking_at(d) * tilt, Vector3(rng.randf_range(0.04, 0.06), bw, blen), col)
+					y += bw + rng.randf_range(0.008, 0.03)
+			var z := -run * 0.5
+			while z < run * 0.5:
+				var rw := rng.randf_range(0.17, 0.27)
+				if rng.randf() > 0.1:
+					var rcol := fresh_col(rng) if rng.randf() < 0.14 else aged_col(rng) * rng.randf_range(0.8, 1.0)
+					var rtilt := Basis.from_euler(Vector3(rng.randf_range(-0.02, 0.02), rng.randf_range(-0.03, 0.03), rng.randf_range(-0.02, 0.02)))
+					box_c(wood, p + up * h + d * (z + rw * 0.5), Basis.looking_at(d) * rtilt, Vector3(hw * 2.0 * rng.randf_range(0.9, 1.0) + 0.1, rng.randf_range(0.04, 0.06), rw), rcol)
+				z += rw + rng.randf_range(0.01, 0.035)
+	# Iron straps on the joints of an old set: a little black at the cap ends.
+	for side: float in [-1.0, 1.0]:
+		var jp := p + lat * side * (hw - 0.15) + up * (cap_y - 0.22) + lat * sag
+		box_c(fx, jp + d * (pw * 0.5 + 0.01), Basis.looking_at(d), Vector3(pw + 0.04, 0.07, 0.025), IRON)
+
+
+## A spare prop or two stood against a wall, waiting to be set.
+static func spare_prop(wood: SurfaceTool, p: Vector3, d: Vector3, hw: float, rng: RandomNumberGenerator) -> void:
+	var lat := Vector3(d.z, 0.0, -d.x)
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var along := rng.randf_range(-0.8, 0.8)
+	var foot := p + lat * side * (hw - 0.4) + d * along
+	var top := p + lat * side * (hw - 0.14) + d * (along + 0.02) + Vector3.UP * rng.randf_range(2.4, 3.0)
+	beam(wood, foot, top, 0.2, 0.2, fresh_col(rng) if rng.randf() < 0.6 else aged_col(rng))
+	if rng.randf() < 0.6:  # a second one beside it, flat to the wall, also leaning only into it
+		beam(wood, foot + d * 0.3 + lat * side * 0.06, top + d * 0.3 + lat * side * 0.0, 0.17, 0.17, fresh_col(rng))
+
+
+func _frames_and_cleats(st: SurfaceTool, fx: SurfaceTool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4417
 	var total := cum[cum.size() - 1]
-	# Oak frames (two posts and a cap beam), every 4.5 m once the walls are solid.
+	# Oak frames, every 3.6-5.6 m once the walls are solid; three kinds, never the same twice running.
 	var s := 12.0
+	var last := -1
+	var prev_s := -1.0
 	while s < total - 6.0:
 		if not _near_corner(s, 3.0):
-			var a := _at(s)
+			# Keep a set from standing right at a review camera spot (20, 50, 80 m): nudge it on.
+			var sp := s
+			for cam_s: float in [20.0, 50.0, 80.0]:
+				if absf(sp - cam_s) < 1.6:
+					sp = cam_s + 3.6
+			var a := _at(sp)
 			var p: Vector3 = a[0]
 			var d: Vector3 = a[1]
-			var lat := Vector3(d.z, 0, -d.x)
-			var b := Basis.looking_at(d, Vector3.UP)
-			for side: float in [-1.0, 1.0]:
-				_box(st, p + lat * side * (HW - 0.15) + Vector3(0, H * 0.5 - 0.05, 0), Basis.IDENTITY, Vector3(0.3, H - 0.1, 0.3))
-			_box(st, p + Vector3(0, H - 0.1, 0), b, Vector3(HW * 2.0 + 0.3, 0.34, 0.38))
-		s += 4.5
-	# Cleats across the ramp, so boots get a grip and the slope reads as a worked incline.
+			var variant := rng.randi_range(0, 2)
+			if variant == last:
+				variant = (variant + 1 + rng.randi_range(0, 1)) % 3
+			last = variant
+			frame(st, fx, p, d, HW, H, variant, rng)
+			if rng.randf() < 0.3:
+				spare_prop(st, p, d, HW, rng)
+			# A hand-line along the wall between this set and the last one, on the same leg.
+			if prev_s > 0.0 and s - prev_s < 6.0:
+				var b := _at(prev_s)
+				var pa: Vector3 = b[0]
+				if (b[1] as Vector3).dot(d) > 0.999:
+					_handline(fx, pa, p, d)
+			prev_s = s
+		else:
+			prev_s = -1.0
+		s += rng.randf_range(3.6, 5.6)
+	# Cleats across the ramp: uneven spacing, some full-width, some part-width, some missing.
 	for k in range(1, pts.size() - 1):
 		var p0 := pts[k]
 		var p1 := pts[k + 1]
@@ -293,10 +481,34 @@ func _frames_and_cleats(st: SurfaceTool) -> void:
 		var f := (p1 - p0).normalized()
 		var bas := Basis.looking_at(f, Vector3.UP)
 		var l := p0.distance_to(p1)
-		var t := 0.2
+		var lat := Vector3(f.z, 0, -f.x)
+		var t := rng.randf_range(0.1, 0.5)
 		while t < l:
-			_box(st, p0 + f * t + Vector3.UP * 0.035, bas, Vector3(HW * 2.0 - 0.5, 0.07, 0.15))
-			t += 0.9
+			if rng.randf() > 0.18:
+				var full := rng.randf() < 0.6
+				var wd := (HW * 2.0 - 0.5) if full else rng.randf_range(1.0, 2.0)
+				var off := 0.0 if full else rng.randf_range(-0.6, 0.6)
+				var col := fresh_col(rng) if rng.randf() < 0.12 else aged_col(rng) * 0.9
+				box_c(st, p0 + f * t + lat * off + Vector3.UP * 0.03, bas, Vector3(wd, rng.randf_range(0.05, 0.09), rng.randf_range(0.11, 0.18)), col)
+			t += rng.randf_range(0.7, 1.5)
+
+
+## A rope strung along the wall at hand height between two sets, with a slight sag.
+func _handline(fx: SurfaceTool, pa: Vector3, pb: Vector3, d: Vector3) -> void:
+	var lat := Vector3(d.z, 0.0, -d.x)
+	# Hugs the wall (about 0.1 m off the clear width's edge), hand height, dark tarred hemp.
+	var off := lat * (HW - 0.1) + Vector3.UP * 1.0
+	var a := pa + off
+	var b := pb + off
+	var prev := a
+	const SEG := 4
+	for i in range(1, SEG + 1):
+		var t := float(i) / SEG
+		var q := a.lerp(b, t) - Vector3.UP * (0.09 * sin(t * PI))
+		beam(fx, prev, q, 0.026, 0.026, TAR)
+		prev = q
+	for q: Vector3 in [a, b]:  # iron staple on the post
+		box_c(fx, q + lat * 0.02, Basis.looking_at(d), Vector3(0.05, 0.05, 0.05), IRON)
 
 
 func _lanterns() -> void:
@@ -311,6 +523,11 @@ func _lanterns() -> void:
 			var d: Vector3 = a[1]
 			var lat := Vector3(d.z, 0, -d.x)
 			var pos := p + lat * side * (HW - 0.45) + Vector3(0, H - 1.0, 0)
+			# Iron arm off the wall that the lantern hangs from.
+			var wall := p + lat * side * (HW - 0.04) + Vector3(0, H - 0.62, 0)
+			beam(_fx, wall, pos + Vector3(0, 0.3, 0), 0.05, 0.05, IRON)
+			beam(_fx, wall + Vector3(0, -0.5, 0), wall + lat * side * -0.3 + Vector3(0, -0.02, 0), 0.04, 0.04, IRON)
+			beam(_fx, pos + Vector3(0, 0.3, 0), pos + Vector3(0, 0.12, 0), 0.02, 0.02, IRON)
 			if lantern:
 				var l := lantern.instantiate() as Node3D
 				l.position = pos

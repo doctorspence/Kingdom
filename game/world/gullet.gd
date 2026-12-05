@@ -205,12 +205,8 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_y := 0.0, solid := true
 
 ## Crates, carts, bedrolls and the black stone: graybox set dressing.
 func _build_props() -> void:
-	# Entrance yard: broken barricade, carts.
-	_asset("Wooden_Structures/barricade", px(160, 600), 0.3, true)
-	_asset("Mining_Equipment/mine_cart_empty", px(200, 700), 0.8, true)
-	_asset("Storage_Containers/crate_large", px(240, 650), 0.0, true)
-	_asset("Storage_Containers/barrel_small", px(255, 640) + Vector3(0.6, 0, 0.8), 0.0, true)
-	_asset("Storage_Containers/crate_broken", px(180, 680), 1.1)
+	# Entrance yard: its dressing lives in gullet_yard.gd (Gullet art overhaul, area 2).
+	preload("res://game/world/gullet_yard.gd").build(self)
 	var crate_kinds := ["crate_large", "crate_small", "crate_open", "barrel_small", "crate_large", "crate_broken"]
 	for ci in 6:
 		var pp: Array = [[600, 500], [620, 505], [610, 480], [930, 500], [945, 480], [660, 255]][ci]
