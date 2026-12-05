@@ -76,7 +76,7 @@ A feature that mainly manufactures engagement or inflates playtime should be sim
 ### Visual reference — character, settlement and discovery
 The companion concept image illustrates the intended emotional range: a lone adventurer looking out over a dangerous landscape, a lived-in settlement worth returning to, and a mysterious place worth exploring. It is a mood reference, not a literal asset or a specification for existing locations.
 
-![KINGDOM player attachment, settlement and discovery visual reference](docs/world_bible/player_attachment_reference.jpg)
+**Companion visual reference:** `kingdom_player_attachment_reference.jpg` — stored in the KINGDOM project Library alongside the design references. It is a mood reference, not a literal asset or a specification for existing locations.
 
 ---
 
