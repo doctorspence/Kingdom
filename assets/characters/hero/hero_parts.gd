@@ -42,6 +42,8 @@ const COLORS := {
 	"pick_edge": Color(0.560, 0.400, 0.200),
 	"hair": Color(0.225, 0.142, 0.082), "fur": Color(0.155, 0.097, 0.058), "beard": Color(0.215, 0.135, 0.080), "brow": Color(0.140, 0.088, 0.055),
 	"bracer": Color(0.235, 0.150, 0.088),
+	# laced boots in dark brown leather, as on the Outcast sheet (bandit_clothes.gd BOOT_COLORS "dark")
+	"boot": Color(0.178, 0.126, 0.088), "boot_cuff": Color(0.205, 0.148, 0.102), "boot_foot": Color(0.165, 0.118, 0.082),
 }
 
 
@@ -80,7 +82,7 @@ static func build(m) -> void:
 		Clothes._leg(m, s)
 	m.group = "boots"
 	for s in [1.0, -1.0]:
-		Clothes._boot(m, s)
+		Clothes._boot(m, s, "laced")
 	m.group = "belt"
 	Armor._belt(m, 0.002)
 	Armor._pouch(m)
@@ -101,7 +103,7 @@ static func build_weight_source(m) -> void:
 		Body._arm(m, s)
 		Body._hand(m, s)
 		Clothes._leg(m, s)
-		Clothes._boot(m, s)
+		Clothes._boot(m, s, "laced")
 		_rolled_sleeve(m, s)
 	Body._head(m)
 	Clothes._tunic(m, "tunic")

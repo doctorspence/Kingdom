@@ -182,6 +182,23 @@ static func ring(c: Vector3, x: Vector3, y: Vector3, rx: float, ry: float, n: in
 	return out
 
 
+## Scales everything that follows `bone` toward `pivot` by `amount` (1 = unchanged), each point as
+## much as it is weighted to that bone, so parts half on the bone (the neck) blend smoothly. Call
+## it after painting: the painter places features (eyes, brows, scars) by position.
+func scale_bone(bone: String, pivot: Vector3, amount: float) -> void:
+	var tag := "scaled_" + bone
+	for c in charts:
+		for tri in c.tris:
+			for v in tri:
+				# a point shared by two triangles is the same Dictionary: move it once
+				if v.has(tag):
+					continue
+				v[tag] = true
+				var w: float = v.w.get(bone, 0.0)
+				if w > 0.0:
+					v.p = pivot + (v.p - pivot) * lerpf(1.0, amount, w)
+
+
 ## Number of triangles added so far.
 func triangle_count() -> int:
 	var t := 0

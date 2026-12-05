@@ -58,6 +58,7 @@ func _run() -> void:
 	ResourceSaver.save(mat, DIR + "materials/hero_male.tres", ResourceSaver.FLAG_CHANGE_PATH)
 	mat.take_over_path(DIR + "materials/hero_male.tres")
 
+	m.scale_bone("Head", Parts.Body.HEAD_PIVOT, Parts.Body.HEAD_SCALE)
 	var meshes: Dictionary = m.meshes(ATLAS, mat, bones)
 	var root := Node3D.new()
 	root.name = "HeroMale"
@@ -88,6 +89,7 @@ func _run() -> void:
 	# the weight source for armor
 	var src = Mesh_.new()
 	Parts.build_weight_source(src)
+	src.scale_bone("Head", Parts.Body.HEAD_PIVOT, Parts.Body.HEAD_SCALE)
 	src.pack(256)
 	var sm: ArrayMesh = src.meshes(256, null, bones)["src"]
 	err = ResourceSaver.save(sm, DIR + "hero_weights.res", ResourceSaver.FLAG_COMPRESS)

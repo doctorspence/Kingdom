@@ -51,7 +51,13 @@ func _run() -> void:
 	for name_: String in Outfits.OUTFITS:
 		if not only.is_empty() and not name_ in only:
 			continue
-		var o: Dictionary = Outfits.OUTFITS[name_]
+		var o: Dictionary = (Outfits.OUTFITS[name_] as Dictionary).duplicate()
+		# each bandit its own boots (bandit_clothes.gd BOOTS_OF): the style, and the leather colours
+		# under any the outfit sets itself
+		o["boots"] = Clothes.boot_look(name_, o)
+		var boot_cols: Dictionary = Clothes.boot_colors(name_, o)
+		boot_cols.merge(o.colors, true)
+		o["colors"] = boot_cols
 		var m = Mesh_.new()
 		Body.build(m, o)
 		Hair.build(m, o)
@@ -104,6 +110,7 @@ func _run() -> void:
 		var o: Dictionary = Outfits.OUTFITS[name_]
 		var boss: bool = o.get("harl", false)
 		var mat := _material("bandit_" + name_, 0.96, 0.0, 0.08, 1.0 if boss else 0.0)
+		bodies[name_].scale_bone("Head", Body.HEAD_PIVOT, Body.HEAD_SCALE)
 		var meshes: Dictionary = bodies[name_].meshes(o.get("atlas", BODY_ATLAS), mat, bones)
 		var root := Node3D.new()
 		root.name = "BD_" + name_

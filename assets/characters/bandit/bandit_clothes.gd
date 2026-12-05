@@ -24,7 +24,7 @@ static func build(m, o: Dictionary) -> void:
 		if s in o.get("sleeves", [1.0, -1.0]):
 			_sleeve(m, s)
 		_leg(m, s)
-		_boot(m, s)
+		_boot(m, s, o.get("boots", "cuffed"))
 	# with the hood up, the hood's own cape (_hood) takes the cowl's place
 	match "hood" if o.hood else o.cowl:
 		"hood":
@@ -130,29 +130,198 @@ static func _leg(m, s: float) -> void:
 	m.loft("trousers", rings, ws)
 
 
-static func _boot(m, s: float) -> void:
+# ------------------------------------------------------------------ boots
+
+## Boot styles: "cuffed" (a folded leather cuff and an ankle strap), "tall" (riding boots to below
+## the knee, a rim and a buckled strap), "laced" (mid-calf, laced up the front over a tongue),
+## "wrapped" (cloth wound round the shins over low shoes, cross-tied) and "fur" (a shaggy fur top).
+const BOOT_LOOKS := ["cuffed", "tall", "laced", "wrapped", "fur"]
+
+## Leather colours: [boot, cuff and rim, foot, leg wraps]. Kept less saturated than the cloth: the
+## painter's classic-MMO pass lifts them (2026-11-29).
+const BOOT_COLORS := {
+	"tan": [Color(0.285, 0.212, 0.140), Color(0.320, 0.240, 0.160), Color(0.265, 0.196, 0.128), Color(0.420, 0.380, 0.300)],
+	"dark": [Color(0.178, 0.126, 0.088), Color(0.205, 0.148, 0.102), Color(0.165, 0.118, 0.082), Color(0.255, 0.215, 0.165)],
+	"black": [Color(0.105, 0.092, 0.084), Color(0.128, 0.110, 0.098), Color(0.098, 0.086, 0.080), Color(0.165, 0.150, 0.138)],
+	"grey": [Color(0.212, 0.195, 0.172), Color(0.240, 0.222, 0.196), Color(0.198, 0.182, 0.160), Color(0.335, 0.322, 0.298)],
+	"red": [Color(0.232, 0.122, 0.088), Color(0.262, 0.142, 0.100), Color(0.215, 0.115, 0.084), Color(0.330, 0.150, 0.105)],
+	"pale": [Color(0.345, 0.318, 0.272), Color(0.380, 0.352, 0.302), Color(0.322, 0.298, 0.255), Color(0.540, 0.515, 0.455)],
+}
+
+## Who wears what: outfit -> [style, colour]. An outfit may also set "boots" and "boot_color" itself.
+## Anyone not listed gets cuffed tan boots.
+const BOOTS_OF := {
+	"rough": ["cuffed", "tan"], "brute": ["tall", "dark"], "rogue": ["wrapped", "grey"], "marksman": ["laced", "tan"],
+	"marauder": ["fur", "dark"], "marauder_b": ["wrapped", "red"], "captain": ["tall", "black"], "rook": ["tall", "red"],
+	"hobb": ["wrapped", "grey"], "bleacher": ["wrapped", "pale"], "bellringer": ["laced", "black"],
+	"drowned": ["wrapped", "grey"], "drowned_b": ["cuffed", "dark"], "mire_witch": ["wrapped", "dark"],
+	"bog_brute": ["tall", "dark"], "bog_lantern": ["laced", "grey"], "wk_recruit": ["laced", "tan"],
+	"wk_acolyte": ["laced", "dark"], "wk_executioner": ["tall", "black"], "wk_inquisitor": ["tall", "black"],
+	"da_shaman": ["fur", "grey"], "da_blackguard": ["tall", "black"], "da_berserker": ["fur", "tan"],
+	"da_blood_cultist": ["wrapped", "red"], "da_plague_brute": ["tall", "dark"], "harl": ["cuffed", "dark"],
+}
+
+
+## The boot style for an outfit (named `who`), and the paint colours it adds.
+static func boot_look(who: String, o: Dictionary) -> String:
+	return o.get("boots", BOOTS_OF.get(who, ["cuffed", "tan"])[0])
+
+
+static func boot_colors(who: String, o: Dictionary) -> Dictionary:
+	var c: Array = BOOT_COLORS[o.get("boot_color", BOOTS_OF.get(who, ["cuffed", "tan"])[1])]
+	return {"boot": c[0], "boot_cuff": c[1], "boot_foot": c[2], "legwrap": c[3]}
+
+
+## Weights down the shin: the top of a tall boot gives a little to the thigh at the knee.
+static func shin_weights(s: float) -> Callable:
+	var thigh: String = Shape.sided("thigh", s)
 	var calf: String = Shape.sided("calf", s)
 	var foot: String = Shape.sided("foot", s)
-	var ball: String = Shape.sided("ball", s)
-	# shaft
+	return func(p: Vector3) -> Dictionary:
+		if p.y > 0.49:
+			var t := clampf((p.y - 0.49) / 0.06, 0.0, 1.0) * 0.3
+			return {calf: 1.0 - t, thigh: t}
+		if p.y > 0.13:
+			return {calf: 1.0}
+		if p.y > 0.10:
+			return {calf: 0.5, foot: 0.5}
+		return {foot: 1.0}
+
+
+## A ring round the shin: [height, centre z, half width, half depth].
+static func _shin(s: float, r: Array, n := 8) -> Array:
+	return Mesh_.ring(Vector3(FOOT_X * 0.99 * s, r[0], r[1]), Vector3.RIGHT, Vector3.BACK, r[2], r[3], n, 2.4, PI / 8.0)
+
+
+static func _boot(m, s: float, look := "cuffed") -> void:
+	var w := shin_weights(s)
+	match look:
+		"tall":
+			# up to just under the knee, wide enough at the top to swallow the trousers
+			var rows := [[0.528, -0.012, 0.100, 0.104], [0.485, -0.015, 0.098, 0.102], [0.432, -0.018, 0.088, 0.092],
+					[0.380, -0.020, 0.074, 0.078], [0.300, -0.024, 0.066, 0.071], [0.200, -0.032, 0.056, 0.060],
+					[0.115, -0.040, 0.054, 0.062], [0.065, -0.040, 0.056, 0.064]]
+			var rings := []
+			for r in rows:
+				rings.append(_shin(s, r))
+			m.loft("boot", rings, w)
+			# a stiff rim round the top
+			var rim := []
+			for r in [[0.506, -0.013, 0.106, 0.110], [0.512, -0.013, 0.108, 0.112], [0.536, -0.012, 0.106, 0.110], [0.540, -0.012, 0.100, 0.104]]:
+				rim.append(_shin(s, r))
+			m.loft("boot_cuff", rim, w, {"inside": Vector3(FOOT_X * s, 0.52, -0.012)})
+			# a strap round the calf, buckled on the outside
+			var strap := []
+			for r in [[0.440, -0.018, 0.093, 0.097], [0.462, -0.017, 0.097, 0.101]]:
+				strap.append(_shin(s, r))
+			m.loft("strap", strap, w)
+			var b := Vector3((FOOT_X + 0.098) * s, 0.451, -0.016)
+			m.box("metal", b, Vector3(0.010, 0.030, 0.026), w)
+			_ankle_strap(m, s, w)
+		"laced":
+			# mid-calf, the trousers bag over the top
+			var rows := [[0.425, -0.019, 0.073, 0.077], [0.360, -0.022, 0.068, 0.073], [0.270, -0.026, 0.063, 0.068],
+					[0.190, -0.032, 0.056, 0.061], [0.115, -0.040, 0.055, 0.063], [0.065, -0.040, 0.056, 0.064]]
+			var rings := []
+			for r in rows:
+				rings.append(_shin(s, r))
+			m.loft("boot", rings, w)
+			var rim := []
+			for r in [[0.402, -0.020, 0.077, 0.081], [0.432, -0.019, 0.078, 0.082]]:
+				rim.append(_shin(s, r))
+			m.loft("boot_cuff", rim, w)
+			# the tongue and laces up the front of the shin
+			var tongue_top := Vector3(FOOT_X * s, 0.440, -0.019 + 0.080)
+			var tongue_low := Vector3(FOOT_X * s, 0.150, -0.036 + 0.064)
+			m.bar("boot_cuff", tongue_low, tongue_top, 0.034, 0.008, Vector3.BACK, w)
+			for i in 6:
+				var y := 0.170 + i * 0.044
+				var asc := rows.duplicate()
+				asc.reverse()
+				var k: Array = Shape.lerp_rows(asc, y)
+				var z: float = k[0] + k[2] + 0.005   # on the front of the boot
+				for d in [1.0, -1.0]:
+					var a := Vector3((FOOT_X + 0.020 * d) * s, y, z)
+					var c := Vector3((FOOT_X - 0.020 * d) * s, y + 0.030, z + 0.002)
+					m.bar("lace", a, c, 0.006, 0.005, Vector3.BACK, w)
+		"wrapped":
+			# a low shoe
+			var shoe := []
+			for r in [[0.170, -0.034, 0.058, 0.064], [0.115, -0.040, 0.056, 0.064], [0.065, -0.040, 0.057, 0.065]]:
+				shoe.append(_shin(s, r))
+			m.loft("boot", shoe, w)
+			# cloth wound from the ankle to below the knee, over the trousers
+			var rows := [[0.505, -0.016, 0.096, 0.100], [0.455, -0.017, 0.090, 0.094], [0.400, -0.020, 0.074, 0.078],
+					[0.320, -0.023, 0.066, 0.070], [0.240, -0.027, 0.060, 0.064], [0.150, -0.036, 0.058, 0.064]]
+			var rings := []
+			for r in rows:
+				rings.append(_shin(s, r, 10))
+			m.loft("legwrap", rings, w)
+			# raised turns of the cloth, slanting round the leg
+			var ordered := rows.duplicate()
+			ordered.reverse()
+			for i in 7:
+				var y := 0.175 + i * 0.048
+				var k: Array = Shape.lerp_rows(ordered, y)
+				var turn := []
+				for dy in [-0.010, 0.010]:
+					var ring := _shin(s, [y + dy, k[0], k[1] + 0.005, k[2] + 0.005], 10)
+					for j in ring.size():
+						ring[j].y += 0.014 * sin(TAU * j / 10.0 + i)
+					turn.append(ring)
+				m.loft("legwrap", turn, w)
+			# a leather thong crossing the wraps
+			for d in [1.0, -1.0]:
+				var a := Vector3((FOOT_X + 0.045 * d) * s, 0.190, 0.032)
+				var b := Vector3((FOOT_X - 0.050 * d) * s, 0.420, 0.064)
+				m.bar("strap", a, b, 0.008, 0.006, Vector3.BACK, w)
+		"fur":
+			_cuffed_shaft(m, s, w)
+			# a shaggy fur top instead of the leather cuff
+			var n := 10
+			var top := _shin(s, [0.470, -0.018, 0.094, 0.098], n)
+			var low := _shin(s, [0.370, -0.020, 0.090, 0.094], n)
+			var inner := _shin(s, [0.360, -0.022, 0.070, 0.074], n)
+			var lip := _shin(s, [0.480, -0.018, 0.084, 0.088], n)
+			m.loft("fur", [inner, low, top, lip], w, {"inside": Vector3(FOOT_X * s, 0.42, -0.02)})
+			for j in n:
+				var a: Vector3 = low[j]
+				var b: Vector3 = low[(j + 1) % n]
+				var mid := (a + b) * 0.5
+				var out := Vector3(mid.x - FOOT_X * s, 0.0, mid.z + 0.020).normalized()
+				var tip := mid + out * 0.012 + Vector3.DOWN * (0.040 if j % 2 == 0 else 0.026)
+				m.poly("fur", [a, b, tip], w, Vector3(FOOT_X * s, 0.40, -0.02))
+			_ankle_strap(m, s, w)
+		_:
+			_cuffed_shaft(m, s, w)
+			# the folded cuff at the top
+			var cuff := []
+			for r in [[0.352, -0.022, 0.076, 0.080], [0.365, -0.022, 0.089, 0.093], [0.445, -0.018, 0.083, 0.087], [0.440, -0.018, 0.062, 0.066]]:
+				cuff.append(_shin(s, r))
+			m.loft("boot_cuff", cuff, w, {"inside": Vector3(FOOT_X * s, 0.40, -0.02)})
+			_ankle_strap(m, s, w)
+	_foot(m, s)
+
+
+static func _cuffed_shaft(m, s: float, w: Callable) -> void:
 	var rows := [[0.405, -0.020, 0.068, 0.070], [0.300, -0.024, 0.065, 0.071], [0.200, -0.032, 0.056, 0.060], [0.115, -0.040, 0.054, 0.062], [0.065, -0.040, 0.056, 0.064]]
-	var ws := [{calf: 1.0}, {calf: 1.0}, {calf: 1.0}, {calf: 0.5, foot: 0.5}, {foot: 1.0}]
 	var rings := []
 	for r in rows:
-		rings.append(Mesh_.ring(Vector3(0.093 * s, r[0], r[1]), Vector3.RIGHT, Vector3.BACK, r[2], r[3], 8, 2.4, PI / 8.0))
-	m.loft("boot", rings, ws)
-	# the folded cuff at the top
-	var cuff := []
-	for r in [[0.352, -0.022, 0.076, 0.080], [0.365, -0.022, 0.089, 0.093], [0.445, -0.018, 0.083, 0.087], [0.440, -0.018, 0.062, 0.066]]:
-		var ring := Mesh_.ring(Vector3(0.093 * s, r[0], r[1]), Vector3.RIGHT, Vector3.BACK, r[2], r[3], 8, 2.4, PI / 8.0)
-		cuff.append(ring)
-	m.loft("boot_cuff", cuff, {calf: 1.0}, {"inside": Vector3(0.093 * s, 0.40, -0.02)})
-	# ankle strap
+		rings.append(_shin(s, r))
+	m.loft("boot", rings, w)
+
+
+static func _ankle_strap(m, s: float, w: Callable) -> void:
 	var strap := []
-	for r in [[0.150, 0.061, 0.070], [0.182, 0.060, 0.067]]:
-		strap.append(Mesh_.ring(Vector3(0.093 * s, r[0], -0.035), Vector3.RIGHT, Vector3.BACK, r[1], r[2], 8, 2.4, PI / 8.0))
-	m.loft("strap", strap, {calf: 0.7, foot: 0.3})
-	# foot: a thick sole ledge under a rounded upper, toe turned slightly out
+	for r in [[0.150, -0.035, 0.061, 0.070], [0.182, -0.035, 0.060, 0.067]]:
+		strap.append(_shin(s, r))
+	m.loft("strap", strap, w)
+
+
+## The foot: a thick sole ledge under a rounded upper, toe turned slightly out.
+static func _foot(m, s: float) -> void:
+	var foot: String = Shape.sided("foot", s)
+	var ball: String = Shape.sided("ball", s)
 	var frings := []
 	var fws := []
 	for r in FOOT:

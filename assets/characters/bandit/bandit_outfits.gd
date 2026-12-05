@@ -1,7 +1,8 @@
 extends RefCounted
-## Every bandit. They all share the same body, boots, belt and skeleton; this table says what
+## Every bandit. They all share the same body, belt and skeleton; this table says what
 ## each wears on top and which colours it is painted in (overrides of bandit_paint.gd STYLES).
-## Optional extras: "fur" (shoulder mantle), "noose", "helm", "pauldron_style".
+## Optional extras: "fur" (shoulder mantle), "noose", "helm", "pauldron_style", and "boots" / "boot_color"
+## (otherwise each bandit's boots come from bandit_clothes.gd BOOTS_OF).
 ## tools/build_bandit.gd builds one scene (BD_<name>.scn) and one texture per entry.
 
 const OUTFITS := {

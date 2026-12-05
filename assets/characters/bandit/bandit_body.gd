@@ -18,6 +18,11 @@ const HEAD := [
 	[1.822, 0.040, 0.040, -0.066, 0.022], [1.830, 0.014, 0.012, -0.030, 0.008],
 ]
 const HEAD_Z := -0.004
+## The head is built at the size above, then shrunk this much round the neck joint after painting
+## (tools/build_bandit.gd, tools/build_hero.gd): smaller against the shoulders, like a classic MMO
+## hero (2026-11-29, owner). Hair, beard, hoods and helmets follow, as they hang on the head.
+const HEAD_SCALE := 0.9
+const HEAD_PIVOT := Vector3(0.0, 1.569, 0.0)
 
 ## How the face is built (an outfit may override any of these with a "face" entry). The defaults
 ## are the owner's pick (option 4 of tools/face_options.gd, 2026-11-28): low, thin brow bars, a
