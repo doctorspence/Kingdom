@@ -25,11 +25,16 @@ func _run() -> void:
 	player.reset_physics_interpolation()
 	await _frames(5)
 
-	# Running speed
+	# Walking speed (WASD alone), then running (shift held)
 	Input.action_press("move_forward")
 	await _seconds(1.5)
+	_check("walk speed", _speed(), t.walk_speed, 0.15)
+	Input.action_press("dodge_sprint")
+	await _seconds(1.5)
 	_check("run speed", _speed(), t.run_speed, 0.15)
-	# Sprinting speed and stamina drain
+	# Sprinting: let go of the held run and tap shift again, holding it the second time
+	Input.action_release("dodge_sprint")
+	await _frames(3)
 	Input.action_press("dodge_sprint")
 	await _seconds(1.5)
 	_check("sprint speed", _speed(), t.sprint_speed, 0.2)
@@ -65,6 +70,10 @@ func _run() -> void:
 	await _tap("crouch")
 	await _frames(3)
 	_check_true("crouch on before sprint", player.is_crouching)
+	Input.action_press("dodge_sprint")
+	await _seconds(0.4)
+	Input.action_release("dodge_sprint")
+	await _frames(3)
 	Input.action_press("dodge_sprint")
 	await _seconds(0.5)
 	_check_true("sprint clears crouch", not player.is_crouching)

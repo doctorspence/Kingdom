@@ -74,7 +74,7 @@ func _on_anim(anim: StringName) -> void:
 			Audio.sfx(&"die_%s" % voice, _at())
 		CharacterModel.ANIM_HIT, CharacterModel.ANIM_STAGGER, CharacterModel.ANIM_GUARD_BREAK:
 			Audio.sfx(&"hurt_%s" % voice, _at())
-		&"ual2/Shield_OneShot":
+		&"ual2/Shield_OneShot", &"cut/Guard_Shove":
 			Audio.sfx(&"shield_bash", _at())
 		&"ual2/Sword_Heavy_Combo", &"Sword_Attack":
 			_swing_later(&"swing_heavy", 0.25)

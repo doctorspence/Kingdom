@@ -6,8 +6,6 @@
 [ext_resource type="Resource" uid="uid://dos103uccak5l" path="res://data/weapons/weapon_lantern_staff.tres" id="5_weapon"]
 [ext_resource type="Script" uid="uid://bmn75ftdk4t4g" path="res://game/items/item_data.gd" id="9_item"]
 [ext_resource type="Resource" uid="uid://tsmij10hmhy4" path="res://data/items/weapons/item_lantern_staff.tres" id="50_start"]
-[ext_resource type="Resource" uid="uid://um2dx5eu3n0q" path="res://data/items/armor/item_padded_robe.tres" id="51_start"]
-[ext_resource type="Resource" uid="uid://buk82bm7nayan" path="res://data/items/armor/item_padded_cowl.tres" id="52_start"]
 
 [sub_resource type="Resource" id="A_bolt"]
 script = ExtResource("2_ability")
@@ -187,7 +185,7 @@ display_name = "Mystic"
 role = "Magic and healing"
 description = "A quiet practitioner of the old arts, rare and mistrusted. Channels waves of arcane force, mends wounds and lays curses on the strongest foe. Knows Arcane Surge from the start, learns Mend at level 4 and Hex at 6. Chooses a path at level 10 (later)."
 weapon = ExtResource("5_weapon")
-starting_items = Array[ExtResource("9_item")]([ExtResource("50_start"), ExtResource("51_start"), ExtResource("52_start")])
+starting_items = Array[ExtResource("9_item")]([ExtResource("50_start")])
 resource_kind = 1
 resource_label = "Mana"
 resource_color = Color(0.22, 0.46, 0.95, 1)

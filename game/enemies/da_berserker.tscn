@@ -41,7 +41,7 @@ properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
 
-[node name="DaBerserker" type="CharacterBody3D" unique_id=1792950142]
+[node name="DaBerserker" type="CharacterBody3D" unique_id=76153255]
 collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.5
@@ -49,16 +49,16 @@ script = ExtResource("1_56q0b")
 data = ExtResource("2_lsd83")
 patrol_points = PackedVector3Array()
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1488974504]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1825788329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1405499591]
+[node name="Visual" type="Node3D" parent="." unique_id=661337907]
 script = ExtResource("3_uv4ll")
 outfit = ExtResource("4_ohfxb")
 idle_anim = &"Sword_Idle"
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=814003645 instance=ExtResource("5_f6gl5")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=1458105326 instance=ExtResource("5_f6gl5")]
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1063640143]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=452242474]
 replication_config = SubResource("Sync_config")

@@ -124,6 +124,12 @@ var _plunging := false
 var _buffered := &""
 var _buffer_timer := 0.0
 var _dodge_held := -1.0
+## Last input was a gamepad: the stick runs by itself instead of needing shift.
+var _using_pad := false
+## Just let go of a held run: a quick re-tap of shift within this window is a sprint.
+var _sprint_tap_grace := 0.0
+## This hold of shift began as the sprint tap, so it sprints (instead of rolling on release).
+var _sprint_latched := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
@@ -1474,6 +1480,11 @@ func _state_cast(delta: float) -> void:
 # --- Input --------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Keyboard walks by default (shift runs); a gamepad stick keeps its analog walk / run.
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_using_pad = true
+	elif event is InputEventKey and event.pressed:
+		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
 	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6.
@@ -1536,20 +1547,30 @@ func _has_buffered(action: StringName) -> bool:
 	return _buffered == action and _buffer_timer > 0.0
 
 
-## Shift / gamepad B: tap to roll (on release), hold to sprint.
+## Shift / gamepad B: tap to roll (on release), hold to run, hold, let go and tap
+## again to sprint (the sprint lasts while shift stays down).
 func _read_dodge_button(delta: float) -> void:
+	_sprint_tap_grace = maxf(0.0, _sprint_tap_grace - delta)
 	if Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
+		_sprint_latched = false
 		return
 	if Input.is_action_just_pressed("dodge_sprint"):
 		_dodge_held = 0.0
+		_sprint_latched = _sprint_tap_grace > 0.0
+		_sprint_tap_grace = 0.0
 	elif _dodge_held >= 0.0:
 		if Input.is_action_pressed("dodge_sprint"):
 			_dodge_held += delta
 		else:
-			if _dodge_held < tuning.dodge_hold_time:
+			if _sprint_latched:
+				pass  # the sprint tap: letting go just ends the sprint, no roll
+			elif _dodge_held < tuning.dodge_hold_time:
 				_buffer(&"roll")
+			elif is_on_floor():
+				_sprint_tap_grace = tuning.sprint_tap_window  # was running: re-tap now to sprint
 			_dodge_held = -1.0
+			_sprint_latched = false
 
 
 func _move_input() -> Vector2:
@@ -1564,8 +1585,13 @@ func _input_direction() -> Vector3:
 	return camera_rig.flat_basis() * Vector3(v.x, 0.0, v.y)
 
 
-func _wants_sprint() -> bool:
+## Shift held past the roll tap, or a stick on the gamepad: running pace.
+func _wants_run() -> bool:
 	return _dodge_held >= tuning.dodge_hold_time
+
+
+func _wants_sprint() -> bool:
+	return _sprint_latched and _dodge_held >= 0.0
 
 
 ## Which ability slot is waiting in the input buffer (-1 = none).
@@ -1827,7 +1853,12 @@ func _state_move(delta: float) -> void:
 	# Crouch is a toggle on the ground; blocking, sprinting, heavy load and deep water stand you up.
 	if Input.is_action_just_pressed("crouch") and not (Net.typing or Net.in_menu) and is_on_floor():
 		is_crouching = not is_crouching and not is_blocking and not overloaded and _water_mult() >= 1.0
-	is_walking = Input.is_action_pressed("walk") or (amount > 0.0 and amount < tuning.walk_stick_threshold)
+	# WASD walks; holding shift runs; a gamepad stick runs at full tilt (walks when gentle).
+	var run_wanted := _wants_run() or _wants_sprint() or (_using_pad and not Input.is_action_pressed("walk"))
+	if _using_pad:
+		is_walking = not run_wanted or (amount > 0.0 and amount < tuning.walk_stick_threshold)
+	else:
+		is_walking = not run_wanted
 	is_sprinting = _wants_sprint() and amount > 0.3 and not overloaded and not _sprint_locked \
 			and stamina > 0.0 and not is_blocking
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
@@ -2950,7 +2981,7 @@ const LANTERN_POWER := 2.2
 func _make_lantern() -> void:
 	_lantern = OmniLight3D.new()
 	_lantern.name = "Lantern"
-	_lantern.position = Vector3(0.28, 1.0, 0.12)
+	_lantern.position = Vector3(0.0, 1.1, 0.0)  # fixed on the player, so it never swings or shimmers as you move
 	_lantern.light_color = Color(1.0, 0.68, 0.38)
 	_lantern.omni_range = 15.0
 	_lantern.omni_attenuation = 1.0
@@ -2958,7 +2989,7 @@ func _make_lantern() -> void:
 	_lantern.light_energy = 0.0
 	_lantern.visible = false
 	_lantern.shadow_enabled = false
-	$Visual.add_child(_lantern)
+	add_child(_lantern)
 
 
 func lantern_lit() -> bool:
@@ -2969,9 +3000,8 @@ func _update_lantern(delta: float) -> void:
 	var want := maxf(smoothstep(0.35, 0.8, DayNight.night), 0.85 * smoothstep(0.2, 0.8, DayNight.cave)) * (0.0 if state == State.DEAD else 1.6)
 	_lantern_glow = move_toward(_lantern_glow, want, delta * 1.5)
 	_lantern.visible = _lantern_glow > 0.01
-	# A gentle flicker (not tied to position: running used to shift the phase and make it shimmer).
-	var t := Time.get_ticks_msec() * 0.001
-	_lantern.light_energy = _lantern_glow * LANTERN_POWER * (0.97 + 0.03 * sin(t * 5.0) * sin(t * 2.3))
+	# Steady glow: no flicker (it read as a flashing light while moving at night).
+	_lantern.light_energy = _lantern_glow * LANTERN_POWER
 
 
 ## ID of the armor worn in a slot ("head", "chest", "legs", "hands", "feet", "cloak") that has a 3D model, or empty.

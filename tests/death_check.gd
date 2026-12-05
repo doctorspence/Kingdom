@@ -22,7 +22,7 @@ func _run() -> void:
 
 	# --- Keep 3, drop the rest ---------------------------------------------------
 	await _go_to(Vector3(5, 0.05, 5))
-	inv.add_item(ItemDB.make_item(ItemDB.get_item(&"item_kettle_helm"), 6, ItemInstance.Rarity.EPIC))
+	inv.add_item(ItemDB.make_item(ItemDB.get_item(&"item_leather_hood"), 6, ItemInstance.Rarity.EPIC))
 	inv.add_item(ItemDB.make_item(ItemDB.get_item(&"item_iron_ring"), 1, 0))
 	inv.add_item(ItemDB.make_item(ItemDB.get_item(&"item_antidote"), 1, 0))
 	inv.coins = 100

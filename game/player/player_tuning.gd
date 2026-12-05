@@ -248,8 +248,11 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_group("Input feel")
 ## A button pressed slightly early (during a roll) still counts (seconds).
 @export var input_buffer_time := 0.2
-## Gamepad B held longer than this is a sprint, not a roll (seconds).
-@export var dodge_hold_time := 0.25
+## Shift / gamepad B held longer than this is a run, not a roll (seconds).
+@export var dodge_hold_time := 0.2
+## After holding shift to run, let go and tap it again within this long to start a sprint
+## (like GTA / Red Dead: hold to run, tap to sprint). Seconds.
+@export var sprint_tap_window := 0.45
 
 
 func load_tier(load_ratio: float) -> LoadTier:

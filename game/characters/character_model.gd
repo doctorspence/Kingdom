@@ -612,6 +612,17 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 	_place_in_hand(item)
 
 
+## How far an axe is turned round its haft in the hand so the blade leads the swing (degrees,
+## right hand; the left hand mirrors it). Measured from the sword swing clips: the head travels
+## along item -Z with a little -X.
+const AXE_EDGE_TURN := 105.0
+const AXE_SCENES := ["BD_axe", "AxePlaceholder", "HandAxePlaceholder"]
+
+
+func _is_axe(item: Node3D) -> bool:
+	return String(item.name).begins_with("BD_axe") or item.name in AXE_SCENES or item.has_meta(&"axe")
+
+
 ## In the hand bone, fingers point along +Y and the knuckles along +Z, so a
 ## held blade points along +Z. Rotate the item's +Y onto +Z. The grip sits on
 ## the palm side at the base of the fingers (GripPose.GRIP), where the fingers
@@ -621,6 +632,10 @@ func _place_in_hand(item: Node3D) -> void:
 	var mirror := -1.0 if holder and String(holder.bone_name).ends_with("_r") else 1.0
 	item.position = Vector3(GripPose.GRIP.x * mirror, GripPose.GRIP.y, GripPose.GRIP.z)
 	item.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	# Axes are built with the cutting edge toward +X, but the swing clips (made for swords) carry
+	# the head along -Z in this frame, so the edge has to be turned round the haft to lead the swing.
+	if _is_axe(item):
+		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):

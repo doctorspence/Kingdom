@@ -38,6 +38,15 @@ const HEALTH_PER_EXTRA_PLAYER := 0.6
 const POISE_PER_EXTRA_PLAYER := 0.25
 ## At most this many enemies attack the same player at once; the rest circle.
 const MAX_ATTACKERS := 2
+## Enemy swings play this much faster than their authored timing (wind-up, hit, recovery, lunge).
+const SWING_SPEED := 2.1
+## Pause between enemy attacks is scaled by this (below 1 = they come back at you quicker).
+const COOLDOWN_SCALE := 0.45
+## Closing in on a target (chase run/walk) is this much faster than the authored speeds.
+const CHASE_SPEED_SCALE := 1.55
+## While a swing winds up and lands, the enemy keeps stepping after you at this speed, so
+## one step back (tapping S) no longer dodges it. Stops once the target is in reach.
+const SWING_PURSUIT_SPEED := 3.2
 ## Seconds to draw the sword from the hip when it sets off (stage 7).
 const DRAW_TIME := 0.5
 ## A blow that lands while it is winding up a swing does this much more balance damage.
@@ -556,9 +565,22 @@ func _show_hit(damage: float, is_crit: bool, origin: Vector3) -> void:
 		CombatFx.sparks(chest + model.forward() * 0.45, -away)
 		CombatFx.word(chest + Vector3.UP * 0.7, "Guarded")
 		_bar_timer = HEALTH_BAR_SHOW_TIME
+		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
 	CombatFx.blood(chest, away.normalized(), 1.6 if is_crit else 1.0)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
+	model.react(away, _react_strength(damage, is_crit), &"flesh")
+
+
+## How hard a blow rocks its body (the same springs as the player's, combat_body.gd).
+## Runs on every machine from _show_hit, so nothing extra is synced. Big ones and
+## bosses barely budge.
+func _react_strength(damage: float, is_crit: bool) -> float:
+	var s := clampf(damage / 18.0, 0.45, 1.8) * (1.3 if is_crit else 1.0)
+	s /= maxf(data.scale, 0.5) / 1.12  # the usual bandit size is 1.12
+	if data.boss:
+		s *= 0.45
+	return s
 
 
 ## The damage number: the health it REALLY lost (after shield blocks, a raised guard,
@@ -1322,7 +1344,7 @@ func _state_chase(delta: float) -> void:
 	if dist > data.attack_range * 0.9:
 		# Close in: run when far, walk when near; near the target, head for our own
 		# spot in the ring so the group spreads out around it.
-		var speed := data.run_speed if dist > 5.0 else data.walk_speed * 1.4
+		var speed := (data.run_speed if dist > 5.0 else data.walk_speed * 1.4) * CHASE_SPEED_SCALE
 		var heading := to.normalized()
 		if dist < 7.0:
 			var spot := _slot_point() - global_position
@@ -1703,7 +1725,7 @@ func start_attack(index: int) -> void:
 
 func _state_attack(delta: float) -> void:
 	var a := _attack.attack
-	_attack.step(delta)
+	_attack.step(delta, SWING_SPEED)
 	# Track the target during the wind-up, then commit to the swing.
 	if target and not _attack.past(a.track_until):
 		var to := target.global_position - global_position
@@ -1730,6 +1752,13 @@ func _state_attack(delta: float) -> void:
 	if model.overlay_kind() == "danger" and _attack.past(a.hit_end):
 		model.set_overlay("")
 	var lunge := _attack.lunge_speed()
+	# Keep stepping after a target that backs off during the swing (melee only).
+	if lunge < 0.5 and target and a.projectile_speed <= 0.0 and data.keep_distance <= 0.0 \
+			and not _attack.past(a.hit_end):
+		var gap := target.global_position - global_position
+		gap.y = 0.0
+		if gap.length() > data.attack_range * 0.8 and _facing_error(gap) < 50.0:
+			lunge = SWING_PURSUIT_SPEED
 	_move(model.forward() * lunge, delta, true)
 	if _attack.in_hit_window():
 		var index := _attacks().find(a)
@@ -1768,7 +1797,7 @@ func _state_attack(delta: float) -> void:
 				if state == State.ATTACK:
 					return
 		_chain = 0
-		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0)
+		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0) * COOLDOWN_SCALE
 
 
 ## Archers: loose an arrow at where the target is now (it flies, so a roll or a sidestep beats it).

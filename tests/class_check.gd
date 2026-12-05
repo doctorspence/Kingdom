@@ -109,6 +109,13 @@ func _run() -> void:
 	await _seconds(0.6)
 	_check("Iron Resolve: less damage and poise taken (x%.2f, x%.2f)" % [player.effects.damage_taken_mult(), player.effects.product("poise_taken")],
 			player.effects.damage_taken_mult() < 0.65 and player.effects.product("poise_taken") < 0.5)
+	var icons := StatusIcons.new()
+	icons.refresh(player.effects)
+	player.effects.add_mod(&"slow", 3.0, {"move": 0.7})
+	player.effects.add_mod(&"wading", 0.25, {"move": 0.8})
+	icons.refresh(player.effects)
+	_check("Buff/debuff icons: Iron Resolve and a slow show, wading does not (%d)" % icons.count(), icons.count() == 2)
+	icons.free()
 	await _setup("class_bulwark", 1)
 	_check("Shield Bash is locked at level 1", not player.caster.try_use(0))
 
