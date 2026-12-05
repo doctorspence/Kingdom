@@ -1,20 +1,17 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_dpmjw"]
-[ext_resource type="Resource" path="res://data/items/armor/item_tattered_cloak.tres" id="2_k2eyf"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="3_usqjb"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_lm88x"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="5_o0jsx"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="6_g7ls5"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="7_fv3ok"]
-[ext_resource type="Resource" path="res://data/items/armor/item_kettle_helm.tres" id="8_8hu3c"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="9_a1ni1"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="10_jv5ea"]
 [ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="11_0xnq0"]
 [ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="12_tcseq"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_iron_shield.tres" id="13_lmsc0"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="14_5utsr"]
-[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="15_svkkh"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_harls_pick.tres" id="16_eycpq"]
 
 [sub_resource type="Resource" id="Resource_bhg0i"]
@@ -54,13 +51,10 @@ enemy_id = &"enemy_bandit_captain"
 tier = 1
 main_hand = ExtResource("10_jv5ea")
 off_hand = ExtResource("13_lmsc0")
-head = ExtResource("8_8hu3c")
-shoulders = ExtResource("15_svkkh")
 chest = ExtResource("1_dpmjw")
 hands = ExtResource("7_fv3ok")
 legs = ExtResource("9_a1ni1")
 feet = ExtResource("6_g7ls5")
-cloak = ExtResource("2_k2eyf")
 item_level = Vector2i(3, 6)
 materials = Array[ExtResource("3_usqjb")]([SubResource("Resource_f64ti"), SubResource("Resource_bkeg0")])
 consumables = Array[ExtResource("3_usqjb")]([SubResource("Resource_bhg0i"), SubResource("Resource_fcvcx")])

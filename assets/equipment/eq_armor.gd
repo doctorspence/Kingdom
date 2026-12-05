@@ -66,6 +66,8 @@ const PROFILES := {
 		"gloves": "fingers",
 		# plate greaves shrink this much where they go into the boots
 		"tuck": 0.62,
+		# the head is shrunk round the neck joint after it is built (bandit_body.gd HEAD_SCALE)
+		"head_scale": 0.9, "head_pivot": Vector3(0.0, 1.569, 0.0),
 	},
 }
 
@@ -777,6 +779,9 @@ static func wizard_hat(kind: String) -> Node3D:
 	# band
 	m.lathe(trim, xf, [[0.121, 0.012], [0.125, 0.014], [0.125, 0.05], [0.121, 0.052]], 18, true, false)
 	m.box(Kit.get_mat("iron"), Vector3(0, y0 + 0.031, dz + 0.133), Vector3(0.035, 0.034, 0.008))
+	if P.has("head_scale"):
+		# the body's head is shrunk after it is built (bandit_body.gd HEAD_SCALE): so is the hat
+		m.scale_about(P.head_pivot, P.head_scale)
 	return _root("Armor_wizard_hat_" + kind, m)
 
 

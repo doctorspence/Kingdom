@@ -16,8 +16,8 @@ func _run() -> void:
 	player = get_tree().get_first_node_in_group(&"player") as Player
 	var inv := player.inventory
 	# Fill the backpack with a spread of rolled items and some money.
-	var bases := ["item_woodcutters_axe", "item_kite_shield", "item_gambeson", "item_iron_ring", "item_bone_amulet",
-			"item_leather_boots", "item_hunting_bow", "item_antidote", "item_mail_mantle"]
+	var bases := ["item_woodcutters_axe", "item_kite_shield", "item_leather_body", "item_iron_ring", "item_bone_amulet",
+			"item_leather_boots", "item_hunting_bow", "item_antidote", "item_chainmail_legs"]
 	var i := 0
 	for id in bases:
 		inv.add_item(ItemDB.make_item(ItemDB.get_item(StringName(id)), 4, i % 5))

@@ -4,14 +4,12 @@
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_1v5v7"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_cwigl"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_eowwe"]
-[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_1far8"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_5nlrf"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_621e4"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_steel_2h_sword.tres" id="8_u2bca"]
 [ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="9_b0dbm"]
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="10_fyket"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_k5hlf"]
-[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="12_oitir"]
 
 [sub_resource type="Resource" id="Resource_gdhjl"]
 script = ExtResource("2_1v5v7")
@@ -52,25 +50,17 @@ item = ExtResource("8_u2bca")
 chance = 0.5
 rarity = 2
 
-[sub_resource type="Resource" id="Resource_grw36"]
-script = ExtResource("2_1v5v7")
-item = ExtResource("12_oitir")
-chance = 0.3
-rarity = 2
-
 [resource]
 script = ExtResource("11_k5hlf")
 enemy_id = &"enemy_hc_vigil_knight"
 tier = 2
 main_hand = ExtResource("8_u2bca")
-shoulders = ExtResource("12_oitir")
 chest = ExtResource("1_elwfp")
 hands = ExtResource("6_5nlrf")
 legs = ExtResource("7_621e4")
-feet = ExtResource("5_1far8")
 item_level = Vector2i(10, 16)
 materials = Array[ExtResource("2_1v5v7")]([SubResource("Resource_j57h7"), SubResource("Resource_nthy1"), SubResource("Resource_mm2e0")])
 consumables = Array[ExtResource("2_1v5v7")]([SubResource("Resource_gdhjl"), SubResource("Resource_gs8ea")])
 coins = Vector2i(150, 300)
 souls = Vector2i(400, 650)
-signature = Array[ExtResource("2_1v5v7")]([SubResource("Resource_ehdy5"), SubResource("Resource_grw36")])
+signature = Array[ExtResource("2_1v5v7")]([SubResource("Resource_ehdy5")])

@@ -34,7 +34,7 @@ const MATERIALS := {
 
 # Shorthand for the usual outfits.
 const BANDIT := {"chest": "leather_body", "hands": "leather_gloves", "legs": "leather_breeches", "feet": "leather_boots"}
-const KNIGHT := {"chest": "chainmail_body", "shoulders": "mail_mantle", "hands": "mail_gauntlets", "legs": "mail_chausses", "feet": "ironshod_boots"}
+const KNIGHT := {"chest": "chainmail_body", "hands": "mail_gauntlets", "legs": "mail_chausses"}
 
 ## Per enemy: kind, tier, gear (slot -> item name without "item_"), materials and consumables
 ## [[item, chance, min, max]], signature [[item, chance, min, max, rarity]], extra settings.
@@ -54,24 +54,24 @@ func _enemies() -> Dictionary:
 		# --- Bandits (zone 1 and the Gullet) ---
 		"enemy_bandit_sword": [H, ORD, _with(BANDIT, {"main_hand": "steel_sword", "off_hand": "round_shield", "shoulders": "leather_pauldrons"}), bandit_mats, bandit_food, []],
 		"enemy_bandit_pick": [H, ORD, _with(BANDIT, {"main_hand": "iron_mace", "shoulders": "leather_pauldrons"}), bandit_mats, bandit_food, []],
-		"enemy_bandit_lookout": [H, ORD, _with(BANDIT, {"main_hand": "steel_dagger", "off_hand": "iron_shield", "head": "leather_hood", "cloak": "tattered_cloak", "chest": null}), bandit_mats, bandit_food, []],
+		"enemy_bandit_lookout": [H, ORD, _with(BANDIT, {"main_hand": "steel_dagger", "off_hand": "iron_shield", "head": "leather_hood", "chest": null}), bandit_mats, bandit_food, []],
 		# The crossbow itself isn't a player item yet (LOOT_PLAN.md, open questions): bolts and leathers only.
 		"enemy_bandit_archer": [H, ORD, BANDIT, bandit_mats + [["crossbow_bolts", 0.25, 3, 8]], bandit_food, []],
 		"enemy_bandit_archer_ambush": [H, ORD, BANDIT, bandit_mats + [["crossbow_bolts", 0.25, 3, 8]], bandit_food, []],
 		# The Gullet's chase item stays on the Captain and Rook (GULLET_DESIGN.md 5): they serve Harl.
-		"enemy_bandit_captain": [H, ELITE, _with(BANDIT, {"main_hand": "steel_sword", "off_hand": "iron_shield", "head": "kettle_helm", "shoulders": "mail_mantle", "cloak": "tattered_cloak"}),
+		"enemy_bandit_captain": [H, ELITE, _with(BANDIT, {"main_hand": "steel_sword", "off_hand": "iron_shield"}),
 				bandit_mats, [["health_potion", 0.4, 1, 1], ["cooked_meat", 0.25, 1, 1]], [["harls_pick", 0.005, 1, 1, 3]]],
-		"enemy_bandit_rook": [H, ELITE, _with(BANDIT, {"main_hand": "iron_sword", "cloak": "tattered_cloak"}),
+		"enemy_bandit_rook": [H, ELITE, _with(BANDIT, {"main_hand": "iron_sword"}),
 				bandit_mats, [["health_potion", 0.6, 1, 1]], [["harls_pick", 0.02, 1, 1, 3], ["iron_sword", 0.2, 1, 1, 2]]],
 		"enemy_marauder": [H, ORD, _with(BANDIT, {"main_hand": "woodcutters_axe", "shoulders": "leather_pauldrons"}), bandit_mats, bandit_food, []],
 		"enemy_hobb": [H, ELITE, _with(BANDIT, {"main_hand": "woodcutters_axe"}), bandit_mats + [["frayed_rope", 1.0, 1, 1]], bandit_food,
 				[["hobbs_noose", 1.0, 1, 1, 4], ["woodcutters_axe", 0.2, 1, 1, 2]]],
-		"enemy_harl": [H, BOSS, {"head": "kettle_helm", "chest": "rusty_hauberk", "shoulders": "leather_pauldrons", "feet": "leather_boots"}, [], [], [],
+		"enemy_harl": [H, BOSS, {"shoulders": "leather_pauldrons", "feet": "leather_boots"}, [], [], [],
 				{"table": "loot_harl", "equipment_chance": 0.0, "uncommon_chance": 0.0, "coins_chance": 0.0, "souls": Vector2i(0, 0)}],
 		# --- The old candle cult (unused data) ---
-		"enemy_acolyte": [H, ORD, {"main_hand": "rusty_sword", "head": "padded_cowl", "chest": "padded_robe", "feet": "leather_boots"}, mystic_mats, mystic_food, []],
-		"enemy_tallow": [H, BOSS, {"main_hand": "flanged_mace", "chest": "padded_robe", "feet": "leather_boots"}, mystic_mats, mystic_food,
-				[["tallow_crown", 1.0, 1, 1, 3], ["flanged_mace", 0.5, 1, 1, 2]]],
+		"enemy_acolyte": [H, ORD, {"main_hand": "rusty_sword", "feet": "leather_boots"}, mystic_mats, mystic_food, []],
+		"enemy_tallow": [H, BOSS, {"main_hand": "flanged_mace", "feet": "leather_boots"}, mystic_mats, mystic_food,
+				[["flanged_mace", 0.5, 1, 1, 2]]],
 		# --- Wolves and dogs: parts of the animal, never equipment ---
 		"enemy_hound": [C, ORD, {}, wolf, [], []],
 		"enemy_mire_hound": [C, ORD, {}, wolf + [["bog_moss", 0.3, 1, 1]], [], []],
@@ -80,13 +80,13 @@ func _enemies() -> Dictionary:
 		"enemy_zealot": [H, ORD, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats, knight_food, []],
 		"enemy_wk_crossbowman": [H, ORD, KNIGHT, knight_mats + [["crossbow_bolts", 0.25, 3, 8]], knight_food, []],
 		"enemy_wk_cleanser": [H, ORD, _with(KNIGHT, {"main_hand": "steel_sword"}), knight_mats + [["candle_stub", 0.3, 1, 2]], knight_food, []],
-		"enemy_wk_recruit": [H, ORD, {"main_hand": "iron_sword", "head": "padded_cowl", "chest": "gambeson", "legs": "leather_breeches", "feet": "leather_boots"}, knight_mats, knight_food, []],
-		"enemy_wk_bellringer": [H, ORD, {"main_hand": "iron_mace", "head": "padded_cowl", "chest": "gambeson", "legs": "leather_breeches", "feet": "leather_boots"}, knight_mats, knight_food, []],
-		"enemy_wk_acolyte": [H, ORD, {"main_hand": "wooden_staff", "head": "padded_cowl", "chest": "padded_robe", "feet": "leather_boots"}, mystic_mats + [["tabard_scrap", 0.25, 1, 1]], mystic_food, []],
-		"enemy_bleacher": [H, ORD, {"main_hand": "bronze_mace", "head": "padded_cowl", "chest": "gambeson", "legs": "leather_breeches", "feet": "leather_boots"}, [["lye_cake", 0.6, 1, 2], ["scrap_leather", 0.25, 1, 1]], knight_food, []],
+		"enemy_wk_recruit": [H, ORD, {"main_hand": "iron_sword", "legs": "leather_breeches", "feet": "leather_boots"}, knight_mats, knight_food, []],
+		"enemy_wk_bellringer": [H, ORD, {"main_hand": "iron_mace", "legs": "leather_breeches", "feet": "leather_boots"}, knight_mats, knight_food, []],
+		"enemy_wk_acolyte": [H, ORD, {"main_hand": "wooden_staff", "feet": "leather_boots"}, mystic_mats + [["tabard_scrap", 0.25, 1, 1]], mystic_food, []],
+		"enemy_bleacher": [H, ORD, {"main_hand": "bronze_mace", "legs": "leather_breeches", "feet": "leather_boots"}, [["lye_cake", 0.6, 1, 2], ["scrap_leather", 0.25, 1, 1]], knight_food, []],
 		"enemy_wk_executioner": [H, ELITE, {"main_hand": "steel_2h_sword", "head": "leather_hood", "chest": "chainmail_body", "hands": "leather_gloves", "legs": "leather_breeches", "feet": "leather_boots"},
 				knight_mats, knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
-		"enemy_wk_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "head": "padded_cowl", "chest": "padded_robe", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food,
+		"enemy_wk_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food,
 				[["mystic_staff", 0.2, 1, 1, 2]]],
 		"enemy_wk_sergeant": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_sword", 0.2, 1, 1, 2]]],
 		"enemy_wk_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
@@ -94,7 +94,7 @@ func _enemies() -> Dictionary:
 		"enemy_hc_aubrecht": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
 				[["steel_sword", 0.5, 1, 1, 2], ["kite_shield", 0.25, 1, 1, 2]]],
 		"enemy_hc_vigil_knight": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
-				[["steel_2h_sword", 0.5, 1, 1, 2], ["mail_mantle", 0.3, 1, 1, 2]]],
+				[["steel_2h_sword", 0.5, 1, 1, 2]]],
 		"enemy_hc_aldous_grey": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
 				[["steel_2h_sword", 0.5, 1, 1, 2], ["chainmail_body", 0.25, 1, 1, 2]]],
 		# Odo's gatebar is his unique (10%, always Legendary; tests/gatebar_check.gd).
@@ -102,16 +102,16 @@ func _enemies() -> Dictionary:
 				[["odo_gatebar", 0.1, 1, 1, 4], ["chainmail_body", 0.5, 1, 1, 2]]],
 		# --- The Sallow Mire ---
 		"enemy_drowned": [H, ORD, {"main_hand": "iron_dagger"}, mire_mats, mire_food, [], {"coins_chance": 0.2}],
-		"enemy_mire_witch": [H, ORD, {"main_hand": "wooden_staff", "head": "padded_cowl", "cloak": "tattered_cloak"}, mire_mats + [["ash_salts", 0.35, 1, 1]], mire_food, []],
+		"enemy_mire_witch": [H, ORD, {"main_hand": "wooden_staff"}, mire_mats + [["ash_salts", 0.35, 1, 1]], mire_food, []],
 		"enemy_bog_brute": [H, ORD, {"main_hand": "steel_mace", "legs": "leather_breeches", "feet": "leather_boots"}, mire_mats + [["scrap_leather", 0.3, 1, 1]], mire_food, []],
-		"enemy_bog_lantern": [H, ELITE, {"main_hand": "mystic_staff", "head": "padded_cowl", "chest": "padded_robe"}, mire_mats + [["candle_stub", 0.8, 2, 4]], mire_food, [["mystic_staff", 0.2, 1, 1, 2]]],
+		"enemy_bog_lantern": [H, ELITE, {"main_hand": "mystic_staff"}, mire_mats + [["candle_stub", 0.8, 2, 4]], mire_food, [["mystic_staff", 0.2, 1, 1, 2]]],
 		# --- The Dark Ages ---
 		"enemy_da_raider": [H, ORD, _with(BANDIT, {"main_hand": "woodcutters_axe", "off_hand": "iron_shield"}), dark_mats, dark_food, []],
 		"enemy_da_shaman": [H, ORD, {"main_hand": "wooden_staff", "head": "leather_hood", "feet": "leather_boots"}, [["bone_fetish", 0.5, 1, 1], ["ash_salts", 0.3, 1, 1]], dark_food, []],
-		"enemy_da_blackguard": [H, ELITE, {"main_hand": "steel_sword", "off_hand": "iron_shield", "head": "kettle_helm", "shoulders": "mail_mantle", "chest": "rusty_hauberk", "legs": "leather_breeches", "feet": "ironshod_boots"},
+		"enemy_da_blackguard": [H, ELITE, {"main_hand": "steel_sword", "off_hand": "iron_shield", "legs": "leather_breeches"},
 				dark_mats, dark_food, [["steel_sword", 0.2, 1, 1, 2]]],
 		"enemy_da_berserker": [H, ELITE, {"main_hand": "woodcutters_axe", "legs": "leather_breeches", "feet": "leather_boots"}, dark_mats + [["fang", 0.4, 1, 2]], dark_food, [["woodcutters_axe", 0.2, 1, 1, 2]]],
-		"enemy_da_blood_cultist": [H, ELITE, {"main_hand": "mystic_staff", "head": "padded_cowl", "chest": "padded_robe"}, [["bone_fetish", 0.6, 1, 2], ["ash_salts", 0.4, 1, 1]], dark_food, [["mystic_staff", 0.2, 1, 1, 2]]],
+		"enemy_da_blood_cultist": [H, ELITE, {"main_hand": "mystic_staff"}, [["bone_fetish", 0.6, 1, 2], ["ash_salts", 0.4, 1, 1]], dark_food, [["mystic_staff", 0.2, 1, 1, 2]]],
 		"enemy_da_plague_brute": [H, ELITE, {"main_hand": "steel_mace", "chest": "leather_body", "legs": "leather_breeches", "feet": "leather_boots"}, dark_mats, dark_food + [["antidote", 0.3, 1, 1]], [["steel_mace", 0.2, 1, 1, 2]]],
 	}
 

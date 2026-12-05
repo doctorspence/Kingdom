@@ -1,10 +1,8 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_q4hst"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_qk6kj"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="3_5we0n"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_8610q"]
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="5_fkmfi"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_mystic_staff.tres" id="6_rqobw"]
 [ext_resource type="Resource" path="res://data/items/materials/item_bone_fetish.tres" id="7_nshsu"]
 [ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="8_jgxdq"]
@@ -46,8 +44,6 @@ script = ExtResource("9_qj1mp")
 enemy_id = &"enemy_da_blood_cultist"
 tier = 1
 main_hand = ExtResource("6_rqobw")
-head = ExtResource("5_fkmfi")
-chest = ExtResource("1_q4hst")
 item_level = Vector2i(10, 16)
 materials = Array[ExtResource("2_qk6kj")]([SubResource("Resource_qnkix"), SubResource("Resource_pb8u1")])
 consumables = Array[ExtResource("2_qk6kj")]([SubResource("Resource_g8idl"), SubResource("Resource_ngmjs")])

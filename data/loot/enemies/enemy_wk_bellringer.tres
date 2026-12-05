@@ -1,11 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_gambeson.tres" id="1_7bcww"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_w2t52"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_yuwsr"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_lyefk"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_xaa5r"]
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="6_6ht6w"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="7_u3do6"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_iron_mace.tres" id="8_7wb61"]
 [ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="9_56h1c"]
@@ -42,8 +40,6 @@ rarity = 0
 script = ExtResource("11_raa8l")
 enemy_id = &"enemy_wk_bellringer"
 main_hand = ExtResource("8_7wb61")
-head = ExtResource("6_6ht6w")
-chest = ExtResource("1_7bcww")
 legs = ExtResource("7_u3do6")
 feet = ExtResource("5_xaa5r")
 item_level = Vector2i(5, 9)

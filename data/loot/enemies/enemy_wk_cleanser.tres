@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_8p1sa"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_h2sln"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_rns1w"]
-[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_e0twc"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_j1o34"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_ndytr"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="8_kicla"]
@@ -12,7 +11,6 @@
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="10_fb3o2"]
 [ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="11_pahq3"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="12_3hkdf"]
-[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="13_cmqlc"]
 
 [sub_resource type="Resource" id="Resource_rrygd"]
 script = ExtResource("2_8p1sa")
@@ -51,11 +49,9 @@ rarity = 0
 script = ExtResource("12_3hkdf")
 enemy_id = &"enemy_wk_cleanser"
 main_hand = ExtResource("8_kicla")
-shoulders = ExtResource("13_cmqlc")
 chest = ExtResource("1_aiqii")
 hands = ExtResource("6_j1o34")
 legs = ExtResource("7_ndytr")
-feet = ExtResource("5_e0twc")
 item_level = Vector2i(5, 9)
 materials = Array[ExtResource("2_8p1sa")]([SubResource("Resource_u613r"), SubResource("Resource_m3g3e"), SubResource("Resource_he3ss")])
 consumables = Array[ExtResource("2_8p1sa")]([SubResource("Resource_rrygd"), SubResource("Resource_u6tf2")])

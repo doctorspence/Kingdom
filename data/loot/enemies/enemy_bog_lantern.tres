@@ -1,9 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_buqmd"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_ou5n8"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="3_1kmay"]
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="4_27wyf"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_mystic_staff.tres" id="5_6tkav"]
 [ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="6_ya8ob"]
 [ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="7_qou6l"]
@@ -40,8 +38,6 @@ script = ExtResource("8_vovdq")
 enemy_id = &"enemy_bog_lantern"
 tier = 1
 main_hand = ExtResource("5_6tkav")
-head = ExtResource("4_27wyf")
-chest = ExtResource("1_buqmd")
 item_level = Vector2i(10, 16)
 materials = Array[ExtResource("2_ou5n8")]([SubResource("Resource_wagjl"), SubResource("Resource_4lbqy")])
 consumables = Array[ExtResource("2_ou5n8")]([SubResource("Resource_b84m7")])

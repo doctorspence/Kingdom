@@ -37,10 +37,9 @@ func _run() -> void:
 	_check("Marauder loot: ~half drop something (%d items / 200 kills, %d coins)" % [items, coinss], items > 60 and items < 260 and coinss > 1000)
 
 	# --- Starting gear and equipping ----------------------------------------------
-	_check("Bulwark starts with sword, shield, hauberk", player.weapon.id == &"weapon_rusty_sword" and player.shield != null
-			and inv.equipped.has("chest"))
+	_check("Bulwark starts with sword and shield", player.weapon.id == &"weapon_rusty_sword" and player.shield != null)
 	var armor_before := player.stats.armor()
-	var helm := ItemDB.make_item(ItemDB.get_item(&"item_kettle_helm"), 3, 0)
+	var helm := ItemDB.make_item(ItemDB.get_item(&"item_leather_hood"), 3, 0)
 	inv.add_item(helm)
 	_check("equip a helm: armor goes up", inv.equip(helm.uid) == "" and player.stats.armor() > armor_before)
 	var gs := ItemDB.make_item(ItemDB.get_item(&"item_executioners_greatsword"), 1, 0)
@@ -61,7 +60,7 @@ func _run() -> void:
 
 	# --- Backpack grid ---------------------------------------------------------------
 	var tiny := ItemGrid.new(2, 2)
-	var big := ItemDB.make_item(ItemDB.get_item(&"item_rusty_hauberk"), 1, 0)  # 2x3
+	var big := ItemDB.make_item(ItemDB.get_item(&"item_chainmail_body"), 1, 0)  # 2x3
 	_check("grid: a 2x3 chest doesn't fit a 2x2 grid", not tiny.add(big))
 	var g := ItemGrid.new(4, 2)
 	var ring1 := ItemDB.make_item(ring, 1, 0)

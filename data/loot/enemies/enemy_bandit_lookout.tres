@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_tattered_cloak.tres" id="1_hscc3"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_opkde"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_ne824"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="4_faudk"]
@@ -55,7 +54,6 @@ head = ExtResource("8_1autq")
 hands = ExtResource("7_wbx84")
 legs = ExtResource("9_uohm2")
 feet = ExtResource("6_th2jt")
-cloak = ExtResource("1_hscc3")
 item_level = Vector2i(3, 6)
 materials = Array[ExtResource("2_opkde")]([SubResource("Resource_6gnkn"), SubResource("Resource_72qe8")])
 consumables = Array[ExtResource("2_opkde")]([SubResource("Resource_twxjy"), SubResource("Resource_ohgrj"), SubResource("Resource_c3xo3")])
