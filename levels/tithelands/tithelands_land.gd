@@ -555,6 +555,10 @@ func tree_kind(x: float, z: float, roll: float) -> String:
 ## Hand-placed landmark trees: [kind, x, z, yaw degrees, scale, variant].
 var landmark_trees := [
 	["oak_ancient", -14.0, 100.0, 60.0, 0.88, 0],   # the great oak on the village green (eased back NW so the shrine reads against open sky)
+	# Crossroads Shrine framing, in layers: a beech behind-right, an ash left in the midground, a birch beyond the road on the south approach.
+	["beech", -1.5, 103.5, 120.0, 1.0, 1],
+	["ash", -17.5, 112.5, 40.0, 0.9, 2],
+	["birch", 9.5, 127.0, 200.0, 1.0, 3],
 	["oak_ancient", 49.0, 101.0, 140.0, 0.9, 1],   # the hollow oak at the East Lane bend
 	["oak_ancient", -44.0, -136.0, 250.0, 0.95, 2],  # on the shoulder of Knight's Gap
 	["oak_dead", 126.0, 44.0, 70.0, 1.35, 0],      # the stag-headed oak below the watchtower

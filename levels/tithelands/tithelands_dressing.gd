@@ -174,6 +174,8 @@ var items := [
 	[RIBS, -61.0, 62.0, 20.0],
 	# The crossroads shrine's candles.
 	[SHRINE_CANDLES, -6.5, 118.0, 200.0],
+	[SHRINE_CANDLES, -11.3, 117.8, 80.0, 0.85],
+	[SHRINE_CANDLES, -12.4, 112.6, 140.0, 0.7],
 	# The ruined chapel: candles on the altar, someone who died against the west wall.
 	[SHRINE_CANDLES, -41.7, 160.0, 90.0],
 	[SLUMPED, -54.5, 161.6, 90.0],
