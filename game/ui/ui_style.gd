@@ -314,3 +314,45 @@ static func glyph(ci: CanvasItem, kind: String, c: Vector2, col := GOLD) -> void
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(5.2, 1), c + Vector2(-5.2, 1)]), col)
 		_:
 			diamond(ci, c, 5, col)
+
+
+# --- Shared by the Character tab and the main menu ----------------------------------
+
+## A round soft gradient texture (torch glows, vignettes). `start` is where the
+## first color begins to fade.
+static func radial(colors: Array, start := 0.0) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, colors[0])
+	g.set_color(1, colors[1])
+	g.set_offset(0, start)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	return t
+
+
+## The gold experience bar with a diamond at each end. frac: 0..1.
+static func xp_bar(ci: CanvasItem, bar: Rect2, frac: float) -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	ci.draw_rect(bar.grow(2), Color(0, 0, 0, 0.8))
+	ci.draw_rect(bar, Color(0.14, 0.12, 0.1))
+	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(0.85, 0.66, 0.32))
+	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, minf(4.0, bar.size.y))), Color(1, 0.9, 0.6, 0.6))
+	ci.draw_rect(bar.grow(1), GOLD, false, 1.0)
+	diamond(ci, Vector2(bar.position.x - 6, bar.get_center().y), 6, GOLD)
+	diamond(ci, Vector2(bar.end.x + 6, bar.get_center().y), 6, GOLD)
+
+
+## Which pad the player is using, from an input event: "" = keyboard and mouse,
+## "xbox" or "ps". Returns `current` when the event says nothing new.
+static func pad_kind(event: InputEvent, current: String) -> String:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		var jn := Input.get_joy_name(event.device).to_lower()
+		return "ps" if jn.contains("ps") or jn.contains("dualsense") or jn.contains("dualshock") or jn.contains("sony") else "xbox"
+	if event is InputEventKey or event is InputEventMouseButton:
+		return ""
+	return current

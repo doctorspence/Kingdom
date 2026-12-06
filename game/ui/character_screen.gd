@@ -268,18 +268,7 @@ func _refresh_abilities() -> void:
 
 
 static func _radial(colors: Array, start := 0.0) -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, colors[0])
-	g.set_color(1, colors[1])
-	g.set_offset(0, start)
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 256
-	t.height = 256
-	return t
+	return UiStyle.radial(colors, start)
 
 
 # --- Opening, pages ------------------------------------------------------------
@@ -1120,14 +1109,7 @@ func _draw_stats() -> void:
 	UiStyle.text(_stage, Vector2(r.position.x, 178), cls, 19, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# experience bar
 	var bar := Rect2(r.position.x + 34, 194, r.size.x - 68, 12)
-	var frac := clampf(float(s.xp) / maxf(s.xp_to_next(), 1.0), 0.0, 1.0)
-	_stage.draw_rect(bar.grow(2), Color(0, 0, 0, 0.8))
-	_stage.draw_rect(bar, Color(0.14, 0.12, 0.1))
-	_stage.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(0.85, 0.66, 0.32))
-	_stage.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, 4)), Color(1, 0.9, 0.6, 0.6))
-	_stage.draw_rect(bar.grow(1), UiStyle.GOLD, false, 1.0)
-	UiStyle.diamond(_stage, Vector2(bar.position.x - 6, bar.get_center().y), 6, UiStyle.GOLD)
-	UiStyle.diamond(_stage, Vector2(bar.end.x + 6, bar.get_center().y), 6, UiStyle.GOLD)
+	UiStyle.xp_bar(_stage, bar, float(s.xp) / maxf(s.xp_to_next(), 1.0))
 	var w := player.weapon
 	var groups := [
 		[["strength", "Strength", "%d" % roundi(s.strength())],

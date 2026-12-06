@@ -17,6 +17,11 @@ var _vp: SubViewport
 var _turntable: Node3D
 var _model: CharacterModel
 var _torches: Array[OmniLight3D] = []
+var _flames: Array[MeshInstance3D] = []
+var _cam: Camera3D
+var _env: Environment
+var _torch_energy := 2.4
+var _key_light: SpotLight3D
 var _yaw := deg_to_rad(18.0)
 var _drag := false
 var _look_key := ""
@@ -36,6 +41,7 @@ func _ready() -> void:
 
 func _build_scene() -> void:
 	var env := Environment.new()
+	_env = env
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.018, 0.016)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -53,7 +59,8 @@ func _build_scene() -> void:
 	we.environment = env
 	_vp.add_child(we)
 
-	var cam := Camera3D.new()
+	_cam = Camera3D.new()
+	var cam := _cam
 	cam.fov = 30.0
 	cam.position = Vector3(0, 1.32, 5.7)
 	cam.rotation_degrees = Vector3(-3.0, 0, 0)
@@ -154,7 +161,9 @@ func _build_scene() -> void:
 		flame.material_override = fmat
 		flame.position = torch.position + Vector3(0, -0.05, -0.15)
 		_vp.add_child(flame)
+		_flames.append(flame)
 	var key := SpotLight3D.new()
+	_key_light = key
 	key.light_color = Color(1.0, 0.86, 0.7)
 	key.light_energy = 3.2
 	key.spot_range = 9.0
@@ -186,7 +195,63 @@ func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> Standa
 func show_player(player: Player) -> void:
 	if player == null or player.inventory == null:
 		return
-	var inv := player.inventory
+	_dress(player.inventory, player.net_body, player.net_color)
+
+
+## Dress the model from saved data, no live player needed (the main menu).
+## class_id: the character's class; inventory_dict: the save's "inventory" (empty
+## = a brand-new character, shown in that class's starting gear).
+func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dictionary) -> void:
+	var inv := Inventory.new()
+	if inventory_dict.is_empty():
+		for base in Classes.by_id(class_id).starting_items:
+			var it := ItemInstance.make(base, 1, ItemInstance.Rarity.COMMON)
+			inv.backpack.add(it)
+			inv.equip(it.uid)
+	else:
+		inv.load_dict(inventory_dict)
+	_dress(inv, body, color)
+
+
+## The whole screen is the hall (main menu): the camera stands back so the hero
+## stands in the middle of a wide room, and the torches move in so they show
+## between the side panels. Call once, before showing anyone.
+func use_hall_framing() -> void:
+	_cam.fov = 34.0
+	_cam.position = Vector3(0, 1.18, 6.4)
+	_cam.rotation_degrees = Vector3(-2.0, 0, 0)
+	# Darker room, so the light falls in uneven warm pools (the Throne Hall look).
+	_env.ambient_light_energy = 0.22
+	_env.fog_density = 0.06
+	_torch_energy = 1.5
+	_key_light.light_energy = 2.4
+	_key_light.spot_angle = 18.0
+	for i in _torches.size():
+		var side := -1.0 if i == 0 else 1.0
+		# the flame sits in its sconce on the wall; its light hangs a little in front
+		_flames[i].position = Vector3(side * 1.25, 2.0, -1.12)
+		_flames[i].scale = Vector3(0.55, 0.55, 0.55)
+		_flames[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_torches[i].position = _flames[i].position + Vector3(0, 0.1, 0.55)
+		_torches[i].omni_range = 4.0
+		# an iron sconce under each flame
+		var sconce := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.06
+		cm.bottom_radius = 0.02
+		cm.height = 0.12
+		sconce.mesh = cm
+		sconce.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var iron := StandardMaterial3D.new()
+		iron.albedo_color = Color(0.09, 0.075, 0.06)
+		iron.roughness = 0.6
+		iron.metallic = 0.6
+		sconce.material_override = iron
+		sconce.position = _flames[i].position + Vector3(0, -0.08, 0)
+		_vp.add_child(sconce)
+
+
+func _dress(inv: Inventory, net_body: int, net_color: int) -> void:
 	var main := inv.main_hand()
 	var off := inv.off_hand()
 	var weapon: WeaponData = main.base.weapon if main and main.base.weapon else null
@@ -195,7 +260,7 @@ func show_player(player: Player) -> void:
 	for s in ["head", "shoulders", "chest", "legs", "hands", "feet", "cloak"]:
 		var it: ItemInstance = inv.equipped.get(s)
 		armor[s] = it.base.model_scene if it and it.base.model_scene else null
-	var key := "%d/%d/%s/%s/%s" % [player.net_body, player.net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
+	var key := "%d/%d/%s/%s/%s" % [net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
 	if key == _look_key and _model:
 		return
 	_look_key = key
@@ -212,11 +277,11 @@ func show_player(player: Player) -> void:
 		_model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:
 		_model.attach_to_hand(shield.visual_scene.instantiate(), "l")
-	_model.set_body(player.net_body == 1)
-	_model.set_outfit(true, player.net_body == 1)
+	_model.set_body(net_body == 1)
+	_model.set_outfit(true, net_body == 1)
 	for s in armor:
 		_model.set_armor(s, armor[s])
-	_model.set_tint(Classes.LOOK_COLORS[clampi(player.net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+	_model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
 	_model.play(&"Idle", 0.2)
 
 
@@ -235,7 +300,7 @@ func _process(delta: float) -> void:
 	_turntable.rotation.y = lerp_angle(_turntable.rotation.y, _yaw, minf(1.0, delta * 12.0))
 	for i in _torches.size():
 		var f := sin(_t * 9.0 + i * 2.1) * 0.12 + sin(_t * 23.0 + i) * 0.08 + sin(_t * 3.1 + i * 4.0) * 0.1
-		_torches[i].light_energy = 2.4 * (1.0 + f)
+		_torches[i].light_energy = _torch_energy * (1.0 + f)
 
 
 func _gui_input(event: InputEvent) -> void:
