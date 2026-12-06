@@ -266,6 +266,8 @@ func _hold(where: Vector3, sprint: bool, crouch: bool, creep := false) -> void:
 	_place(where)
 	me.stamina = me.tuning.max_stamina
 	me.is_crouching = crouch
+	if sprint and not Input.is_action_pressed("dodge_sprint"):
+		me._sprint_tap_grace = 1.0  # as if shift was just held to run: this press is the sprint tap
 	_press(&"dodge_sprint", sprint)
 	_press(&"move_forward", sprint or creep)
 

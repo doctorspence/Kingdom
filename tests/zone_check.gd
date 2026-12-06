@@ -59,8 +59,10 @@ func _run() -> void:
 	var river_spot := Vector3(-31, 0, 1)
 	await _go_to(Vector3(river_spot.x, terrain.height_at(river_spot.x, river_spot.z) + 0.2, river_spot.z))
 	Input.action_press("move_right")
+	Input.action_press("dodge_sprint")  # running through the water
 	await _seconds(1.0)
 	var wade_speed := Vector2(player.velocity.x, player.velocity.z).length()
+	Input.action_release("dodge_sprint")
 	Input.action_release("move_right")
 	_check("wading through the river is slow (%.1f m/s)" % wade_speed, wade_speed < player.tuning.run_speed * 0.7 and wade_speed > 1.0)
 

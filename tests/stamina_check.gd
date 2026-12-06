@@ -261,6 +261,7 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 	_check_true("strafing is the slowest guarded movement", speeds["move_right"] < speeds["move_back"] and speeds["move_back"] < speeds["move_forward"])
 	var run_speed := 0.0
 	Input.action_press("move_forward")
+	Input.action_press("dodge_sprint")  # WASD alone walks now; shift held runs
 	await _seconds(1.0)
 	run_speed = _speed()
 	_check_true("guarded forward is slower than normal movement (%.2f vs %.2f)" % [speeds["move_forward"], run_speed], speeds["move_forward"] < run_speed - 1.0)
@@ -278,6 +279,7 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 	_check_true("letting go of guard speeds back up smoothly (biggest frame step %.2f m/s, limit %.2f) to %.2f m/s" % [worst_jump, max_step * 1.5, last],
 			worst_jump <= max_step * 1.5 and last > t.run_speed - 0.5)
 	Input.action_release("move_forward")
+	Input.action_release("dodge_sprint")
 	await _seconds(0.8)
 	# No foot sliding with guard up, any direction: a planted foot stays put.
 	for dirn in ["move_right", "move_forward", "move_back"]:
@@ -351,7 +353,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		player.global_position = Vector3(0, 0.05, 14.0)
 		player.reset_physics_interpolation()
 		Input.action_press("move_forward")
-		Input.action_press("dodge_sprint")
+		await _start_sprint()
 		var reached := false
 		for i in 240:
 			await get_tree().physics_frame
@@ -402,7 +404,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 	player.global_position = Vector3(0, 0.05, 14.0)
 	player.reset_physics_interpolation()
 	Input.action_press("move_forward")
-	Input.action_press("dodge_sprint")
+	await _start_sprint()
 	await _seconds(1.2)
 	player.stamina = 8.0
 	var st2 := player.stamina
@@ -421,7 +423,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		player.global_position = Vector3(0, 0.05, 14.0)
 		player.reset_physics_interpolation()
 		Input.action_press("move_forward")
-		Input.action_press("dodge_sprint")
+		await _start_sprint()
 		await _seconds(1.2)
 		var from_z := player.global_position.z
 		await _tap("heavy_attack" if kind == "heavy" else "light_attack")
@@ -522,3 +524,12 @@ func _check_true(label: String, ok: bool) -> void:
 
 func _check_near(label: String, value: float, expected: float, tolerance: float) -> void:
 	_check_true("%s: %.2f (want %.2f ± %.2f)" % [label, value, expected, tolerance], absf(value - expected) <= tolerance)
+
+
+## WASD walks, shift held runs, and letting go then tapping shift again sprints (held).
+func _start_sprint() -> void:
+	Input.action_press("dodge_sprint")
+	await _seconds(0.4)
+	Input.action_release("dodge_sprint")
+	await _frames(3)
+	Input.action_press("dodge_sprint")
