@@ -32,19 +32,39 @@ func _run() -> void:
 	Input.action_press("dodge_sprint")
 	await _seconds(1.5)
 	_check("run speed", _speed(), t.run_speed, 0.15)
-	# Sprinting: let go of the held run and tap shift again, holding it the second time
+	# Sprinting: let go of the held run, then keep tapping shift
 	Input.action_release("dodge_sprint")
 	await _frames(3)
-	Input.action_press("dodge_sprint")
+	_tapping = true
+	_tap_loop()
 	await _seconds(1.5)
 	_check("sprint speed", _speed(), t.sprint_speed, 0.2)
 	_check_true("sprint drains stamina", player.stamina < t.max_stamina - 10.0)
-	Input.action_release("dodge_sprint")
+	_tapping = false
+	await _seconds(0.8)
+	_check_true("stopping the taps drops the sprint to a run", not player.is_sprinting)
 	Input.action_release("move_forward")
 	await _seconds(1.2)
 	_check("stops when you let go", _speed(), 0.0, 0.05)
 	await _seconds(2.5)
 	_check("stamina refills", player.stamina, t.max_stamina, 0.5)
+
+	# Roll vs sprint tap: a tap right after a run is a sprint tap (no roll); after standing a while it rolls
+	Input.action_press("move_forward")
+	Input.action_press("dodge_sprint")
+	await _seconds(0.5)
+	Input.action_release("dodge_sprint")
+	await _frames(3)
+	await _tap("dodge_sprint")
+	await _frames(3)
+	_check_true("a tap right after a run sprints instead of rolling", player.state != Player.State.ROLL and player._sprint_left > 0.0)
+	_end_sprint()
+	Input.action_release("move_forward")
+	await _seconds(1.5)
+	await _tap("dodge_sprint")
+	await _frames(3)
+	_check_true("a tap after the run is over rolls", player.state == Player.State.ROLL)
+	await _seconds(t.roll_duration[0] + 1.5)
 
 	# Crouch: a toggle; slow; roll, jump, sprint, block and being hit stand you up
 	await _tap("crouch")
@@ -74,10 +94,11 @@ func _run() -> void:
 	await _seconds(0.4)
 	Input.action_release("dodge_sprint")
 	await _frames(3)
-	Input.action_press("dodge_sprint")
+	_tapping = true
+	_tap_loop()
 	await _seconds(0.5)
 	_check_true("sprint clears crouch", not player.is_crouching)
-	Input.action_release("dodge_sprint")
+	_tapping = false
 	Input.action_release("move_forward")
 	await _seconds(1.5)
 	await _tap("crouch")
@@ -286,3 +307,30 @@ func _check_true(label: String, ok: bool) -> void:
 	print("%s  %s" % ["ok  " if ok else "FAIL", label])
 	if not ok:
 		failures += 1
+
+
+## GTA style: hold shift to run, let go, then keep tapping shift to sprint (taps run in the background).
+var _tapping := false
+
+
+func _start_sprint() -> void:
+	Input.action_press("dodge_sprint")
+	await _seconds(0.4)
+	Input.action_release("dodge_sprint")
+	await _frames(3)
+	_tapping = true
+	_tap_loop()
+
+
+func _tap_loop() -> void:
+	while _tapping:
+		Input.action_press("dodge_sprint")
+		await _seconds(0.08)
+		Input.action_release("dodge_sprint")
+		await _seconds(0.2)
+
+
+func _end_sprint() -> void:
+	_tapping = false
+	Input.action_release("dodge_sprint")
+	player._sprint_left = 0.0

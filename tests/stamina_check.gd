@@ -394,7 +394,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		await _frames(2)
 		_check_true("%s: an instant second press is not another sprinting attack (%s)" % [kind, player._attack.attack.display_name],
 				not player._sprint_attack)
-		Input.action_release("dodge_sprint")
+		_end_sprint()
 		Input.action_release("move_forward")
 		await _seconds(1.5)
 
@@ -412,7 +412,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 	await _frames(2)
 	_check_true("too little stamina: no sprinting heavy (state %s, stamina %.1f -> %.1f)" % [Player.State.keys()[player.state], st2, player.stamina],
 			player.state != Player.State.ATTACK and player.stamina > st2 - 1.0)
-	Input.action_release("dodge_sprint")
+	_end_sprint()
 	Input.action_release("move_forward")
 	await _seconds(1.0)
 
@@ -429,7 +429,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		await _tap("heavy_attack" if kind == "heavy" else "light_attack")
 		await _frames(2)
 		Input.action_release("move_forward")
-		Input.action_release("dodge_sprint")
+		_end_sprint()
 		var started := player._sprint_attack
 		var frames2 := 0
 		while player.state == Player.State.ATTACK and frames2 < 200:
@@ -526,10 +526,28 @@ func _check_near(label: String, value: float, expected: float, tolerance: float)
 	_check_true("%s: %.2f (want %.2f ± %.2f)" % [label, value, expected, tolerance], absf(value - expected) <= tolerance)
 
 
-## WASD walks, shift held runs, and letting go then tapping shift again sprints (held).
+## GTA style: hold shift to run, let go, then keep tapping shift to sprint (taps run in the background).
+var _tapping := false
+
+
 func _start_sprint() -> void:
 	Input.action_press("dodge_sprint")
 	await _seconds(0.4)
 	Input.action_release("dodge_sprint")
 	await _frames(3)
-	Input.action_press("dodge_sprint")
+	_tapping = true
+	_tap_loop()
+
+
+func _tap_loop() -> void:
+	while _tapping:
+		Input.action_press("dodge_sprint")
+		await _seconds(0.08)
+		Input.action_release("dodge_sprint")
+		await _seconds(0.2)
+
+
+func _end_sprint() -> void:
+	_tapping = false
+	Input.action_release("dodge_sprint")
+	player._sprint_left = 0.0

@@ -11,7 +11,7 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var max_health := 100.0
 
 @export_group("Speeds (meters per second)")
-@export var walk_speed := 1.5
+@export var walk_speed := 2.2
 @export var run_speed := 5.8
 @export var sprint_speed := 8.0
 ## Movement speed while locked on to a target (strafing), going forward.
@@ -250,9 +250,11 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var input_buffer_time := 0.2
 ## Shift / gamepad B held longer than this is a run, not a roll (seconds).
 @export var dodge_hold_time := 0.2
-## After holding shift to run, let go and tap it again within this long to start a sprint
-## (like GTA / Red Dead: hold to run, tap to sprint). Seconds.
-@export var sprint_tap_window := 0.45
+## After holding shift to run, taps of shift are sprint taps (not rolls) for this long, and each
+## sprint tap restarts it (seconds).
+@export var sprint_tap_window := 0.6
+## Each sprint tap sprints for this long; keep tapping (GTA style) to keep sprinting (seconds).
+@export var sprint_tap_sustain := 0.5
 
 
 func load_tier(load_ratio: float) -> LoadTier:

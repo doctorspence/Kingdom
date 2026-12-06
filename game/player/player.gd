@@ -126,10 +126,13 @@ var _buffer_timer := 0.0
 var _dodge_held := -1.0
 ## Last input was a gamepad: the stick runs by itself instead of needing shift.
 var _using_pad := false
-## Just let go of a held run: a quick re-tap of shift within this window is a sprint.
-var _sprint_tap_grace := 0.0
-## This hold of shift began as the sprint tap, so it sprints (instead of rolling on release).
-var _sprint_latched := false
+## Seconds left in which a tap of shift is a sprint tap (never a roll): you ran (shift held) or are
+## still sprinting. Each sprint tap tops it up, so keep tapping to keep sprinting.
+var _run_context := 0.0
+## Seconds of sprint left from the last tap (GTA style: stop tapping and the sprint fades to a run).
+var _sprint_left := 0.0
+## The shift press now down was a sprint tap, so letting go of it doesn't roll.
+var _tap_was_sprint := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
@@ -1547,30 +1550,31 @@ func _has_buffered(action: StringName) -> bool:
 	return _buffered == action and _buffer_timer > 0.0
 
 
-## Shift / gamepad B: tap to roll (on release), hold to run, hold, let go and tap
-## again to sprint (the sprint lasts while shift stays down).
+## Shift / gamepad B. Standing or walking: a tap rolls. Hold it to run. After a run (or
+## while sprinting) taps are sprint taps and never roll: keep tapping to keep sprinting.
 func _read_dodge_button(delta: float) -> void:
-	_sprint_tap_grace = maxf(0.0, _sprint_tap_grace - delta)
+	_run_context = maxf(0.0, _run_context - delta)
+	_sprint_left = maxf(0.0, _sprint_left - delta)
 	if Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
-		_sprint_latched = false
+		_tap_was_sprint = false
 		return
 	if Input.is_action_just_pressed("dodge_sprint"):
 		_dodge_held = 0.0
-		_sprint_latched = _sprint_tap_grace > 0.0
-		_sprint_tap_grace = 0.0
+		_tap_was_sprint = _run_context > 0.0 and is_on_floor()
+		if _tap_was_sprint:
+			_sprint_left = tuning.sprint_tap_sustain
+			_run_context = tuning.sprint_tap_window
 	elif _dodge_held >= 0.0:
 		if Input.is_action_pressed("dodge_sprint"):
 			_dodge_held += delta
+			if _dodge_held >= tuning.dodge_hold_time:
+				_run_context = tuning.sprint_tap_window  # holding = running
 		else:
-			if _sprint_latched:
-				pass  # the sprint tap: letting go just ends the sprint, no roll
-			elif _dodge_held < tuning.dodge_hold_time:
+			if not _tap_was_sprint and _dodge_held < tuning.dodge_hold_time:
 				_buffer(&"roll")
-			elif is_on_floor():
-				_sprint_tap_grace = tuning.sprint_tap_window  # was running: re-tap now to sprint
 			_dodge_held = -1.0
-			_sprint_latched = false
+			_tap_was_sprint = false
 
 
 func _move_input() -> Vector2:
@@ -1591,7 +1595,7 @@ func _wants_run() -> bool:
 
 
 func _wants_sprint() -> bool:
-	return _sprint_latched and _dodge_held >= 0.0
+	return _sprint_left > 0.0
 
 
 ## Which ability slot is waiting in the input buffer (-1 = none).
