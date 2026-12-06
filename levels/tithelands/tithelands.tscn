@@ -904,6 +904,21 @@ table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
 patrol = PackedVector3Array()
 
+[node name="KnightRoadPatrol" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -4)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_zealot_trio")
+radius = 2.5
+patrol = PackedVector3Array(0, 0, 0, 1, 0, -8, 6, 0, -26, 7, 0, -46, 2, 0, -68, -3, 0, -88, -1, 0, -104)
+wait_for_player = 45.0
+
+[node name="RoadBandits" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10, 0, -82)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_marauder_pair")
+radius = 2.5
+patrol = PackedVector3Array()
+
 [node name="MillRoad" type="Marker3D" parent="EnemySpawns" unique_id=717242548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0, 30)
 script = ExtResource("spawnpt")

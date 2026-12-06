@@ -125,6 +125,8 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 		e.set_meta(&"watch_rail", sp.watch_rail)
 	if sp.perch:
 		e.set_meta(&"perched", true)
+	if sp.wait_for_player > 0.0 and not sp.patrol.is_empty():
+		e.set_meta(&"wait_for_player", sp.wait_for_player)
 	e.remove_from_group(&"respawn_on_rest")
 	enemies_root.add_child(e, true)
 	e.remove_from_group(&"respawn_on_rest")  # the director handles these

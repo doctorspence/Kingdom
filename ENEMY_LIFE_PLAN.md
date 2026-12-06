@@ -178,6 +178,14 @@ Each stage is playable on its own and ends with the checks and pictures.
 - Checks in `enemy_check`: faces its watch direction, sheathed, scans, sees farther than an ordinary bandit, a lookout faces away from its camp. In the real zone at start: 20 enemies in huddles, 7 on patrol, 3 on watch, 15 standing alone, 11 without a post (hounds, bosses, ambushers).
 - Known: the archer's placeholder bow is a full ring (the placeholder mesh, same in hand), so it looks odd on the back until a real bow model exists.
 
+**Faction fights (built 2026-12-06, owner's request):**
+- White Knights (ids with `white_knight`, `wk_`, `hc_`) and the Dark Ages (`dark_ages`, `da_`, `bandit_`) fight each other on sight (16 m, clear line) while calm, but only with a player within 70 m, so the player sees it. Beasts, bosses, archers/casters and perched enemies stay out. `EnemyData.faction` overrides the guess ("none" = never).
+- Their blows on each other do 25% damage and 35% balance damage: a zealot against a marauder loses about 15-20% of its health in 10 s, so a fight lasts about a minute. Damage numbers show, so it reads as a fight.
+- Friends of the same side within 12 m join in, each picking the rival with fewest of its friends on it. A player within 4 m, or one who hits it, takes over at once; a rival busy with a player is left alone. Survivors walk home (and heal) or carry on their patrol.
+- Code: `game/enemies/enemy_rivals.gd` (runs inside IDLE and reuses the normal attacks). Check: `tests/rival_check.gd`.
+- **Knights' road patrol** (`KnightRoadPatrol` in `tithelands.tscn`): three zealots stand on the Tithe Road at (1, -4) until a player comes within 45 m (`SpawnPoint.wait_for_player`), then march north past the tithe barn's bandits and a new pair of marauders by the road (`RoadBandits`, at (10, -82)) to the foot of the outpost and back.
+- Known: a bandit killed by Knights still gives nearby players its XP and drops loot, as if they killed it.
+
 ## Questions for the owner (answered above, kept for the record)
 1. **Weapons while calm:** A (sword held low, quick) or B (sword on the belt or back and drawn when the fight starts, slower to build and the draw is faked)?
 2. **Sneaking:** is it OK that sitting, working or sleeping enemies take a moment to get up, so a careful player gets a free first hit? Should hitting an unaware enemy from behind do extra damage (a backstab), or just the free hit?

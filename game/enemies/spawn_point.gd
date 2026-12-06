@@ -28,6 +28,9 @@ extends Marker3D
 @export_enum("auto", "watch", "sneak", "sneak_watch") var post := "auto"
 ## Watchers lean on a rail or palisade in front of them.
 @export var watch_rail := false
+## A patrol that stands at its first point until a player comes this close (metres),
+## then sets off (0 = walks from the start). For set pieces the player should see.
+@export var wait_for_player := 0.0
 ## Its enemies stand on a tower, wall top or ledge and never move from it (they turn, shoot
 ## and fight from there). Turn off snap_to_terrain too, so they keep the point's height.
 @export var perch := false
