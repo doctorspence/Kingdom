@@ -33,6 +33,8 @@ const NORTH_Z := -102.6
 const RULE_Z := -5.4
 const KEEP := Vector2(0, -84.5)   # its corner turrets clear the north wall walk
 const POSTERN_X := 36.0
+## Ground height where the back slope reaches the Mire (z -230): the Mire's causeway edge.
+const NORTH_EDGE_Y := 10.3
 
 ## Level ground, applied in order (later wins): [x0, z0, x1, z1, height, blend m].
 static var TERRACES := [

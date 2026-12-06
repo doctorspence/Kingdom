@@ -64,7 +64,7 @@ func _host() -> void:
 	_clear_enemies()
 	Net.travel("sallow_mire", "")
 	await get_tree().create_timer(4.0).timeout
-	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 103)
+	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 176)
 	_result(get_tree().current_scene == scene, "the party went to the Sallow Mire without loading")
 	_result(p.zone() != null and String(p.zone().zone_id) == "sallow_mire", "the host is in the Sallow Mire")
 	var seen := false
@@ -101,7 +101,7 @@ func _friend() -> void:
 	await get_tree().create_timer(2.0).timeout
 	_result(get_tree().current_scene == scene, "walked into Highcrown's war camp without loading")
 	_result(p.zone() != null and String(p.zone().zone_id) == "highcrown", "the friend is in Highcrown now")
-	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 103)
+	var foot := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(0, 0, 176)
 	var t := 0.0
 	while t < 30.0 and Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(foot.x, foot.z)) > 12.0:
 		await get_tree().create_timer(0.2).timeout
