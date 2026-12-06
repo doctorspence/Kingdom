@@ -48,7 +48,7 @@ static var _library_cache := {}
 ## faster: ~185 steps/min running at 5.8 m/s, ~215 sprinting at 8 (2026-11-28).
 ## Now set for the locomotion targets (2026-12-06): Jog_Fwd (0.93 s a cycle) plays
 ## 1.24x at 5.8 m/s = 160 steps/min; Sprint (0.67 s) 1.03x at 8 m/s = 185.
-## The walk's rate comes from PlayerTuning (walk_speed / walk_stride): 100 a minute.
+## The walk's rate comes from PlayerTuning (walk_speed / walk_stride): 110 a minute.
 @export var walk_anim_speed := 0.95
 ## Walking steps are this much longer than the clip's (StrideScale), so the walk
 ## plays slower for the same ground speed. 1 = the clip as it is (enemies); the

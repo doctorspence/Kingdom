@@ -18,11 +18,11 @@ var relax := 0.0
 ## The arms swing this share of the legs' extra (0 = arms as animated) ...
 const ARM_SHARE := 0.6
 ## ... and, relaxed, this share of their animated swing.
-const RELAXED_ARM_SWING := 0.7
+const RELAXED_ARM_SWING := 0.8
 ## Relaxed: the back straightens this much (radians, shared up the spine) ...
-const LEAN_BACK := 0.24
+const LEAN_BACK := 0.2
 ## ... and the chest leans this far over the planted foot.
-const WEIGHT_SHIFT := 0.1
+const WEIGHT_SHIFT := 0.045
 const SPINE_SHARE: Array[float] = [0.4, 0.35, 0.25]
 
 const LEG_BONES: Array[String] = ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]
@@ -96,7 +96,9 @@ func _relax_spine(skeleton: Skeleton3D) -> void:
 	if _foot_l >= 0 and _foot_r >= 0:
 		var yl := skeleton.get_bone_global_pose(_foot_l).origin.dot(up)
 		var yr := skeleton.get_bone_global_pose(_foot_r).origin.dot(up)
-		weight = clampf((yr - yl) / 0.08, -1.0, 1.0)
+		# Eased, so the chest drifts across between steps instead of snapping.
+		weight = clampf((yr - yl) / 0.16, -1.0, 1.0)
+		weight = sin(weight * PI * 0.5)
 	for i in _spine.size():
 		var bone := _spine[i]
 		var pose := skeleton.get_bone_global_pose(bone)
