@@ -25,54 +25,43 @@ func _run() -> void:
 	player.reset_physics_interpolation()
 	await _frames(5)
 
-	# Walking speed (WASD alone), then running (shift held)
+	# Running (WASD alone), walking (caps lock held), sprinting (shift held)
 	Input.action_press("move_forward")
 	await _seconds(1.5)
-	_check("walk speed", _speed(), t.walk_speed, 0.15)
-	Input.action_press("dodge_sprint")
-	await _seconds(1.5)
 	_check("run speed", _speed(), t.run_speed, 0.15)
-	# Sprinting: let go of the held run, then keep tapping shift
-	Input.action_release("dodge_sprint")
-	await _frames(3)
-	_tapping = true
-	_tap_loop()
+	Input.action_press("walk")
+	await _seconds(1.5)
+	_check("walk speed (caps lock held)", _speed(), t.walk_speed, 0.15)
+	_check_true("walk key is caps lock", InputMap.action_get_events("walk").any(
+			func(e: InputEvent) -> bool: return e is InputEventKey and KEY_CAPSLOCK in [(e as InputEventKey).keycode, (e as InputEventKey).physical_keycode]))
+	Input.action_release("walk")
+	await _seconds(1.5)
+	_check("letting go of walk runs again", _speed(), t.run_speed, 0.15)
+	await _start_sprint()
 	await _seconds(1.5)
 	_check("sprint speed", _speed(), t.sprint_speed, 0.2)
 	_check_true("sprint drains stamina", player.stamina < t.max_stamina - 10.0)
-	# Slower tapping sprints slower
-	var fast_speed := _speed()
-	_tapping = false
-	await _seconds(0.3)
-	for i in 8:
-		Input.action_press("dodge_sprint")
-		await _seconds(0.08)
-		Input.action_release("dodge_sprint")
-		await _seconds(0.34)
-	_check_true("slower tapping is a slower sprint (%.1f vs %.1f m/s)" % [_speed(), fast_speed], _speed() < fast_speed - 0.8 and _speed() > t.run_speed - 0.3)
+	await _end_sprint()
+	_check_true("letting go of shift ends the sprint without a roll", not player.is_sprinting and player.state != Player.State.ROLL)
 	await _seconds(1.0)
-	_check_true("stopping the taps drops the sprint to a run", not player.is_sprinting)
+	_check("back to running after the sprint", _speed(), t.run_speed, 0.15)
 	Input.action_release("move_forward")
 	await _seconds(1.2)
 	_check("stops when you let go", _speed(), 0.0, 0.05)
 	await _seconds(2.5)
 	_check("stamina refills", player.stamina, t.max_stamina, 0.5)
 
-	# Roll vs sprint tap: a tap right after a run is a sprint tap (no roll); after standing a while it rolls
+	# Roll: a tap of shift rolls, running or standing
 	Input.action_press("move_forward")
-	Input.action_press("dodge_sprint")
 	await _seconds(0.5)
-	Input.action_release("dodge_sprint")
-	await _frames(3)
 	await _tap("dodge_sprint")
 	await _frames(3)
-	_check_true("a tap right after a run sprints instead of rolling", player.state != Player.State.ROLL and player._sprint_left > 0.0)
-	_end_sprint()
+	_check_true("a tap while running rolls", player.state == Player.State.ROLL)
 	Input.action_release("move_forward")
-	await _seconds(1.5)
+	await _seconds(t.roll_duration[0] + 1.5)
 	await _tap("dodge_sprint")
 	await _frames(3)
-	_check_true("a tap after the run is over rolls", player.state == Player.State.ROLL)
+	_check_true("a tap standing still rolls", player.state == Player.State.ROLL)
 	await _seconds(t.roll_duration[0] + 1.5)
 
 	# Crouch: a toggle; slow; roll, jump, sprint, block and being hit stand you up
@@ -99,15 +88,10 @@ func _run() -> void:
 	await _tap("crouch")
 	await _frames(3)
 	_check_true("crouch on before sprint", player.is_crouching)
-	Input.action_press("dodge_sprint")
-	await _seconds(0.4)
-	Input.action_release("dodge_sprint")
-	await _frames(3)
-	_tapping = true
-	_tap_loop()
+	await _start_sprint()
 	await _seconds(0.5)
 	_check_true("sprint clears crouch", not player.is_crouching)
-	_tapping = false
+	await _end_sprint()
 	Input.action_release("move_forward")
 	await _seconds(1.5)
 	await _tap("crouch")
@@ -318,28 +302,12 @@ func _check_true(label: String, ok: bool) -> void:
 		failures += 1
 
 
-## GTA style: hold shift to run, let go, then keep tapping shift to sprint (taps run in the background).
-var _tapping := false
-
-
+## Hold shift to sprint (past the roll tap), let go to stop.
 func _start_sprint() -> void:
 	Input.action_press("dodge_sprint")
-	await _seconds(0.4)
-	Input.action_release("dodge_sprint")
-	await _frames(3)
-	_tapping = true
-	_tap_loop()
-
-
-func _tap_loop() -> void:
-	while _tapping:
-		Input.action_press("dodge_sprint")
-		await _seconds(0.08)
-		Input.action_release("dodge_sprint")
-		await _seconds(0.08)  # fast tapping = full sprint
+	await _seconds(0.3)
 
 
 func _end_sprint() -> void:
-	_tapping = false
 	Input.action_release("dodge_sprint")
-	player._sprint_left = 0.0
+	await _frames(2)

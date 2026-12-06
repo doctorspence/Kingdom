@@ -5,7 +5,7 @@ extends Node
 ##   Godot_console.exe --path . --resolution 640x480 --script res://tests/run.gd -- visual_stride [behind]
 ## The sheet goes to user://shots/stride_sheet.png.
 
-const DEFAULT := [[1.0, 0.0], [1.47, 1.0]]
+const DEFAULT := [[1.0, 0.0], [1.65, 1.0]]
 const STEPS := 8
 ## Optional time window (seconds) per animation: "name@from-to".
 

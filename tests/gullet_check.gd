@@ -269,9 +269,7 @@ func _level() -> void:
 	player.camera_rig.yaw = 0.0
 	await _seconds(0.3)
 	Input.action_press("move_forward")
-	Input.action_press("dodge_sprint")  # shift held = run
-	await _seconds(5.0)
-	Input.action_release("dodge_sprint")
+	await _seconds(5.0)  # WASD alone runs
 	Input.action_release("move_forward")
 	var h: float = player.global_position.y - g.global_position.y
 	_check("the west stairs lead up to the walkway (height %.1f m)" % h, h > 3.6)

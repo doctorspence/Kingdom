@@ -261,7 +261,7 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 	_check_true("strafing is the slowest guarded movement", speeds["move_right"] < speeds["move_back"] and speeds["move_back"] < speeds["move_forward"])
 	var run_speed := 0.0
 	Input.action_press("move_forward")
-	Input.action_press("dodge_sprint")  # WASD alone walks now; shift held runs
+	# WASD alone runs
 	await _seconds(1.0)
 	run_speed = _speed()
 	_check_true("guarded forward is slower than normal movement (%.2f vs %.2f)" % [speeds["move_forward"], run_speed], speeds["move_forward"] < run_speed - 1.0)
@@ -279,7 +279,6 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 	_check_true("letting go of guard speeds back up smoothly (biggest frame step %.2f m/s, limit %.2f) to %.2f m/s" % [worst_jump, max_step * 1.5, last],
 			worst_jump <= max_step * 1.5 and last > t.run_speed - 0.5)
 	Input.action_release("move_forward")
-	Input.action_release("dodge_sprint")
 	await _seconds(0.8)
 	# No foot sliding with guard up, any direction: a planted foot stays put.
 	for dirn in ["move_right", "move_forward", "move_back"]:
@@ -526,28 +525,12 @@ func _check_near(label: String, value: float, expected: float, tolerance: float)
 	_check_true("%s: %.2f (want %.2f ± %.2f)" % [label, value, expected, tolerance], absf(value - expected) <= tolerance)
 
 
-## GTA style: hold shift to run, let go, then keep tapping shift to sprint (taps run in the background).
-var _tapping := false
-
-
+## Hold shift to sprint (past the roll tap), let go to stop.
 func _start_sprint() -> void:
 	Input.action_press("dodge_sprint")
-	await _seconds(0.4)
-	Input.action_release("dodge_sprint")
-	await _frames(3)
-	_tapping = true
-	_tap_loop()
-
-
-func _tap_loop() -> void:
-	while _tapping:
-		Input.action_press("dodge_sprint")
-		await _seconds(0.08)
-		Input.action_release("dodge_sprint")
-		await _seconds(0.08)  # fast tapping = full sprint
+	await _seconds(0.3)
 
 
 func _end_sprint() -> void:
-	_tapping = false
 	Input.action_release("dodge_sprint")
-	player._sprint_left = 0.0
+	await _frames(2)

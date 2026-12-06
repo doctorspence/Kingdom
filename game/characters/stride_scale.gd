@@ -15,10 +15,18 @@ extends SkeletonModifier3D
 var amount := 1.0
 ## 0 = the walk as animated, 1 = fully relaxed stroll.
 var relax := 0.0
-## The arms swing this share of the legs' extra (0 = arms as animated) ...
-const ARM_SHARE := 0.6
-## ... and, relaxed, this share of their animated swing.
-const RELAXED_ARM_SWING := 0.8
+## Each bone's share of the longer step: the thighs carry it; knees and ankles
+## take less, so a long step doesn't also kick the back foot up high.
+const THIGH_SHARE := 1.0
+const KNEE_SHARE := 0.35
+const ANKLE_SHARE := 0.35
+const ARM_SHARE := 0.25
+## Relaxed: each bone keeps this share of its swing. Knees bend less (the foot
+## skims low instead of lifting), ankles roll less, arms hang easier.
+const RELAXED_THIGH := 1.0
+const RELAXED_KNEE := 0.7
+const RELAXED_ANKLE := 0.7
+const RELAXED_ARM_SWING := 0.5
 ## Relaxed: the back straightens this much (radians, shared up the spine) ...
 const LEAN_BACK := 0.2
 ## ... and the chest leans this far over the planted foot.
@@ -29,7 +37,8 @@ const LEG_BONES: Array[String] = ["thigh_l", "thigh_r", "calf_l", "calf_r", "foo
 const ARM_BONES: Array[String] = ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"]
 
 var _bones: Array[int] = []
-var _arm: Array[bool] = []
+var _share: Array[float] = []  # of the longer step
+var _relaxed: Array[float] = []  # swing kept when relaxed
 var _mean: Array[Quaternion] = []
 var _spine: Array[int] = []
 var _foot_l := -1
@@ -49,7 +58,18 @@ func setup(skeleton: Skeleton3D, walk: Animation, model: Node3D = null) -> bool:
 			if bone < 0 or track < 0:
 				continue
 			_bones.append(bone)
-			_arm.append(list == ARM_BONES)
+			if list == ARM_BONES:
+				_share.append(ARM_SHARE)
+				_relaxed.append(RELAXED_ARM_SWING)
+			elif bone_name.begins_with("thigh"):
+				_share.append(THIGH_SHARE)
+				_relaxed.append(RELAXED_THIGH)
+			elif bone_name.begins_with("calf"):
+				_share.append(KNEE_SHARE)
+				_relaxed.append(RELAXED_KNEE)
+			else:
+				_share.append(ANKLE_SHARE)
+				_relaxed.append(RELAXED_ANKLE)
 			_mean.append(_average(walk, track))
 	for bone_name in ["spine_01", "spine_02", "spine_03"]:
 		var i := skeleton.find_bone(bone_name)
@@ -67,9 +87,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if skeleton == null:
 		return
 	for i in _bones.size():
-		var k := 1.0 + (amount - 1.0) * (ARM_SHARE if _arm[i] else 1.0)
-		if _arm[i]:
-			k *= lerpf(1.0, RELAXED_ARM_SWING, relax)
+		var k := (1.0 + (amount - 1.0) * _share[i]) * lerpf(1.0, _relaxed[i], relax)
 		var q := skeleton.get_bone_pose_rotation(_bones[i])
 		var off := (_mean[i].inverse() * q).normalized()
 		if off.w < 0.0:

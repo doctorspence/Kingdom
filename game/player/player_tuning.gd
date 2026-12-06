@@ -11,17 +11,20 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var max_health := 100.0
 
 @export_group("Speeds (meters per second)")
-## Walking is an easy stroll ("RP walk"): 110 steps a minute.
-@export var walk_speed := 1.7
-## Walking steps are this much longer than the walk animation's own 1.26 m cycle
-## (1 = as animated). Steps a minute = walk_speed / (1.26 * walk_stride) * 120,
-## so change the two together: 1.7 m/s at 1.47 = 110 a minute, feet planted.
-@export_range(1.0, 2.0) var walk_stride := 1.47
+## Walking is an easy stroll ("RP walk"), a little quicker than crouching
+## (crouch_speed): ~141 steps a minute.
+@export var walk_speed := 2.6
+## Walking steps are this much longer than the walk animation's own (1 = as
+## animated). Longer = the legs cycle slower for the same speed, feet planted.
+## Relaxed, one step cycle covers about 1.34 m x walk_stride (tests/stride_scale_check.gd),
+## so steps a minute = walk_speed / (1.34 * walk_stride) * 120: 2.6 m/s at 1.65 = ~141.
+## Past ~1.8 the foot starts lifting high again.
+@export_range(1.0, 2.0) var walk_stride := 1.65
 ## How laid back the walk looks: upright back, weight rolling foot to foot,
 ## easy arms (0 = the walk animation as it is).
 @export_range(0.0, 1.0) var walk_relax := 1.0
-@export var run_speed := 5.8
-@export var sprint_speed := 8.0
+@export var run_speed := 6.3
+@export var sprint_speed := 8.6
 ## Movement speed while locked on to a target (strafing), going forward.
 @export var lock_on_speed := 5.0
 ## Combat stance (locked on or guarding): backing away is this share of forward speed ...
@@ -256,18 +259,8 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_group("Input feel")
 ## A button pressed slightly early (during a roll) still counts (seconds).
 @export var input_buffer_time := 0.2
-## Shift / gamepad B held longer than this is a run, not a roll (seconds).
+## Shift / gamepad B held longer than this is a sprint, not a roll (seconds).
 @export var dodge_hold_time := 0.2
-## After holding shift to run, taps of shift are sprint taps (not rolls) for this long, and each
-## sprint tap restarts it (seconds).
-@export var sprint_tap_window := 0.6
-## Each sprint tap sprints for this long; keep tapping (GTA style) to keep sprinting (seconds).
-@export var sprint_tap_sustain := 0.55
-## Time between taps for the slowest sprint (run speed) and the fastest (full sprint speed), seconds.
-@export var sprint_tap_slow_interval := 0.5
-@export var sprint_tap_fast_interval := 0.18
-## Sprint level (0-1) the first tap after a run starts at.
-@export_range(0.0, 1.0) var sprint_tap_first_level := 0.3
 
 
 func load_tier(load_ratio: float) -> LoadTier:

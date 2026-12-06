@@ -29,8 +29,10 @@ func _run() -> void:
 	var a := anim.get_animation(CharacterModel.ANIM_WALK)
 	anim.play(CharacterModel.ANIM_WALK, 0.0)
 	anim.speed_scale = 0.0
-	for mult in [1.0, 1.4, 1.6, 1.8]:
+	for setting in [[1.0, 0.0], [1.0, 1.0], [1.6, 1.0], [1.65, 1.0], [1.8, 1.0]]:
+		var mult: float = setting[0]
 		stride.amount = mult
+		stride.relax = setting[1]
 		var steps := 120
 		var feet := {"foot_l": [], "foot_r": []}
 		for i in steps + 1:
@@ -42,17 +44,21 @@ func _run() -> void:
 		var speeds: Array[float] = []
 		var swing := 0.0
 		var lows: Array[float] = []
+		var lift := 0.0
 		for f in feet:
 			var s: Array = feet[f]
 			var low := INF
 			var lo := INF
 			var hi := -INF
+			var top := -INF
 			for p: Vector3 in s:
 				low = minf(low, p.y)
+				top = maxf(top, p.y)
 				lo = minf(lo, p.dot(model.forward()))
 				hi = maxf(hi, p.dot(model.forward()))
 			swing = maxf(swing, hi - lo)
 			lows.append(low)
+			lift = maxf(lift, top - low)
 			var planted: Array[float] = []
 			var dt := a.length / steps
 			for i in steps:
@@ -65,8 +71,8 @@ func _run() -> void:
 			if not planted.is_empty():
 				speeds.append(planted[planted.size() / 2])
 		var speed := (speeds[0] + speeds[1]) * 0.5
-		print("stride x%.1f: swing %.2f m, planted foot %.2f m/s (cycle %.2f m), lowest foot y %.3f / %.3f" % [
-			mult, swing, speed, speed * a.length, lows[0], lows[1]])
+		print("stride x%.2f relax %.0f: swing %.2f m, foot lifts %.2f m, planted foot %.2f m/s (cycle %.2f m), lowest foot y %.3f / %.3f" % [
+			mult, setting[1], swing, lift, speed, speed * a.length, lows[0], lows[1]])
 	get_tree().quit()
 
 

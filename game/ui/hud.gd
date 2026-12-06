@@ -5,7 +5,8 @@ extends CanvasLayer
 ##   F1 = controls   F2 = debug info   F3 = equip load   F4 = reset
 
 const HELP_TEXT := """CONTROLS (F1 to hide)
-Move: WASD / left stick (tilt gently to walk)
+Move (run): WASD / left stick
+Walk: hold Caps Lock / tilt the stick gently
 Crouch: Ctrl or C / click left stick (toggle)
 Look: mouse / right stick
 Roll: tap Shift / tap B

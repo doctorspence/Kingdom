@@ -126,18 +126,8 @@ var _buffer_timer := 0.0
 var _dodge_held := -1.0
 ## Last input was a gamepad: the stick runs by itself instead of needing shift.
 var _using_pad := false
-## Seconds left in which a tap of shift is a sprint tap (never a roll): you ran (shift held) or are
-## still sprinting. Each sprint tap tops it up, so keep tapping to keep sprinting.
-var _run_context := 0.0
-## Seconds of sprint left from the last tap (GTA style: stop tapping and the sprint fades to a run).
-var _sprint_left := 0.0
-## 0-1: how hard you are tapping. Sprint speed runs from run speed (0) up to sprint speed (1),
-## so the faster you tap shift the faster you sprint.
-var _sprint_level := 0.0
-## Seconds since the last sprint tap.
-var _tap_age := 99.0
-## The shift press now down was a sprint tap, so letting go of it doesn't roll.
-var _tap_was_sprint := false
+## Shift / gamepad B held past the roll tap: sprinting (tests may set it to fake the key).
+var _sprint_held := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
@@ -1490,7 +1480,7 @@ func _state_cast(delta: float) -> void:
 # --- Input --------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Keyboard walks by default (shift runs); a gamepad stick keeps its analog walk / run.
+	# Keyboard runs by default (shift held sprints, caps lock held walks); a gamepad stick keeps its analog walk / run.
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		_using_pad = true
 	elif event is InputEventKey and event.pressed:
@@ -1557,36 +1547,22 @@ func _has_buffered(action: StringName) -> bool:
 	return _buffered == action and _buffer_timer > 0.0
 
 
-## Shift / gamepad B. Standing or walking: a tap rolls. Hold it to run. After a run (or
-## while sprinting) taps are sprint taps and never roll: keep tapping to keep sprinting.
+## Shift / gamepad B: a tap rolls, holding it sprints (for as long as it is held).
 func _read_dodge_button(delta: float) -> void:
-	_run_context = maxf(0.0, _run_context - delta)
-	_sprint_left = maxf(0.0, _sprint_left - delta)
-	_tap_age += delta
 	if Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
-		_tap_was_sprint = false
+		_sprint_held = false
 		return
 	if Input.is_action_just_pressed("dodge_sprint"):
 		_dodge_held = 0.0
-		_tap_was_sprint = _run_context > 0.0 and is_on_floor()
-		if _tap_was_sprint:
-			# Tapping quicker than the last tap pushes the sprint level up, slower lets it sag.
-			var target := clampf(inverse_lerp(tuning.sprint_tap_slow_interval, tuning.sprint_tap_fast_interval, _tap_age), 0.0, 1.0)
-			_sprint_level = lerpf(_sprint_level, target, 0.6) if _sprint_left > 0.0 else tuning.sprint_tap_first_level
-			_tap_age = 0.0
-			_sprint_left = tuning.sprint_tap_sustain
-			_run_context = tuning.sprint_tap_window
 	elif _dodge_held >= 0.0:
 		if Input.is_action_pressed("dodge_sprint"):
 			_dodge_held += delta
-			if _dodge_held >= tuning.dodge_hold_time:
-				_run_context = tuning.sprint_tap_window  # holding = running
 		else:
-			if not _tap_was_sprint and _dodge_held < tuning.dodge_hold_time:
+			if _dodge_held < tuning.dodge_hold_time:
 				_buffer(&"roll")
 			_dodge_held = -1.0
-			_tap_was_sprint = false
+	_sprint_held = _dodge_held >= tuning.dodge_hold_time
 
 
 func _move_input() -> Vector2:
@@ -1601,13 +1577,13 @@ func _input_direction() -> Vector3:
 	return camera_rig.flat_basis() * Vector3(v.x, 0.0, v.y)
 
 
-## Shift held past the roll tap, or a stick on the gamepad: running pace.
+## Running is the default pace; holding the walk key (caps lock) slows to a walk.
 func _wants_run() -> bool:
-	return _dodge_held >= tuning.dodge_hold_time
+	return not Input.is_action_pressed("walk")
 
 
 func _wants_sprint() -> bool:
-	return _sprint_left > 0.0
+	return _sprint_held
 
 
 ## Which ability slot is waiting in the input buffer (-1 = none).
@@ -1869,8 +1845,8 @@ func _state_move(delta: float) -> void:
 	# Crouch is a toggle on the ground; blocking, sprinting, heavy load and deep water stand you up.
 	if Input.is_action_just_pressed("crouch") and not (Net.typing or Net.in_menu) and is_on_floor():
 		is_crouching = not is_crouching and not is_blocking and not overloaded and _water_mult() >= 1.0
-	# WASD walks; holding shift runs; a gamepad stick runs at full tilt (walks when gentle).
-	var run_wanted := _wants_run() or _wants_sprint() or (_using_pad and not Input.is_action_pressed("walk"))
+	# WASD runs; holding shift sprints, holding caps lock walks; a gamepad stick runs at full tilt (walks when gentle).
+	var run_wanted := _wants_run() or _wants_sprint()
 	if _using_pad:
 		is_walking = not run_wanted or (amount > 0.0 and amount < tuning.walk_stick_threshold)
 	else:
@@ -1882,7 +1858,7 @@ func _state_move(delta: float) -> void:
 
 	var speed := tuning.run_speed
 	if is_sprinting:
-		speed = lerpf(tuning.run_speed, tuning.sprint_speed, _sprint_level)
+		speed = tuning.sprint_speed
 	elif is_blocking:
 		speed = tuning.block_speed_reference  # shared out by direction in _block_speed()
 	elif is_crouching:
@@ -1924,7 +1900,7 @@ func _state_move(delta: float) -> void:
 	move_and_slide()
 
 	if is_sprinting and horizontal.length() > 1.0:
-		_spend_stamina(tuning.sprint_stamina_per_second * lerpf(0.5, 1.0, _sprint_level) * delta)
+		_spend_stamina(tuning.sprint_stamina_per_second * delta)
 		if stamina <= 0.0:
 			_sprint_locked = true
 	if is_blocking:
