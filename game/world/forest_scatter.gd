@@ -365,10 +365,23 @@ func _batch(mesh: Mesh, xfs: Array, shadows: bool) -> MultiMeshInstance3D:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
+	var box := AABB()
+	var mbox := mesh.get_aabb()
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
+		var b: AABB = xfs[i] * mbox
+		box = b if i == 0 else box.merge(b)
+	# A fixed box around every tree of the batch. Without it Godot works the box out again
+	# after each detail-switch swap, a frame late, and for that frame the whole group was
+	# skipped as off-screen: nearby trees blinked out. Every buffer holds all the batch's
+	# trees (only their order and the drawn count change), so this box always fits.
+	mm.custom_aabb = box
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	# Trees never move. With physics interpolation on (project setting), every buffer swap
+	# from the per-tree detail switch was blended over a frame from each slot's old tree to
+	# its new one, so whole patches flashed as you ran. Off: swaps land at once.
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mmi
