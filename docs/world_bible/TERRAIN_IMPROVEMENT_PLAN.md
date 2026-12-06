@@ -50,7 +50,7 @@ Ranked by how much they change the feel against how much they cost and risk.
 | **P1** | **BUILT 2026-12-06 (owner: "start on P1, open the six overlooks"; see 4.1).** **Open six overlooks** (section 4.1): clear the trees from the tops and cliff edges of the scarp overlook, Watchtower Crag, the Knight's Gap west hill, the south ridge at the chapel, the Postern Stair top and the quarry rim; lower the crag's palisade on its north and west sides | Turns hills we already have into views. The fastest way to get "look back at where I was" moments | Low. Tree and scatter rules only; no ground changes |
 | **P2** | **Sightline fog pass** (section 7): keep the near mist, but let the Keep and ridgelines show as silhouettes out to about 300 to 400 m on most days, with thick-fog weather still possible | Without it, no change to the land can be seen | Low to build; needs the owner's decision on mood |
 | **P3** | **Backdrop ranges** (section 4.5): replace the straight edge banks and flat slabs with distant hills and mountains outside every zone | Gives scale; removes the "floating slab" look | Medium. Outside the playable square, so no gameplay or building changes |
-| **P4** | **Sculpt the Tithelands valley** (section 4.2): deepen the river valley, raise Knight's Gap and the south ridge, put the village on a spur | Fixes the flattest, most-played zone | Medium to high. Building pads, roads and the Gullet entrance depend on these heights |
+| **P4** | **FIRST PASS BUILT 2026-12-06 (owner: "the land should change, not just a corner of the map"; "a small cliff on each side of the river"; see 4.2).** **Sculpt the Tithelands valley** (section 4.2): deepen the river valley, raise Knight's Gap and the south ridge, put the village on a spur | Fixes the flattest, most-played zone | Medium to high. Building pads, roads and the Gullet entrance depend on these heights |
 | **P5** | **Lift Highcrown above its approach** (section 4.3): the castle should crown a rise, with the road climbing to it | The castle is the main distant goal; today it stands on a plain | High. The fortress layout and the realm seam depend on these heights |
 | **P6** | **Break the Mire's square rim and flat floor** (section 4.4) | The flattest zone; easy wins on its rim | Medium |
 | **P7** | **Re-route roads to follow the land** (section 6) | Comes with P4 to P6 | Goes with each zone's sculpt |
@@ -124,6 +124,47 @@ Target shape: a real river valley between higher ground on every side, so the zo
 | **The brook** | A shallow stony channel from the east ridge | Cut into a **ravine** 6 to 10 m deep through the East Woods, crossed by a log bridge and a ford; a game trail runs along its floor to the gorge: a hidden low route between the woods camps and the raiders |
 | **Fields west of the road** | Flat strips | Lay them on gentle slopes (2 to 4°) facing south and east, with lynchets (small earth steps between strips) |
 | **East Woods ridge** | Climbs to the zone's east edge | Make it a proper wooded ridge (25 to 35 m) with one rocky knoll above the trees as a landmark |
+
+#### Built: the relief pass (2026-12-06)
+
+The owner asked for the whole land to change, with the river between low cliffs. Done as one function, `_relief()` in `tithelands_land.gd`, added on top of the old land. It only raises the ground, and leaves the quarry as it was (`_quarry_free()`: its floors, ladder and the Gullet door are at fixed heights). Everything built snaps to the ground, so buildings, walls, gates and spawns follow it.
+
+| Feature | Before | Now |
+|---|---|---|
+| River | Grass banks 1 to 2 m above the water | Runs in a trench: the valley floor stands about 5 m above the water and breaks off in a rock cliff on both banks (steeper `banks` in the river table). At the bridge, the ford and the weir the floor ramps down instead, so all three still cross. The towpath runs along the cliff top |
+| Valley sides | A shallow bowl | Climb 7 to 9 m more to the north and south: the village on a rise, the gap road climbing to the checkpoint |
+| South ridge | 8 m | 18 m, the road keeping its saddle, a second gentler saddle where the sunken lane climbs to the chapel (chapel ground about 23 m higher than before) |
+| Knight's Gap hills | Two 8 m mounds | Broad lumpy hills, the west one about 20 m above the checkpoint yard, green on their flanks (kept under the 31 degrees where the ground turns to rock) with rock on the crowns; the road in a defile between |
+| Watchtower Crag | 13 m | 18 m over the river; the south and west slopes as they were (East Lane, the long way up) |
+| West scarp | 13.5 m in the north | 19 m in the north, 8 m in the south; as it was round the quarry |
+| East Woods ridge | +7 m at the edge | +16 m |
+| Open ground | Small ripples | Broad swells, up to 3 m |
+
+Height range inside the playable square: 3 to 33 m before, 3 to about 55 m now. Level spots (camps, outpost pads, the green, the checkpoint yard) have wider blends so they sit into the steeper ground instead of in round cuts.
+
+Paths re-routed for the new ground: the towpath (along the cliff top), the goat path up the Gap west hill (now round the back of the hill from the road north of the checkpoint, found with a slope-limited path search). route_check: every road and track is as steep as before the pass or less (the old Mill Lane, crag track and cliff-path warnings are unchanged).
+
+`tools/relief_map.gd` draws a top-down map of the baked land (height colours, hill shading, contours every 2.5 m).
+
+| Before | After |
+|---|---|
+| ![](screenshots/relief/relief_map_before.jpg) | ![](screenshots/relief/relief_map_after.jpg) |
+
+In game (fog thinned for comparison, `tests/visual_world_terrain.gd clear`):
+
+| | Before | After |
+|---|---|---|
+| River cliffs, west of the bridge | ![](screenshots/relief/r01_river_cliffs_west_before.jpg) | ![](screenshots/relief/r01_river_cliffs_west_after.jpg) |
+| River cliffs, east of the ford | ![](screenshots/relief/r02_river_cliffs_east_before.jpg) | ![](screenshots/relief/r02_river_cliffs_east_after.jpg) |
+| The river from above | ![](screenshots/relief/r03_river_aerial_before.jpg) | ![](screenshots/relief/r03_river_aerial_after.jpg) |
+| The mill and weir (a crossing: banks ramp down) | ![](screenshots/relief/r05_mill_weir_before.jpg) | ![](screenshots/relief/r05_mill_weir_after.jpg) |
+| The bridge (a crossing) | ![](screenshots/relief/t02_bridge_low_before.jpg) | ![](screenshots/relief/t02_bridge_low_after.jpg) |
+| South end of the village, looking down the valley | ![](screenshots/relief/r04_valley_from_south_before.jpg) | ![](screenshots/relief/r04_valley_from_south_after.jpg) |
+| The chapel overlook | ![](screenshots/relief/p1_chapel_north_before.jpg) | ![](screenshots/relief/p1_chapel_north_after.jpg) |
+| South ridge | ![](screenshots/relief/t07_south_ridge_north_before.jpg) | ![](screenshots/relief/t07_south_ridge_north_after.jpg) |
+| The village from the air | ![](screenshots/relief/t11_village_aerial_before.jpg) | ![](screenshots/relief/t11_village_aerial_after.jpg) |
+
+Still to do for P4: the gorge under the crag (deeper), the brook ravine, the fields on slopes, a rocky knoll on the East Woods ridge, and P2 (the fog still closes the views).
 
 ### 4.3 White Knights Outpost and Highcrown (P5)
 

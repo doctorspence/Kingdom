@@ -66,6 +66,8 @@ const SPOTS := [
 	["r02_river_cliffs_east", 70.0, -21.0, 1.8, 180.0, -20.0],
 	["r03_river_aerial", -40.0, 50.0, -42.0, 0.0, -32.0],
 	["r04_valley_from_south", 0.0, 140.0, 1.8, 0.0, -3.0],
+	["r05_mill_weir", -80.0, 12.0, 1.8, 70.0, -8.0],
+	["r06_gap_hills_from_tithe_barn", 20.0, -40.0, 1.8, 10.0, 6.0],
 ]
 
 

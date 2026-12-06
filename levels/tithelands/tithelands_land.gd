@@ -56,7 +56,7 @@ var roads := [
 
 # ---- narrow tracks (painted, they follow the ground).
 var tracks := [
-	{"points": PackedVector2Array([Vector2(-86, 8), Vector2(-66, -2), Vector2(-44, 8), Vector2(-22, 16), Vector2(-6, 14)])},       # towpath, mill to bridge
+	{"points": PackedVector2Array([Vector2(-86, 8), Vector2(-77, 9), Vector2(-66, 7), Vector2(-44, 10), Vector2(-24, 22), Vector2(-13, 23), Vector2(-6, 18)])},       # towpath, mill to bridge (along the top of the river cliff)
 	{"points": PackedVector2Array([Vector2(6, 12), Vector2(24, 4), Vector2(38, -4), Vector2(42, -16), Vector2(44, -26),
 		Vector2(56, -40), Vector2(72, -48), Vector2(90, -58), Vector2(108, -72), Vector2(118, -80)])},                             # over the ford to the raiders
 	{"points": PackedVector2Array([Vector2(-80, 42), Vector2(-92, 38), Vector2(-102, 34), Vector2(-108, 32)])},                    # to Hobb's hollow
@@ -65,7 +65,9 @@ var tracks := [
 	{"points": PackedVector2Array([Vector2(-150, -78), Vector2(-157, -56), Vector2(-160, -30), Vector2(-158, -4), Vector2(-152, 16)])}, # cliff-top path to the overlook
 	{"points": PackedVector2Array([Vector2(8, -50), Vector2(16, -50)])},                                                           # into the tithe yard
 	{"points": PackedVector2Array([Vector2(-45, 131), Vector2(-42, 138), Vector2(-41, 145), Vector2(-45, 151), Vector2(-49, 156)])},           # the sunken lane up to the chapel
-	{"points": PackedVector2Array([Vector2(-4, -100), Vector2(-13, -104), Vector2(-21, -105), Vector2(-25, -110), Vector2(-24, -114), Vector2(-24, -118), Vector2(-27, -120), Vector2(-31, -121), Vector2(-36, -120), Vector2(-40, -118)])},           # a goat path up the Knight's Gap west hill (an overlook)
+	{"points": PackedVector2Array([Vector2(-7, -121), Vector2(-11, -135), Vector2(-16, -140), Vector2(-22, -144), Vector2(-29, -146),
+		Vector2(-38, -150), Vector2(-48, -150), Vector2(-53, -150), Vector2(-60, -145), Vector2(-68, -140), Vector2(-75, -134), Vector2(-70, -128),
+		Vector2(-62, -125), Vector2(-57, -125), Vector2(-49, -124), Vector2(-42, -119), Vector2(-40, -118)])},   # a goat path round the back of the Knight's Gap west hill to its crown (an overlook)
 ]
 
 # ---- cuts: the quarry floor carved into the scarp, a bench along its north
@@ -277,7 +279,7 @@ func natural(x: float, z: float) -> float:
 	# Its north-east face over the river breaks into rock terraces (layered outcrops).
 	var steps := floorf(cs * 4.0) / 4.0 + smoothstep(0.72, 1.0, fposmod(cs * 4.0, 1.0)) / 4.0
 	cs = lerpf(cs, steps, 0.85 * smoothstep(106.0, 114.0, x) * (1.0 - smoothstep(14.0, 24.0, z)))
-	h += 18.0 * cs   # relief pass: was 13 m
+	h += 13.0 * cs + 5.0 * cs * (1.0 - smoothstep(20.0, 34.0, z)) * smoothstep(88.0, 100.0, x)   # relief pass: 5 m higher over the river; the south and west slopes (East Lane, the long way up) as they were
 	# Hobb's hollow: a sunken bowl by the river.
 	var hd := Vector2(x + 112.0, z - 32.0).length() / 16.0
 	h -= 3.5 * (1.0 - smoothstep(0.5, 1.0, hd))
@@ -332,20 +334,22 @@ func _relief(x: float, z: float, dz: float) -> float:
 	for c: Vector4 in [Vector4(0, 2, 14, 34), Vector4(40, -14, 16, 36), Vector4(-96, -6, 18, 36)]:
 		cross = maxf(cross, 1.0 - smoothstep(c.z, c.w, p.distance_to(Vector2(c.x, c.y))))
 	var ramp := lerpf(1.2, 30.0, cross)
-	var lift := 5.0 * smoothstep(0.0, ramp, d - 6.0)
+	# Measured straight out from the river (not north-south), so the cliff follows the banks where it bends.
+	var dr := _line_dist(p, river.points).x
+	var lift := 5.0 * smoothstep(0.0, ramp, dr - 6.0)
 	# Valley sides: south up to the village and the ridge, north up to the gap.
 	if dz > 0.0:
 		lift += 9.0 * smoothstep(25.0, 150.0, d)
 	else:
 		lift += 7.0 * smoothstep(25.0, 110.0, d)
 	# The south ridge with the chapel, higher, the road keeping its saddle.
-	lift += 10.0 * exp(-pow((z - 162.0) / 18.0, 2.0)) * (1.0 - 0.75 * exp(-pow((x - 4.0) / 24.0, 2.0)))
+	lift += 10.0 * exp(-pow((z - 162.0) / 18.0, 2.0)) * (1.0 - 0.75 * exp(-pow((x - 4.0) / 24.0, 2.0))) * (1.0 - 0.85 * exp(-pow((x + 44.0) / 20.0, 2.0)))   # a second, gentler saddle where the sunken lane climbs to the chapel
 	# Knight's Gap: the ridge higher, the hills either side much higher, the road in a defile.
 	var fade := 1.0 - smoothstep(110.0, 150.0, absf(x))
 	lift += 6.0 * exp(-pow((z + 120.0) / 18.0, 2.0)) * fade * (1.0 - 0.85 * exp(-pow(x / 18.0, 2.0)))
 	# The hills: broad and long east to west, their shoulders lumpy, so they stay green and wooded.
 	var lump := 1.0 + 0.3 * noise.get_noise_2d(x * 1.7 + 2100.0, z * 1.7)
-	lift += (9.0 * _ge(x, z, -50.0, -124.0, 50.0, 30.0) + 10.0 * _ge(x, z, 52.0, -120.0, 52.0, 32.0)) * lump
+	lift += (6.0 * _ge(x, z, -50.0, -126.0, 58.0, 46.0) + 7.0 * _ge(x, z, 52.0, -122.0, 60.0, 46.0)) * lump
 	# The East Woods ridge.
 	lift += 9.0 * smoothstep(120.0, 190.0, x)
 	# Broad swells over open ground, not at the river.

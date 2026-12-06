@@ -46,8 +46,8 @@ func _run() -> void:
 			var k := clampf((h - 0.0) / 50.0, 0.0, 1.0)
 			var col := _tint(k) * shade
 			var slope := rad_to_deg(acos(nrm.y))
-			if slope > 40.0:
-				col = col.lerp(Color(0.55, 0.5, 0.46) * shade, 0.6)
+			if slope > 31.0:   # where the ground shader starts painting rock (slope 0.6)
+				col = col.lerp(Color(0.62, 0.6, 0.62) * shade, clampf((slope - 31.0) / 14.0, 0.0, 1.0) * 0.85)
 			if float(t.river_distance(x, z)) < 12.0 and h < float(t.water_level_at(x, z)) - 0.02:
 				col = Color(0.2, 0.35, 0.6)
 			# contours
