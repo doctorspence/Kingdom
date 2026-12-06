@@ -960,7 +960,18 @@ that proposed features or lore have been implemented.
   -----------------------------------------------------------------------
   Version                 Date                    Change
   ----------------------- ----------------------- -----------------------
-  0.3                     December 6, 2026         Adds the owner-approved\n                                                  minimum two-branch\n                                                  sub-specialization\n                                                  structure for all nine\n                                                  main specializations.\n\n  0.2                     November 25, 2026       Adds the initial class\n                                                  hierarchy, progression\n                                                  direction, and ability\n                                                  design principles.\n\n  0.1                     November 25, 2026       Initial world and game
+  0.3                     December 6, 2026         Adds the owner-approved
+                                                  minimum two-branch
+                                                  sub-specialization
+                                                  structure for all nine
+                                                  main specializations.
+
+  0.2                     November 25, 2026       Adds the initial class
+                                                  hierarchy, progression
+                                                  direction, and ability
+                                                  design principles.
+
+  0.1                     November 25, 2026       Initial world and game
                                                   design bible
                                                   foundation.
                                                   Consolidates
