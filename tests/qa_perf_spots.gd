@@ -40,6 +40,8 @@ const DIG_SPOTS := [
 	["dig_entry", "g", 31.0, -2.0, -90.0],
 	["dig_from_east", "g", 66.0, -8.0, 90.0],
 	["falls", "g", 48.0, -6.0, 180.0],
+	["rope_bridge", "k", 25.0, -15.9, -90.0],  # added by qa-engineer (area 6 QA): on the deck, looking east
+	["north_gallery", "k", 50.0, -24.0, 180.0],  # on the gallery between the archers, looking south over the dig
 ]
 const TUNNEL_SPOTS := [
 	["tunnel_from_yard", "g", -38.0, 25.0, -90.0],
@@ -139,12 +141,32 @@ func _measure(label: String, scene: Node, player: Node3D) -> void:
 	print("PERF %-22s %5.1f FPS best (%5.1f ms, avg %5.1f ms)  %4d draw calls  %5dk primitives  lights %d" % [label, 1000.0 / best, best, all,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 			_lights_near(scene, player.global_position)])
+	if "dig" in OS.get_cmdline_user_args():
+		print("      player at Gullet-local %s" % ((player.global_position - (scene.get_node("Gullet") as Node3D).global_position).snappedf(0.1)))
 
 
 ## w: QuarryWorks and the adit's own meshes; d: the descent's timber and fixture meshes (not the rock shell);
 ## g: every small mesh and hideout piece in the yard rectangle.
 func _overhaul_nodes(scene: Node, o: Vector3, kind: String) -> Array:
 	var out: Array = []
+	if "dig" in OS.get_cmdline_user_args():
+		# Area 6 (qa-engineer): the round-3 Excavation dressing, the tripod lamp and the five new hung lanterns (light + rig).
+		var lamps: Array = []
+		for l in [[1130, 463, 3.0], [1230, 463, 3.0], [1120, 166, 5.0], [1235, 166, 5.0], [1345, 285, 3.2]]:
+			var v: Vector3 = Gullet.px(l[0], l[1])
+			lamps.append(Vector3(v.x, l[2], v.z))
+		for c in scene.get_node("Gullet").get_children():
+			var nm := String(c.name)
+			if nm in ["DigWorkWest", "DigWorkEast", "DigStreamBanks", "BridgeDress", "DigTripodLantern"] or nm.begins_with("Dig_"):
+				out.append(c)
+			elif nm.begins_with("@") and c is Node3D:
+				var p := (c as Node3D).global_position - o
+				for q: Vector3 in lamps:
+					if Vector2(p.x - q.x, p.z - q.z).length() < 0.3 and p.y > q.y - 0.5 and p.y < q.y + 8.0:
+						out.append(c)
+						break
+		print("      A/B hides %d area-6 nodes" % out.size())
+		return out
 	match kind:
 		"w":
 			out.append(scene.get_node("QuarryWorks"))

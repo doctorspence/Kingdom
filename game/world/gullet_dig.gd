@@ -302,6 +302,19 @@ func _piece(kind: String, variant: int, p: Vector2, yaw: float, scl: float, roll
 	return mi
 
 
+## Re-tints a cart's wood to weathered grey-brown (per-instance overrides; the shared mesh is untouched), so the tipped
+## one reads as old planks and not as a red crate under the orange light.
+func _weather_cart(mi: MeshInstance3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(s)
+		if m is StandardMaterial3D and not (m as StandardMaterial3D).metallic > 0.3:
+			var d := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var lum := (d.albedo_color.r + d.albedo_color.g + d.albedo_color.b) / 3.0
+			d.albedo_color = Color(0.62, 0.7, 0.74) * clampf(lum, 0.5, 1.3)
+			d.roughness = 1.0
+			mi.set_surface_override_material(s, d)
+
+
 ## A scatter of angular chips (dark limestone) round a point.
 func _chips(b, c: Vector2, r: float, n: int, scl := 1.0) -> void:
 	for i in n:
@@ -346,7 +359,10 @@ func _work() -> void:
 	_timber_bank(bs, 34.8, 43.2, true, true)
 
 	# -- Round the first black stone (39, -5): the work stopped here.
-	_piece("cart", 0, Vector2(42.4, -3.6), 2.8, 1.15, -1.5)  # tipped on its side, its load spilled beside it
+	var tipped := _piece("cart", 0, Vector2(42.4, -3.6), 2.8, 1.15, -1.5)  # tipped on its side, its load spilled beside it
+	_weather_cart(tipped)
+	_piece("spoil", 0, Vector2(42.0, -2.15), 0.9, 0.3)  # the load, tipped out of its mouth
+	_chips(bw, Vector2(41.8, -2.3), 1.0, 9, 1.5)
 	_chips(bw, Vector2(41.4, -2.6), 1.3, 9, 1.1)
 	_piece("bucket", 0, Vector2(40.9, -6.4), 1.0, 1.2, 1.75)  # overturned
 	_half_cut(bw, Vector3(38.5, 0, -7.7), 0.4)
@@ -372,7 +388,7 @@ func _work() -> void:
 	_wall_piece("cut_face", 1, Vector2(66.4, 5.0), Vector2(0, -1), 1.0, 0.17)
 	_wall_piece("cut_face", 0, Vector2(41.3, 5.0), Vector2(0, -1), 0.8, 0.17)
 	_piece("spoil", 1, Vector2(66.8, -3.2), 2.4, 0.8)
-	_piece("barrow", 1, Vector2(62.6, -1.9), 0.5, 1.15, 1.2)  # a hand barrow thrown on its side
+	_piece("barrow", 1, Vector2(62.8, -2.15), 0.5, 1.15, 1.2)  # a hand barrow thrown on its side
 	_half_cut(be, Vector3(65.7, 0, -5.4), -0.5)
 	_tool_pick(be, Vector3(62.9, 0, 0.6), 2.2)
 	_tool_wedges(be, Vector3(65.2, 0, -2.0), 0.4)

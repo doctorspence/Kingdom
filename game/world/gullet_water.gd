@@ -20,7 +20,9 @@ func build_river() -> void:
 			pts.append(Vector3(p[0], 0.0, p[1]))
 		stream.points = pts
 		stream.width = Gullet.RIVER_WIDTH
-		stream.shader_material = _water_material()
+		var rm := _water_material()
+		rm.set_shader_parameter("bed_amt", 0.5)  # shallow: the bed (silt and stones) shows through
+		stream.shader_material = rm
 		g.add_child(stream)
 		# Smooth wet stones along the banks.
 		var rng := RandomNumberGenerator.new()
@@ -105,6 +107,44 @@ func _splash(pos: Vector3, radius: float) -> void:
 	g.add_child(gp)
 
 
+## A few big, very faint puffs of spray that drift up from a fall's foot (ten particles, no light of their own).
+func _mist(pos: Vector3, width: float) -> void:
+	var gp := GPUParticles3D.new()
+	gp.amount = 10
+	gp.lifetime = 3.2
+	gp.position = pos
+	gp.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
+	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(width * 0.6, 0.2, 0.5)
+	pm.direction = Vector3(0, 1, -0.3)
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.4
+	pm.gravity = Vector3.ZERO
+	pm.scale_min = 0.8
+	pm.scale_max = 1.6
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.0))
+	curve.add_point(Vector2(0.25, 1.0))
+	curve.add_point(Vector2(1.0, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = curve
+	pm.scale_curve = ct
+	gp.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(1.3, 1.3)
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_color = Color(0.7, 0.78, 0.84, 0.07)
+	mat.albedo_texture = g._soft_dot()
+	q.material = mat
+	gp.draw_pass_1 = q
+	g.add_child(gp)
+
+
 ## Waterfalls spilling from clefts in the Excavation's south wall into the river,
 ## each with a splash pool, rolling mist and a cold glow.
 func build_falls() -> void:
@@ -112,6 +152,13 @@ func build_falls() -> void:
 	var fall_mat := ShaderMaterial.new()
 	fall_mat.shader = load("res://game/world/shaders/cave_waterfall.gdshader")
 	fall_mat.set_shader_parameter("noise_tex", _water_noise)
+	var fall_mat2 := ShaderMaterial.new()
+	fall_mat2.shader = fall_mat.shader
+	fall_mat2.set_shader_parameter("noise_tex", _water_noise)
+	fall_mat2.set_shader_parameter("phase", 0.43)
+	fall_mat2.set_shader_parameter("speed", 1.15)
+	fall_mat2.set_shader_parameter("alpha_scale", 0.8)
+	fall_mat2.set_shader_parameter("tint", Color(0.62, 0.8, 0.92))
 	for x in [38.0, 48.0, 57.0]:
 		var top := 9.5
 		var wallz := 3.9
@@ -126,6 +173,17 @@ func build_falls() -> void:
 		sheet.position = Vector3(x, top * 0.5, wallz)
 		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.add_child(sheet)
+		# A second, narrower sheet a hand in front, running at its own pace with its own streaks: the fall has body.
+		var sheet2 := MeshInstance3D.new()
+		var qm2 := QuadMesh.new()
+		qm2.size = Vector2(width * 0.7, top * 0.97)
+		qm2.subdivide_depth = 24
+		qm2.subdivide_width = 3
+		qm2.material = fall_mat2
+		sheet2.mesh = qm2
+		sheet2.position = Vector3(x + (0.12 if x != 48.0 else -0.2), top * 0.5 - 0.1, wallz - 0.16)
+		sheet2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(sheet2)
 		# A rough rock lip the water pours over, and wet boulders at its foot.
 		for k in 3:
 			g._rock_chunk(Vector3(x + (k - 1) * width * 0.4, top - 0.1, wallz + 0.35), 0.5)
@@ -136,6 +194,9 @@ func build_falls() -> void:
 		pm.size = Vector2(5.6, 5.6)
 		var pmat := _water_material(Vector2(0.0, -1.0))
 		pmat.set_shader_parameter("pool", true)
+		# Foam and ripple rings where the sheet lands: the wall is the pool's v = 1 side, the sheet lands ~0.55 m out.
+		pmat.set_shader_parameter("foam_amt", 1.0)
+		pmat.set_shader_parameter("foam_c", Vector2(0.5, 0.5 + (1.1 - 0.55) / 5.6))
 		pm.material = pmat
 		pool.mesh = pm
 		pool.rotation.x = -PI / 2.0
@@ -143,5 +204,6 @@ func build_falls() -> void:
 		pool.position = Vector3(x, 0.08, wallz - 1.1)
 		g.add_child(pool)
 		_splash(Vector3(x, 0.2, wallz - 0.7), width * 0.35)
+		_mist(Vector3(x, 0.9, wallz - 0.9), width)
 		g._fog_volume(RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID, Vector3(x, 1.4, wallz - 1.0),
 				Vector3(5.0, 2.6, 4.0), Color(0.8, 0.9, 1.0), 0.12)

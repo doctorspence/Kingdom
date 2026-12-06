@@ -19,6 +19,7 @@ const CAMP := preload("res://game/world/gullet_camp.gd")
 const DIG := preload("res://game/world/gullet_dig.gd")
 const DEEP := preload("res://game/world/gullet_deep.gd")
 const WATER := preload("res://game/world/gullet_water.gd")
+const DAMP := preload("res://game/world/gullet_damp.gd")
 const SHRINE_ALCOVE := preload("res://game/world/gullet_shrine_alcove.gd")
 
 ## Carved space: [x0, z0, x1, z1, height, floor y (optional, default 0)]
@@ -180,6 +181,7 @@ func _ready() -> void:
 	camp.light_stairs()
 	_build_realism()
 	water.build_river()
+	DAMP.new(self).start()  # mud banks, wet rock, puddles, drips (waits for the rock collision)
 	_build_lights()
 	camp.build_stairs_and_ladders()
 	SHRINE_ALCOVE.new(self).build()
