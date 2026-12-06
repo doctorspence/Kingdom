@@ -137,9 +137,18 @@ var clearings := PackedVector3Array([
 	Vector3(-112, 32, 12), Vector3(29, -33, 9), Vector3(122, -84, 15), Vector3(94, 86, 8), Vector3(64, -55, 8),
 	Vector3(102, -51, 8), Vector3(0, -108, 14), Vector3(12, -50, 8), Vector3(-92, 8, 7), Vector3(40, 127, 8),
 	Vector3(105, 26, 13), Vector3(-46, 90, 6), Vector3(-36, 114, 5), Vector3(-150, -98, 14),
+	# The felled clearing and the felling's trampled edges along Mill Lane (Gullet overhaul, area 0).
+	Vector3(-124, -78, 15), Vector3(-116, -64, 8), Vector3(-111, -54, 6),
 ])
 
 # Places kept clear of trees and rocks: (x, z, radius).
+# The felled clearing the quarry camp cut for timber (centre, radius), and the Mill Lane stretch
+# that is walled in by woods (weir to the clearing); see forest() and lane_woods().
+const FELLED := Vector2(-124.0, -78.0)
+const FELLED_R := 25.0
+var LANE_WOOD := PackedVector2Array([Vector2(-94, -20), Vector2(-100, -34), Vector2(-110, -52), Vector2(-118, -70), Vector2(-124, -86)])
+const LANE_WOOD_LEN := 72.6
+
 var keep_clear := PackedVector3Array([
 	Vector3(-49, 160, 15), Vector3(150, -140, 17), Vector3(-152, 16, 7), Vector3(-4, 111, 18),
 	Vector3(105, 26, 21), Vector3(0, -108, 19), Vector3(122, -84, 16), Vector3(-112, 32, 14),
@@ -307,7 +316,36 @@ func forest(x: float, z: float) -> float:
 	var dr := absf(z - river_z(x))
 	f = maxf(f, (0.28 + 0.2 * smoothstep(0.0, 120.0, x)) * (smoothstep(7.0, 10.0, dr) - smoothstep(13.0, 20.0, dr)))
 	# Thin the woods around the camps' approaches a little.
+	# Mill Lane's last stretch: dense enclosed woods from the weir, thinning, then the felled clearing
+	# the quarry camp has cut for its timber (Gullet overhaul, area 0).
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		f = maxf(f, 0.85 * lane_woods(x, z))
+		# A ragged edge: the woods run on toward the clearing, with tongues of trees reaching in and holes
+		# cut out, before the felling takes everything.
+		var cd := Vector2(x, z).distance_to(FELLED) + 7.0 * noise.get_noise_2d(x * 0.08 - 40.0, z * 0.08 + 70.0)
+		# Trees along the lane's verges survive deeper into the felling (the wood closes in on the lane
+		# longest), so the clearing is a reveal at the end of a tree-lined stretch, not heath from afar.
+		var lat := _line_dist(Vector2(x, z), LANE_WOOD).x
+		cd += 8.0 * smoothstep(4.0, 8.0, lat) * (1.0 - smoothstep(14.0, 22.0, lat))
+		f = minf(f, lerpf(0.03, 1.0, smoothstep(FELLED_R - 3.0, FELLED_R + 5.0, cd)))
 	return f
+
+
+## Mill Lane's woodland band (0..1): full from the weir to about (-112, -56), then receding as the
+## felling begins. Depth each side shrinks from about 36 m to 22 m. Not on the mill, the river or the quarry floor.
+func lane_woods(x: float, z: float) -> float:
+	var l := _line_dist(Vector2(x, z), LANE_WOOD)
+	var s := l.y * LANE_WOOD_LEN
+	var depth := lerpf(36.0, 22.0, smoothstep(30.0, 58.0, s))
+	var side := 1.0 - smoothstep(depth - 10.0, depth, l.x)
+	# Thinning: full woods carry on to about s=44, then a ragged band of half-cleared gaps (patches of
+	# standing trees between cut-over ground) before the felling takes everything.
+	var thin := smoothstep(40.0, 66.0, s)
+	var along := lerpf(1.0, 0.3, smoothstep(46.0, 70.0, s))
+	var patch := smoothstep(-0.25, 0.2, noise.get_noise_2d(x * 0.09 + 300.0, z * 0.09 - 120.0))
+	along *= lerpf(1.0, 0.3 + 0.7 * patch, thin)
+	var start := 1.0 - smoothstep(-24.0, -17.0, z)            # leaves the mill and the weir's banks alone
+	return side * along * start
 
 
 ## Extra ground data for the terrain shader: (leaf litter under the broadleaf
@@ -315,6 +353,9 @@ func forest(x: float, z: float) -> float:
 func ground_extra(x: float, z: float) -> Vector3:
 	var f := forest(x, z)
 	var litter := smoothstep(0.2, 0.65, f) * (0.75 + 0.25 * noise.get_noise_2d(x * 2.0 + 40.0, z * 2.0))
+	# The felled clearing: trampled dark earth under a mat of leaf litter, bark and chips, not bare pale ground.
+	var fd := Vector2(x, z).distance_to(FELLED)
+	litter = maxf(litter, (1.0 - smoothstep(FELLED_R - 9.0, FELLED_R + 2.0, fd)) * (0.7 + 0.3 * noise.get_noise_2d(x * 2.0 + 40.0, z * 2.0)))
 	# Warm sandstone: low down in the south of the scarp, the crag's skirt, the gorge banks.
 	var sand := 0.0
 	sand = maxf(sand, smoothstep(10.0, 60.0, z) * (1.0 - smoothstep(scarp_x(z) + 2.0, scarp_x(z) + 14.0, x)))
@@ -326,6 +367,8 @@ func ground_extra(x: float, z: float) -> Vector3:
 	# Worked stone: the quarry's cut faces and floor (block scars, pick marks, fresh pale stone).
 	var qd := maxf(absf(x + 150.0) - 21.0, absf(z + 100.0) - 16.0)
 	var worked := 1.0 - smoothstep(1.0, 5.0, qd)
+	# The quarry's dusty pale floor ends at the felled clearing: there the ground is trampled dark earth.
+	worked *= smoothstep(12.0, 24.0, fd)
 	return Vector3(clampf(litter, 0.0, 1.0), clampf(sand * (1.0 - worked), 0.0, 1.0), worked)
 
 
@@ -424,7 +467,11 @@ func bluebell(x: float, z: float) -> float:
 
 ## Foxglove: sparse spikes at wood edges, in clearings and on disturbed ground.
 func foxglove(x: float, z: float) -> float:
-	return (0.1 * _edge(forest(x, z)) + 0.18 * _disturbed(x, z)) * _patch(x, z, 77.0, -0.15)
+	var f := (0.1 * _edge(forest(x, z)) + 0.18 * _disturbed(x, z)) * _patch(x, z, 77.0, -0.15)
+	# Not on Mill Lane's verges (weir to quarry): a lone spike there read as a striped post (Gullet overhaul).
+	if x < -85.0 and x > -140.0 and z < -14.0 and z > -95.0:
+		f *= smoothstep(8.0, 12.0, _line_dist(Vector2(x, z), LANE_WOOD).x)
+	return f
 
 
 ## Wild garlic: damp shade by the brook and river.
@@ -443,7 +490,11 @@ func ivy(x: float, z: float) -> float:
 	var r := 0.0
 	for site: Vector2 in [Vector2(-50, 160), Vector2(150, -140), Vector2(-72, 58), Vector2(122, -84), Vector2(105, 26)]:
 		r = maxf(r, 0.5 * (1.0 - smoothstep(8.0, 20.0, p.distance_to(site))))
-	return maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	var iv := maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	# Old woodland along Mill Lane: more ivy on the floor under the trunks.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		iv = maxf(iv, 0.3 * smoothstep(0.35, 0.8, forest(x, z)) * _patch(x, z, 140.0, -0.1))
+	return iv
 
 
 ## Mushrooms and bracket fungus: shaded, damp corners where dead wood lies.
@@ -472,7 +523,11 @@ func cliffs(_x: float, _z: float) -> float:
 
 ## Fallen wood: in the woods.
 func deadwood(x: float, z: float) -> float:
-	return 0.04 + 0.35 * forest(x, z)
+	var d := 0.04 + 0.35 * forest(x, z)
+	# Mill Lane's old woodland: more fallen limbs and rotting trunks on the floor.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		d += 0.22 * smoothstep(0.3, 0.8, forest(x, z))
+	return d
 
 
 # ---- The Greenwood's trees (see GREENWOOD_OVERHAUL.md 7.1) ---------------------------
@@ -521,6 +576,23 @@ func tree_kind(x: float, z: float, roll: float) -> String:
 	var f := forest(x, z)
 	var dr := absf(z - river_z(x))
 	var p := Vector2(x, z)
+	# Mill Lane's old woodland: a mixed stand (not all broad oaks), in patches of birch and beech, with
+	# a few yews and dead snags (Gullet overhaul, area 0). Same band as lane_woods(); not the quarry brow.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0 and p.distance_to(Vector2(-150.0, -98.0)) > 32.0:
+		var n1 := noise.get_noise_2d(x * 0.06 + 500.0, z * 0.06 + 90.0)
+		var n2 := noise.get_noise_2d(x * 0.07 - 250.0, z * 0.07 + 640.0)
+		var thin := smoothstep(40.0, 66.0, _line_dist(p, LANE_WOOD).y * LANE_WOOD_LEN)
+		var lw: Array = [["yew", 0.05], ["birch", 0.12 + 0.2 * smoothstep(-0.1, 0.4, n1) + 0.08 * thin],
+				["beech", 0.1 + 0.2 * smoothstep(-0.1, 0.4, n2)], ["ash", 0.22], ["oak_dead", 0.06 + 0.06 * thin]]
+		var tot := 0.34
+		for e: Array in lw:
+			tot += float(e[1])
+		var rr := roll * tot
+		for e: Array in lw:
+			if rr < float(e[1]):
+				return e[0]
+			rr -= float(e[1])
+		return "oak"
 	# Ominous places: churchyard, barrow, quarry brow, a dark pocket deep in the East Woods.
 	var yew := 0.0
 	yew = maxf(yew, 0.9 * (1.0 - smoothstep(18.0, 34.0, p.distance_to(Vector2(-50, 160)))))
@@ -587,6 +659,8 @@ func _init() -> void:
 	roads.append(OL.road())
 	for s: Vector2 in SPAWN_CLEAR:
 		keep_clear.append(Vector3(s.x, s.y, 5.0))
+	keep_clear.append(Vector3(-131.0, -76.0, 7.0))  # woodcutters' work site A (architecture-artist: lean-to, sawpit, log sled)
+	keep_clear.append(Vector3(-106.0, -60.0, 3.5))  # woodcutters' work site B
 	keep_clear.append(Vector3(-166.5, -98.0, 7.0))  # the Gullet door
 	keep_clear.append(Vector3(-150.0, -86.0, 4.0))  # the quarry ladder
 	for lt: Array in landmark_trees:

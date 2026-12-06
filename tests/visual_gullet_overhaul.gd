@@ -2,7 +2,7 @@ extends Node
 ## Before/after viewpoints for the Gullet art overhaul (docs/gullet_overhaul/AUDIT.md lists them).
 ## Not a pass/fail check. Windowed. Loads the Tithelands once, parks the (hidden) player under the
 ## camera so streaming, culling and the cave light work as in play, and saves user://shots/go_<name>.png.
-##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_gullet_overhaul [only=name1,name2]
+##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_gullet_overhaul [only=name1,name2] [time=0.35]
 ## Spot kinds (yaw: 0 = north (-z), 90 = west, -90 = east, 180 = south; pitch in degrees, negative = down):
 ##   w  world x, z; camera h m above the terrain
 ##   d  distance s (m) along the descent tunnel from the adit mouth; yaw is added to the tunnel's direction
@@ -15,6 +15,11 @@ const SPOTS := [
 	["a0_2_lane_mid", "w", -110.0, -52.0, 2.0, 24.0, 0.0],
 	["a0_3_lane_late", "w", -118.0, -70.0, 2.0, 21.0, 0.0],
 	["a0_4_clearing", "w", -122.0, -78.0, 2.2, 55.0, -2.0],
+	# Area 0 additions (2026-12-01, area 0 build): deep in the woods, the woods opening onto the
+	# felled clearing, and from the clearing back at the wall of trees.
+	["a0_5_woods_deep", "w", -96.0, -26.0, 2.0, 29.0, 0.0],
+	["a0_6_woods_to_clearing", "w", -113.0, -58.0, 2.0, 28.0, -1.0],
+	["a0_7_clearing_back", "w", -124.0, -82.0, 2.2, -153.0, 0.0],
 	# Area 1: quarry floor, adit mouth, inside the adit, the descent
 	["a1_1_quarry_floor", "w", -140.0, -96.0, 2.0, 86.0, 0.0],
 	["a1_2_adit_mouth", "w", -158.0, -98.0, 1.8, 90.0, 2.0],
@@ -73,18 +78,22 @@ func _ready() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	var only := PackedStringArray()
+	# time=0.35 shoots at another time of day (default 0.45, late morning); the file name gets _t0.35.
+	var day_time := 0.45
 	for a in OS.get_cmdline_user_args():
 		if String(a).begins_with("only="):
 			only = String(a).substr(5).split(",")
+		if String(a).begins_with("time="):
+			day_time = String(a).substr(5).to_float()
 	var scene: Node = load("res://levels/tithelands/tithelands.tscn").instantiate()
 	get_tree().root.add_child(scene)
-	await _frames(90)
+	await _frames(600)  # ForestFelling builds over ~7 s in slices; let it finish before the first shot
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	var g: Node3D = scene.get_node("Gullet")
 	var o := g.global_position
 	var dn := get_tree().get_first_node_in_group(&"day_night")
 	if dn and dn.has_method(&"set_time"):
-		dn.call(&"set_time", 0.45)
+		dn.call(&"set_time", day_time)
 	var huds := scene.find_children("Hud", "", true, false)
 	var hud := huds[0] as CanvasLayer if not huds.is_empty() else null
 	var cam := Camera3D.new()
@@ -144,7 +153,7 @@ func _run() -> void:
 				_hide_body(player)
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("user://shots/go_%s.png" % name)
+		get_viewport().get_texture().get_image().save_png("user://shots/go_%s%s.png" % [name, "" if is_equal_approx(day_time, 0.45) else "_t%.2f" % day_time])
 		if sun:
 			sun.queue_free()
 	get_tree().quit()

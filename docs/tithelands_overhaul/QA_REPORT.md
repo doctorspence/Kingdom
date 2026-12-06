@@ -1,0 +1,185 @@
+# Tithelands overhaul: QA report (qa-reviewer, 2026-12-01)
+
+Independent review of the overhaul files listed in the task (builder H-TL3 + lighting). I ran every check myself between 13:10 and 13:44 (EST). **Heads-up:** the builder started a parallel round on grass and ground (no grass on the shrine cobbles, more varied grass) during this review, so findings about grass and ground are marked *may be superseded*. All shots were taken 13:34-13:38. They are in `%APPDATA%\Godot\app_userdata\Kingdom\shots\` (`tto_qa*_*.png`, `qa_tithe_props.png`).
+
+QA-only test files added: `tests/qa_tithe_audit.gd` (shrines, lights and solid bodies of any zone, headless) and `tests/qa_tithe_props.gd` (a close-up render of the camp and hamlet library props, windowed).
+
+## Checks
+
+| # | Check | Command / method | Result |
+|---|---|---|---|
+| 1 | Import | `--headless --import` | Clean: no parse or script errors from any file |
+| 2 | `tithe_overhaul_check` | headless | **PASS** (0 problems). `ITEMS dressing=136 solid=7 lights=9`. `CHECKSUM 3989755483` twice. 0 keep-out violations, 0 sweep hits. The raid march is identical with and without the dressing (same seconds for every raider) |
+| 3 | `zone_check`, `camp_check`, `posts_check`, `death_check`, `outpost_check`, `realm_check` | headless | **PASS** each (0 problems) |
+| 4 | `sleep_check` | headless | **PASS** (0 failures) |
+| 5 | 3-player net check | `tests/run_net_check.ps1` | **PASS**: every RESULT has its expected value (camp claim, raid, revive, loot, stealth, surge). It runs in the sandbox (`combat_test`, which uses the new `shrine.tscn` for its camp), not in the Tithelands |
+| 6 | Shrine, every zone | `qa_tithe_audit` on tithelands (incl. Gullet), highcrown, sallow_mire, combat_test | 15 shrines. All have `SpawnPoint` (0, 0.05, 1.6) rot 180 as at HEAD and the Shrine script, so the interaction is unchanged. The new collider (r 0.8, h 2.4) overlaps nothing; the old one (r 0.4) overlapped nothing either. A player capsule fits at every SpawnPoint. A 12-spot walk ring at 1.25 m is clear everywhere except 1/12 at GateYardShrine, which is blocked by something else (the ring ignores the shrine's own size) |
+| 7 | Broken references | grep of every `res://` path plus a runtime load (no "missing" warnings in the logs) | 0 missing. Every referenced file exists and is either committed or one of ours |
+| 8 | Dependence on the other session | `git diff` of our five edited files; references checked against `git status` | `tithelands.tscn` diff = hook + `patchiness` + cull lists only. `shrine.tscn`, `grass_field.gd`, `grass.gdshader` and `plant_kit.gd` diffs contain only overhaul changes. No file of ours references an uncommitted file of the other session (`tithelands_land.gd` HEAD already has `walls`, `fields` and `woodland`) |
+| 9 | Forbidden enemy-post scenes | data grep plus the check's K5 | None used. `enemy_post.gd` matches on file name (`crate.tscn` etc.) and `is Campfire`. Our `.scn` library pieces are neither |
+| 10 | Collision / navigation | check sweeps plus the audit's solid list | 11 solid bodies (bench, 3 woodstacks, trough, hitching rail, lean-to poles, 4 lantern posts), all 4.5 m or more off the road and lane lines. Nothing traps a player |
+| 11 | Intro cinematic | `visual_intro walls` | 3 trouble spots at world z -477/-390/-353 (Highcrown and crypt segments, not ours). The final "country"/"player" keys run along x ≈ 0 / the player line; our nearest solids (lantern posts) are 8+ m off it |
+| 12 | Performance | `perf_zone` x2 normal and x2 `hide:OverhaulDressing,OverhaulLights` at 1920x1080, plus in-run `ab:` | See issue 6. spawn_north is **below budget** (≈88% of baseline) |
+| 13 | Lights | audit | 11 overhaul lights; **1 casts shadows** (the camp's `campfire_ring`, untamed, see issue 5). The lantern posts are off by day and on at night, as designed. The zone has 41 non-directional shadowed lights; ShadowBudget keeps 3 at a time |
+| 14 | Brief compliance | diff review | Roads, buildings, spawns and triggers were not moved (the hook only adds nodes). No inscriptions or symbols on the shrine. **But faction crosses appear via library props (issue 1)** |
+
+## Issues
+
+1. **Blocker: White Knights red crosses in the camp and the burned hamlet.** `DT19_old_shields` is a white shield with a red cross and `DT18_tattered_cloth` is a white flag on a pole with a red cross (`qa_tithe_props.png`). This confirms the orchestrator's (d) (`shots/s4_camp_wide_day.png`). The builder removed the alehouse crates for exactly this reason, and A10 and "no new canon" apply. Used at `levels/tithelands/overhaul/dressing_camp.gd:41, :50, :54` and `dressing_village.gd:98`. Owner: builder.
+2. **Should-fix (may be superseded): rut water reads as rails.** Confirmed (a): `shots/ruts_rain_day.png` shows two continuous, even, hard-edged dark strips. Causes in `ground_ribbons.gd`:
+   - The groove centre barely wanders (`:396` `0.78 ± 0.14`).
+   - The groove profile is the same Gaussian everywhere (`:404`).
+   - `df` is clamped high on most of the road.
+   - The water term `smoothstep(level, level + 0.07, …)` (`:152-153`) fills the whole groove length at once with a 7% edge.
+
+   From the gameplay camera the rain ruts barely read (`tto_qa_rain_road_north_day.png`). Owner: builder.
+3. **Should-fix (may be superseded): the road is a raised slab.** Confirmed (b). The mesh is built up over the walkable ground: the crown is +0.205 m and the shoulders +0.185 m (`ground_ribbons.gd:407-408`), and the rim is visible above the grass (`tto_qa_road_north_day.png` left edge, `tto_qa_camp_approach_day.png`). Because the ribbon has no collision, players, enemies and existing roadside props stand on the terrain, up to ~20 cm below the visible road surface. This follows from the code; my screenshots could not show the feet clearly, so it needs an in-game look. The ribbon is also wider than the baked road (span 5.2 m vs half-width 2.75), so it climbs onto the green (`tto_qa5_feet_road_day.png` vs `tto_qa6_…`). Owner: builder.
+4. **Should-fix: pale discs left of the shrine.** Confirmed (c). They are `ENV23_stone_path_pieces`, near-white cream flags (`qa_tithe_props.png` far right; `tto_qa_shrine_day.png`). Placed by `dressing_spawn.gd:17` (8 around the disc) and `dressing_village.gd:68-69` (door thresholds). They read as white blotches, not worn stone. Darken/tint them or use another piece. Owner: builder.
+5. **Should-fix: a lit campfire in the "burned" spot at the camp.** `dressing_camp.gd:60` places `hideout:Camp_Equipment/campfire_ring`. It is a burning fire with smoke and its own omni light (energy 2.96, range 9, **shadow on**), and it is not tamed by `overhaul_lights.gd`. This contradicts the comment ("something burned"), doubles lighting's L8 embers, and is the overhaul's only shadow-casting light. Owner: builder (swap for a cold piece or strip the light), lighting to confirm.
+6. **Should-fix: performance at spawn_north is under budget.** Two full runs each: with the overhaul 88.9 / 84.3 FPS, without it 96.1 / 100.6 (≈88%; the plan's budget is ≥90%). Draw calls rise by about 210 (1967 vs 1745). The other spots are within noise: camp_hearth ≈90%, still ≥100 FPS; road_checkpoint and farms show no loss.
+   - **Debris batching:** 280 debris instances in **186 MultiMeshes** (`intro.log`: "280 debris in 186 multimeshes"), only ~1.5 instances per draw. The group key (`overhaul_dressing.gd:270`, source × 24 m patch × variant) is too fine.
+   - **Fog clearing:** in-run A/B gives OverhaulLights ≈0.5 ms at spawn_north, probably the 50x56 m clearing FogVolume (`lights_data.gd:39`).
+
+   Owners: builder (batching), lighting (fog clearing).
+7. **Nit (may be superseded): the night road looks pale salmon** under the player's lantern. It reads like a smooth plastic mound against the blue-lit grass (`tto_qa_spawn_first_night.png`). Owners: builder / lighting.
+8. **Info, not ours: raiders often fail to reach the Camp Hearth.** Only 8 of 16 arrive within 90 s, **identically with and without the overhaul** (`toc1` RAID lines). This is a pre-existing raid/pathing matter for the gameplay owner.
+9. **Info: the shrine collider is bigger.** It went from r 0.4 / h 1.9 to r 0.8 / h 2.4 (4x the footprint). The new model is ~2.1 m wide, so it matches the look, and check 6 found no overlaps or blocked spawns. It is not literally "unchanged", though; the orchestrator should accept it knowingly.
+10. **Nit: no `.gdignore` in `docs/tithelands_overhaul/shots/`.** Godot imports every PNG there (`.import` files appear in `git status`). Other docs shot folders have a `.gdignore`. Owner: builder.
+11. **Nit: the `hamlet` spot in `tests/visual_tithe_overhaul.gd` puts the camera inside a ruin wall** (`tto_qa_hamlet_day.png`). Owner: builder.
+12. **Nit:** the shrine flame (a `SphereMesh`, `shrine.tscn`) reads as a pale egg inside the new roofed niche. `BN07_body_under_cloth` (`dressing_camp.gd`, C8) reads as a large beige lump from the camp path. Owners: lighting / builder.
+13. **May be superseded: grass.** Grass grows through the shrine's cobble disc (`tto_qa2_shrine_left_day.png`), and very tall dark blades fill the foreground at the camp and the lanes (`tto_qa_camp_close_day.png`). The builder is already on this.
+
+## Not tested automatically (owner 🧪 suggestions)
+- A real 2-player host/join **in the Tithelands**: both peers should see the same props and collide the same. The dressing is deterministic (same checksum on rebuild), but the net check runs in the sandbox.
+- The intro with `--intro` to the first frame, by eye.
+- Resting, dying and respawning at the Crossroads Shrine in the game.
+- Whether feet look sunk into the road (issue 3).
+
+## Verdict
+**changes_requested**: issue 1 (faction crosses) must go; issues 2-6 should be fixed or knowingly accepted. Functionally, everything I tested passes: collision, navigation, raid march, shrine function, multiplayer (sandbox) and regression.
+
+---
+
+## Recheck after the builder's fix round (qa-reviewer, 2026-12-01, 14:09-14:35)
+Builder summary: `docs/tithelands_overhaul/HANDOFF_BUILDER.md` (Round 2). Shots taken 14:31-14:35: `tto_qac*`, `tto_qar*`, `tto_qan*`, `qa_tithe_props_0..3.png` (all in `%APPDATA%\Godot\app_userdata\Kingdom\shots\`). Camp shots copied to `shots/qa_camp_day.png` and `shots/qa_camp_night.png` (player at (39, 117) looking at (45, 128): lean-to with the CP17 lantern, hearth shrine, clothesline, cooking pot).
+
+### Checks (one at a time)
+| Check | Result |
+|---|---|
+| import | clean |
+| `tithe_overhaul_check` | **PASS**. `ITEMS dressing=114 solid=7`. `CHECKSUM 1422383838` twice. Raid times identical to the baseline |
+| `zone_check`, `posts_check`, `death_check`, `realm_check` | **PASS** each |
+| `camp_check` | the first run **FAILED** one timing line ("dawn sends surviving raiders away") while the machine was loaded; the 2 reruns both **PASS**. It runs in the sandbox, and the only overhaul file it touches (`shrine.tscn`) is unchanged since round 1 → load flake, not ours |
+| `qa_tithe_audit` | 5 Tithelands shrines unchanged (SpawnPoint, collider, no overlaps). **0 shadowed overhaul lights** (10 total). Same 11 solids |
+| 3-player net check | **PASS** (68 RESULT lines, all expected values) |
+
+### Issues
+| # | Status | Evidence |
+|---|---|---|
+| 1 Red crosses | **Fixed** | No DT18/DT19/DT13 in any data file. `qa_tithe_props_0..3.png` renders **every** library prop the dressing and lights use (69): no cross or faction mark on any of them |
+| 2 Rut rails in rain | **Fixed** (by day). Pools are uneven (`ground_ribbons.gd:160-162`, 0.2 edge). `tto_qar_road_north_day.png` / `fix_spawn_rain_day.png` show no rails. At night the two ruts still read as thin even lines (`tto_qan_spawn_first_night.png`): nit |
+| 3 Raised slab | **Fixed**. Crown at most +0.08 m (`:417-418`, shoulders 0.05), so feet sink at most ~8 cm. No visible slab rim in `tto_qar_road_north_day.png` |
+| 4 Pale ENV23 discs | **Fixed** (ENV23 removed). Nit left: `DT14_stone_piles` is also pale cream (shrine cairn, camp) |
+| 5 Lit campfire_ring | **Fixed** (removed; only L8 embers at 0.4 energy remain; 0 shadowed lights) |
+| 6 Performance | **Not fixed at spawn_north.** Debris batching is fixed (128 m groups). Interleaved full runs: spawn_north **98.7/96.7 FPS with vs 118.8/117.2 without (≈83%)**, below both budgets (≥90%, and ≥100 FPS where the baseline is ≥110). camp_hearth 124.0/128.4 vs 132.4/135.6 (≈94%) passes. In-run `ab:` at spawn_north says only ~0.4-0.6 ms (dressing 0-0.36, lights ~0.2), but that method drifts with warm-up; the full runs are the plan's method. The grass changes are not included in `hide:`, so their cost isn't in either number |
+| 7 Night road pink | **Improved**: greyer under the lantern (`tto_qan_spawn_first_night.png`). Accept |
+| 8 Raiders not arriving | unchanged, not ours (identical baseline) |
+| 9 Shrine collider | unchanged, accepted |
+| 10 `.gdignore` | **Fixed**, but 34 stale `*.png.import` files from before remain in `shots/`. Delete them before committing |
+| 11 `hamlet` spot | not rechecked (test-only nit) |
+| 12 Flame egg / BN07 lump | unchanged nits |
+| 13 Grass | cobble disc now clear (`tto_qar_shrine_day.png`). Camp grass still tall and dark (`qa_camp_day.png`): nit |
+
+### Files safe to commit (ours only; each modified diff re-read, contains only overhaul changes)
+Modified: `game/world/grass_field.gd`, `game/world/plant_kit.gd`, `game/world/shrine.tscn`, `levels/common/grass.gdshader`, `levels/tithelands/tithelands.tscn`.
+New: `game/world/shrine_wayside.res`, `levels/tithelands/overhaul/` (all), `docs/tithelands_overhaul/` (after deleting the stale `shots/*.png.import`), `tests/tithe_overhaul_check.gd`, `tests/visual_tithe_overhaul.gd`, `tests/visual_tithe_lights.gd`, `tests/qa_tithe_audit.gd`, `tests/qa_tithe_props.gd`, `tools/build_shrine.gd`, `tools/build_dead_trees.gd` (each with its `.uid`).
+Not ours, do not stage: `assets/textures_painted/grass/*.import` (modified before this work), every other modified file in `git status`. `AGENT_HANDOFFS.md` has no changes now (clean vs HEAD). No overhaul file references an uncommitted file of the other session.
+
+### Final verdict
+**changes_requested, performance only.** Issues 1-5 are fixed and every functional check passes. spawn_north measures ≈83% of its no-overhaul FPS, under the plan's 5.3 budget. Either the builder and lighting cut its cost (the dressing near the spawn, the 50x56 m fog clearing), or the owner/orchestrator accepts it knowingly. If it is accepted, the commit list above is clean.
+
+---
+
+## Round 2 (qa-engineer, 2026-12-03, 18:04-19:30 EST)
+Scope: `ROUND2_PLAN.md` items 2-6 plus fence corners and smaller bushes (item 1 was blocked, not built). Every check below was run by me, one at a time where they share the port. **Measuring caveat:** other agents' Godot checks (`fortress_walk_check`, `castle_sight_check`) ran on the PC during part of this, so frame-rate numbers carry about ±8% noise. QA-only test files added: `tests/qa_tithe_walls.gd` (headless: old vs new wall runs, slumps, stone vs colliders, `raid` = raid march with the new walls vs HEAD's walls) and `tests/qa_tithe_r2.gd` (windowed: load time, every overhaul node's KeepOut violations and solid bodies, the Shrubs thinning audit; fails on floating shrubs; `free:Node` = baseline). My shots: `shots/qa2_*.png`.
+
+### Checks
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | `--headless --import` | **PASS** | exit 0, no error or warning lines |
+| 2 | Zone load, windowed 1920x1080, everything on (`qa_tithe_r2`) | **PASS** | All round-2 nodes built **15.8-16.6 s** after the start (3 runs); without the bushes node 14.3 s. **0** "cannot be normalized" lines, no other warnings. The `_stack_roof` flood is gone (cottages build in 2-53 ms each) |
+| 3 | `tithe_overhaul_check` | **PASS** (0 problems) | `ITEMS dressing=115 solid=7 lights=9`; `CHECKSUM 2103671395` twice; 0 keep-out, 0 sweep hits; all four raids identical to the no-overhaul baseline (8/16 arrive both ways, same seconds). See issue 8 for what it cannot see |
+| 4 | KeepOut of every round-2 node, windowed (`qa_tithe_r2`) | **PASS** | violations 0 for all 7 nodes (the headless check can't see walls, cottages, bushes, crows) |
+| 5 | `qa_tithe_audit` | **PASS** | 5 Tithelands shrines unchanged; **0 shadowed** overhaul lights (10 total) |
+| 6 | `qa_tithe_props` | **PASS** | 4 pictures, every library prop: no cross, heraldry or mark. The new procedural cloth (ale-stake strip, sacking, flap, rag) is plain brown/grey by code (`r2_cottages.gd:398, 482, 564, 589, 628, 673`); the ale-stake has no sign or words |
+| 7 | `zone_check`, `camp_check`, `posts_check`, `death_check`, `realm_check`, `outpost_check` | **PASS** each | `PASS: 0 problem(s)` |
+| 8 | `sleep_check` | **PASS** | `SLEEP CHECK PASSED (0 failures)` |
+| 9 | 3-player net check | **PASS** | 68 RESULT lines (same as round 1), every `=PASS`, raid/claim/revive/loot as before, no ERROR lines. It runs in the sandbox |
+| 10 | Crows: local only | **PASS (code)** | `r2_crows.gd`: no RPC, no synchronizer, no `multiplayer` call except reading `is_multiplayer_authority()` (:204) to pick local players; seeded per-flock RNG; off in headless. Not testable on a real 2-PC game here |
+| 11 | Stone walls: colliders vs stones (`qa_tithe_walls`) | **PASS** | 230 boxes, **0** collider tops > 0.4 m above the stones (no invisible walls). Every slump's collider follows its lowered height (A west 0.66 m, A south 0.75, B 0.74/0.74, C planks 0.80, RW2 1.10 above ground) and the three fallen runs are open |
+| 12 | Wall changes outside the slumps | **mostly PASS** | Only 1.5 m changed outside the slump circles, nothing raised; see issue 4 |
+| 13 | Other zones using `stone_walls.gd` | **PASS** | Only `tithelands.tscn` uses it (`tools/relayout_tithelands.gd`, `tools/route_check.gd` only name it) |
+| 14 | New wall openings | **PASS** | Fallen runs only in fields C (west) and D (west, north), 110+ m from the hearth, beyond the 70-90 m raid spawn ring, inside the zone; nothing gated sits in those fields. Lowered walls (0.66-0.8 m colliders) can now be jumped (jump 1.1 m, `player_tuning.gd:69`) but only into open fields |
+| 15 | Raid march with the new walls vs HEAD's walls (`qa_tithe_walls raid`) | **PASS by the plan's rule, not identical** | Same raiders arrive with both walls (8/16); bearings 253/324/22 identical to the frame; on bearing 119 two raiders arrive **1.6 s sooner** with the new walls (32.3/35.6 s vs 33.9/37.2 s with HEAD walls), most likely the re-cut collider boxes on the pasture B wall. Nobody is lost or slower. My strict test (0.5 s) reports this as FAIL, which also shows it can fail |
+| 16 | Bushes vs Shrubs/BakeCache | **PASS / see issue 1** | `plant_scatter.gd` builds a new MultiMesh from the cached buffer each load (the cache stores the unthinned placement first), Shrubs sits before OverhaulBushes in the tree so its deferred build runs first, the nodes are never re-readied. Measured: 399 of 1198 zeroed (33%, one thinning; two would be ~56%). Shrubs never collide; seeded; same on every peer |
+| 17 | Solid things | **PASS** | Only new solids: RickC1 (-61,129), RickC2 (-66,124), RickD (-41,46) (cylinders, also headless). Cottages, walls, hedges, bushes, crows: no colliders |
+| 18 | Intro camera path | **PASS (data)** | Every round-2 node runs KeepOut (incl. the corridor) with 0 violations; no solid within 20 m of the corridor. Not watched by eye |
+| 19 | Perf (below) | **PASS within noise**, one weak spot | |
+
+### Performance (perf_zone, 1920x1080, best-of-4 windows; warm-up run discarded)
+"Hidden" = `hide:` of all 7 overhaul nodes (bushes' Shrubs thinning stays). "Not built" = their `terrain` set to null before load, lights and crows hidden.
+| Spot | With (A1 / A2) | Hidden (B1 / B2) | Not built | Ratio (means) |
+|---|---|---|---|---|
+| spawn_north | 88.9 / 86.7 | 81.5 / 95.9 | 91.2 | **99%** (worst pair 90%) |
+| spawn_south (over fields A/B) | 132.5 / 127.5 | 136.2 / 148.3 | 147.1 | **91%** (worst pair 86%) |
+| camp_hearth | 124.8 / 105.0 | 103.1 / 124.5 | 116.1 | **101%** |
+| road_checkpoint | 98.0 / 95.3 | 91.0 / 96.6 | 98.0 | **102%** |
+| farms (field D / Farm1 side) | 107.2 / 119.8 | 130.6 / 133.6 | 131.0 | **86%**, but its own in-run A/B says the whole overhaul costs -0.04 ms (121.7 FPS): noise |
+
+Draw calls at spawn_north: 1892/1906 with vs 1744/1743 hidden (**+150**); primitives +60-90k. By node (`drawcalls`): OverhaulDressing 81, OverhaulLights 64, **OverhaulCottages 26** (budget 25); fields, walls, bushes and crows each fall under the breakdown's threshold. Triangles: Dressing 82k, Walls 44k, Fields 43k, Bushes 21k, Cottages 5k. Per-node in-run A/B (4 spots) is within ±0.6 ms noise for every node; the one cost that repeats everywhere is **crows' processing, 0.17-0.24 ms/frame** (CPU, `proc=OverhaulCrows`). The specialists' "83→70 / 83→73" did not reproduce. Biggest offenders by size: round-1 dressing + lights draws (145 at the spawn), then walls/fields triangles; the old Shrubs (8.2 M triangles zone-wide) cost the same as before because thinned shrubs are zero-scaled, not removed (issue 1).
+
+### Issues
+1. **Should-fix: thinned old shrubs float, everywhere in the zone** (owner env-B, environment-artist). `qa_tithe_r2`: **225 of the 799 kept Shrubs have their base 0.1-0.37 m above the ground; 0 without OverhaulBushes** (`free:OverhaulBushes`). Cause: `r2_bushes.gd:121-124` scales each instance's basis about its origin, which is not the plant's base, so shrinking lifts it. Also: `_thin_old_shrubs` (`:89-126`) thins **all 1198** zone shrubs (examples at (-162,-163), (88,-147)), far outside the overhaul `AREA` (`:23`) - wider than the brief allows; and removed shrubs are zero-scaled, still drawn (shrub_02 parts are 5-9k triangles each), so the thinning saves nothing. Fix: scale about the base, limit to `AREA`, drop removed instances (`visible_instance_count` after compacting the buffer).
+2. **Should-fix: hurdle/plank repairs taller than their collider** (owner arch, architecture-artist). The repaired slumps lower the collider (tops 0.74-0.80 m) but the hurdle is built to full height (`r2_walls.gd:444-445`, top ~0.98 m) and the planks to ~1.0 m (`:475-480`). With a 1.1 m jump, a player can pass through the top 20-25 cm of a visible repair. Fix: keep the collider at full height where a repair stands (SLUMPS share 1.0 for those four, keep the visual dip) or add a box to the repair.
+3. **Should-fix: Farm1 is "fled" but lit at night** (owner light, lighting-atmosphere-artist). `lights_data.gd:60` gives Farm1 (-46,84) window pools; `qa2_farm1_night.png` shows it glowing warm while its chimney is cold (6.4/6.6). Remove it from `WINDOW_HOUSES`. Its baked panes also glow (not ours): technical-director to decide.
+4. **Nit: side effects of splitting wall runs** (owner arch). (a) `stone_walls.gd:202-206` restarts piers at each run, so RW2 gained two piers hard against the slump (`qa2_close_rw2_day.png`). (b) SLUMP RW1 (-4.72,131) sits in a gap that already existed at HEAD (no wall within 3.5 m): that entry changes nothing. (c) The field C planks slump drops a 1.25 m stub beside the gate (-53.9..-54.4, 121.3..121.8): that gate is now ~4.75 m wide, not 3.5. Harmless, but not as planned. (d) `SLUMPS` is Tithelands data inside a shared `game/world` script; fine while only this zone uses it.
+5. **Nit: the ale-stake reads as a toy** (owner arch): a pale pole with a bright mint low-poly ball (`r2_cottage_alehouse_day.png`, `qa2_alehouse_night.png`). Darker wood, a rougher, duller bush.
+6. **Nit: RickA** (owner env-B): non-solid by the technical-director's decision, but at 3+ m it is easy to walk into, and its dome reads as a smooth brown mound (`qa2_rain_hurdle2_day.png`).
+7. **Nit: crows at night** read pale grey against the sky when circling (`qa2_fieldA_night.png`) (owner crows, creature-enemy-artist). By day they read as black birds on the gallows beam (`qa2_fieldA_day.png`).
+8. **Info, test gap** (owner technical-director, `tests/tithe_overhaul_check.gd`): its round-2 KeepOut count is empty headless for walls, cottages, bushes and crows (they skip in headless), and its sweeps only report hits from Dressing/Lights (`:131`), so the ricks are never swept. My windowed `qa_tithe_r2` covers KeepOut (0), and the ricks are 30+ m from every sweep line.
+9. **Info:** cottage foundation moss (plan 3.3) is switched off (`r2_cottages.gd:291-293`) after it built non-finite geometry and hung the load; that acceptance item is not delivered.
+
+### Not tested (owner 🧪)
+A real 2-PC game in the Tithelands (crows lifting differently per player is by design); cloth sway and crow flight in motion (only stills); the intro by eye; how the fields and hedges feel to walk through.
+
+### Verdict
+**changes_requested**: no blockers, every functional check passes and the frame rate is inside the budget within the noise. Fix issues 1-3 (floating shrubs zone-wide, repairs taller than their collider, the lit fled farm); 4-7 are nits.
+
+### Files safe to commit (round 2; each modified diff re-read: round-2 changes only)
+Modified: `game/world/stone_walls.gd`, `levels/tithelands/tithelands.tscn` (5 nodes + cull lists only), `levels/tithelands/overhaul/{overhaul_dressing,overhaul_lights,lights_data,ground_ribbons,dressing_spawn,dressing_village}.gd`, `tests/tithe_overhaul_check.gd`, `tests/visual_tithe_overhaul.gd`, `docs/tithelands_overhaul/QA_REPORT.md`.
+New (each `.gd`/`.gdshader` with its `.uid`): `levels/tithelands/overhaul/{r2_fields,r2_walls,r2_cottages,r2_crows,r2_bushes,fence_run,dressing_r2_fields,dressing_r2_walls,dressing_r2_cottages}.gd`, `levels/tithelands/overhaul/materials/{light_pools,distant_life}.gd`, `levels/tithelands/overhaul/r2_arch/` (all), `levels/tithelands/overhaul/r2_plants/` (all), `tests/visual_tithe_crows.gd`, `tests/qa_tithe_walls.gd`, `tests/qa_tithe_r2.gd`, `docs/tithelands_overhaul/ROUND2_PLAN.md`, `docs/tithelands_overhaul/shots/r2_*.png`, `docs/tithelands_overhaul/shots/qa2_*.png`.
+Not ours, do not stage: `tithelands_land.gd`, `outpost_layout.gd`, `game/world/outpost.gd`, `plant_scatter.gd` (unchanged), every other entry in `git status`, and the other session's staged deletions in the index.
+
+### Recheck (2026-12-03, after the owners' fixes)
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| R1 | Bushes: 0 floating/sunk, thinning only in AREA, removed instances dropped, deterministic, safe with BakeCache | PASS | `qa_tithe_r2`: Shrubs 1111 instances, 0 zero-scaled, 0 floating, 0 sunk; inside AREA kept/removed/shrunk 190/87/161; same counts on reload (cache path). Scales about the base (`r2_bushes.gd`), seed fixed |
+| R2 | Walls: repair colliders match visible tops | PASS | `qa_tithe_walls` PASS; hurdle/plank collider tops 0.99-1.00 m (SLUMPS share 0.8) |
+| R3 | RW2 piers | nit, unchanged | `qa2_recheck_rw2_day.png`: still two piers beside the slump |
+| R4 | Foundation moss back, load time, warnings | PASS | windowed load 14.7 s, 0 "cannot be normalized"; moss visible |
+| R5 | Ale-stake look | PASS | `qa2_recheck_alestake_day.png`: dark pole, duller bush |
+| R6 | Farm1 dark at night | looks PASS, **code FAIL** | `qa2_recheck_farm1_night.png` dark; but see blocker R-B1 |
+| R7 | Crows | PASS by day; night inconclusive | `qa2_recheck_crows_day_sky.png`: black silhouettes against the sky; at night perched birds are faint specks (`qa2_recheck_fieldA_night.png`) |
+| R8 | tithe_overhaul_check | PASS | 0 problems; checksum stable; keep-out 0; sweeps 0 blocked; raids identical to baseline at all 4 bearings (2/4, 4/4, 1/4, 1/4) |
+| R9 | qa_tithe_audit, qa_tithe_props | PASS | audit exit 0 (0 of 10 shadowed); props 4 pictures |
+| R10 | zone_check, camp_check, realm_check, sleep_check | PASS | each "PASS: 0 problem(s)" / sleep PASSED |
+| R11 | 3-player net check | PASS | 68 RESULT lines, 21 =PASS, no ERROR, =FAIL or timeout |
+| R12 | Perf A/B spawn_north (in-run `ab:`) | PASS within noise | 77.5 FPS best (busy PC), every overhaul node ±0.35 ms, crows' processing 0.18 ms; but the run logged 2824 script errors (R-B1) |
+
+**R-B1 Blocker: Farm1 lamps are freed while WindowLights still holds them** (owner light, lighting-atmosphere-artist). `overhaul_lights.gd:359-363` calls `queue_free()` on OmniLight3Ds owned by `DayNight/WindowLights`, whose `_process` (`game/world/window_lights.gd:22-24`) still loops over them in `_lights` with no validity check. Result: `SCRIPT ERROR: Invalid assignment of property or key 'visible' ... previously freed` at `window_lights.gd:23` **every frame**: 89 in a `qa_tithe_r2` run, 745 in a shot run, 2824 in the perf run (0 in the round-2 perf run before this fix). The error aborts the loop, so every lamp after the freed one in the list also stops following day/night, and printing an error each frame costs frame time. ShadowBudget is safe (it checks `is_instance_valid`); DistanceCull doesn't list DayNight. Safe fix, either: (a) before freeing, remove the lamp from WindowLights' list (`wl._lights.erase(l)`), or better, give WindowLights a small `remove_near(pos, r)` method; or (b) don't create them: have WindowLights skip panes near Farm1, e.g. with a skip list the overhaul sets before WindowLights' 0.5 s scan. Setting `visible=false` or energy 0 alone does not work, because WindowLights overwrites both every frame. The `window_lights.gd` change needs its owner's agreement (shared system).
+
+Remaining nits: RW2 piers (4a), field C gate width (4c), RickA (6), crows at night (7).
+
+**Final verdict: changes_requested.** One blocker (R-B1); everything else passes. After R-B1 is fixed, rerun `qa_tithe_r2` and grep its log for `SCRIPT ERROR`; that count should be 0.
+
+Files safe to commit: unchanged from the list above, plus `docs/tithelands_overhaul/shots/qa2_recheck_*.png`. `overhaul_lights.gd` only after R-B1 is fixed.

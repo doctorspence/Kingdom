@@ -7,6 +7,9 @@ extends Node3D
 @export var light_energy := 2.6
 @export var light_range := 11.0
 @export var flame_height := 0.9
+## Opt-in (the Gullet sets it): thin wispy smoke that thins out as it rises, plus more sparks,
+## instead of the round soft puffs.
+@export var wispy_smoke := false
 
 const STONE := preload("res://levels/common/materials/rock.tres")
 const BARK := preload("res://levels/common/materials/bark.tres")
@@ -99,8 +102,11 @@ func _build_flames() -> void:
 	sprite.width = 64
 	sprite.height = 64
 	add_child(_particles(sprite, 26, 0.9, Color(1.0, 0.75, 0.3, 0.9), Color(0.9, 0.2, 0.03, 0.0), 0.5, 0.2, 1.4, true))
-	add_child(_particles(sprite, 8, 3.5, Color(0.2, 0.2, 0.2, 0.28), Color(0.1, 0.1, 0.1, 0.0), 0.9, 0.5, 1.0, false, 0.9))
-	add_child(_particles(sprite, 6, 2.2, Color(1.0, 0.8, 0.4, 1.0), Color(1.0, 0.3, 0.05, 0.0), 0.06, 0.02, 3.0, true))
+	if wispy_smoke:
+		_build_wisps(sprite)
+	else:
+		add_child(_particles(sprite, 8, 3.5, Color(0.2, 0.2, 0.2, 0.28), Color(0.1, 0.1, 0.1, 0.0), 0.9, 0.5, 1.0, false, 0.9))
+		add_child(_particles(sprite, 6, 2.2, Color(1.0, 0.8, 0.4, 1.0), Color(1.0, 0.3, 0.05, 0.0), 0.06, 0.02, 3.0, true))
 
 
 func _particles(texture: Texture2D, amount: int, lifetime: float, from: Color, to: Color, size: float, size_jitter: float, rise: float, glow: bool, lift := 0.3) -> GPUParticles3D:
@@ -153,3 +159,68 @@ func _build_light() -> void:
 	_light.position.y = 0.8
 	_light.shadow_enabled = true
 	add_child(_light)
+
+
+## Thin, tall wisps: narrow soft strands that drift sideways, widen a little, and fade out
+## well below the roof; and a handful of sparks that rise and die.
+func _build_wisps(glow_sprite: Texture2D) -> void:
+	var strand := GradientTexture2D.new()
+	strand.fill = GradientTexture2D.FILL_RADIAL
+	strand.fill_from = Vector2(0.5, 0.5)
+	strand.fill_to = Vector2(0.5, 0.0)
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1, 1, 1, 1))
+	sg.add_point(0.55, Color(1, 1, 1, 0.35))
+	sg.set_color(2, Color(1, 1, 1, 0))
+	strand.gradient = sg
+	strand.width = 32
+	strand.height = 64
+	var p := GPUParticles3D.new()
+	p.amount = 22
+	p.lifetime = 5.0
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 9, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.18
+	pm.direction = Vector3.UP
+	pm.spread = 8.0
+	pm.initial_velocity_min = 0.5
+	pm.initial_velocity_max = 0.9
+	pm.gravity = Vector3(0, 0.12, 0)
+	pm.damping_min = 0.1
+	pm.damping_max = 0.2
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.35
+	pm.turbulence_noise_scale = 1.6
+	pm.scale_min = 0.7
+	pm.scale_max = 1.3
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.5))
+	curve.add_point(Vector2(1.0, 1.5))
+	var ct := CurveTexture.new()
+	ct.curve = curve
+	pm.scale_curve = ct
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.32, 0.29, 0.27, 0.0))
+	ramp.add_point(0.15, Color(0.32, 0.29, 0.27, 0.13))
+	ramp.set_color(2, Color(0.25, 0.24, 0.24, 0.0))
+	var rt := GradientTexture1D.new()
+	rt.gradient = ramp
+	pm.color_ramp = rt
+	p.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.3, 0.95)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = strand
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.disable_receive_shadows = true
+	quad.material = mat
+	p.draw_pass_1 = quad
+	p.position.y = 0.4
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	add_child(_particles(glow_sprite, 10, 1.5, Color(1.0, 0.7, 0.3, 0.55), Color(1.0, 0.3, 0.05, 0.0), 0.018, 0.006, 1.9, true))

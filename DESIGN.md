@@ -1,7 +1,7 @@
 # KINGDOM: Design Document
 
 *Working title. A living document that we update as we build and playtest.*
-*Last updated: 2026-11-28 (the whole world goes hand-painted; moonlit nights; 12.1). Before that 2026-11-25 (White Knights emblem and palette, hand-painted outpost; 12.1). Before that 2026-11-22 (combat rhythm pass).*
+*Last updated: 2026-12-05 (the whole world goes hand-painted; moonlit nights; 12.1). Before that 2026-11-25 (White Knights emblem and palette, hand-painted outpost; 12.1). Before that 2026-11-22 (combat rhythm pass).*
 
 > **How to read this.** Sections 1–12 describe the game: what players see and do. Section 13 is the technical plan: how we build it. Numbers marked *(start)* are first guesses. We tune them by playing.
 
@@ -40,6 +40,54 @@
 3. **Loot worth bleeding for.** Random rolls on Rare and up, named rares, boss uniques, and rarity colors that pop against a gray world.
 4. **Friends make it possible, not easy.** Real roles (tank, healer, damage), revives that cost flasks, enemies that scale with your group.
 5. **Bleak, heroic, and a little funny.** A cryptic world with gallows humor in item text and NPCs.
+
+---
+
+## 1A. Character attachment, immersion & earned progression
+**ESTABLISHED — OWNER DESIGN DIRECTION (2026-12-05)**
+
+KINGDOM should make players care deeply about the character they create and the life that character builds in the world. The goal is not merely to keep players occupied with rewards, checklists, currencies, popups, or arbitrary progression systems. The goal is to make the player feel that they are developing a personal identity and history inside a believable, dangerous medieval world.
+
+**Core experience promise**
+
+> KINGDOM is a world where players develop an attachment to their characters, equipment, settlements, relationships and accomplishments. The player should feel like they are building a life and reputation in a dangerous medieval world—not completing a checklist of game mechanics.
+
+**Design pillars**
+1. **Character ownership.** Appearance, class, weapons, armor, abilities, skills, choices and accomplishments should make a character feel individually owned. Avoid making characters feel disposable or interchangeable.
+2. **Earned, felt progression.** Growth must change what the player can do, how they approach danger, what equipment they can use effectively, and how they are perceived. Numerical increases are useful only when supported by noticeable gameplay or identity changes.
+3. **A world that exists beyond the player.** Locations, settlements, factions, NPCs, roads, ruins and conflicts should have histories and practical reasons to exist. The world should not feel like a stage that waits for the player to activate it.
+4. **Freedom and agency.** Allow players to develop in different directions, explore at their own pace, prepare, retreat, return stronger and make meaningful decisions. Do not force every player through one narrow progression path.
+5. **Discovery over notification.** Hidden places, useful resources, rare equipment, lore and threats should reward curiosity. Do not over-explain mysteries or constantly announce that something is special.
+6. **Belonging and investment.** Factions, allies, shared camps and settlements should give players people, places and causes to care about. Character and settlement progression should reinforce each other.
+7. **Emergent personal stories.** Systems should create memorable situations through combat, exploration, risk, cooperation, preparation and player interaction. The game should leave room for stories that were not scripted as quests.
+8. **A grounded, coherent loop.** Explore → encounter danger → discover something valuable or meaningful → return, recover and prepare → improve → venture farther. Each step should make sense within the world.
+
+**Progression should be legible in the fiction**
+- Character level represents broad development, but should not be the only meaningful measure of growth.
+- Skills and abilities should create new options and recognizable playstyles.
+- Equipment should communicate history, craftsmanship, rarity and achievement through function and appearance—not only color or inflated numbers.
+- Exploration should expand the player's knowledge of places, threats, people and opportunities.
+- Settlement development should visibly improve protection, capability, services and identity.
+- Faction and relationship progression should change access, trust, recognition or consequences where appropriate.
+
+**Avoid the gimmick trap**
+- Avoid excessive XP popups, reward fireworks, arbitrary currencies and constant celebratory notifications.
+- Avoid loot inflation that makes most discoveries disposable or meaningless.
+- Avoid rarity systems that rely only on color labels without clear functional or narrative distinction.
+- Avoid daily chores, battle-pass-like pressure, artificial timers and engagement mechanics that exist mainly to pull the player back.
+- Avoid quest markers and UI instructions that replace observation and discovery everywhere.
+- Avoid mechanics that have no believable purpose in the world or that contradict the game's established rules.
+
+**Quality test for every major system**
+Before approving a feature, ask:
+- Does it strengthen character identity, world believability, meaningful choice, discovery, belonging or earned progression?
+- Does the player understand why this system exists in the world?
+- Does it create a meaningful decision or a memorable experience?
+- Does it respect the player's time without turning play into chores?
+- Would the system still be satisfying if its popups, reward fanfare and UI celebration were removed?
+If a system mainly exists to manufacture engagement or inflate playtime, simplify it or remove it.
+
+This philosophy is a design requirement for future systems, not permission to silently change existing mechanics. Specific implementation changes still require review against current code, balance and focused design documents.
 
 ---
 

@@ -11,8 +11,8 @@ extends Node3D
 ## - Each zone also has an "oracle": a copy of its scene that never enters the tree, whose ground
 ##   answers heights while the zone itself isn't loaded (the seams need the neighbour's edge).
 ## - Loading a zone: instance it, leave out the shared parts and the ways and stand-ins between
-##   zones, give its ground its neighbours and seams, start reading its builders' saved copies in
-##   the background (BakeScene), then add its parts a few at a time, frame by frame.
+##   zones, give its ground its neighbours and seams, put its ground and building pads in, then
+##   add its parts a few at a time, frame by frame (builders read their saved copies, BakeScene).
 ## - Where two loaded zones meet their edge walls open (KEEP_CLOSED stretches stay walled);
 ##   while a neighbour isn't loaded the walls stay, so nobody walks off into nothing. The
 ##   Tithelands' painted castle on the skyline shows only while Highcrown isn't loaded.
@@ -320,15 +320,12 @@ func _begin(id: String) -> void:
 	_note_edges(root)
 	zones[id] = root
 	_state[id] = "fetching"
-	# The builders' saved copies: start reading them on worker threads.
-	var t := _terrain(root)
-	for n in [t] + root.find_children("*", "", true, false):
-		if n and n.has_method(&"scene_key") and n.has_method(&"scene_kind"):
-			var k: String = n.call(&"scene_key")
-			if k != "":
-				BakeScene.prefetch(n.call(&"scene_kind"), k)
-	# Its parts are added a few a frame; the root goes in first, empty.
-	var parts: Array = root.get_children()
+	# The builders read their own saved copies (BakeScene.load_holder) as they are added. Don't start reading
+	# them early on worker threads (BakeScene.prefetch): with the castle's copies that crashed the game about
+	# one time in three (2026-12-04: 4 of 12 loads, 0 of 24 without), and loading was no faster.
+	# Its parts are added a few a frame; the root goes in first, with only its ground and Places, so the
+	# ground finds the building pads (SculptedTerrain.pad_root) as it does when a zone is loaded whole.
+	var parts: Array = root.get_children().filter(func(p: Node) -> bool: return p.name != &"Terrain" and p.name != &"Places")
 	for p in parts:
 		root.remove_child(p)
 	# The enemy spawner last: it fills the zone's spawn points the frame it arrives, so they must all be there.
@@ -421,8 +418,6 @@ func _step_loading() -> void:
 		if root == null:
 			continue
 		if _state[id] == "fetching":
-			if not BakeScene.all_ready():
-				return
 			_state[id] = "adding"
 			add_child(root)
 		var parts: Array = _parts[id]

@@ -13,6 +13,15 @@ const STONE := "res://levels/common/materials/dark_stone.tres"
 const WOOD := "res://levels/common/materials/wood.tres"
 const DARK_WOOD := "res://levels/common/materials/dark_wood.tres"
 
+## Builders for each area (a RefCounted holding this node, see the file headers).
+const TIMBERS := preload("res://game/world/gullet_timbers.gd")
+const CAMP := preload("res://game/world/gullet_camp.gd")
+const DIG := preload("res://game/world/gullet_dig.gd")
+const DEEP := preload("res://game/world/gullet_deep.gd")
+const WATER := preload("res://game/world/gullet_water.gd")
+const DAMP := preload("res://game/world/gullet_damp.gd")
+const SHRINE_ALCOVE := preload("res://game/world/gullet_shrine_alcove.gd")
+
 ## Carved space: [x0, z0, x1, z1, height, floor y (optional, default 0)]
 const CARVES := [
 	[-59, 16, -42, 34, 6],            # 1 entrance yard
@@ -58,10 +67,14 @@ const RIVER_WIDTH := 1.9
 ## Torch and fire lights, in map pixels: [px, py, brightness, height]
 const LIGHTS := [
 	[120, 612, 0.8, 2.2], [255, 612, 0.8, 2.2], [440, 575, 0.6, 2.2], [300, 395, 0.6, 2.2], [545, 372, 0.6, 2.2],
-	[1000, 402, 0.6, 2.2], [590, 262, 0.9, 5.8], [945, 262, 0.9, 5.8], [575, 500, 0.9, 3.5], [950, 500, 0.9, 3.5],
+	[1000, 402, 0.6, 2.2], [590, 262, 1.4, 5.8], [945, 262, 1.4, 5.8], [575, 500, 1.3, 3.5], [950, 500, 1.3, 3.5],
 	[1045, 178, 0.9, 5.8], [1350, 178, 0.9, 5.8], [1040, 460, 0.9, 3.5], [1350, 455, 0.9, 3.5], [1190, 490, 0.5, 2.2],
 	[1190, 570, 0.5, 2.2], [520, 430, 0.5, 2.2], [1190, 636, 0.6, 2.2], [785, 820, 0.8, 3.0], [1270, 700, 0.8, 3.0],
 	[240, 730, 0.4, 2.2], [900, 606, 1.0, 2.5], [1090, 330, 0.8, 3.5], [1000, 740, 0.6, 4.0],
+	# camp, second pass: tents, east half, deck archers
+	[670, 472, 1.1, 3.2], [825, 475, 1.1, 3.2], [880, 445, 1.2, 3.6], [650, 292, 1.0, 5.4], [880, 292, 1.0, 5.4],
+	# Excavation, round 3: the falls wall, the north gallery, the east block stack
+	[1130, 463, 1.1, 3.0], [1230, 463, 1.1, 3.0], [1120, 166, 1.0, 5.0], [1235, 166, 1.0, 5.0], [1345, 285, 1.0, 3.2],
 ]
 
 ## Pillars in the deep chamber (cover from Harl's Black Shard): map pixels.
@@ -74,10 +87,15 @@ const HOLE_SCALE := 0.6
 const SHAFT_ENERGY := 11.0
 const SHAFT_NIGHT := 0.12
 const SHAFT_BOUNCE := 0.5
-const SHAFT_HAZE_ALPHA := 0.006
+const SHAFT_HAZE_ALPHA := 0.12
+const SHAFT_DAY_COLOR := Color(0.86, 0.88, 0.9)
+const SHAFT_NIGHT_COLOR := Color(0.45, 0.6, 0.95)
 
 var _shaft_lights: Array = []  # [Light3D, day energy]
-var _shaft_mat: StandardMaterial3D
+var _shaft_mat: ShaderMaterial
+var _shaft_haze: Array = []
+var _shaft_motes: Array = []
+var _mote_mat: StandardMaterial3D
 
 ## Ceiling holes: [x, z, radius, ceiling y at that spot]
 const SHAFTS := [
@@ -144,40 +162,29 @@ func _ready() -> void:
 	_roughen(combiner)
 	_build_cave_detail(mat)
 	_build_shafts()
-	_build_timbers()
-	_build_rails()
-	_build_scaffolds()
+	# The builders for each area live in their own files (split out 2026-12-04, no visual change).
+	# The order here is the build order: it fixes the node order and the sequence of random numbers.
+	var camp = CAMP.new(self)
+	var dig = DIG.new(self)
+	var deep = DEEP.new(self)
+	var water = WATER.new(self)
+	TIMBERS.new(self).build()
+	dig.build_rails()
+	camp.build_scaffolds()
 	_build_atmosphere()
-	_build_falls()
-	_build_camp()
-	_build_dig_dressing()
-	_build_props()
-	_build_cave_assets()
+	water.build_falls()
+	camp.build_camp()
+	dig.build_dressing()
+	_build_props(deep)
+	deep.build_cave_assets()
 	GulletProps.place(self)
-	_light_stairs()
+	camp.light_stairs()
 	_build_realism()
-	_build_river()
+	water.build_river()
+	DAMP.new(self).start()  # mud banks, wet rock, puddles, drips (waits for the rock collision)
 	_build_lights()
-	_build_stairs_and_ladders()
-
-
-## Rope rails on both sides of the bridge (solid, so nobody walks off it).
-func _build_rails() -> void:
-	for z in [-16.65, -15.15]:
-		var rail := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(7.2, 1.0, 0.1)
-		cs.shape = box
-		rail.add_child(cs)
-		rail.position = Vector3(29.0, 4.5, z)
-		add_child(rail)
-		# Posts every 1.2 m with a wooden top rail and a rope rail below it.
-		for k in 7:
-			_timber(Vector3(25.6 + k * 1.2, 4.55, z), 1.1, 0.1, 0.1, 1)
-		_timber(Vector3(29.0, 5.08, z), 7.2, 0.07, 0.1, 0)
-		var rope := _timber(Vector3(29.0, 4.55, z), 7.2, 0.035, 0.035, 0)
-		rope.material_override = _rope()
+	camp.build_stairs_and_ladders()
+	SHRINE_ALCOVE.new(self).build()
 
 
 func _box(pos: Vector3, size: Vector3, color: Color, rot_y := 0.0, solid := true, wooden := false) -> Node3D:
@@ -204,13 +211,9 @@ func _box(pos: Vector3, size: Vector3, color: Color, rot_y := 0.0, solid := true
 
 
 ## Crates, carts, bedrolls and the black stone: graybox set dressing.
-func _build_props() -> void:
-	# Entrance yard: broken barricade, carts.
-	_asset("Wooden_Structures/barricade", px(160, 600), 0.3, true)
-	_asset("Mining_Equipment/mine_cart_empty", px(200, 700), 0.8, true)
-	_asset("Storage_Containers/crate_large", px(240, 650), 0.0, true)
-	_asset("Storage_Containers/barrel_small", px(255, 640) + Vector3(0.6, 0, 0.8), 0.0, true)
-	_asset("Storage_Containers/crate_broken", px(180, 680), 1.1)
+func _build_props(deep) -> void:
+	# Entrance yard: its dressing lives in gullet_yard.gd (Gullet art overhaul, area 2).
+	preload("res://game/world/gullet_yard.gd").build(self)
 	var crate_kinds := ["crate_large", "crate_small", "crate_open", "barrel_small", "crate_large", "crate_broken"]
 	for ci in 6:
 		var pp: Array = [[600, 500], [620, 505], [610, 480], [930, 500], [945, 480], [660, 255]][ci]
@@ -218,10 +221,10 @@ func _build_props() -> void:
 	for p in [[620, 440], [640, 455], [690, 500]]:
 		_asset("Camp_Equipment/bedding_open", px(p[0], p[1]), 0.4)
 	# Excavation: an ore cart and the black stone formations (shard crystals).
-	_shards(px(1090, 380), 0.8, 11)
-	_shards(px(1340, 420), 0.7, 23)
+	deep.shards(px(1090, 380), 0.8, 11)
+	deep.shards(px(1340, 420), 0.7, 23)
 	# Deep chamber: the exposed black stone in the south wall, and rubble.
-	_shards(px(1000, 820), 1.6, 5)
+	deep.shards(px(1000, 820), 1.6, 5)
 	for p in [[830, 720], [900, 780], [1130, 770], [1150, 700], [990, 700]]:
 		var c := px(p[0], p[1])
 		for k in 7:
@@ -231,137 +234,255 @@ func _build_props() -> void:
 ## Daylight (or moonlight) falling through each ceiling hole: a narrow spotlight, a
 ## faint shaft in the dust, and a weak bounce off the floor beneath it.
 func _build_shafts() -> void:
-	var shaft_mat := StandardMaterial3D.new()
-	shaft_mat.albedo_color = Color(0.5, 0.7, 0.95, SHAFT_HAZE_ALPHA)
+	# Soft haze: the cone fades to nothing at its silhouette edge (no hard cone outline),
+	# at the roof hole and toward the floor, so it reads as dusty air, not a solid shape.
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never;
+uniform vec4 tint : source_color = vec4(0.8, 0.84, 0.9, 1.0);
+uniform float amount = 0.06;
+uniform float height = 6.0;
+varying float vy;
+void vertex() { vy = clamp(VERTEX.y / height + 0.5, 0.0, 1.0); }
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	f = f * f * f;
+	float fade = smoothstep(0.0, 0.25, vy) * (0.35 + 0.65 * smoothstep(1.0, 0.45, vy));
+	ALBEDO = tint.rgb;
+	ALPHA = f * fade * amount;
+}
+"""
+	var shaft_mat := ShaderMaterial.new()
+	shaft_mat.shader = sh
 	_shaft_mat = shaft_mat
-	shaft_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shaft_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shaft_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shaft_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var mote_mat := StandardMaterial3D.new()
+	mote_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mote_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mote_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mote_mat.albedo_color = Color(0.9, 0.92, 0.95, 0.5)
+	mote_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_mote_mat = mote_mat
 	for s in SHAFTS:
 		var top: float = s[3]
 		var spot := SpotLight3D.new()
 		spot.position = Vector3(s[0], top + 1.5, s[1])
 		spot.rotation_degrees = Vector3(-90, 0, 0)
-		spot.light_color = Color(0.45, 0.7, 1.0)
+		spot.light_color = SHAFT_DAY_COLOR
 		spot.light_energy = SHAFT_ENERGY
 		spot.spot_range = top + 6.0
-		spot.spot_angle = 19.0
-		spot.spot_angle_attenuation = 0.6
+		spot.spot_angle = 24.0
+		spot.spot_angle_attenuation = 1.9
 		spot.shadow_enabled = true
 		add_child(spot)
-		var fill := OmniLight3D.new()
-		fill.position = Vector3(s[0], 1.6, s[1])
-		fill.light_color = Color(0.4, 0.62, 1.0)
-		fill.light_energy = SHAFT_BOUNCE
-		fill.omni_range = 8.0
-		add_child(fill)
 		_shaft_lights.append([spot, SHAFT_ENERGY])
-		_shaft_lights.append([fill, SHAFT_BOUNCE])
 		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = s[2] * HOLE_SCALE * 0.9
-		cm.bottom_radius = s[2] * HOLE_SCALE * 2.2
+		cm.bottom_radius = s[2] * HOLE_SCALE * 2.0
 		cm.height = top
-		cm.radial_segments = 12
-		cm.material = shaft_mat
+		cm.radial_segments = 16
+		cone.material_override = shaft_mat.duplicate()
+		cone.material_override.set_shader_parameter("height", top)
+		_shaft_haze.append(cone.material_override)
 		cone.mesh = cm
 		cone.position = Vector3(s[0], top * 0.5, s[1])
 		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(cone)
+		# Dust motes drifting slowly down through the light.
+		var gp := GPUParticles3D.new()
+		gp.amount = 36
+		gp.lifetime = 9.0
+		gp.preprocess = 9.0
+		gp.position = Vector3(s[0], top * 0.55, s[1])
+		gp.visibility_aabb = AABB(Vector3(-4, -top, -4), Vector3(8, top * 1.2, 8))
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(s[2] * HOLE_SCALE * 1.2, top * 0.45, s[2] * HOLE_SCALE * 1.2)
+		pm.direction = Vector3(0.3, -1, 0.1)
+		pm.spread = 40.0
+		pm.initial_velocity_min = 0.03
+		pm.initial_velocity_max = 0.12
+		pm.gravity = Vector3.ZERO
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.15
+		pm.scale_min = 0.5
+		pm.scale_max = 1.3
+		gp.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2(0.025, 0.025)
+		q.material = mote_mat
+		gp.draw_pass_1 = q
+		add_child(gp)
+		_shaft_motes.append(gp)
 
 
 ## The roof holes follow the sky: bright and blue by day, barely there at night.
 func _process(_delta: float) -> void:
 	var k := lerpf(1.0, SHAFT_NIGHT, DayNight.night)
+	var col := SHAFT_DAY_COLOR.lerp(SHAFT_NIGHT_COLOR, DayNight.night)
 	for s: Array in _shaft_lights:
 		(s[0] as Light3D).light_energy = float(s[1]) * k
-	if _shaft_mat:
-		_shaft_mat.albedo_color.a = SHAFT_HAZE_ALPHA * k
+		(s[0] as Light3D).light_color = col
+	for m: ShaderMaterial in _shaft_haze:
+		m.set_shader_parameter("amount", SHAFT_HAZE_ALPHA * k)
+		m.set_shader_parameter("tint", col)
+	if _mote_mat:
+		_mote_mat.albedo_color.a = 0.5 * clampf(k * 1.5, 0.0, 1.0)
 
 
-## Roughs up the straight carved walls: jagged boulders and slabs jutting from every
-## wall, stalagmites on the floor, stalactites hanging from the ceiling.
-func _build_cave_detail(mat: Material) -> void:
+## Used to rough up the walls with jutting boulders, stalagmites and stalactites. The walls are
+## roughened by _roughen (and coloured by gullet_rock.gdshader), and this was a worked quarry, not a
+## natural cave, so there is nothing to add here any more (the few kept stalactites are in
+## _build_realism). Kept so the build order and the call in _ready() stay as they were.
+func _build_cave_detail(_mat: Material) -> void:
+	pass
+
+
+# ---- Quarry evidence: rubble fans, puddles (built once the floor mesh exists) ----
+
+var _chunk_meshes: Array[ArrayMesh] = []
+var _floor_grid := {}
+
+
+## A jagged lump: a box with its corners pushed about, flat-shaded faces (QuarryKit.rock_box).
+## Size 1, centred, so scale it to taste.
+func _angular_mesh(seed_value: int, jag: float, material: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242
-	var tint := StandardMaterial3D.new()
-	tint.albedo_color = Color(0.62, 0.6, 0.58)
-	tint.albedo_texture = (mat as StandardMaterial3D).albedo_texture
-	tint.normal_enabled = true
-	tint.normal_texture = (mat as StandardMaterial3D).normal_texture
-	tint.uv1_scale = Vector3(0.5, 0.5, 0.5)
-	tint.uv1_triplanar = true
-	tint.roughness = 0.85
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	QuarryKit.rock_box(st, Vector3.ZERO, Vector3.ONE, rng.randf() * TAU, rng, jag)
+	st.generate_normals()
+	st.set_material(material)
+	return st.commit()
+
+
+## Floor height at (x, z) nearest to y_hint, from the floor triangles; NAN when there is no floor.
+func _floor_y_at(x: float, z: float, y_hint: float) -> float:
+	if _floor_grid.is_empty():
+		var tris := _floor_v.size() / 3
+		for t in tris:
+			var a := _floor_v[t * 3]
+			var b := _floor_v[t * 3 + 1]
+			var c := _floor_v[t * 3 + 2]
+			var x0 := int(floorf(minf(a.x, minf(b.x, c.x))))
+			var x1 := int(floorf(maxf(a.x, maxf(b.x, c.x))))
+			var z0 := int(floorf(minf(a.z, minf(b.z, c.z))))
+			var z1 := int(floorf(maxf(a.z, maxf(b.z, c.z))))
+			for gx in range(x0, x1 + 1):
+				for gz in range(z0, z1 + 1):
+					var key := Vector2i(gx, gz)
+					if not _floor_grid.has(key):
+						_floor_grid[key] = PackedInt32Array()
+					(_floor_grid[key] as PackedInt32Array).append(t)
+	var cell := Vector2i(int(floorf(x)), int(floorf(z)))
+	if not _floor_grid.has(cell):
+		return NAN
+	var best := NAN
+	for t: int in (_floor_grid[cell] as PackedInt32Array):
+		var a := _floor_v[t * 3]
+		var b := _floor_v[t * 3 + 1]
+		var c := _floor_v[t * 3 + 2]
+		var d := (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
+		if absf(d) < 0.000001:
+			continue
+		var l1 := ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d
+		var l2 := ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d
+		var l3 := 1.0 - l1 - l2
+		if l1 < 0.0 or l2 < 0.0 or l3 < 0.0:
+			continue
+		var y := l1 * a.y + l2 * b.y + l3 * c.y
+		if absf(y - y_hint) < 1.2 and (is_nan(best) or absf(y - y_hint) < absf(best - y_hint)):
+			best = y
+	return best
+
+
+## Where a worked tunnel's floor meets its wall: from the nominal wall step inward until floor is found.
+## Returns Vector2(x, z), or (NAN, NAN).
+func _wall_foot(c: Array, along: float, side: float) -> Vector2:
+	var along_x: bool = (c[2] - c[0]) > (c[3] - c[1])
+	var span: float = (c[3] - c[1]) if along_x else (c[2] - c[0])
+	var y0: float = c[5] if c.size() > 5 else 0.0
+	for i in 24:
+		var across := side * (span * 0.5 - 0.1 * i)
+		var x: float = c[0] + along if along_x else (c[0] + c[2]) * 0.5 + across
+		var z: float = (c[1] + c[3]) * 0.5 + across if along_x else c[1] + along
+		if not is_nan(_floor_y_at(x, z, y0)):
+			return Vector2(x, z)
+	return Vector2(NAN, NAN)
+
+
+## The old tunnels were worked by hand: heaps of spoil kicked to the wall feet, and wet low spots.
+## Every piece is non-solid; nothing here touches the walking collision.
+func _quarry_evidence() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7311
+	var puddle_mesh := CylinderMesh.new()
+	puddle_mesh.top_radius = 1.0
+	puddle_mesh.bottom_radius = 1.0
+	puddle_mesh.height = 0.01
+	puddle_mesh.radial_segments = 14
+	puddle_mesh.rings = 1
+	puddle_mesh.cap_bottom = false
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.05, 0.07, 0.08, 0.8)
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.roughness = 0.05
+	pm.metallic_specular = 1.0
+	puddle_mesh.material = pm
 	for c in CARVES:
+		if not _is_worked_tunnel(c):
+			continue
 		var y0: float = c[5] if c.size() > 5 else 0.0
-		var hgt: float = c[4] - y0
-		var w: float = c[2] - c[0]
-		var d: float = c[3] - c[1]
-		var area := w * d
-		# Wall chunks along the four walls.
-		var steps_x := maxi(1, int(w / 2.2))
-		var steps_z := maxi(1, int(d / 2.2))
-		for side in 4:
-			var n := steps_x if side < 2 else steps_z
-			for i in n:
-				var t := (i + rng.randf()) / float(n)
-				var pos: Vector3
-				var out: Vector3
-				match side:
-					0: pos = Vector3(c[0] + w * t, 0, c[1]); out = Vector3(0, 0, -1)
-					1: pos = Vector3(c[0] + w * t, 0, c[3]); out = Vector3(0, 0, 1)
-					2: pos = Vector3(c[0], 0, c[1] + d * t); out = Vector3(-1, 0, 0)
-					_: pos = Vector3(c[2], 0, c[1] + d * t); out = Vector3(1, 0, 0)
-				for k in 0:
-					var rock := MeshInstance3D.new()
-					var sm := SphereMesh.new()
-					sm.radial_segments = 6
-					sm.rings = 3
-					sm.material = tint
-					rock.mesh = sm
-					var r := rng.randf_range(0.5, 1.5) * clampf(hgt / 4.0, 0.8, 1.8)
-					rock.scale = Vector3(r * rng.randf_range(0.7, 1.4), r * rng.randf_range(1.0, 2.6), r * rng.randf_range(0.7, 1.4))
-					rock.rotation = Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)
-					rock.position = pos + Vector3(0, y0 + rng.randf() * hgt, 0) + out * rng.randf_range(0.55, 0.9) * r * 1.2
-					add_child(rock)
-		# Stalagmites and stalactites inside the bigger rooms, kept near the walls.
-		var count := clampi(int(area / 40.0), 0, 14) if minf(w, d) >= 8.0 else 0
-		for i in count:
-			var onwall := rng.randi() % 4
-			var sx := rng.randf_range(c[0] + 0.5, c[2] - 0.5)
-			var sz := rng.randf_range(c[1] + 0.5, c[3] - 0.5)
-			match onwall:
-				0: sz = c[1] + rng.randf_range(0.5, 1.4)
-				1: sz = c[3] - rng.randf_range(0.5, 1.4)
-				2: sx = c[0] + rng.randf_range(0.5, 1.4)
-				_: sx = c[2] - rng.randf_range(0.5, 1.4)
-			var up := rng.randf() < 0.5
-			var kind := "stalagmites" if up else "stalactites"
-			_asset("Cave_Geometry/" + kind, Vector3(sx, y0 if up else c[4] - 0.15, sz), rng.randf() * TAU, false, rng.randf_range(0.7, 1.3))
-
-
-func _build_river() -> void:
-	for path in RIVER:
-		var stream := WaterStream.new()
-		var pts := PackedVector3Array()
-		for p in path:
-			pts.append(Vector3(p[0], 0.0, p[1]))
-		stream.points = pts
-		stream.width = RIVER_WIDTH
-		stream.shader_material = _water_material()
-		add_child(stream)
-		# Smooth wet stones along the banks.
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
-		for i in pts.size() - 1:
-			var a := pts[i]
-			var b := pts[i + 1]
-			var side := (b - a).cross(Vector3.UP).normalized()
-			for k in 4:
-				var base := a.lerp(b, rng.randf())
-				var sgn := 1.0 if rng.randf() < 0.5 else -1.0
-				_rock_chunk(base + side * sgn * (RIVER_WIDTH * 0.5 + rng.randf_range(0.0, 0.3)) + Vector3(0, 0.1, 0), rng.randf_range(0.15, 0.4))
+		var along_x: bool = (c[2] - c[0]) > (c[3] - c[1])
+		var length: float = (c[2] - c[0]) if along_x else (c[3] - c[1])
+		var span: float = (c[3] - c[1]) if along_x else (c[2] - c[0])
+		# Rubble fans at the wall feet.
+		for f in 1 + int(length / 12.0):
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			var foot := _wall_foot(c, rng.randf_range(1.5, maxf(1.6, length - 1.5)), side)
+			if is_nan(foot.x):
+				continue
+			var inward := Vector2(0.0, -side) if along_x else Vector2(-side, 0.0)
+			var tang := Vector2(1.0, 0.0) if along_x else Vector2(0.0, 1.0)
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for k in rng.randi_range(6, 10):
+				var out := rng.randf_range(0.05, 1.3)
+				var p2 := foot + inward * (out + 0.1) + tang * rng.randf_range(-1.0, 1.0) * (1.0 - out * 0.4)
+				var fy := _floor_y_at(p2.x, p2.y, y0)
+				if is_nan(fy):
+					continue
+				var s := rng.randf_range(0.14, 0.4) * (1.15 - out * 0.5)
+				var sz := Vector3(s * rng.randf_range(0.9, 1.5), s * rng.randf_range(0.55, 0.85), s * rng.randf_range(0.9, 1.4))
+				QuarryKit.rock_box(st, Vector3(p2.x, fy + sz.y * 0.25, p2.y), sz, rng.randf() * TAU, rng, 0.38)
+			st.generate_normals()
+			st.set_material(_chunk())
+			var fm := st.commit()
+			if fm.get_surface_count() > 0:
+				var fmi := MeshInstance3D.new()
+				fmi.mesh = fm
+				add_child(fmi)
+		# A damp low spot: the lowest of a few tries, a flat dark glossy disc (floor bumps bury its rim).
+		if rng.randf() < 0.75:
+			var best := Vector3(NAN, 9999.0, NAN)
+			for k in 8:
+				var across := rng.randf_range(-1.0, 1.0) * (span * 0.5 - 0.9)
+				var along := rng.randf_range(1.0, length - 1.0)
+				var px_: float = c[0] + along if along_x else (c[0] + c[2]) * 0.5 + across
+				var pz_: float = (c[1] + c[3]) * 0.5 + across if along_x else c[1] + along
+				var fy := _floor_y_at(px_, pz_, y0)
+				if not is_nan(fy) and fy < best.y:
+					best = Vector3(px_, fy, pz_)
+			if not is_nan(best.x):
+				var pu := MeshInstance3D.new()
+				pu.mesh = puddle_mesh
+				pu.position = best + Vector3(0.0, 0.05, 0.0)
+				pu.rotation.y = rng.randf() * TAU
+				pu.scale = Vector3(rng.randf_range(0.5, 1.0), 1.0, rng.randf_range(0.35, 0.8))
+				pu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(pu)
 
 
 func _build_lights() -> void:
@@ -370,15 +491,16 @@ func _build_lights() -> void:
 		_hung_lantern(Vector3(v.x, l[3], v.z), l[2])
 	var fire := Campfire.new()
 	fire.position = px(765, 400)
-	fire.light_energy = 3.6
+	fire.light_energy = 4.6
 	fire.light_range = 18.0
+	fire.wispy_smoke = true
 	add_child(fire)
 
 
 ## A miner's lantern hanging on its rope: every lamp light in the dungeon comes from
 ## something you can see.
 func _hung_lantern(at: Vector3, strength: float) -> void:
-	_timber_between(at + Vector3(0, 0.2, 0), at + Vector3(0, 1.4, 0), 0.025)
+	_rope_to_ceiling(at)
 	_iron_box(at + Vector3(0, 0.18, 0), Vector3(0.24, 0.05, 0.24))
 	_iron_box(at - Vector3(0, 0.18, 0), Vector3(0.22, 0.04, 0.22))
 	var glass := StandardMaterial3D.new()
@@ -397,39 +519,93 @@ func _hung_lantern(at: Vector3, strength: float) -> void:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.light_color = Color(1.0, 0.64, 0.32)
-	light.light_energy = strength * 3.8
-	light.omni_range = 11.0
-	light.omni_attenuation = 1.3
+	# Shadowless, so a tight falloff keeps each one a pool instead of a wash on the rock. The two
+	# east camp lanterns sit close to the shrine corridor and get a short range so nothing
+	# leaks through the rock into it.
+	var near_shrine := at.x > 11.0 and at.z > -1.0 and at.z < 6.0
+	light.light_energy = strength * 4.6
+	light.omni_range = 7.5 if near_shrine else 10.0
+	light.omni_attenuation = 2.0
 	add_child(light)
 	var tw := light.create_tween().set_loops()
-	tw.tween_property(light, "light_energy", strength * 4.1, randf_range(0.25, 0.5))
-	tw.tween_property(light, "light_energy", strength * 3.5, randf_range(0.25, 0.5))
+	tw.tween_property(light, "light_energy", strength * 4.9, randf_range(0.25, 0.5))
+	tw.tween_property(light, "light_energy", strength * 4.2, randf_range(0.25, 0.5))
 
 
-func _build_stairs_and_ladders() -> void:
+## Runs the lantern's rope (not solid) up to whatever is above it. Waits until the cave shell
+## and the other builders have their collision, then looks up. Ceiling within 8 m: rope to it.
+## Higher or open: an iron arm out from the nearest wall within 3 m, with a short rope. No
+## wall near: a slim iron post up from the floor.
+func _rope_to_ceiling(at: Vector3) -> void:
+	# Wait for the rough rock's collision (it is built a few frames after _ready), then two more frames.
+	for i in 90:
+		await get_tree().physics_frame
+		if i >= 6 and _rough_collision_ready():
+			break
+	for i in 2:
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	var n0 := get_child_count()
+	_rope_build(at)
+	# Thin ropes and arms cast no shadows (they would only add work to the campfire's shadow map).
+	for i in range(n0, get_child_count()):
+		var gi := get_child(i) as GeometryInstance3D
+		if gi != null:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# West stairs up to the camp walkway: 20 steps, 4 m up, running north.
-	var stairs := GrayboxStairs.new()
-	stairs.steps = 20
-	stairs.rise = 0.2
-	stairs.tread = 0.36
-	stairs.width = 3.4
-	stairs.material = _wood_pick()
-	stairs.position = Vector3(-10.5, 0.0, -6.0)
-	stairs.rotation_degrees = Vector3(0, 90, 0)
-	add_child(stairs)
-	# East ladder up to the camp walkway.
-	_ladder(Vector3(23.2, 0.0, -13.0))
-	# Ladder at the east end of the Excavation's north gallery.
-	_ladder(Vector3(64.2, 0.0, -21.0))
+
+func _rope_build(at: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	# Rays are cast in world space; `at` and every result below are Gullet-local (the Gullet sits inside the Tithelands).
+	var top := _lray(space, at + Vector3(0, 0.3, 0), Vector3.UP, 9.0)
+	if top.is_finite() and top.y - at.y < 8.0:
+		var hit_y: float = top.y + 0.05
+		_timber_between(at + Vector3(0, 0.2, 0), Vector3(at.x, hit_y, at.z), 0.025)
+		_iron_box(Vector3(at.x, hit_y - 0.04, at.z), Vector3(0.12, 0.08, 0.12))
+		return
+	var best := Vector3.INF
+	var best_d := 3.01
+	var arm_y := at.y + 0.9
+	var arm_end := Vector3(at.x, arm_y, at.z)
+	for d in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var w := _lray(space, arm_end, d, 3.0)
+		if w.is_finite():
+			var dist: float = w.distance_to(arm_end)
+			if dist < best_d:
+				best_d = dist
+				best = w
+	if best.is_finite():
+		_timber_between(Vector3(best.x, arm_y, best.z), arm_end, 0.05)
+		_iron_box(Vector3(best.x, arm_y, best.z), Vector3(0.14, 0.14, 0.14))
+		_timber_between(at + Vector3(0, 0.2, 0), arm_end, 0.025)
+		return
+	var fl := _lray(space, at, Vector3.DOWN, 8.0)
+	var fy: float = fl.y if fl.is_finite() else 0.0
+	_timber_between(Vector3(at.x, fy, at.z), arm_end, 0.05)
+	_timber_between(at + Vector3(0, 0.2, 0), arm_end, 0.025)
 
 
-func _ladder(at: Vector3) -> void:
-	var l := Ladder.new()
-	l.height = 4.0
-	l.top_exit = Vector3(0, 4.0, -0.9)
-	l.position = at
-	add_child(l)
+## A ray from a Gullet-local point in a Gullet-local direction; the hit in Gullet-local space, or Vector3.INF.
+func _lray(space: PhysicsDirectSpaceState3D, from: Vector3, dir: Vector3, length: float) -> Vector3:
+	var h := _ray(space, to_global(from), global_transform.basis * dir, length)
+	if h.has("position"):
+		return to_local(h["position"] as Vector3)
+	return Vector3.INF
+
+
+func _rough_collision_ready() -> bool:
+	for c in get_children():
+		if c is StaticBody3D and c.get_child_count() > 0:
+			var cs := c.get_child(0) as CollisionShape3D
+			if cs != null and cs.shape is ConcavePolygonShape3D:
+				return true
+	return false
+
+
+func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, dir: Vector3, length: float) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * length)
+	return space.intersect_ray(q)
 
 
 # ---- Rough cave surface -------------------------------------------------------
@@ -699,7 +875,7 @@ func _finish_rough(raw_v: PackedVector3Array, raw_n: PackedVector3Array, out_v: 
 var _wood_variants: Array[StandardMaterial3D] = []
 var _rope_mat: StandardMaterial3D
 var _iron_mat: StandardMaterial3D
-var _chunk_mat: StandardMaterial3D
+var _chunk_mat: Material
 
 
 func _wood_pick() -> StandardMaterial3D:
@@ -731,11 +907,9 @@ func _rope() -> StandardMaterial3D:
 	return _rope_mat
 
 
-func _chunk() -> StandardMaterial3D:
+func _chunk() -> Material:
 	if _chunk_mat == null:
-		_chunk_mat = (load(STONE) as StandardMaterial3D).duplicate() as StandardMaterial3D
-		_chunk_mat.albedo_color = Color(0.7, 0.64, 0.58)
-		_chunk_mat.uv1_scale = Vector3(1.4, 1.4, 1.4)
+		_chunk_mat = _rock_material(true)
 	return _chunk_mat
 
 
@@ -785,7 +959,7 @@ func _iron_box(pos: Vector3, size: Vector3) -> void:
 
 
 ## A wall torch: iron bracket, wrapped head, small flame and a flickering light.
-func _torch(pos: Vector3, energy := 3.2) -> void:
+func _torch(pos: Vector3, energy := 4.0) -> void:
 	_iron_box(pos - Vector3(0, 0.35, 0), Vector3(0.05, 0.55, 0.05))
 	var head := MeshInstance3D.new()
 	var hm := CylinderMesh.new()
@@ -812,278 +986,28 @@ func _torch(pos: Vector3, energy := 3.2) -> void:
 	add_child(flame)
 	var light := OmniLight3D.new()
 	light.position = pos + Vector3(0, 0.3, 0)
-	light.light_color = Color(1.0, 0.6, 0.28)
+	light.light_color = Color(1.0, 0.74, 0.5)
 	light.light_energy = energy
-	light.omni_range = 10.0
+	light.omni_range = 7.0
+	light.omni_attenuation = 2.6
 	add_child(light)
 	var tw := light.create_tween().set_loops()
 	tw.tween_property(light, "light_energy", energy * 1.2, randf_range(0.1, 0.22))
 	tw.tween_property(light, "light_energy", energy * 0.8, randf_range(0.1, 0.22))
 
 
+## Quarry rubble: an angular broken lump (not a squashed sphere). Non-solid, as it always was.
+## Draws the same six random numbers as before so later random placements do not shift.
 func _rock_chunk(pos: Vector3, size: float) -> void:
+	if _chunk_meshes.is_empty():
+		for i in 5:
+			_chunk_meshes.append(_angular_mesh(311 + i * 17, 0.4, _chunk()))
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radial_segments = 6
-	sm.rings = 3
-	sm.material = _chunk()
-	mi.mesh = sm
-	mi.scale = Vector3(size * randf_range(0.8, 1.5), size * randf_range(0.5, 0.9), size * randf_range(0.8, 1.4))
+	mi.mesh = _chunk_meshes[int(absf(pos.x * 7.0 + pos.z * 13.0) * 10.0) % _chunk_meshes.size()]
+	mi.scale = Vector3(size * randf_range(0.8, 1.5), size * randf_range(0.8, 1.3), size * randf_range(0.8, 1.4))
 	mi.rotation = Vector3(randf() * 0.5, randf() * TAU, randf() * 0.5)
-	mi.position = pos
+	mi.position = pos - Vector3(0.0, size * 0.22, 0.0)
 	add_child(mi)
-
-
-## Mine timbers: a post on each side with a heavy iron-banded crossbeam and corner
-## braces every few meters inside the narrow tunnels, plus torches, boards and rubble.
-## Decoration only: nothing to bump into.
-func _build_timbers() -> void:
-	var skip := [Vector2(-18, 5.4), Vector2(5.8, 30), Vector2(-45, 4.0), Vector2(49, 22.6)]
-	for c in CARVES:
-		var y0: float = c[5] if c.size() > 5 else 0.0
-		var h: float = c[4] - y0
-		var w: float = c[2] - c[0]
-		var d: float = c[3] - c[1]
-		if minf(w, d) >= 8.0 or h > 4.6:
-			continue
-		var along_x := w > d
-		var length := w if along_x else d
-		var span := d if along_x else w
-		var t := 2.0
-		var index := 0
-		while t < length - 1.0:
-			var p := Vector2(c[0] + t, (c[1] + c[3]) * 0.5) if along_x else Vector2((c[0] + c[2]) * 0.5, c[1] + t)
-			t += 4.5
-			index += 1
-			var inside := 0
-			for o in CARVES:
-				if p.x > o[0] - 1.0 and p.x < o[2] + 1.0 and p.y > o[1] - 1.0 and p.y < o[3] + 1.0:
-					inside += 1
-			var near_gate := false
-			for s in skip:
-				if p.distance_to(s) < 3.0:
-					near_gate = true
-			if inside != 1 or near_gate:
-				continue
-			# tp(): a point in this tunnel. across = sideways, along = down the tunnel.
-			var tp := func(across: float, y: float, along: float = 0.0) -> Vector3:
-				return Vector3(p.x + along, y, p.y + across) if along_x else Vector3(p.x + across, y, p.y + along)
-			for side in [-1.0, 1.0]:
-				var off: float = side * (span * 0.5 - 0.3)
-				var post := _timber(tp.call(off, y0 + (h - 0.3) * 0.5), h - 0.3, 0.42, 0.42, 1)
-				post.rotation_degrees.x = randf_range(-1.5, 1.5)
-				_rope_ring(tp.call(off, y0 + 1.1), 0.27)
-				# Corner brace from the post up to the beam.
-				_timber_between(tp.call(off, y0 + h - 1.5), tp.call(off - side * 0.95, y0 + h - 0.62), 0.16)
-			var across_axis := 2 if along_x else 0
-			_timber(tp.call(0.0, y0 + h - 0.55), span - 0.1, 0.4, 0.5, across_axis)
-			for k in [-0.28, 0.28]:
-				var band_pos: Vector3 = tp.call(span * k, y0 + h - 0.55)
-				_iron_box(band_pos, Vector3(0.1, 0.44, 0.54) if along_x else Vector3(0.54, 0.44, 0.1))
-			if index % 2 == 1:
-				var tside := 1.0 if randf() < 0.5 else -1.0
-				_torch(tp.call(tside * (span * 0.5 - 0.75), y0 + 2.0))
-			# Boards along the tunnel floor, some missing, some skewed.
-			var board_count := int(span * 0.55 / 0.32)
-			for i in board_count:
-				if randf() < 0.18:
-					continue
-				var across := (i - board_count * 0.5) * 0.32
-				var b := _timber(tp.call(across, y0 + 0.2, randf_range(-0.3, 0.3)), randf_range(2.4, 3.6), 0.05, 0.28,
-						0 if along_x else 2)
-				b.rotation.y += randf_range(-0.04, 0.04)
-			for k in 5:
-				var side2 := 1.0 if randf() < 0.5 else -1.0
-				_rock_chunk(tp.call(side2 * (span * 0.5 - randf_range(0.6, 1.4)), y0 + 0.15, randf_range(-2.2, 2.2)), randf_range(0.2, 0.5))
-
-
-## Real-looking scaffolding for the two-story walkways: uprights with rope lashings,
-## ledgers and transoms under the deck, diagonal bracing, individual deck boards, hand
-## rails and hanging lanterns.
-const SCAFFOLD_GAPS := [Vector2(-10.5, -13.4), Vector2(23.2, -13.4), Vector2(64.2, -21.5)]
-
-
-func _deck_pt(d: Array, along_x: bool, u: float, v: float, y: float) -> Vector3:
-	return Vector3(d[0] + u, y, d[1] + v) if along_x else Vector3(d[0] + v, y, d[1] + u)
-
-
-## True where a point sits over a different deck than deck `di` (rails must not cross walkways).
-func _in_other_deck(di: int, p: Vector3) -> bool:
-	for j in DECKS.size():
-		if j == di:
-			continue
-		var o: Array = DECKS[j]
-		if p.x > o[0] - 0.2 and p.x < o[2] + 0.2 and p.z > o[1] - 0.2 and p.z < o[3] + 0.2:
-			return true
-	return false
-
-
-func _build_scaffolds() -> void:
-	for di in DECKS.size():
-		var d: Array = DECKS[di]
-		var w: float = d[2] - d[0]
-		var dd: float = d[3] - d[1]
-		if maxf(w, dd) < 8.0:
-			continue  # the rope bridge has its own rails
-		var along_x := w >= dd
-		var L := w if along_x else dd
-		var W := dd if along_x else w
-		var top: float = d[4]
-		var along := 0 if along_x else 2
-		var across := 2 if along_x else 0
-		var n := maxi(1, ceili((L - 0.7) / 3.0))
-		var step := (L - 0.7) / n
-		var sides := [0.28, W - 0.28]
-		for i in n + 1:
-			var u := 0.35 + i * step
-			# Transom across the width under the deck.
-			_timber(_deck_pt(d, along_x, u, W * 0.5, top - 0.52), W, 0.2, 0.2, across)
-			for si in 2:
-				var v: float = sides[si]
-				var inward := 0.2 if si == 0 else -0.2
-				var over := _in_other_deck(di, _deck_pt(d, along_x, u, v, top))
-				if not over:
-					var upright := _timber(_deck_pt(d, along_x, u, v, (top + 1.15) * 0.5), top + 1.15, 0.3, 0.3, 1)
-					upright.rotation_degrees.x = randf_range(-0.8, 0.8)
-					_rope_ring(_deck_pt(d, along_x, u, v, top - 0.62), 0.2)
-					_rope_ring(_deck_pt(d, along_x, u, v, top + 0.58), 0.2)
-				# Diagonal bracing, alternating direction bay to bay.
-				if i < n:
-					var ua := u
-					var ub := u + step
-					var low := _deck_pt(d, along_x, ua, v - inward, 0.35)
-					var high := _deck_pt(d, along_x, ub, v - inward, top - 0.72)
-					if (i + si) % 2 == 1:
-						low = _deck_pt(d, along_x, ub, v - inward, 0.35)
-						high = _deck_pt(d, along_x, ua, v - inward, top - 0.72)
-					_timber_between(low, high, 0.17)
-					# Hand rails between uprights (skipped where stairs and ladders arrive).
-					var mid := _deck_pt(d, along_x, u + step * 0.5, v, top)
-					var open := not _in_other_deck(di, mid)
-					for g in SCAFFOLD_GAPS:
-						if Vector2(mid.x, mid.z).distance_to(g) < 2.9:
-							open = false
-					if open:
-						_timber(_deck_pt(d, along_x, u + step * 0.5, v, top + 1.05), step, 0.12, 0.14, along)
-						_timber(_deck_pt(d, along_x, u + step * 0.5, v, top + 0.55), step, 0.1, 0.12, along)
-				if i % 3 == 1 and si == 1 and not over:
-					var lp := _deck_pt(d, along_x, u, v + inward * 1.4, top + 0.95)
-					_iron_box(lp, Vector3(0.2, 0.3, 0.2))
-					var glow := MeshInstance3D.new()
-					var gm := BoxMesh.new()
-					gm.size = Vector3(0.14, 0.2, 0.14)
-					var gmat := StandardMaterial3D.new()
-					gmat.albedo_color = Color(1.0, 0.8, 0.45)
-					gmat.emission_enabled = true
-					gmat.emission = Color(1.0, 0.6, 0.2)
-					gmat.emission_energy_multiplier = 3.0
-					gm.material = gmat
-					glow.mesh = gm
-					glow.position = lp
-					add_child(glow)
-					var ll := OmniLight3D.new()
-					ll.position = lp
-					ll.light_color = Color(1.0, 0.65, 0.32)
-					ll.light_energy = 2.4
-					ll.omni_range = 9.0
-					add_child(ll)
-		# Ledgers under the deck, one on each side.
-		for si in 2:
-			var v: float = sides[si]
-			var inward := 0.2 if si == 0 else -0.2
-			_timber(_deck_pt(d, along_x, L * 0.5, v + inward, top - 0.62), L, 0.26, 0.2, along)
-		# Deck boards, each a little different.
-		var count := floori(L / 0.27)
-		for i in count:
-			var u := 0.135 + i * 0.27
-			var board := _timber(_deck_pt(d, along_x, u, W * 0.5 + randf_range(-0.03, 0.03), top + 0.02 + randf_range(-0.006, 0.006)),
-					W + randf_range(-0.05, 0.07), 0.05, 0.25, across)
-			board.rotation.y += randf_range(-0.012, 0.012)
-
-
-## One faceted crystal: a six-sided shaft with a bent, irregular point. Flat shaded.
-func _crystal_mesh(h: float, r: float, rng: RandomNumberGenerator) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sides := 6
-	var rings := [[0.0, 1.0], [0.62, 0.82 + rng.randf() * 0.1]]
-	var tip := Vector3(rng.randf_range(-0.25, 0.25) * r, h, rng.randf_range(-0.25, 0.25) * r)
-	var prev: Array = []
-	for ri in rings.size():
-		var ring: Array = []
-		for s in sides:
-			var a := TAU * s / sides + ri * 0.12
-			var rr: float = r * float(rings[ri][1]) * rng.randf_range(0.85, 1.12)
-			ring.append(Vector3(cos(a) * rr, h * float(rings[ri][0]) * 0.97, sin(a) * rr))
-		prev.append(ring)
-	for ri in prev.size() - 1:
-		var r0: Array = prev[ri]
-		var r1: Array = prev[ri + 1]
-		for s in sides:
-			var s2 := (s + 1) % sides
-			st.add_vertex(r0[s])
-			st.add_vertex(r1[s2])
-			st.add_vertex(r1[s])
-			st.add_vertex(r0[s])
-			st.add_vertex(r0[s2])
-			st.add_vertex(r1[s2])
-	var top: Array = prev[prev.size() - 1]
-	for s in sides:
-		var s2 := (s + 1) % sides
-		st.add_vertex(top[s])
-		st.add_vertex(top[s2])
-		st.add_vertex(tip)
-	st.generate_normals()
-	return st.commit()
-
-
-## Cluster of black shard crystals (the Black Shard the bandits dug up): many faceted
-## obsidian spikes leaning away from the middle, with a skirt of cracked stone.
-func _shards(pos: Vector3, scale_: float, seed_: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.025, 0.025, 0.04)
-	mat.metallic = 0.15
-	mat.metallic_specular = 0.9
-	mat.roughness = 0.12
-	mat.clearcoat_enabled = true
-	mat.clearcoat = 0.6
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.emission_enabled = true
-	mat.emission = StoneGlow.EMISSION_DIM
-	mat.emission_energy_multiplier = 0.25
-	for i in 9:
-		var big := i == 0
-		var h := scale_ * rng.randf_range(0.9, 2.6) * (1.9 if big else 1.0)
-		var r := scale_ * rng.randf_range(0.14, 0.34) * (1.6 if big else 1.0)
-		var mi := MeshInstance3D.new()
-		mi.mesh = _crystal_mesh(h, r, rng)
-		mi.material_override = mat
-		var ang := rng.randf() * TAU
-		var dist := 0.0 if big else rng.randf_range(0.25, 1.0) * scale_
-		mi.position = pos + Vector3(cos(ang) * dist, -0.05, sin(ang) * dist)
-		var lean := 0.0 if big else rng.randf_range(0.15, 0.55)
-		mi.rotation = Vector3(sin(ang) * lean, rng.randf() * TAU, -cos(ang) * lean)
-		add_child(mi)
-	for i in 8:
-		var a := rng.randf() * TAU
-		_rock_chunk(pos + Vector3(cos(a), 0.1, sin(a)) * scale_ * rng.randf_range(0.9, 1.6), scale_ * rng.randf_range(0.2, 0.4))
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var sh := CylinderShape3D.new()
-	sh.radius = scale_ * 0.5
-	sh.height = scale_ * 2.5
-	cs.shape = sh
-	body.add_child(cs)
-	body.position = pos + Vector3(0, scale_ * 1.25, 0)
-	add_child(body)
-	var glow := OmniLight3D.new()
-	glow.position = pos + Vector3(0, scale_ * 1.5, 0)
-	glow.light_color = StoneGlow.LIGHT
-	glow.light_energy = 0.35
-	glow.omni_range = 4.0
-	add_child(glow)
 
 
 var _floor_v := PackedVector3Array()
@@ -1129,21 +1053,9 @@ func _scatter_pebbles() -> void:
 		total += ar
 		areas.append(total)
 	var count := clampi(int(total * 1.6), 500, 9000)
-	var sm := SphereMesh.new()
-	sm.radial_segments = 6
-	sm.rings = 3
-	sm.radius = 0.5
-	sm.height = 1.0
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load("res://assets/textures_painted/scree/color.png")
-	mat.albedo_color = Color(0.75, 0.68, 0.62)
-	mat.normal_enabled = true
-	mat.normal_texture = load("res://assets/textures_painted/scree/normal.png")
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * 2.0
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.85
-	sm.material = mat
+	var mat := _rock_material(true)
+	# Angular chips and flakes of broken rock, not smooth pebbles.
+	var sm := _angular_mesh(2024, 0.55, mat)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -1173,14 +1085,15 @@ func _scatter_pebbles() -> void:
 		if rng.randf() < 0.07:
 			s = rng.randf_range(0.12, 0.28)
 		var bs := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
-		bs = bs.scaled(Vector3(s * rng.randf_range(0.8, 1.5), s * rng.randf_range(0.4, 0.8), s * rng.randf_range(0.8, 1.3)))
-		mm.set_instance_transform(i, Transform3D(bs, p + Vector3(0, s * 0.12, 0)))
+		bs = bs.scaled(Vector3(s * rng.randf_range(0.8, 1.5), s * rng.randf_range(0.7, 1.2), s * rng.randf_range(0.8, 1.3)))
+		mm.set_instance_transform(i, Transform3D(bs, p - Vector3(0, s * 0.18, 0)))
 		var g := rng.randf_range(0.55, 1.0)
-		mm.set_instance_color(i, Color(g, g * 0.95, g * 0.9))
+		mm.set_instance_color(i, Color(g, g * 0.97, g * 0.93))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
+	_quarry_evidence()
 
 
 # ---- Atmosphere: ground fog, hazy light shafts, waterfalls ---------------------
@@ -1207,121 +1120,10 @@ func _build_atmosphere() -> void:
 		if minf(w, d) < 8.0:
 			continue
 		_fog_volume(RenderingServer.FOG_VOLUME_SHAPE_BOX, Vector3((c[0] + c[2]) * 0.5, 1.0, (c[1] + c[3]) * 0.5),
-				Vector3(w, 2.0, d), Color(0.55, 0.65, 0.8), 0.012)
+				Vector3(w, 2.0, d), Color(0.62, 0.64, 0.68), 0.012)
 	for s in SHAFTS:
 		_fog_volume(RenderingServer.FOG_VOLUME_SHAPE_CYLINDER, Vector3(s[0], s[3] * 0.5, s[1]),
-				Vector3(s[2] * 2.4, s[3], s[2] * 2.4), Color(0.5, 0.7, 1.0), 0.045)
-
-
-## Waterfalls spilling from clefts in the Excavation's south wall into the river,
-## each with a splash pool, rolling mist and a cold glow.
-var _water_normal: NoiseTexture2D
-var _water_noise: NoiseTexture2D
-
-
-func _water_textures() -> void:
-	if _water_normal:
-		return
-	var n1 := FastNoiseLite.new()
-	n1.frequency = 0.03
-	n1.fractal_octaves = 4
-	_water_normal = NoiseTexture2D.new()
-	_water_normal.noise = n1
-	_water_normal.as_normal_map = true
-	_water_normal.bump_strength = 5.0
-	_water_normal.seamless = true
-	_water_normal.width = 256
-	_water_normal.height = 256
-	var n2 := FastNoiseLite.new()
-	n2.frequency = 0.025
-	n2.seed = 9
-	n2.fractal_octaves = 3
-	_water_noise = NoiseTexture2D.new()
-	_water_noise.noise = n2
-	_water_noise.seamless = true
-	_water_noise.width = 256
-	_water_noise.height = 256
-
-
-func _water_material(flow := Vector2.ZERO) -> ShaderMaterial:
-	_water_textures()
-	var sm := ShaderMaterial.new()
-	sm.shader = load("res://game/world/shaders/cave_water.gdshader")
-	sm.set_shader_parameter("normal_tex", _water_normal)
-	sm.set_shader_parameter("noise_tex", _water_noise)
-	sm.set_shader_parameter("flow", flow)
-	return sm
-
-
-## Little white droplets that leap and fall, for waterfall bases.
-func _splash(pos: Vector3, radius: float) -> void:
-	var gp := GPUParticles3D.new()
-	gp.amount = 70
-	gp.lifetime = 1.1
-	gp.position = pos
-	gp.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 6, 8))
-	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = radius
-	pm.direction = Vector3(0, 1, 0.4)
-	pm.spread = 55.0
-	pm.initial_velocity_min = 1.0
-	pm.initial_velocity_max = 3.2
-	pm.gravity = Vector3(0, -6.0, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.5
-	gp.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.07, 0.07)
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(0.9, 0.96, 1.0, 0.7)
-	mat.albedo_texture = _soft_dot()
-	q.material = mat
-	gp.draw_pass_1 = q
-	add_child(gp)
-
-
-func _build_falls() -> void:
-	_water_textures()
-	var fall_mat := ShaderMaterial.new()
-	fall_mat.shader = load("res://game/world/shaders/cave_waterfall.gdshader")
-	fall_mat.set_shader_parameter("noise_tex", _water_noise)
-	for x in [38.0, 48.0, 57.0]:
-		var top := 9.5
-		var wallz := 3.9
-		var width := 1.5 if x != 48.0 else 2.4
-		var sheet := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(width, top)
-		qm.subdivide_depth = 24
-		qm.subdivide_width = 4
-		qm.material = fall_mat
-		sheet.mesh = qm
-		sheet.position = Vector3(x, top * 0.5, wallz)
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(sheet)
-		# A rough rock lip the water pours over, and wet boulders at its foot.
-		for k in 3:
-			_rock_chunk(Vector3(x + (k - 1) * width * 0.4, top - 0.1, wallz + 0.35), 0.5)
-		for k in 6:
-			_rock_chunk(Vector3(x + randf_range(-1.8, 1.8), 0.15, wallz - randf_range(1.8, 2.8)), randf_range(0.2, 0.45))
-		var pool := MeshInstance3D.new()
-		var pm := QuadMesh.new()
-		pm.size = Vector2(5.6, 5.6)
-		var pmat := _water_material(Vector2(0.0, -1.0))
-		pmat.set_shader_parameter("pool", true)
-		pm.material = pmat
-		pool.mesh = pm
-		pool.rotation.x = -PI / 2.0
-		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pool.position = Vector3(x, 0.08, wallz - 1.1)
-		add_child(pool)
-		_splash(Vector3(x, 0.2, wallz - 0.7), width * 0.35)
-		_fog_volume(RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID, Vector3(x, 1.4, wallz - 1.0),
-				Vector3(5.0, 2.6, 4.0), Color(0.8, 0.9, 1.0), 0.12)
+				Vector3(s[2] * 2.4, s[3], s[2] * 2.4), Color(0.78, 0.8, 0.84), 0.03)
 
 
 # ---- The bandit camp: a lived-in layout ----------------------------------------
@@ -1357,119 +1159,6 @@ func _asset(path: String, pos: Vector3, rot_y := 0.0, solid := false, scl := 1.0
 			col.queue_free()
 	add_child(n)
 	return n
-
-
-func _build_camp() -> void:
-	var fire := px(765, 400)
-	var cloth_red: Material = (load("res://levels/common/materials/cloth_red.tres") as Material).duplicate()
-	if cloth_red is BaseMaterial3D:
-		(cloth_red as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	# Central fire with log seats and stools around it.
-	_asset("Camp_Equipment/campfire_communal", fire)
-	for i in 5:
-		var a := TAU * (i + 0.5) / 5.0
-		_asset("Camp_Equipment/stool_%d" % (i % 3), fire + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0), rng.randf() * TAU)
-	_asset("Camp_Equipment/tripod_pot", fire + Vector3(2.6, 0, 1.2))
-	_asset("Camp_Equipment/meat_rack", fire + Vector3(-3.6, 0, -2.2), 0.5)
-	# Table with a lantern, utensils and stools.
-	var tbl := Vector3(-1.0, 0, -9.5)
-	_asset("Camp_Equipment/table_slab", tbl, 0.0, true)
-	_asset("Camp_Equipment/utensils", tbl + Vector3(-0.5, 0.95, 0.1))
-	_asset("Lighting_Props/lantern", tbl + Vector3(0.6, 0.95, 0.0))
-	_asset("Camp_Equipment/chair_0", tbl + Vector3(-0.6, 0, 1.3), PI)
-	_asset("Camp_Equipment/stool_1", tbl + Vector3(0.9, 0, 1.3), 0.4)
-	_asset("Camp_Equipment/chair_2", tbl + Vector3(2.4, 0, 0.6), -1.2)
-	_torch(tbl + Vector3(1.3, 1.3, -0.2), 2.0)
-	# Weapon rack against the north wall.
-	_asset("Environmental_Props/weapon_rack", Vector3(-11.5, 0, -13.1))
-	# Lean-to tents along the south wall, each with a bed and a personal area.
-	for t in [[-3.0, 6.0, 0.2], [11.0, 6.2, -0.15], [21.0, 4.8, 0.35]]:
-		_asset("Camp_Equipment/tent_small", Vector3(t[0], 0, t[1]), PI + t[2], true)
-		_asset("Camp_Equipment/bedding_%s" % ["rolled", "open", "straw"][rng.randi() % 3], Vector3(t[0] + 2.4, 0, t[1] - 1.8), rng.randf() * TAU)
-	_asset("Camp_Equipment/personal_area", Vector3(-8.0, 0, 5.0), 0.3)
-	# Storage clusters: barrels, crates, sacks.
-	var cl := 0
-	for p in [Vector3(24.5, 0, -9.5), Vector3(-9.5, 0, 3.5), Vector3(25.0, 0, 6.3)]:
-		cl += 1
-		_asset("Storage_Containers/barrel_stack", p, rng.randf() * TAU, true)
-		_asset("Storage_Containers/sack_grain", p + Vector3(1.6, 0, 0.5), rng.randf() * TAU)
-		_asset("Storage_Containers/crate_large", p + Vector3(1.0, 0, 1.6), rng.randf() * 3.0, true)
-		_asset("Storage_Containers/crate_small", p + Vector3(1.1, 0.9, 1.5), rng.randf() * 3.0)
-		_asset("Storage_Containers/barrel_%s" % ["water", "grain", "broken"][cl - 1], p + Vector3(-1.2, 0, 0.9), 0.0, true)
-	_asset("Storage_Containers/chest_closed", Vector3(-13.2, 0, 6.8), 1.2, true)
-	_asset("Storage_Containers/mining_box_tools", Vector3(24.0, 0, 2.0), 0.4)
-	_asset("Mining_Equipment/pickaxe", Vector3(-9.0, 0.0, 2.6), 1.0)
-	_asset("Mining_Equipment/shovel", Vector3(23.2, 0.0, -8.3), 2.0)
-	# Braziers and standing torches (they carry their own flickering lights).
-	for p in [Vector3(-12.6, 0, -0.6), Vector3(25.8, 0, -7.0)]:
-		_asset("Lighting_Props/brazier", p)
-	# Red banners hanging from the upper walkway.
-	for x in [-6.0, 3.0, 12.0, 21.0]:
-		var banner := QuadMesh.new()
-		banner.size = Vector2(1.3, 2.4)
-		banner.material = cloth_red
-		_mesh_at(banner, Vector3(x, 2.7, -12.95))
-	# Floor litter.
-	for i in 22:
-		var pos := Vector3(rng.randf_range(-12.0, 25.5), 0.0, rng.randf_range(-12.0, 7.5))
-		if Vector2(pos.x - fire.x, pos.z - fire.z).length() < 2.0:
-			continue
-		if i % 3 == 0:
-			_asset("Mining_Equipment/rubble_small", pos, rng.randf() * TAU)
-		elif i % 3 == 1:
-			_asset("Mining_Equipment/broken_tools", pos, rng.randf() * TAU)
-		else:
-			_rock_chunk(pos + Vector3(0, 0.15, 0), rng.randf_range(0.12, 0.3))
-
-
-## Mining gear in the Excavation: carts on a track, a winch, frames, ore and rubble.
-func _build_dig_dressing() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 91
-	for i in 4:
-		_asset("Mining_Equipment/track_2m", Vector3(54.0 + i * 2.0, 0, -4.0))
-	_asset("Mining_Equipment/mine_cart_loaded", Vector3(57.0, 0, -4.0), 0.0, true)
-	_asset("Mining_Equipment/mine_cart_empty", Vector3(61.0, 0, -4.0), PI, true)
-	_asset("Mining_Equipment/wheelbarrow_loaded", Vector3(66.0, 0, 1.0), 0.8)
-	_asset("Mining_Equipment/winch", Vector3(40.0, 0, -9.5), 0.3, true)
-	_asset("Mining_Equipment/ore_pile", Vector3(65.0, 0, -9.0), 0.4)
-	_asset("Mining_Equipment/rope_coil", Vector3(41.5, 0, -8.0), 1.0)
-	_asset("Mining_Equipment/support_frame", Vector3(44.0, 0, 4.0))
-	_asset("Mining_Equipment/support_frame_broken", Vector3(62.0, 0, 4.0))
-	for p in [Vector3(38.0, 0, -11.0), Vector3(66.0, 0, -11.5), Vector3(36.0, 0, 3.0), Vector3(68.0, 0, 3.0)]:
-		_asset("Mining_Equipment/rubble_large", p, rng.randf() * TAU)
-	_asset("Storage_Containers/barrel_stack", Vector3(68.0, 0, -6.0), 0.3, true)
-	_asset("Storage_Containers/crate_large", Vector3(37.0, 0, -6.0), 0.2, true)
-	_asset("Lighting_Props/brazier", Vector3(52.0, 0, -9.0))
-	_asset("Lighting_Props/brazier", Vector3(64.0, 0, 0.0))
-
-
-## Rock arches round the tunnel mouths, flared pillars in the deep chamber, boulders and
-## ledges at room edges, from the hideout cave kit. All walk-through dressing.
-func _build_cave_assets() -> void:
-	# [x, z, rotation (radians), scale]: arch faces the room it opens into.
-	for o in [[-42.3, 25.0, -PI * 0.5, 1.3], [-14.3, -5.0, PI * 0.5, 1.3], [27.3, -2.0, -PI * 0.5, 1.4],
-			[17.0, 8.2, PI, 1.15], [49.0, 3.6, PI, 1.3]]:
-		_asset("Cave_Geometry/cave_opening", Vector3(o[0], 0, o[1]), o[2], false, o[3])
-	for pl in PILLARS:
-		var v := px(pl[0], pl[1])
-		var n := _asset("Cave_Geometry/rock_pillar", v, randf() * TAU, false, 1.0)
-		if n:
-			n.scale = Vector3(1.7, 2.8, 1.7)
-	var rocks := [["large", -57.5, 18.5], ["medium", -57.0, 32.4], ["large", -13.4, 8.0], ["medium", 26.6, -17.0],
-			["large", 66.5, 3.6], ["medium", 8.0, 25.0], ["large", 8.2, 39.5], ["medium", 57.5, 39.5], ["small", -44.0, 18.0]]
-	for r in rocks:
-		_asset("Cave_Geometry/rock_" + r[0], Vector3(r[1], 0, r[2]), randf() * TAU)
-	_asset("Cave_Geometry/stone_ledge_3m", Vector3(-51.0, 0, 16.3), 0.0)
-	_asset("Cave_Geometry/stone_ledge_3m", Vector3(-9.0, 0, 8.5), PI)
-
-
-## The west stairs run under the walkway and were left in its shadow: stand torches beside them.
-func _light_stairs() -> void:
-	_asset("Lighting_Props/torch_stand", Vector3(-8.3, 0, -5.4))
-	_asset("Lighting_Props/torch_stand", Vector3(-12.5, 0, -8.5))
 
 
 # ---- Crack-free subdivision ------------------------------------------------------
@@ -1650,19 +1339,35 @@ func _conform_split(tv: PackedVector3Array, tn: PackedVector3Array, tamp: Packed
 var _tint_noise := FastNoiseLite.new()
 
 
-func _rock_material() -> Material:
-	var m := (load(STONE) as StandardMaterial3D).duplicate() as StandardMaterial3D
-	m.vertex_color_use_as_albedo = true
+## The cut rock: a grey-buff limestone shader (game/world/shaders/gullet_rock.gdshader) that reads
+## the per-vertex masks made in _tint_colors. Warm light comes from the torches, not the albedo.
+func _rock_material(plain: bool = false) -> Material:
+	var m := ShaderMaterial.new()
+	m.set_shader_parameter("plain", plain)
+	m.shader = load("res://game/world/shaders/gullet_rock.gdshader")
+	m.set_shader_parameter("rock_c", load("res://assets/textures_painted/cave_rock/color.png"))
+	m.set_shader_parameter("rock_n", load("res://assets/textures_painted/cave_rock/normal.png"))
 	return m
 
 
-## Per-vertex weathering: damp dark rock near the floor, mineral banding up the walls,
-## soot on ceilings, and large soft patches of dirt and wet ground on the floor.
+## The narrow tunnels the quarrymen timbered (same test as gullet_timbers.gd): the pick-mark zones.
+func _is_worked_tunnel(c: Array) -> bool:
+	var y0: float = c[5] if c.size() > 5 else 0.0
+	return minf(c[2] - c[0], c[3] - c[1]) < 8.0 and c[4] - y0 <= 4.6
+
+
+## Per-vertex masks for the rock shader. Walls: r = damp (low on the wall, and in wet patches),
+## b = pick marks (inside the timbered tunnels, in patches), a = seeps (strong in the tunnels).
+## The floor keeps its own colour: large soft patches of dirt and wet ground.
 func _tint_colors(verts: PackedVector3Array, is_floor: bool) -> PackedColorArray:
 	_tint_noise.seed = 41
 	_tint_noise.frequency = 0.07
 	var out := PackedColorArray()
 	out.resize(verts.size())
+	var worked: Array = []
+	for c in CARVES:
+		if _is_worked_tunnel(c):
+			worked.append(c)
 	for i in verts.size():
 		var p := verts[i]
 		var n := _tint_noise.get_noise_3dv(p * (1.0 if is_floor else 0.8))
@@ -1673,13 +1378,15 @@ func _tint_colors(verts: PackedVector3Array, is_floor: bool) -> PackedColorArray
 			v *= 1.0 - 0.38 * wet
 			c = Color(v, v * 0.97, v * (0.93 + 0.05 * wet))
 		else:
-			var band := sin(p.y * 2.1 + n * 5.0) * 0.06
-			var v := 0.92 + 0.22 * n + band
-			var damp := clampf(1.0 - p.y / 1.4, 0.0, 1.0)
-			v *= 1.0 - 0.35 * damp
-			if p.y > 3.5:
-				v *= 0.86  # soot toward the ceiling
-			c = Color(v * (1.0 - 0.06 * damp), v, v * (1.0 + 0.04 * damp))
+			var in_tunnel := 0.0
+			for w in worked:
+				if p.x > w[0] - 1.0 and p.x < w[2] + 1.0 and p.z > w[1] - 1.0 and p.z < w[3] + 1.0:
+					in_tunnel = 1.0
+					break
+			var damp := clampf(1.0 - p.y / 1.5, 0.0, 1.0) * clampf(0.55 + 0.9 * n, 0.2, 1.0)
+			damp = maxf(damp, clampf((n - 0.12) * 3.0, 0.0, 0.7) * clampf(1.0 - p.y / 3.2, 0.0, 1.0))
+			var pick := in_tunnel * clampf((_tint_noise.get_noise_3dv(p * 4.5 + Vector3(9, 4, 2)) + 0.35) * 2.5, 0.0, 1.0)
+			c = Color(damp, 0.0, pick, 0.3 + 0.7 * in_tunnel)
 		out[i] = c
 	return out
 
@@ -1718,10 +1425,14 @@ func _dust(pos: Vector3, extents: Vector3, amount: int) -> void:
 
 
 func _build_realism() -> void:
-	# Stalactites hanging from the high ceilings.
+	# This was a quarry, not a natural cave: no dripstone in the worked rooms. Three small ones stay
+	# in the deep chamber, the one natural fissure. The random draw is kept so later placements
+	# (which share the global generator) land where they always did.
 	for s in [[-8.0, 9.9, -12.0], [8.0, 9.9, -14.0], [20.0, 9.9, 4.0], [-9.0, 9.9, 3.0], [40.0, 10.9, -4.0], [55.0, 10.9, -14.0],
 			[64.0, 10.9, -2.0], [12.0, 8.9, 28.0], [22.0, 8.9, 37.0], [42.0, 8.9, 29.0], [55.0, 8.9, 38.0], [-55.0, 5.9, 19.0], [-47.0, 5.9, 31.0]]:
-		_asset("Cave_Geometry/stalactites", Vector3(s[0], s[1], s[2]), randf() * TAU)
+		var yaw := randf() * TAU
+		if s[2] > 25.0 and s[0] > 10.0 and s[0] < 56.0 and s[0] != 22.0:
+			_asset("Cave_Geometry/stalactites", Vector3(s[0], s[1], s[2]), yaw, false, 0.55)
 	# A few damp puddles.
 	for p in [[-48.0, 20.0], [-33.0, 22.0], [12.0, -9.0], [26.0, 2.0], [45.0, -12.0], [20.0, 30.0], [50.0, 37.0]]:
 		_asset("Cave_Geometry/water_pool", Vector3(p[0], 0.0, p[1]), randf() * TAU, false, 0.8)

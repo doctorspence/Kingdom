@@ -8,6 +8,9 @@ uniform vec2 flow = vec2(1.0, 0.0);
 uniform float speed = 0.22;
 uniform bool ribbon = false;
 uniform bool pool = false;
+uniform float foam_amt = 0.0;  // 0 = none (every other user of this shader); >0: foam and ripple rings at a fall's foot (pool mode)
+uniform vec2 foam_c = vec2(0.5, 0.62);
+uniform float bed_amt = 0.0;  // 0 = off (default, old look); >0: the stream bed shows through the ribbon (the Gullet's stream only)
 uniform vec3 deep : source_color = vec3(0.03, 0.08, 0.11);
 uniform vec3 shallow : source_color = vec3(0.10, 0.20, 0.24);
 
@@ -34,11 +37,31 @@ void fragment() {
 		float edge = smoothstep(0.55, 1.0, e);
 		ALBEDO += vec3(edge * 0.25 * (0.4 + nz));
 		alpha *= (1.0 - smoothstep(0.82, 1.0, e)) * COLOR.a;
+		if (bed_amt > 0.0) {
+			// Shallow stream: the bed shows through. Silt with lighter stones, more of it toward the banks.
+			float st = texture(noise_tex, wpos.xz * 1.1 + vec2(0.3, 0.7)).r;
+			float st2 = texture(noise_tex, wpos.xz * 3.0).r;
+			vec3 bed = mix(vec3(0.08, 0.065, 0.05), vec3(0.32, 0.27, 0.2), smoothstep(0.42, 0.62, st * 0.6 + st2 * 0.4));
+			float sh = bed_amt * (0.45 + 0.55 * smoothstep(0.2, 0.95, e));
+			ALBEDO = mix(ALBEDO, bed, sh * 0.85) + vec3(edge * 0.1);
+			alpha *= mix(1.0, 0.7, sh);
+		}
 	}
 	if (pool) {
 		float r = length(UV - 0.5) * 2.0;
 		ALBEDO += vec3(smoothstep(0.5, 0.9, r) * 0.2 * (0.4 + nz));
 		alpha *= 1.0 - smoothstep(0.72, 1.0, r);
+	}
+	if (pool && foam_amt > 0.0) {
+		// Where a fall lands: churned white foam, ragged at the edge, and ripple rings spreading out.
+		vec2 d = (UV - foam_c) * vec2(1.0, 1.7);
+		float r = length(d);
+		float fn = texture(noise_tex, uv * 1.7 + vec2(0.0, -TIME * 0.25)).r;
+		float core = 1.0 - smoothstep(0.03, 0.2 + 0.06 * fn, r);
+		float rings = (sin(r * 62.0 - TIME * 3.2) * 0.5 + 0.5) * (1.0 - smoothstep(0.1, 0.36, r)) * smoothstep(0.05, 0.12, r);
+		float fm = core * (0.5 + 0.5 * fn) + rings * 0.22 * (0.5 + fn);
+		ALBEDO += vec3(fm * foam_amt * 0.8);
+		alpha = clamp(alpha + fm * 0.55 * foam_amt, 0.0, 0.95);
 	}
 	ALPHA = alpha;
 	ROUGHNESS = 0.05;

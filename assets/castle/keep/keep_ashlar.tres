@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/keep/keep_ashlar.png" id="1_hodkh"]
+
+[resource]
+resource_name = "keep_ashlar"
+albedo_texture = ExtResource("1_hodkh")
+metallic_specular = 0.15
+roughness = 0.93
+uv1_scale = Vector3(0.20833333, 0.20833333, 0.20833333)
+uv1_triplanar = true
+texture_filter = 5

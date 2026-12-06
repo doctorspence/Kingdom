@@ -47,7 +47,12 @@ func armor() -> float:
 
 
 func max_health() -> float:
-	return PROGRESSION.base_health + vitality() * PROGRESSION.health_per_vitality
+	return (PROGRESSION.base_health + vitality() * PROGRESSION.health_per_vitality) * mod_mult("max_health_mult")
+
+
+## Armor as it counts against blows: the Vanguard's armor protects more ("armor_effect_mult").
+func effective_armor() -> float:
+	return armor() * mod_mult("armor_effect_mult")
 
 
 func max_stamina() -> float:

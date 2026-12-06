@@ -88,6 +88,11 @@ func _run() -> void:
 		["deep_woods", 120.0, 70.0, 0.0],
 		["quarry_floor", -140.0, -96.0, 90.0],
 		["barrow", 135.0, -125.0, -45.0],
+		# Gullet overhaul area 0 (Mill Lane woods and the felled clearing), added by qa-engineer:
+		["lane_weir", -95.0, -24.0, 25.0],
+		["lane_mid", -104.0, -42.0, 30.0],
+		["lane_late", -114.0, -62.0, 25.0],
+		["clearing", -121.0, -74.0, 60.0],
 	]
 	for spot in spots:
 		if only != "" and spot[0] != only:

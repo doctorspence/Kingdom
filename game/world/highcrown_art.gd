@@ -307,27 +307,44 @@ func _inner_castle() -> void:
 
 
 func _keep() -> void:
-	# The keep: four floors and a roof terrace at 78 m, corner turrets, then the spire to 108 m.
+	# The keep: four floors and a roof terrace at 78 m, corner turrets, then the spire to 108 m. Same outline as
+	# the real keep (castle_works.gd, "Keep look overhaul"): battered plinth, pale string courses at the floor
+	# lines, a corbel table and stone machicolation lip, slate-capped turrets, a belfry stage under the spire.
 	var kz := KEEP_Z
+	var pale := ASHLAR.duplicate() as StandardMaterial3D
+	pale.albedo_color = Color(1.18, 1.14, 1.06)
+	_block(0.0, kz, 11.25, 14.0, 13.7, 12.7, ASHLAR_DARK)   # the battered plinth
 	_block(0.0, kz, 0.0, KEEP_TOP, 13.0, 12.0)
-	_block(0.0, kz, KEEP_TOP, KEEP_TOP + 1.2, 13.8, 12.8, ASHLAR_DARK)   # the machicolation course
-	_merlon_rect(0.0, kz, 13.4, 12.4, KEEP_TOP + 1.2)
+	for y: float in [17.8, 24.7, 31.6]:   # the string courses, just under each floor
+		_block(0.0, kz, y - 0.18, y + 0.18, 13.3, 12.3, pale)
+	_block(0.0, kz, KEEP_TOP - 1.7, KEEP_TOP - 0.6, 13.3, 12.3, ASHLAR_DARK)   # the corbel table
+	_block(0.0, kz, KEEP_TOP - 0.6, KEEP_TOP + 0.5, 13.9, 12.9, pale)   # the machicolation lip
+	_merlon_rect(0.0, kz, 13.4, 12.4, KEEP_TOP + 0.5)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var top := 50.0 if (sx < 0.0 and sz > 0.0) else 48.0   # the south-west turret holds the spire stair
-			_cyl(sx * 6.5, kz + sz * 6.0, KEEP_TOP - 6.0, top, 1.9, 1.7, ASHLAR, 8)
-			_merlon_ring(sx * 6.5, kz + sz * 6.0, 1.7, top)
-	# The spire: a tall octagonal shaft and a slate cone, over every tower.
-	_cyl(0.0, kz, KEEP_TOP + 1.2, 54.0, 2.6, 2.2, ASHLAR, 8)
-	_cyl(0.0, kz, 54.0, SPIRE_TOP, 3.4, 0.0, SLATE, 8)
-	_add_box(Vector3(0, SPIRE_TOP + 0.5, kz), Vector3(0.3, 1.2, 0.3), IRON)
-	# Lit windows on the keep's south face (z kz + 6): rows over the Great Hall's roof.
+			var tx: float = sx * 6.5
+			var tzz: float = kz + sz * 6.0
+			_cyl(tx, tzz, KEEP_TOP - 6.0, top, 1.9, 1.7, ASHLAR, 8)
+			_cyl(tx, tzz, top - 0.7, top, 2.25, 2.25, pale, 8)
+			_cyl(tx, tzz, top, top + 5.0, 2.3, 0.0, SLATE, 8)   # the slate cone
+			_add_box(Vector3(tx, top + 5.4, tzz), Vector3(0.12, 0.9, 0.12), IRON)
+	# The spire: a square belfry stage with dark louvred openings, a corbel table, and a slate cone.
+	_block(0.0, kz, KEEP_TOP + 0.5, 53.75, 4.9, 3.9, ASHLAR)
+	_block(0.0, kz, 53.2, 53.75, 5.5, 4.5, pale)
+	_block(0.0, kz, 47.2, 47.5, 5.1, 4.1, pale)
+	var dark := _mat_emit(Color(0.03, 0.03, 0.035), 0.0)
+	for sx in [-1.0, 1.0]:
+		_add_box(Vector3(sx * 0.8, 50.4, kz + 1.97), Vector3(0.55, 2.0, 0.1), dark)
+	_cyl(0.0, kz, 53.75, SPIRE_TOP, 3.4, 0.0, SLATE, 8)
+	_add_box(Vector3(0, SPIRE_TOP + 0.6, kz), Vector3(0.16, 1.4, 0.16), _mat_emit(Color(0.76, 0.64, 0.36), 0.2))
+	_add_box(Vector3(0, SPIRE_TOP + 0.9, kz), Vector3(0.6, 0.14, 0.14), _mat_emit(Color(0.76, 0.64, 0.36), 0.2))
+	# Lit windows on the keep's south face (z kz + 6): slits low, small lights on K2, two-lights on K3.
 	var face := kz + 6.0
-	for row in [[26.0, 3], [32.0, 3], [38.0, 3], [42.0, 2]]:
-		var n: int = row[1]
-		for i in n:
-			var x := (i - (n - 1) * 0.5) * 4.0
-			_window(x, row[0], face)
+	for x in [-1.9, 1.9]:
+		_slit(x, 14.0, face)
+		_slit(x, 21.0, face)
+		_window(x * 0.85, 28.0, face)
 
 
 # --- the bailey: barracks, stables and the rest, mostly hidden behind the curtain -------

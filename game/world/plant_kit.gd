@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## mesh(name, variant) -> ArrayMesh, base at y = 0, centered on x/z. 4 variants.
 
-const NAMES := ["bracken", "bramble", "holly", "bluebell", "foxglove", "garlic", "sorrel", "fungi", "ivy"]
+const NAMES := ["bracken", "bramble", "holly", "bluebell", "foxglove", "garlic", "sorrel", "fungi", "ivy", "tussock", "thistle", "dock", "cow_parsley", "rush"]
 
 static var _cache := {}
 static var _mats := {}
@@ -79,6 +79,31 @@ static func mesh(name: String, variant: int) -> ArrayMesh:
 				_card(st, p, rng.randf_range(0.6, 0.9), rng, Vector3(rng.randf_range(-0.2, 0.2), 1.0, rng.randf_range(-0.2, 0.2)).normalized())
 		"fungi":
 			_fungi(st, rng, variant)
+		"tussock":
+			# A rank clump of grass blades: crossed cards at several turns, one tall, some low.
+			for i in rng.randi_range(4, 6):
+				var p := Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+				_upright(st, p, rng.randf() * PI, rng.randf_range(0.7, 1.0), rng.randf_range(0.5, 0.85))
+		"thistle":
+			# One or two prickly stems with a purple head, over a spiny rosette.
+			for i in rng.randi_range(1, 2):
+				var p := Vector3(rng.randf_range(-0.15, 0.15), 0.0, rng.randf_range(-0.15, 0.15))
+				_upright(st, p, rng.randf() * PI, rng.randf_range(0.45, 0.6), rng.randf_range(0.65, 1.0))
+		"dock":
+			# A low rosette of broad leaves and one rusty seed spike.
+			for i in 5:
+				_card(st, Vector3(rng.randf_range(-0.25, 0.25), 0.1 + i * 0.015, rng.randf_range(-0.25, 0.25)), rng.randf_range(0.6, 0.85), rng, Vector3(rng.randf_range(-0.45, 0.45), 1.0, rng.randf_range(-0.45, 0.45)).normalized(), Rect2(0.5, 0.5, 0.5, 0.5))
+			_upright(st, Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1)), rng.randf() * PI, 0.36, rng.randf_range(0.8, 1.2), Rect2(0.0, 0.0, 0.5, 1.0))
+		"cow_parsley":
+			# Tall thin stems topped with flat white umbels.
+			for i in rng.randi_range(2, 3):
+				var p := Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+				_upright(st, p, rng.randf() * PI, rng.randf_range(0.6, 0.85), rng.randf_range(0.85, 1.25))
+		"rush":
+			# Dense dark upright blades for the damp ground by the ditch.
+			for i in rng.randi_range(3, 5):
+				var p := Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+				_upright(st, p, rng.randf() * PI, rng.randf_range(0.5, 0.7), rng.randf_range(0.7, 1.05))
 	st.index()
 	st.set_material(fungi_material() if name == "fungi" else _material(name))
 	var m := st.commit()
@@ -192,7 +217,7 @@ static func _material(name: String) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	# Big fronds and shrubs fade out well before they fill the camera; small plants only very close.
-	var big := name in ["bracken", "bramble", "holly", "foxglove"]
+	var big := name in ["bracken", "bramble", "holly", "foxglove", "tussock", "thistle", "cow_parsley", "rush"]
 	m.distance_fade_min_distance = 1.6 if big else 0.4
 	m.distance_fade_max_distance = 3.4 if big else 1.2
 	_mats[name] = m
@@ -273,6 +298,52 @@ static func _image(name: String) -> Image:
 			for i in 60:
 				var c := Vector2(128, 128) + Vector2.from_angle(rng.randf() * TAU) * pow(rng.randf(), 0.7) * 108.0
 				_ivy_leaf(img, c, rng.randf() * TAU, rng.randf_range(10, 15), Color(0.08, 0.15, 0.08).lerp(Color(0.18, 0.27, 0.12), rng.randf()))
+		"tussock":
+			for i in 16:
+				var x := 22.0 + i * 13.0 + rng.randf_range(-6, 6)
+				var lean := rng.randf_range(-70, 70)
+				var top := Vector2(x + lean, rng.randf_range(8, 90))
+				var mid := Vector2(x + lean * 0.35, (255.0 + top.y) * 0.5)
+				var col := Color(0.28, 0.36, 0.14).lerp(Color(0.5, 0.5, 0.24), rng.randf() * 0.7)
+				_line(img, Vector2(x, 255), mid, 2.0, col)
+				_line(img, mid, top, 1.0, col.lightened(0.08))
+		"thistle":
+			_line(img, Vector2(128, 255), Vector2(128, 70), 2.0, Color(0.3, 0.38, 0.2))
+			for k in 6:
+				var y := 235.0 - k * 26.0
+				for sgn: float in [-1.0, 1.0]:
+					_blob(img, Vector2(128 + sgn * 22, y), 22.0, 6.0, sgn * 0.5 - 0.2, Color(0.26, 0.37, 0.2).lerp(Color(0.4, 0.46, 0.3), rng.randf()), 0.2)
+			_blob(img, Vector2(128, 52), 20.0, 22.0, 0.0, Color(0.36, 0.42, 0.22), 0.1)
+			for k in 11:
+				_blob(img, Vector2(128 + rng.randf_range(-14, 14), 36 + rng.randf_range(-8, 4)), 6.0, 9.0, rng.randf_range(-0.6, 0.6), Color(0.55, 0.3, 0.6).lerp(Color(0.7, 0.45, 0.72), rng.randf()), 0.1)
+		"dock":
+			# Left half: a rusty seed spike. Bottom-right quarter: a broad rounded leaf with a pale midrib.
+			_line(img, Vector2(64, 255), Vector2(64, 6), 2.5, Color(0.4, 0.28, 0.14))
+			for k in 20:
+				var y := 20.0 + k * 11.0
+				var sgn := 1.0 if k % 2 == 0 else -1.0
+				_blob(img, Vector2(64 + sgn * 7, y), 8.0, 6.0, sgn * 0.6, Color(0.5, 0.3, 0.14).lerp(Color(0.62, 0.4, 0.2), rng.randf()), 0.15)
+			_blob(img, Vector2(192, 192), 58.0, 34.0, -0.75, Color(0.3, 0.42, 0.18), 0.15)
+			_line(img, Vector2(150, 232), Vector2(232, 150), 1.5, Color(0.55, 0.62, 0.38))
+		"cow_parsley":
+			for i in 3:
+				var x := 60.0 + i * 68.0 + rng.randf_range(-10, 10)
+				var top := Vector2(x + rng.randf_range(-12, 12), 50.0 + rng.randf_range(0, 40))
+				_line(img, Vector2(x, 255), top, 2.0, Color(0.34, 0.42, 0.22))
+				for k in 7:
+					var a := -PI * 0.5 + (k - 3) * 0.42
+					var tip := top + Vector2(cos(a), sin(a)) * 24.0
+					_line(img, top, tip, 1.0, Color(0.38, 0.46, 0.26))
+					for m in 4:
+						_blob(img, tip + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5)), 4.0, 4.0, 0.0, Color(0.88, 0.88, 0.8).lerp(Color(0.97, 0.97, 0.92), rng.randf()), 0.0)
+				for k in 3:
+					_blob(img, Vector2(x, 235.0 - k * 22.0) + Vector2(rng.randf_range(-14, 14), 0), 16.0, 6.0, rng.randf_range(-0.7, 0.7), Color(0.22, 0.34, 0.16), 0.15)
+		"rush":
+			for i in 22:
+				var x := 14.0 + i * 10.5 + rng.randf_range(-4, 4)
+				var top := Vector2(x + rng.randf_range(-26, 26), rng.randf_range(10, 110))
+				var col := Color(0.14, 0.24, 0.12).lerp(Color(0.24, 0.34, 0.16), rng.randf())
+				_line(img, Vector2(x, 255), top, 1.5, col)
 	preload("res://game/world/painterly.gd").card(img)  # hand-painted finish (DESIGN.md 12.1)
 	img.generate_mipmaps()
 	return img
