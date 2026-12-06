@@ -544,7 +544,7 @@ func _tap_loop() -> void:
 		Input.action_press("dodge_sprint")
 		await _seconds(0.08)
 		Input.action_release("dodge_sprint")
-		await _seconds(0.2)
+		await _seconds(0.08)  # fast tapping = full sprint
 
 
 func _end_sprint() -> void:

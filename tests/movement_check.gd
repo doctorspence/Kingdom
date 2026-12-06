@@ -40,8 +40,17 @@ func _run() -> void:
 	await _seconds(1.5)
 	_check("sprint speed", _speed(), t.sprint_speed, 0.2)
 	_check_true("sprint drains stamina", player.stamina < t.max_stamina - 10.0)
+	# Slower tapping sprints slower
+	var fast_speed := _speed()
 	_tapping = false
-	await _seconds(0.8)
+	await _seconds(0.3)
+	for i in 8:
+		Input.action_press("dodge_sprint")
+		await _seconds(0.08)
+		Input.action_release("dodge_sprint")
+		await _seconds(0.34)
+	_check_true("slower tapping is a slower sprint (%.1f vs %.1f m/s)" % [_speed(), fast_speed], _speed() < fast_speed - 0.8 and _speed() > t.run_speed - 0.3)
+	await _seconds(1.0)
 	_check_true("stopping the taps drops the sprint to a run", not player.is_sprinting)
 	Input.action_release("move_forward")
 	await _seconds(1.2)
@@ -327,7 +336,7 @@ func _tap_loop() -> void:
 		Input.action_press("dodge_sprint")
 		await _seconds(0.08)
 		Input.action_release("dodge_sprint")
-		await _seconds(0.2)
+		await _seconds(0.08)  # fast tapping = full sprint
 
 
 func _end_sprint() -> void:

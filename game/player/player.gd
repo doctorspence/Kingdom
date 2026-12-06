@@ -131,6 +131,11 @@ var _using_pad := false
 var _run_context := 0.0
 ## Seconds of sprint left from the last tap (GTA style: stop tapping and the sprint fades to a run).
 var _sprint_left := 0.0
+## 0-1: how hard you are tapping. Sprint speed runs from run speed (0) up to sprint speed (1),
+## so the faster you tap shift the faster you sprint.
+var _sprint_level := 0.0
+## Seconds since the last sprint tap.
+var _tap_age := 99.0
 ## The shift press now down was a sprint tap, so letting go of it doesn't roll.
 var _tap_was_sprint := false
 var _spawn: Transform3D
@@ -1555,6 +1560,7 @@ func _has_buffered(action: StringName) -> bool:
 func _read_dodge_button(delta: float) -> void:
 	_run_context = maxf(0.0, _run_context - delta)
 	_sprint_left = maxf(0.0, _sprint_left - delta)
+	_tap_age += delta
 	if Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
 		_tap_was_sprint = false
@@ -1563,6 +1569,10 @@ func _read_dodge_button(delta: float) -> void:
 		_dodge_held = 0.0
 		_tap_was_sprint = _run_context > 0.0 and is_on_floor()
 		if _tap_was_sprint:
+			# Tapping quicker than the last tap pushes the sprint level up, slower lets it sag.
+			var target := clampf(inverse_lerp(tuning.sprint_tap_slow_interval, tuning.sprint_tap_fast_interval, _tap_age), 0.0, 1.0)
+			_sprint_level = lerpf(_sprint_level, target, 0.6) if _sprint_left > 0.0 else tuning.sprint_tap_first_level
+			_tap_age = 0.0
 			_sprint_left = tuning.sprint_tap_sustain
 			_run_context = tuning.sprint_tap_window
 	elif _dodge_held >= 0.0:
@@ -1870,7 +1880,7 @@ func _state_move(delta: float) -> void:
 
 	var speed := tuning.run_speed
 	if is_sprinting:
-		speed = tuning.sprint_speed
+		speed = lerpf(tuning.run_speed, tuning.sprint_speed, _sprint_level)
 	elif is_blocking:
 		speed = tuning.block_speed_reference  # shared out by direction in _block_speed()
 	elif is_crouching:
@@ -1912,7 +1922,7 @@ func _state_move(delta: float) -> void:
 	move_and_slide()
 
 	if is_sprinting and horizontal.length() > 1.0:
-		_spend_stamina(tuning.sprint_stamina_per_second * delta)
+		_spend_stamina(tuning.sprint_stamina_per_second * lerpf(0.5, 1.0, _sprint_level) * delta)
 		if stamina <= 0.0:
 			_sprint_locked = true
 	if is_blocking:

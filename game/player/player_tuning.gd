@@ -254,7 +254,12 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 ## sprint tap restarts it (seconds).
 @export var sprint_tap_window := 0.6
 ## Each sprint tap sprints for this long; keep tapping (GTA style) to keep sprinting (seconds).
-@export var sprint_tap_sustain := 0.5
+@export var sprint_tap_sustain := 0.55
+## Time between taps for the slowest sprint (run speed) and the fastest (full sprint speed), seconds.
+@export var sprint_tap_slow_interval := 0.5
+@export var sprint_tap_fast_interval := 0.18
+## Sprint level (0-1) the first tap after a run starts at.
+@export_range(0.0, 1.0) var sprint_tap_first_level := 0.3
 
 
 func load_tier(load_ratio: float) -> LoadTier:
