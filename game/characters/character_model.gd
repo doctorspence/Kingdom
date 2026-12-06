@@ -46,9 +46,19 @@ static var _library_cache := {}
 ## swings, so matching just the planted foot (5.9 / 9 m/s) left ~2.4 m glides
 ## between footfalls (looked like sliding). These are lower, so the legs cycle
 ## faster: ~185 steps/min running at 5.8 m/s, ~215 sprinting at 8 (2026-11-28).
+## Now set for the locomotion targets (2026-12-06): Jog_Fwd (0.93 s a cycle) plays
+## 1.24x at 5.8 m/s = 160 steps/min; Sprint (0.67 s) 1.03x at 8 m/s = 185.
+## The walk's rate comes from PlayerTuning (walk_speed / walk_stride): 100 a minute.
 @export var walk_anim_speed := 0.95
-@export var run_anim_speed := 4.3
-@export var sprint_anim_speed := 6.6
+## Walking steps are this much longer than the clip's (StrideScale), so the walk
+## plays slower for the same ground speed. 1 = the clip as it is (enemies); the
+## player sets its own (PlayerTuning.walk_stride).
+@export_range(1.0, 2.0) var walk_stride_mult := 1.0
+## How relaxed the walk looks (0 = as animated, 1 = upright, unhurried stroll with
+## weight rolling foot to foot). The player sets its own (PlayerTuning.walk_relax).
+@export_range(0.0, 1.0) var walk_relax := 0.0
+@export var run_anim_speed := 4.65
+@export var sprint_anim_speed := 7.75
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
 @export var leg_speed_mult := 1.0
 ## Share of the roll animation that plays during a roll (the rest is the get-up).
@@ -101,6 +111,7 @@ func anim_serial() -> int:
 const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
 
 var _twist: LegTwist
+var _stride: StrideScale
 var _steps: StanceSteps
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
@@ -130,6 +141,13 @@ func _ready() -> void:
 		_twist = twist
 	else:
 		twist.free()
+	var stride := StrideScale.new()
+	stride.name = "StrideScale"
+	if stride.setup(_skeleton, _anim.get_animation(ANIM_WALK) if _anim.has_animation(ANIM_WALK) else null, self):
+		_skeleton.add_child(stride)
+		_stride = stride
+	else:
+		stride.free()
 	var steps := StanceSteps.new()
 	steps.name = "StanceSteps"
 	if steps.setup(_skeleton):
@@ -312,6 +330,11 @@ func turn_smooth(direction: Vector3, sharpness: float, min_degrees_per_sec: floa
 ## Watch which way the body actually travels, and turn the legs that way when
 ## it's stepping sideways (works for players, other players' copies and enemies).
 func _physics_process(delta: float) -> void:
+	if _stride:
+		var want := walk_stride_mult if _current == ANIM_WALK else 1.0
+		_stride.amount = move_toward(_stride.amount, want, delta / 0.2 * maxf(walk_stride_mult - 1.0, 0.01))
+		var relax := walk_relax if _current == ANIM_WALK else 0.0
+		_stride.relax = move_toward(_stride.relax, relax, delta / 0.25)
 	if _twist == null or delta <= 0.0:
 		return
 	var moved := global_position - _last_pos
@@ -395,7 +418,7 @@ func update_locomotion(ground_speed: float, sprinting: bool, walking: bool, back
 	elif sprinting:
 		play(ANIM_SPRINT, 0.2, clampf(ground_speed / sprint_anim_speed * leg_speed_mult, 0.6, 2.0))
 	elif walking or ground_speed < 2.3:
-		play(ANIM_WALK, 0.2, dir_sign * clampf(ground_speed / walk_anim_speed, 0.5, 3.4))
+		play(ANIM_WALK, 0.2, dir_sign * clampf(ground_speed / (walk_anim_speed * walk_stride_mult), 0.5, 3.4))
 	else:
 		play(ANIM_RUN, 0.2, dir_sign * clampf(ground_speed / run_anim_speed * leg_speed_mult, 0.6, 2.0))
 

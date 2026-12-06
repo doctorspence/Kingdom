@@ -249,6 +249,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group(&"player")
 	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
+	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
+	model.walk_relax = tuning.walk_relax  # laid-back stroll posture (StrideScale)
 	_make_lantern()
 	# The body itself never rotates; only the visible model turns.
 	if net_pos != Vector3.ZERO:

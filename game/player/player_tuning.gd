@@ -11,7 +11,15 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var max_health := 100.0
 
 @export_group("Speeds (meters per second)")
-@export var walk_speed := 3.0
+## Walking is an unhurried stroll ("RP walk"): 100 steps a minute.
+@export var walk_speed := 1.4
+## Walking steps are this much longer than the walk animation's own 1.26 m cycle
+## (1 = as animated). Steps a minute = walk_speed / (1.26 * walk_stride) * 120,
+## so change the two together: 1.4 m/s at 1.33 = 100 a minute, feet planted.
+@export_range(1.0, 2.0) var walk_stride := 1.33
+## How laid back the walk looks: upright back, weight rolling foot to foot,
+## easy arms (0 = the walk animation as it is).
+@export_range(0.0, 1.0) var walk_relax := 1.0
 @export var run_speed := 5.8
 @export var sprint_speed := 8.0
 ## Movement speed while locked on to a target (strafing), going forward.
