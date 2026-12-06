@@ -1,6 +1,6 @@
 # KINGDOM --- Master World & Game Design Bible
 
-**Version:** 0.2 --- Class Progression Update\
+**Version:** 0.3 --- Sub-specialization Branching Update\
 **Prepared:** November 25, 2026\
 **Status:** Working document; proposed material is not approved canon\
 **Project:** KINGDOM\
@@ -960,7 +960,7 @@ that proposed features or lore have been implemented.
   -----------------------------------------------------------------------
   Version                 Date                    Change
   ----------------------- ----------------------- -----------------------
-  0.1                     November 25, 2026       Initial world and game
+  0.3                     December 6, 2026         Adds the owner-approved\n                                                  minimum two-branch\n                                                  sub-specialization\n                                                  structure for all nine\n                                                  main specializations.\n\n  0.2                     November 25, 2026       Adds the initial class\n                                                  hierarchy, progression\n                                                  direction, and ability\n                                                  design principles.\n\n  0.1                     November 25, 2026       Initial world and game
                                                   design bible
                                                   foundation.
                                                   Consolidates
@@ -1082,7 +1082,80 @@ requirements. The number and timing of advancement stages should be
 decided alongside the game's level cap, campaign length, and expected
 pace of progression.
 
-## 37. Ability design principles
+## 37. Sub-specialization branching
+
+**ESTABLISHED --- OWNER-APPROVED DESIGN DIRECTION; NOT YET IMPLEMENTED**
+
+Each of the nine main specializations branches into at least two
+sub-specializations. The player first chooses a base class, then one of
+its three main specializations, and later chooses a sub-specialization
+within that specialization. This creates a minimum of eighteen distinct
+sub-specialization paths across the nine main specializations.
+
+The following names and identities are the current approved working
+direction. They establish the intended branches for future design work;
+they do not mean the abilities, progression, UI, or systems have been
+implemented. A third or fourth branch may be added later, but is not
+required for the initial structure.
+
+### DPS branches
+
+| Main specialization | Sub-specialization | Intended gameplay identity |
+|---|---|---|
+| Warrior | **Weaponmaster** | Weapon combinations, technical combat, weapon mastery, and versatile weapon techniques. |
+| Warrior | **Berserker** | Aggression, momentum, risk/reward, and relentless offensive pressure. |
+| Rogue | **Assassin** | Precision, exploiting vulnerabilities, stealth, and executions. |
+| Rogue | **Duelist** | Evasion, counterattacks, combos, and one-on-one combat mastery. |
+| Ranger | **Marksman** | Precision ranged combat, weak points, and long-range attacks. |
+| Ranger | **Trapper** | Traps, snares, tracking, and battlefield preparation. |
+
+### Tank branches
+
+| Main specialization | Sub-specialization | Intended gameplay identity |
+|---|---|---|
+| Guardian | **Shieldbearer** | Blocking, interception, and direct protection of allies. |
+| Guardian | **Bulwark** | Holding ground, fortifications, and area denial. |
+| Paladin | **Oathkeeper** | Protecting allies, defensive vows, and retaliation. |
+| Paladin | **Judicator** | Punishing enemies, sacred judgment, and aggressive frontline combat. |
+| Warden | **Spiritbinder** | Commanding spirits, spiritual abilities, and battlefield control. |
+| Warden | **Beastwarden** | Animal companions, beast forms, and coordinated attacks. |
+
+### Mystic branches
+
+| Main specialization | Sub-specialization | Intended gameplay identity |
+|---|---|---|
+| Mage | **Spellweaver** | Manipulating magical energy, combining spells, and creating magical constructs. |
+| Mage | **Runesmith** | Runes, magical inscriptions, prepared spells, and enchanted objects. |
+| Priest | **Sanctifier** | Healing, cleansing, protection, and sanctuary. |
+| Priest | **Inquisitor** | Judgment, suppression, and sacred offensive abilities. |
+| Warlock | **Soulbinder** | Soul manipulation, life drain, and binding enemies. |
+| Warlock | **Hexcaller** | Curses, afflictions, enemy manipulation, and spreading supernatural effects. |
+
+### Branch design requirements
+
+Sub-specializations must meaningfully change how their parent
+specialization is played. They should not be cosmetic variants or
+minor numerical upgrades.
+
+Each branch should eventually have:
+- A distinct combat identity and gameplay loop.
+- At least one signature mechanic that changes player decisions.
+- Abilities that develop and interact with that mechanic.
+- Different strengths, weaknesses, and cooperative PvE applications.
+- A distinct visual and equipment direction where appropriate.
+- Further advancement opportunities that deepen its chosen identity.
+
+For example, a Warrior who becomes a Berserker should develop a
+different combat rhythm and decision-making process from a Warrior who
+becomes a Weaponmaster. Both remain Warriors at the broader class
+level, but their later gameplay should feel meaningfully different.
+
+The exact level at which sub-specialization is selected, whether the
+choice is permanent, and the number and timing of later advancements
+remain undecided. Do not assume a fourth advancement or a single
+late-game capstone system is finalized by this branching structure.
+
+## 38. Ability design principles
 
 **PROPOSED --- DESIGN REQUIREMENTS FOR FUTURE CLASS WORK**
 
@@ -1122,7 +1195,7 @@ Do not design its abilities as isolated entries in a damage rotation.
 Later advancements should deepen or transform that system instead of
 simply increasing numbers.
 
-## 38. Class, faction, and world-lore separation
+## 39. Class, faction, and world-lore separation
 
 **PROPOSED --- CONSISTENT WITH THE EXISTING FACTION FRAMEWORK**
 
@@ -1145,7 +1218,7 @@ Class progression should also respect the world's tone:
 - Class abilities must not prematurely resolve open questions about
   the gods, the fallen civilization, blackstone, or the origin of magic.
 
-## 39. Class-system documentation and implementation dependencies
+## 40. Class-system documentation and implementation dependencies
 
 `CLASS_PLAN.md` remains the focused source document for class-specific
 details until it is revised. Before implementation, reconcile:
@@ -1167,5 +1240,5 @@ field, or class implementation is complete.
 
 ------------------------------------------------------------------------
 
-**End of Working Draft 0.2**\
+**End of Working Draft 0.3**\
 **Status: PROPOSED / WORKING DOCUMENT --- NOT APPROVED CANON**
