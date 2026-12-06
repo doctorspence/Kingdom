@@ -27,7 +27,7 @@ var river := {
 	"half_widths": PackedFloat32Array([5.0, 5.0, 5.5, 6.5, 6.0, 5.5, 5.0, 5.0, 5.0, 5.0, 5.0, 6.0, 8.5, 5.5, 5.0, 4.0, 3.8, 4.5, 5.0]),
 	"depths": PackedFloat32Array([1.3, 1.3, 1.2, 1.1, 0.6, 0.5, 0.9, 1.2, 1.3, 1.2, 1.1, 0.9, 0.45, 1.1, 1.3, 1.6, 1.7, 1.5, 1.4]),
 	"levels": PackedFloat32Array([6.9, 6.85, 6.8, 6.75, 6.72, 6.0, 5.92, 5.85, 5.75, 5.65, 5.6, 5.5, 5.4, 5.3, 5.2, 5.0, 4.7, 4.4, 4.2]),
-	"banks": PackedFloat32Array([5.0, 5.0, 5.0, 4.0, 4.0, 4.0, 4.0, 5.0, 6.0, 6.0, 5.0, 6.0, 9.0, 5.0, 4.0, 2.5, 2.0, 3.0, 5.0]),
+	"banks": PackedFloat32Array([3.0, 3.0, 3.5, 4.0, 4.0, 4.0, 4.0, 3.0, 3.0, 4.0, 5.0, 6.0, 9.0, 3.5, 3.0, 2.5, 2.0, 3.0, 3.5]),   # small = the land breaks off in a low cliff (see _relief)
 }
 
 # ---- roads: control points (curved through), width, shoulder (how far the
@@ -117,17 +117,17 @@ var walls := [
 
 # ---- level spots: (x, z, radius, blend). Camps, the crag summit, the checkpoint
 # yard, the village green, and the two reserved sites.
-var flats := PackedVector4Array([
-	Vector4(-4, 111, 13, 6),      # village green
+var flats := PackedVector4Array([   # blends widened in the relief pass, so they sit into steeper ground
+	Vector4(-4, 111, 13, 12),      # village green
 	Vector4(105, 26, 19, 5),      # Watchtower Crag summit
-	Vector4(0, -108, 17, 6),      # Knights' checkpoint yard in the gap
+	Vector4(0, -108, 17, 12),      # Knights' checkpoint yard in the gap
 	Vector4(-112, 32, 9, 3),      # Hobb's hollow floor
-	Vector4(29, -33, 7, 4),       # ford camp
-	Vector4(122, -84, 13, 5),     # raiders' farmstead
-	Vector4(94, 86, 6, 4),        # woods camp south
-	Vector4(64, -55, 6, 4),       # woods camp middle
-	Vector4(102, -51, 6, 4),      # woods camp north
-	Vector4(40, 127, 7, 4),       # the camp hearth's yard
+	Vector4(29, -33, 7, 10),       # ford camp
+	Vector4(122, -84, 13, 12),     # raiders' farmstead
+	Vector4(94, 86, 6, 10),        # woods camp south
+	Vector4(64, -55, 6, 10),       # woods camp middle
+	Vector4(102, -51, 6, 10),      # woods camp north
+	Vector4(40, 127, 7, 10),       # the camp hearth's yard
 	Vector4(-152, 16, 5, 3),      # the overlook on the cliff top
 	Vector4(-48, 160, 11, 18),    # ruined chapel (built: props/chapel.tscn)
 	Vector4(150, -140, 9, 12),    # old barrow (built: props/barrow.tscn)
@@ -255,6 +255,7 @@ func natural(x: float, z: float) -> float:
 	# The west scarp: a cliff band, highest in the north, softening into a wooded slope in the south.
 	var sx := scarp_x(z)
 	var tall := lerpf(13.5, 4.0, smoothstep(40.0, 120.0, z))
+	tall = lerpf(tall, lerpf(19.0, 8.0, smoothstep(40.0, 120.0, z)), _quarry_free(x, z))   # relief pass: a higher scarp, the quarry as it was
 	# Where the quarry's side walls cut through the scarp, the noses are worn down into shoulders.
 	for nose: Vector2 in [Vector2(-133, -84), Vector2(-133, -116)]:
 		tall *= 1.0 - 0.55 * exp(-Vector2(x, z).distance_squared_to(nose) / 70.0)
@@ -276,7 +277,7 @@ func natural(x: float, z: float) -> float:
 	# Its north-east face over the river breaks into rock terraces (layered outcrops).
 	var steps := floorf(cs * 4.0) / 4.0 + smoothstep(0.72, 1.0, fposmod(cs * 4.0, 1.0)) / 4.0
 	cs = lerpf(cs, steps, 0.85 * smoothstep(106.0, 114.0, x) * (1.0 - smoothstep(14.0, 24.0, z)))
-	h += 13.0 * cs
+	h += 18.0 * cs   # relief pass: was 13 m
 	# Hobb's hollow: a sunken bowl by the river.
 	var hd := Vector2(x + 112.0, z - 32.0).length() / 16.0
 	h -= 3.5 * (1.0 - smoothstep(0.5, 1.0, hd))
@@ -302,6 +303,7 @@ func natural(x: float, z: float) -> float:
 	# The sunken lane to the chapel, worn deep into the ridge (deepest halfway up).
 	var hl := _line_dist(Vector2(x, z), holloway)
 	h -= 1.3 * sin(PI * clampf(hl.y, 0.0, 1.0)) * (1.0 - smoothstep(2.2, 6.0, hl.x))
+	h += _relief(x, z, dz)
 	# Beyond the playable square: hills close the horizon (but not across the north road,
 	# where Highcrown stands, nor where the river leaves).
 	var out := maxf(absf(x), absf(z)) - 182.0
@@ -309,6 +311,53 @@ func natural(x: float, z: float) -> float:
 		var open_north := exp(-pow(x / 70.0, 2.0)) * (1.0 if z < 0.0 else 0.0)
 		h += (10.0 * smoothstep(0.0, 90.0, out) + 0.05 * out) * (1.0 - open_north) + noise.get_noise_2d(x * 0.7, z * 0.7) * 4.0 * smoothstep(0.0, 40.0, out)
 	return h
+
+
+## Kept as it was round the quarry (its floors, ladder and the Gullet door are at fixed heights): 0 there, 1 away from it.
+func _quarry_free(x: float, z: float) -> float:
+	return smoothstep(45.0, 75.0, Vector2(x, z).distance_to(Vector2(-150.0, -100.0)))
+
+
+## Relief pass (TERRAIN_IMPROVEMENT_PLAN.md P4, owner 2026-12-06: "the land should change, not just a corner";
+## "a small cliff on each side of the river"). Added on top of the land above; only ever raises the ground.
+##  - The river runs in a trench: the valley floor stands about 5 m above the water and breaks off in a low
+##    cliff at the banks. At the bridge, the ford and the weir the floor ramps down instead, so they stay crossable.
+##  - The valley sides climb much higher: the village on a rise, the south ridge and chapel above it, the
+##    Knight's Gap hills as real hills with the road in a defile between, the East Woods ridge.
+func _relief(x: float, z: float, dz: float) -> float:
+	var d := absf(dz)
+	var p := Vector2(x, z)
+	# The river trench. Crossings: (centre, full radius, fade radius).
+	var cross := 0.0
+	for c: Vector4 in [Vector4(0, 2, 14, 34), Vector4(40, -14, 16, 36), Vector4(-96, -6, 18, 36)]:
+		cross = maxf(cross, 1.0 - smoothstep(c.z, c.w, p.distance_to(Vector2(c.x, c.y))))
+	var ramp := lerpf(1.2, 30.0, cross)
+	var lift := 5.0 * smoothstep(0.0, ramp, d - 6.0)
+	# Valley sides: south up to the village and the ridge, north up to the gap.
+	if dz > 0.0:
+		lift += 9.0 * smoothstep(25.0, 150.0, d)
+	else:
+		lift += 7.0 * smoothstep(25.0, 110.0, d)
+	# The south ridge with the chapel, higher, the road keeping its saddle.
+	lift += 10.0 * exp(-pow((z - 162.0) / 18.0, 2.0)) * (1.0 - 0.75 * exp(-pow((x - 4.0) / 24.0, 2.0)))
+	# Knight's Gap: the ridge higher, the hills either side much higher, the road in a defile.
+	var fade := 1.0 - smoothstep(110.0, 150.0, absf(x))
+	lift += 6.0 * exp(-pow((z + 120.0) / 18.0, 2.0)) * fade * (1.0 - 0.85 * exp(-pow(x / 18.0, 2.0)))
+	# The hills: broad and long east to west, their shoulders lumpy, so they stay green and wooded.
+	var lump := 1.0 + 0.3 * noise.get_noise_2d(x * 1.7 + 2100.0, z * 1.7)
+	lift += (9.0 * _ge(x, z, -50.0, -124.0, 50.0, 30.0) + 10.0 * _ge(x, z, 52.0, -120.0, 52.0, 32.0)) * lump
+	# The East Woods ridge.
+	lift += 9.0 * smoothstep(120.0, 190.0, x)
+	# Broad swells over open ground, not at the river.
+	lift += noise.get_noise_2d(x * 0.45 + 1200.0, z * 0.45) * 3.0 * smoothstep(15.0, 40.0, d)
+	return lift * _quarry_free(x, z)
+
+
+## A soft elliptical hump: 1 at the centre, falling off over rx (east-west) and rz (north-south).
+func _ge(x: float, z: float, cx: float, cz: float, rx: float, rz: float) -> float:
+	var dx := (x - cx) / rx
+	var dz := (z - cz) / rz
+	return exp(-(dx * dx + dz * dz) * 2.0)
 
 
 ## How thick the forest is (0..1) at a point.
@@ -664,7 +713,7 @@ const SPAWN_CLEAR := [
 
 func _init() -> void:
 	for f: Vector4 in OL.PADS:
-		flats.append(f)
+		flats.append(Vector4(f.x, f.y, f.z, maxf(f.w, 10.0)))   # relief pass: wider blends into the steeper ground
 	for c: Vector3 in OL.YARDS:
 		clearings.append(c)
 	for c: Vector3 in OL.KEEP:

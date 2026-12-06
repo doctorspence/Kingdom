@@ -61,6 +61,11 @@ const SPOTS := [
 	["p1_quarry_rim_down", -150.0, -121.0, 1.8, 180.0, -32.0],
 	["p1_quarry_rim_east", -150.0, -121.0, 1.8, -110.0, -6.0],
 	["p1_postern_top", 36.0, -640.0, 1.8, 0.0, -10.0],
+	# Relief pass (TERRAIN_IMPROVEMENT_PLAN.md P4): the river between low cliffs, and the valley from above.
+	["r01_river_cliffs_west", -55.0, -28.0, 1.8, 150.0, -18.0],
+	["r02_river_cliffs_east", 70.0, -21.0, 1.8, 180.0, -20.0],
+	["r03_river_aerial", -40.0, 50.0, -42.0, 0.0, -32.0],
+	["r04_valley_from_south", 0.0, 140.0, 1.8, 0.0, -3.0],
 ]
 
 
