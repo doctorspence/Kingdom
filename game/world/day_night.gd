@@ -84,6 +84,8 @@ var _star_mat: ShaderMaterial
 var _glow: Material
 var _rain_mat: StandardMaterial3D
 var _rays: MeshInstance3D
+## Thunder and lightning while it rains (storm.gd).
+var storm: Storm
 ## How soaked the ground is: rises quickly in rain, dries slowly after.
 var wet_ground := 0.0
 ## 0 in the open .. 1 deep in the woods (eased as the camera moves).
@@ -132,6 +134,10 @@ func _ready() -> void:
 		add_child(_rays)
 	_build_rain()
 	_build_stars()
+	storm = Storm.new()
+	storm.name = "Storm"
+	storm.day_night = self
+	add_child(storm)
 	_weather_timer = _rng.randf_range(weather_minutes.x, weather_minutes.y) * 60.0
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	var zone_audio := ZoneAudio.new()  # the zone's ambience and music
@@ -321,8 +327,8 @@ func _apply() -> void:
 			_env.fog_light_color = _env.fog_light_color.lerp(Color(0.34, 0.4, 0.46), 0.4 * ow * (1.0 - night))
 			_env.volumetric_fog_density *= 1.0 + 0.7 * ow
 		if _sky:
-			_sky.sky_top_color = (_day.sky_top as Color).lerp(Color(0.26, 0.27, 0.38), gold * 0.4).lerp(NIGHT_SKY_TOP, night).darkened(0.2 * wet)
-			_sky.sky_horizon_color = (_day.sky_horizon as Color).lerp(Color(0.62, 0.42, 0.32), gold * 0.45).lerp(NIGHT_SKY_HORIZON, night).darkened(0.2 * wet)
+			_sky.sky_top_color = (_day.sky_top as Color).lerp(Color(0.26, 0.27, 0.38), gold * 0.4).lerp(NIGHT_SKY_TOP, night).darkened(0.32 * wet)
+			_sky.sky_horizon_color = (_day.sky_horizon as Color).lerp(Color(0.62, 0.42, 0.32), gold * 0.45).lerp(NIGHT_SKY_HORIZON, night).darkened(0.3 * wet)
 			_sky.ground_horizon_color = _sky.sky_horizon_color
 	if cave > 0.0:
 		if sun:
@@ -337,6 +343,17 @@ func _apply() -> void:
 			_env.volumetric_fog_albedo = _env.volumetric_fog_albedo.lerp(Color(0.25, 0.2, 0.15), cave)
 			_env.fog_density = lerpf(_env.fog_density, CAVE_FOG_DENSITY, cave)
 			_env.volumetric_fog_density = lerpf(_env.volumetric_fog_density, CAVE_VOL_DENSITY, cave)
+	# Lightning: a cold white flash over everything for a moment (not underground).
+	var fl := storm.flash * (1.0 - cave) if storm else 0.0
+	if fl > 0.0 and _env:
+		_env.ambient_light_energy += fl * lerpf(4.0, 2.4, night)
+		_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.72, 0.78, 1.0), fl)
+		_env.ambient_light_sky_contribution = lerpf(_env.ambient_light_sky_contribution, 0.0, fl)
+		_env.fog_light_color = _env.fog_light_color.lerp(Color(0.45, 0.5, 0.64), fl * 0.7)
+		if _sky:
+			_sky.sky_top_color = _sky.sky_top_color.lerp(Color(0.42, 0.46, 0.6), fl * 0.8)
+			_sky.sky_horizon_color = _sky.sky_horizon_color.lerp(Color(0.55, 0.6, 0.74), fl * 0.8)
+			_sky.ground_horizon_color = _sky.sky_horizon_color
 	if _stars:
 		var cam_s := get_viewport().get_camera_3d()
 		if cam_s:
