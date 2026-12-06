@@ -12,7 +12,11 @@ extends "res://tests/fortress_walk_check.gd"
 const SOLID := 5                 # the layers the player collides with
 const DRAWN := 1 << 19           # a layer of our own for the drawn faces
 const REACH := 2.5
-const NEAR := 0.5                # how far apart "seen" and "solid" may be, along the surface normal
+const HEIGHTS := [0.47, 1.03, 1.57]   # sample heights, off the 0.5 / 1.0 / 1.6 m of authored box tops
+const MID := 1.03                # the middle height (the ghost look)
+var _rng := RandomNumberGenerator.new()   # a small repeatable jitter on every ray origin
+var controls_ok := true
+const NEAR := 0.5               # how far apart "seen" and "solid" may be, along the surface normal
 
 var found := {}                  # kind -> [{at, count, what}]
 var _names := {}                 # drawn body -> mesh node path
@@ -51,6 +55,8 @@ func _run() -> void:
 		rays += 1
 	_print_found()
 	var bad: int = (found.get("unseen floor", []) as Array).size() + (found.get("unseen wall", []) as Array).size()
+	if not controls_ok:
+		bad += 1
 	print("%s: %d unseen floor or wall area(s)" % ["PASS" if bad == 0 else "FAIL", bad])
 	get_tree().quit(0 if bad == 0 else 1)
 
@@ -122,6 +128,77 @@ func _control() -> void:
 	var outside := not _ray(Vector3(4, 600, 0), Vector3(0, 600, 0), DRAWN).is_empty()
 	var inside := not _ray(Vector3(0, 600, 0), Vector3(4, 600, 0), DRAWN).is_empty()
 	print("  control: a box is seen from outside %s, from inside %s (want true, false)" % [outside, inside])
+	await _negative_controls()
+
+
+## Things that MUST be reported as unseen walls, far above the map: a solid box flush behind a
+## one-sided drawn plane (seen from its back), an invisible post 20 x 20 cm, and an invisible
+## box 1 m wide beside a drawn bars cage. Each is looked at with the real _look().
+func _negative_controls() -> void:
+	var yb := 900.0
+	# 1: the plane faces +x; we stand on the -x side, at its back.
+	var tri := PackedVector3Array([Vector3(0, yb - 1, -1), Vector3(0, yb + 1, -1), Vector3(0, yb + 1, 1), Vector3(0, yb - 1, -1), Vector3(0, yb + 1, 1), Vector3(0, yb - 1, 1)])
+	tri.reverse()
+	_control_drawn(tri, Vector3(4, yb, 0), Vector3(-4, yb, 0))
+	_control_solid(Vector3(-0.5, yb, 0), Vector3(1.0, 2.0, 2.0))
+	# 2: a post.
+	_control_solid(Vector3(40, yb, 0), Vector3(0.2, 2.0, 0.2))
+	# 3: a bars cage (x 80..81.5) and a solid 1 m wide box beside it (x 82.2..83.2).
+	for i in 9:
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.04, 2.0, 0.04)
+		var body := StaticBody3D.new()
+		body.collision_layer = DRAWN
+		var cs := CollisionShape3D.new()
+		cs.shape = bar.create_trimesh_shape()
+		body.add_child(cs)
+		get_tree().root.add_child(body)
+		body.position = Vector3(80.0 + i * 0.1875, yb, 0)
+	_control_solid(Vector3(82.7, yb, 0), Vector3(1.0, 2.0, 1.0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var front := not _ray(Vector3(4, yb, 0), Vector3(-0.3, yb, 0), DRAWN).is_empty()
+	var back := not _ray(Vector3(-4, yb, 0), Vector3(0.3, yb, 0), DRAWN).is_empty()
+	print("  control: the one-sided plane is seen from +x %s, from -x %s (want true, false)" % [front, back])
+	if not front or back:
+		controls_ok = false
+	var saved := found
+	var cases := [
+		["a box behind a one-sided plane, seen from its back", Vector3(-3.0, yb - 1.0, 0)],
+		["an invisible post 20 x 20 cm", Vector3(38.5, yb - 1.0, 0)],
+		["an invisible box beside a bars cage", Vector3(82.7, yb - 1.0, -2.2)],
+	]
+	for c: Array in cases:
+		found = {}
+		_look(c[1])
+		var hit := (found.get("unseen wall", []) as Array).size() > 0
+		print("  control: %s -> %s (want reported)" % [c[0], "reported" if hit else "NOT REPORTED"])
+		if not hit:
+			controls_ok = false
+	found = saved
+
+
+func _control_drawn(faces: PackedVector3Array, _a: Vector3, _b: Vector3) -> void:
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var body := StaticBody3D.new()
+	body.collision_layer = DRAWN
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	get_tree().root.add_child(body)
+
+
+func _control_solid(at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	body.add_child(cs)
+	get_tree().root.add_child(body)
+	body.position = at
 
 
 func _stand_spots() -> Array:
@@ -167,22 +244,50 @@ func _look(p: Vector3) -> void:
 	# Round about, at knee, chest and head height.
 	for k in 8:
 		var d := Vector3(cos(k * PI / 4.0), 0, sin(k * PI / 4.0))
-		for up: float in [0.5, 1.0, 1.6]:
-			var from := p + Vector3.UP * up
+		var side := d.cross(Vector3.UP)
+		for up: float in HEIGHTS:
+			# (Heights and origins are off the 0.5 m grid and the authored box tops, so a ray
+			# does not run exactly along a face; the jitter is the same on every run.)
+			var from := p + Vector3.UP * (up + _rng.randf_range(-0.02, 0.02)) + side * _rng.randf_range(-0.03, 0.03)
 			var s := _ray(from, from + d * REACH, SOLID)
 			if not s.is_empty():
 				var h: Vector3 = s.position
 				var n: Vector3 = s.normal
 				# (A face turned our way, at the touch point, from just in front to just behind.)
-				if _ray(h + n * NEAR, h - n * NEAR, DRAWN).is_empty() and _ray(from, h + d * NEAR, DRAWN).is_empty():
+				if _unseen_at(from, h, n, d) and not _seen_nearby(from, d, s):
 					_note("unseen wall", h, _solid_name(s))
 			var v := _ray(from, from + d * REACH, DRAWN)
-			if not v.is_empty() and up == 1.0:
+			if not v.is_empty() and up == MID:
 				var h: Vector3 = v.position
 				var n: Vector3 = v.normal
 				if (s.is_empty() or from.distance_to(s.position) > from.distance_to(h) + 0.7) \
 						and _ray(h + n * 0.6, h - n * 0.6, SOLID).is_empty():
 					_note("ghost", h, String(_names.get(v.collider, "?")))
+
+
+## Is the touch seen from a nearby ray? Rays shifted 5 and 10 cm sideways and up and down count
+## only if they hit the SAME collider and shape within 15 cm (along the ray) of the original
+## touch, and a front-facing drawn face is there. A shifted ray that misses or hits something
+## else proves nothing.
+func _seen_nearby(from: Vector3, d: Vector3, s: Dictionary) -> bool:
+	var side := d.cross(Vector3.UP)
+	var h0: Vector3 = s.position
+	for amount: float in [0.05, 0.1]:
+		for dir: Vector3 in [side, -side, Vector3.UP, Vector3.DOWN]:
+			var f2: Vector3 = from + dir * amount
+			var s2 := _ray(f2, f2 + d * REACH, SOLID)
+			if s2.is_empty() or s2.collider != s.collider or s2.shape != s.shape:
+				continue
+			if absf((s2.position - h0).dot(d)) > 0.15:
+				continue
+			if not _unseen_at(f2, s2.position, s2.normal, d):
+				return true
+	return false
+
+
+## True if no drawn face is at the touch point (or between us and just behind it).
+func _unseen_at(from: Vector3, h: Vector3, n: Vector3, d: Vector3) -> bool:
+	return _ray(h + n * NEAR, h - n * NEAR, DRAWN).is_empty() and _ray(from, h + d * NEAR, DRAWN).is_empty()
 
 
 ## What was hit: the body, the shape and its size.

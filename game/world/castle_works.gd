@@ -1005,7 +1005,8 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 		var rc := c - rb.z * (trim * 0.5)
 		_box(rail_mat, Transform3D(rb, rc), Vector3(0.3 if not wood else 0.12, 1.1, len_ + 0.2 - trim), true)
 		if wood:
-			_collision_box(Transform3D(rb, rc), Vector3(0.3, 1.1, len_ + 0.2 - trim))
+			# (The collider is the drawn 0.12 m rail: a 0.3 m one stood 9 cm proud of the timber each side.)
+			_collision_box(Transform3D(rb, rc), Vector3(0.12, 1.1, len_ + 0.2 - trim))
 	if cap:
 		_box(rail_mat, Transform3D(basis, b + Vector3(dir.x, 0, dir.y) * 0.15 + Vector3.UP * 0.55), Vector3(width + 0.6, 1.1, 0.3), true)
 

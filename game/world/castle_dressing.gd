@@ -756,6 +756,8 @@ func _brazier(at: Vector3, lit: bool, energy: float, reach: float) -> void:
 	if not _prop_ok(Vector2(at.x, at.z), Vector2(0.55, 0.55)):
 		return
 	_cylinder(IRON, at, 0.38, 0.08, 8, false)
+	# (A stout central stem under the bowl: the collider is a post, not a gap between three legs.)
+	_cylinder(IRON, at, 0.14, 0.9, 8, false)
 	for k in 3:
 		var a := TAU * k / 3.0
 		var p := at + Vector3(cos(a) * 0.3, 0.45, sin(a) * 0.3)
@@ -1824,6 +1826,12 @@ func _iron_cage(at: Vector3, yaw: float, w: float, h: float, remains: bool) -> v
 		for sz: float in [-1.0, 1.0]:
 			_bb(IRON, at, b, Vector3(0, y, sz * (w * 0.5 - 0.03)), Vector3(w, 0.05, 0.05))
 			_bb(IRON, at, b, Vector3(sz * (w * 0.5 - 0.03), y, 0), Vector3(0.05, 0.05, w))
+	# Flat iron straps round the cage at knee, chest and head height, so the wall you bump into has a face.
+	for sy: float in [0.28, 1.03, 1.57]:
+		var sh := 0.55 if sy < 0.5 else 0.3
+		for sz: float in [-1.0, 1.0]:
+			_bb(IRON, at, b, Vector3(0, sy, sz * (w * 0.5 - 0.02)), Vector3(w, sh, 0.06))
+			_bb(IRON, at, b, Vector3(sz * (w * 0.5 - 0.02), sy, 0), Vector3(0.06, sh, w))
 	_collision_box(Transform3D(b, at + Vector3(0, h * 0.5, 0)), Vector3(w, h, w))
 	if remains:
 		_bone_pile(at + Vector3(0, 0.1, 0), w * 0.3, 5)
@@ -2146,9 +2154,11 @@ func _vault(c: Vector2, fy: float, w: float, d: float, hh: float) -> void:
 					_shard(Vector3(x + _rng.randf_range(-0.2, 0.2), fy + y + 0.04, zc - 2.0 + n * 0.8), 1.0)
 	for sx: float in [-1.0, 1.0]:
 		var hp := Vector3(c.x + sx * 5.4, fy, c.y - d * 0.5 + 1.4)
+		# (A rock mound as high as the collider, the shards growing out of its top: the solid is drawn.)
+		_frustum(_blackstone(), hp, 0.9, 0.72, 0.8, 9, Basis(), true)
 		for k in 9:
 			var a := TAU * k / 9.0
-			_shard(hp + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.2, 0.7), 1.6)
+			_shard(hp + Vector3(0, 0.8, 0) + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.15, 0.4), 1.6)
 		_collision_cylinder(hp, 0.9, 0.8)
 		_light(hp + Vector3(0, 1.0, 0), StoneGlow.LIGHT, GREEN_LIGHT_ENERGY, 7.0)
 		_crate(Vector3(c.x + sx * 5.6, fy, c.y + d * 0.5 - 1.4), 0.9)
