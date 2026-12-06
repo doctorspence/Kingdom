@@ -169,7 +169,17 @@ func _scatter() -> void:
 			else:
 				var node: Node3D = scenes[k].instantiate()
 				add_child(node)
-				node.position = Vector3(p.x, h - sink, p.y) - _in_zone()
+				var y := h - sink
+				# A boulder sits on the lowest ground under it, so on a brow or a bank it beds into
+				# the uphill side instead of hanging out over the drop.
+				if node.get("radius") != null:
+					var sq: Variant = node.get("squash")
+					var wide: float = maxf((sq as Vector3).x, (sq as Vector3).z) if sq is Vector3 else 1.0
+					var fr: float = float(node.get("radius")) * wide * sc * 1.1
+					for kk in 8:
+						var a := TAU * kk / 8.0
+						y = minf(y, terrain.height_at(p.x + cos(a) * fr, p.y + sin(a) * fr) - sink)
+				node.position = Vector3(p.x, y, p.y) - _in_zone()
 				node.rotation.y = rot
 				node.scale = Vector3.ONE * sc
 			placed += 1

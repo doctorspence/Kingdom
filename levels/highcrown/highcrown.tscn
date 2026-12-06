@@ -1436,6 +1436,7 @@ models = PackedStringArray("rock_moss_set_01", "rock_moss_set_02")
 layer = "rocks"
 spacing = 7.0
 scatter_seed = 613
+bed_low = true
 collide = true
 
 [node name="Rubble" type="Node3D" parent="." unique_id=984422554 node_paths=PackedStringArray("terrain")]
@@ -1445,6 +1446,7 @@ models = PackedStringArray("kit:rubble", "kit:slab", "kit:block_broken")
 layer = "clutter"
 spacing = 5.0
 scatter_seed = 77
+bed_low = true
 
 [node name="Vignette" type="CanvasLayer" parent="." unique_id=1187519943]
 layer = 0
