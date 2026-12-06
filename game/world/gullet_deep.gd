@@ -150,7 +150,7 @@ func shards(pos: Vector3, scale_: float, seed_: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	# the main standing mass covers the collision cylinder (radius 0.5 s, height 2.5 s)
-	_stone_mass(pos, scale_ * 0.6, scale_ * 1.35, Vector3(rng.randf_range(-0.06, 0.06), 0, rng.randf_range(-0.06, 0.06)), true, rng)
+	_stone_mass(pos, scale_ * 0.78, scale_ * 1.6, Vector3(rng.randf_range(-0.06, 0.06), 0, rng.randf_range(-0.06, 0.06)), true, rng)
 	# lower masses and leaning slabs round it
 	for i in 4:
 		var ang := rng.randf() * TAU

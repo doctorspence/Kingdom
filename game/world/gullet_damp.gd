@@ -80,6 +80,61 @@ var _rows: Array = []
 var _stream_total := 0.0
 
 
+# Kept clear (round 3 QA guardrails, tests/qa_water_guard.gd): the walked routes (gullet_walk_check) and the powder barrels.
+const WALK_ROUTES := [
+	[[-58, 25], [-44, 25], [-27, 25], [-27, 13], [-39, 13], [-39, -5], [-20, -5], [0, -5], [20, -5]],
+	[[20, -5], [27, -2], [40, 0], [60, 0]],
+	[[-27, 13], [-18, 13], [-18, 7]],
+	[[0, -5], [14, 2], [17, 14], [20, 16]],
+]
+const WALK_CLEAR := 0.6
+const BARREL_CLEAR := 4.6
+const WATER_Y := 0.06
+var _barrels: Array[Vector2] = []
+var _spawns: Array[Vector2] = []
+const FORD_XS := [18.0, 52.5, 63.0]
+
+
+func _find_barrels() -> void:
+	var spawn_holder := g.get_node_or_null(^"Spawns")
+	if spawn_holder != null:
+		for m in spawn_holder.get_children():
+			if m is Node3D:
+				var sp := g.to_local((m as Node3D).global_position)
+				_spawns.append(Vector2(sp.x, sp.z))
+	var holder := g.get_node_or_null(^"Barrels")
+	if holder == null:
+		return
+	for b in holder.get_children():
+		if b is Node3D:
+			var p := g.to_local((b as Node3D).global_position)
+			_barrels.append(Vector2(p.x, p.z))
+
+
+## True when a piece reaching `reach` metres round (x, z) stays off the walk lines and away from the barrels
+## (BARREL_CLEAR for anything that may stand above knee height; flat floor-level stones pass a smaller one).
+func _clear_of(x: float, z: float, reach: float, check_walk := true, barrel_clear := BARREL_CLEAR) -> bool:
+	var p := Vector2(x, z)
+	for b in _barrels:
+		if p.distance_to(b) < barrel_clear + reach:
+			return false
+	if check_walk:
+		# Bank stones and pebbles also keep off the fords (only the flat stepping stones go there) and the spawns.
+		for fx: float in FORD_XS:
+			if absf(x - fx) < 2.0 + reach:
+				return false
+		for s in _spawns:
+			if p.distance_to(s) < 1.2 + reach:
+				return false
+		for r in WALK_ROUTES:
+			for k in (r as Array).size() - 1:
+				var a := Vector2(r[k][0], r[k][1])
+				var c := Vector2(r[k + 1][0], r[k + 1][1])
+				if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, c)) < WALK_CLEAR + reach:
+					return false
+	return true
+
+
 func _init(gullet: Gullet) -> void:
 	g = gullet
 
@@ -106,6 +161,7 @@ func _build() -> void:
 	_stones.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5:
 		_stone_meshes.append(g._angular_mesh(911 + k * 23, 0.42, g._chunk()))
+	_find_barrels()
 	_sample_stream()
 	_mud_banks()
 	_wall_bands()
@@ -273,6 +329,8 @@ func _mud_banks() -> void:
 ## wall, `tang` runs along it. mode 0 = low wet band, 1 = spring seep stain, 2 = streak beside a fall.
 func _wall_patch(base: Vector3, dir: Vector3, tang: Vector3, half_w: float, h1: float, cols: int, rows: int,
 		mode: int, param: float, rlen: float) -> void:
+	if not _clear_of(base.x, base.z, half_w + 1.0, false):
+		return
 	var first := _v.size()
 	for r in rows + 1:
 		var y := h1 * float(r) / rows
@@ -454,6 +512,16 @@ func _add_stone(pos: Vector3, scale_v: Vector3, yaw: float, tilt: float) -> void
 	_stone_count += 1
 
 
+## A flat stone (no tilt) whose highest point is at `top.y`.
+func _add_stone_top(top: Vector3, scale_v: Vector3, yaw: float) -> void:
+	var m: ArrayMesh = _stone_meshes[_rng.randi() % _stone_meshes.size()]
+	var aabb := m.get_aabb()
+	var y := top.y - (aabb.position.y + aabb.size.y) * scale_v.y
+	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(scale_v)
+	_stones.append_from(m, 0, Transform3D(basis, Vector3(top.x, y, top.z)))
+	_stone_count += 1
+
+
 func _stone_pass() -> void:
 	var last_cluster := -10.0
 	for ri in range(10, _rows.size() - 6):
@@ -474,14 +542,14 @@ func _stone_pass() -> void:
 			var sp := (hw * _rng.randf_range(0.35, 0.92)) * -sgn
 			var ppos := p + side * sp + side.rotated(Vector3.UP, PI * 0.5) * _rng.randf_range(-0.5, 0.5)
 			var pfy := _floor(ppos.x, ppos.z)
-			if not is_nan(pfy):
+			if not is_nan(pfy) and _clear_of(ppos.x, ppos.z, 0.15):
 				var ps := _rng.randf_range(0.07, 0.15)
 				_add_stone(Vector3(ppos.x, pfy + ps * 0.3, ppos.z), Vector3(ps * 1.3, ps, ps), _rng.randf() * TAU, 0.0)
 		for k in _rng.randi_range(3, 5):
 			var s := (hw + _rng.randf_range(0.05, 0.75)) * sgn
 			var pos := p + side * s + Vector3(0.0, 0.0, 0.0) + (side.rotated(Vector3.UP, PI * 0.5)) * _rng.randf_range(-0.5, 0.5)
 			var fy := _floor(pos.x, pos.z)
-			if is_nan(fy):
+			if is_nan(fy) or not _clear_of(pos.x, pos.z, 0.6):
 				continue
 			var sc := Vector3(_rng.randf_range(0.25, 0.55), _rng.randf_range(0.18, 0.4), _rng.randf_range(0.22, 0.5))
 			_add_stone(Vector3(pos.x, fy + sc.y * 0.3, pos.z), sc, _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2))
@@ -514,8 +582,13 @@ func _stone_pass() -> void:
 			var fy2 := _floor(pos2.x, pos2.z)
 			if is_nan(fy2):
 				fy2 = 0.0
+			if not _clear_of(pos2.x, pos2.z, 0.4, false, 2.1):
+				continue
 			var sc2 := Vector3(_rng.randf_range(0.5, 0.68), 0.1, _rng.randf_range(0.42, 0.56))
-			_add_stone(Vector3(pos2.x, maxf(fy2, 0.0) + 0.035, pos2.z), sc2, _rng.randf() * TAU, 0.0)
+			# Flat tops just out of the water (at most 6 cm above it, and under 14 cm above the bed) so they read as
+			# stepping stones without sticking up on the walked crossing.
+			var top := minf(WATER_Y + 0.06, fy2 + 0.14)
+			_add_stone_top(Vector3(pos2.x, top, pos2.z), sc2, _rng.randf() * TAU)
 
 
 # ---- 7. Drips -------------------------------------------------------------------------------------------------------------

@@ -346,7 +346,7 @@ func _work() -> void:
 	# -- West, near the entry: tidy. A cut face on the west wall, tools racked, a stack on bearers, a cart waiting.
 	var face_w := _wall_piece("cut_face", 0, Vector2(30.0, -7.2), Vector2(1, 0), 1.15, 0.17)
 	_wall_piece("rack", 0, Vector2(30.0, -12.2), Vector2(1, 0), 1.2, 0.0)
-	_piece("stack_cut", 0, Vector2(34.3, -8.9), 0.06, 1.15)
+	_piece("stack_cut", 0, Vector2(32.6, -9.5), 0.06, 1.0)  # close to the west face, out of the gallery archers' view
 	_piece("cart", 1, Vector2(33.0, -5.9), 0.0, 1.15)
 	_piece("bucket", 1, Vector2(35.9, -10.0), 0.4, 1.2)
 	var face_s := _wall_piece("cut_face", 1, Vector2(34.6, 5.0), Vector2(0, -1), 1.15, 0.17)
@@ -359,7 +359,7 @@ func _work() -> void:
 	_timber_bank(bs, 34.8, 43.2, true, true)
 
 	# -- Round the first black stone (39, -5): the work stopped here.
-	var tipped := _piece("cart", 0, Vector2(42.4, -3.6), 2.8, 1.15, -1.5)  # tipped on its side, its load spilled beside it
+	var tipped := _piece("cart", 0, Vector2(42.4, -3.6), 2.8, 0.95, -1.5)  # tipped on its side, its load spilled beside it
 	_weather_cart(tipped)
 	_piece("spoil", 0, Vector2(42.0, -2.15), 0.9, 0.3)  # the load, tipped out of its mouth
 	_chips(bw, Vector2(41.8, -2.3), 1.0, 9, 1.5)
