@@ -184,7 +184,8 @@ Each stage is playable on its own and ends with the checks and pictures.
 - Friends of the same side within 12 m join in, each picking the rival with fewest of its friends on it. A player within 4 m, or one who hits it, takes over at once; a rival busy with a player is left alone. Survivors walk home (and heal) or carry on their patrol.
 - Code: `game/enemies/enemy_rivals.gd` (runs inside IDLE and reuses the normal attacks). Check: `tests/rival_check.gd`.
 - **Knights' road patrol** (`KnightRoadPatrol` in `tithelands.tscn`): three zealots stand on the Tithe Road at (1, -4) until a player comes within 45 m (`SpawnPoint.wait_for_player`), then march north past the tithe barn's bandits and a new pair of marauders by the road (`RoadBandits`, at (10, -82)) to the foot of the outpost and back.
-- Known: a bandit killed by Knights still gives nearby players its XP and drops loot, as if they killed it.
+- A kill by the other side always drops its loot and coins as usual, but the XP only goes to players who damaged it (none if nobody did). A Knight keeps after its rival even once that rival turns on a player, so it can finish it.
+- Warnings (`EnemyPost.alert_friends`) only go to the same side: a bandit that spots you no longer pulls nearby Knights onto you.
 
 ## Questions for the owner (answered above, kept for the record)
 1. **Weapons while calm:** A (sword held low, quick) or B (sword on the belt or back and drawn when the fight starts, slower to build and the draw is faked)?

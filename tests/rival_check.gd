@@ -34,6 +34,7 @@ func _run() -> void:
 	await _they_fight()
 	await _player_takes_over()
 	await _patrol_waits()
+	await _rival_kill_xp()
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -83,6 +84,36 @@ func _patrol_waits() -> void:
 	print("     patrol: state %d, waiting %s, moved %.2f m, post %s" % [z.state, z.has_meta(&"wait_for_player"), z.global_position.distance_to(C), z.post.enabled])
 	_check("...and sets off once a player is within range", z.global_position.distance_to(C) > 2.0)
 	await _reset_area()
+
+
+## A bandit the Knights kill: no XP for a player who only watched, XP for one who hurt it.
+func _rival_kill_xp() -> void:
+	for hurt in [false, true]:
+		var z := await _add("zealot", C, Vector3.FORWARD)
+		var m := await _add("marauder", C + Vector3(0, 0, -3), Vector3.BACK)
+		await _go_to(C + Vector3(25, 0.05, 15))
+		await _wait_for(func() -> bool: return z.rival == m, 3.0)
+		if hurt:
+			var h := HitInfo.new()
+			h.attacker = player
+			h.origin = m.global_position + Vector3(1, 0, 0)
+			h.damage = 1.0
+			m.receive_hit(h)
+			await _seconds(0.5)
+		m.health = 1.0
+		var before := _xp()
+		var died := await _wait_for(func() -> bool: return m.state == Enemy.State.DEAD, 15.0)
+		await _frames(5)
+		var got := _xp() != before
+		if hurt:
+			_check("a bandit the Knights kill after you hurt it gives you XP", died and got)
+		else:
+			_check("a bandit the Knights kill gives no XP to a player who only watched", died and not got)
+		await _reset_area()
+
+
+func _xp() -> Vector2i:
+	return Vector2i(player.stats.level, player.stats.xp)
 
 
 func _add(kind: String, at: Vector3, facing: Vector3, waiting_patrol := false) -> Enemy:

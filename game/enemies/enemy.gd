@@ -180,6 +180,8 @@ var rival: Enemy:
 		if was != (v != null) and is_inside_tree() and multiplayer.has_multiplayer_peer() and _is_host():
 			_net_rival_armed.rpc(v != null)
 var _rival_armed := false  # clients: the host says it is in a rival fight (weapon out)
+var _hurt_by := {}  # network ids of players who have damaged it since it last reset
+var _rival_blow := false  # the last blow it took came from a rival, not a player
 var _alarm_time := -1.0  # noticed a player: seconds left to get ready (< 0 = not alarmed)
 var _alarm_horn := true  # when ready, a caller may still blow its horn
 ## Awareness (host only): player network id -> 0..1, and seconds since it last
@@ -269,6 +271,8 @@ func _reset() -> void:
 	_cooldown = 0.5
 	target = null
 	rival = null
+	_hurt_by.clear()
+	_rival_blow = false
 	effects.clear_all()
 	threat.clear()
 	_taunt_time = 0.0
@@ -644,6 +648,9 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	_net_number.rpc(damage, hit.is_crit)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	_hitstop = maxf(_hitstop, hit.hit_stop)
+	_rival_blow = hit.attacker is Enemy
+	if hit.attacker is Player and damage > 0.0:
+		_hurt_by[hit.attacker.get_multiplayer_authority()] = true
 	if hit.attacker is Player:
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
@@ -1957,7 +1964,8 @@ func _die() -> void:
 	# The last of a group nearby may hesitate (EnemyFight).
 	EnemyFight.friend_fell(self)
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
-	Loot.enemy_died(self, data.loot_table, data.xp)
+	# Killed by the other faction: the XP only goes to players who hurt it (loot still drops).
+	Loot.enemy_died(self, data.loot_table, data.xp, _hurt_by.keys() if _rival_blow else null)
 
 
 # --- Helpers ------------------------------------------------------------------

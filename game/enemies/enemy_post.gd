@@ -1026,6 +1026,8 @@ func alert_friends(p: Player) -> void:
 		var e := n as Enemy
 		if e == null or e == enemy or e.state != Enemy.State.IDLE or e.target != null or e.data.boss:
 			continue
+		if EnemyRivals.hostile(enemy, e):
+			continue  # a Knight doesn't warn bandits, nor a bandit Knights
 		var close := mates.has(e) or e.global_position.distance_to(enemy.global_position) <= ALERT_RANGE
 		if close and _clear_between(e):
 			var extra := e.post.get_up_time() if e.post else 0.0

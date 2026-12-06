@@ -34,9 +34,11 @@ func _ready() -> void:
 # --- Host: enemies die ------------------------------------------------------------
 
 ## Host: an enemy died. Share money and XP; scatter its items.
+## `xp_peers`: when given (a rival faction made the kill), only these players (network
+## ids of those who hurt it) get the XP; coins and items are shared as usual.
 ## Its drops come from what it carries (data/loot/enemies/<its id>.tres, LOOT_PLAN.md);
 ## an enemy without that file still uses its old loot table.
-func enemy_died(enemy: Node3D, table: LootTable, xp: int) -> void:
+func enemy_died(enemy: Node3D, table: LootTable, xp: int, xp_peers: Variant = null) -> void:
 	if not multiplayer.is_server():
 		return
 	var nearby := _players_near(enemy.global_position)
@@ -50,7 +52,8 @@ func enemy_died(enemy: Node3D, table: LootTable, xp: int) -> void:
 	else:
 		result = {"items": [], "coins": 0, "souls": 0}
 	for p in nearby:
-		p.gain_xp(xp)
+		if xp_peers == null or (xp_peers as Array).has(p.get_multiplayer_authority()):
+			p.gain_xp(xp)
 		p.gain_money(result.coins, result.souls)
 	var i := 0
 	for it: ItemInstance in result.items:

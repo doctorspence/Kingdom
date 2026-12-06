@@ -67,9 +67,10 @@ func can_fight() -> bool:
 			and faction_of(enemy.data) != &""
 
 
-## Is the rival still worth fighting?
+## Is the rival still worth fighting? It keeps after one that has turned on a player
+## (and can finish it: the XP then goes to the players who hurt it).
 func rival_ok(r: Enemy) -> bool:
-	return r != null and is_instance_valid(r) and r.state != Enemy.State.DEAD and r.target == null
+	return r != null and is_instance_valid(r) and r.state != Enemy.State.DEAD
 
 
 ## Calm (IDLE): every SCAN_EVERY seconds, look for a rival to fight.
@@ -171,8 +172,8 @@ func strike(index: int) -> void:
 		var e := n as Enemy
 		if e == null or not hostile(enemy, e) or e.state == Enemy.State.DEAD:
 			continue
-		if e.target != null:
-			continue  # it is fighting a player: leave that fight alone
+		if e.target != null and e != enemy.rival:
+			continue  # fighting a player: only the one it was already fighting gets hit
 		var hit := enemy.make_hit(index)
 		hit.damage *= RIVAL_DAMAGE
 		hit.poise_damage *= RIVAL_POISE
