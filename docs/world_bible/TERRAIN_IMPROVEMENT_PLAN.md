@@ -47,7 +47,7 @@ Ranked by how much they change the feel against how much they cost and risk.
 
 | # | Improvement | Why first | Cost and risk |
 |---|---|---|---|
-| **P1** | **Open six overlooks** (section 4.1): clear the trees from the tops and cliff edges of the scarp overlook, Watchtower Crag, the Knight's Gap west hill, the south ridge at the chapel, the Postern Stair top and the quarry rim; lower the crag's palisade on its north and west sides | Turns hills we already have into views. The fastest way to get "look back at where I was" moments | Low. Tree and scatter rules only; no ground changes |
+| **P1** | **BUILT 2026-12-06 (owner: "start on P1, open the six overlooks"; see 4.1).** **Open six overlooks** (section 4.1): clear the trees from the tops and cliff edges of the scarp overlook, Watchtower Crag, the Knight's Gap west hill, the south ridge at the chapel, the Postern Stair top and the quarry rim; lower the crag's palisade on its north and west sides | Turns hills we already have into views. The fastest way to get "look back at where I was" moments | Low. Tree and scatter rules only; no ground changes |
 | **P2** | **Sightline fog pass** (section 7): keep the near mist, but let the Keep and ridgelines show as silhouettes out to about 300 to 400 m on most days, with thick-fog weather still possible | Without it, no change to the land can be seen | Low to build; needs the owner's decision on mood |
 | **P3** | **Backdrop ranges** (section 4.5): replace the straight edge banks and flat slabs with distant hills and mountains outside every zone | Gives scale; removes the "floating slab" look | Medium. Outside the playable square, so no gameplay or building changes |
 | **P4** | **Sculpt the Tithelands valley** (section 4.2): deepen the river valley, raise Knight's Gap and the south ridge, put the village on a spur | Fixes the flattest, most-played zone | Medium to high. Building pads, roads and the Gullet entrance depend on these heights |
@@ -72,6 +72,37 @@ Suggested order: P1 and P2 together (small, and they show us how far views shoul
 | **South ridge, chapel** | -48, 160 | about 23 m | Clear the north slope in front of the chapel | The whole valley in one picture, with the castle at the far end. This is the "first view of the goal" |
 | **Quarry north rim** | -150, -120 | about 27 m | Clear the rim's edge; a rope rail and a winch post | Down into the quarry; east over Mill Lane's felling to the valley |
 | **Postern Stair top** | 36, -625 | 19.2 m | Clear the stunted trees either side of the stair head | Down over the whole Mire to the sunken chapel's knoll |
+
+#### Built (2026-12-06)
+
+How it works: a land script lists `view_wedges` (viewpoint, direction, width, reach, eye height). `game/world/overlook_views.gd` drops any scattered tree or plant in front of a viewpoint whose top would rise into a view line falling about 6 degrees from the eye; within 6 m of the viewpoint everything tall goes. Trees further down the slope stay, so you look out over a canopy instead of a bare hill. `ForestScatter` and `PlantScatter` use it; the bake cache refreshes by itself. No ground was changed.
+
+| Overlook | Done | Not done |
+|---|---|---|
+| Scarp overlook | East wedge (55° each side, 70 m) cleared; the castle and the village show | Seat stones or a fallen wall; a few near trees on the slope below still cut into the middle of the view |
+| Watchtower Crag | Trees cleared north and west of the tower, judged from the tower top (eye 11.7 m above the ground) | The palisade was **kept**: it guards the watchtower_south shortcut gate. The view is from the tower top instead of the summit ground. The tower top's parapet is high for a standing player |
+| Knight's Gap west hill | Goat path up from the checkpoint yard (new track in `tithelands_land.gd`: west along the yard, then up the x -24 shoulder to the crown; route_check: 56 m, nothing steep or blocking); crown cleared south and north | — |
+| South ridge chapel | North slope in front of the chapel cleared; the village, the scarp and the castle in one view | — |
+| Quarry north rim | Rim cleared down into the quarry and east over the felling | Rope rail and winch post |
+| Postern Stair top | Stair head cleared (`highcrown_land.gd`, `sallow_mire_land.gd`) | The Mire below is still a flat drowned forest; that is P6 |
+
+Before and after (fog thinned for comparison; `tests/visual_world_terrain.gd clear only=p1_`):
+
+| | Before | After |
+|---|---|---|
+| Chapel | ![](screenshots/p1/chapel_north_before.jpg) | ![](screenshots/p1/chapel_north_after.jpg) |
+| Crag, tower top west | ![](screenshots/p1/crag_tower_west_before.jpg) | ![](screenshots/p1/crag_tower_west_after.jpg) |
+| Crag, tower top north | ![](screenshots/p1/crag_tower_north_before.jpg) | ![](screenshots/p1/crag_tower_north_after.jpg) |
+| Scarp overlook | ![](screenshots/p1/scarp_overlook_before.jpg) | ![](screenshots/p1/scarp_overlook_after.jpg) |
+| Gap hill, south | ![](screenshots/p1/gap_hill_south_before.jpg) | ![](screenshots/p1/gap_hill_south_after.jpg) |
+| Gap hill, north | ![](screenshots/p1/gap_hill_north_before.jpg) | ![](screenshots/p1/gap_hill_north_after.jpg) |
+| Quarry rim, east | ![](screenshots/p1/quarry_rim_east_before.jpg) | ![](screenshots/p1/quarry_rim_east_after.jpg) |
+| Quarry rim, down | ![](screenshots/p1/quarry_rim_down_before.jpg) | ![](screenshots/p1/quarry_rim_down_after.jpg) |
+| Postern Stair top | ![](screenshots/p1/postern_top_before.jpg) | ![](screenshots/p1/postern_top_after.jpg) |
+
+In the game the fog still closes these views at 60-100 m; P2 decides how far they reach.
+
+Pictures from the inspection, before P1:
 
 ![Today: the crag summit is boxed in by its palisade and trees](screenshots/wt_t04_crag_summit_north_clear.jpg)
 ![Today: the scarp top already shows the castle over the trees. Clearing the edge would open the valley too](screenshots/wt_t06_scarp_top_east_clear.jpg)

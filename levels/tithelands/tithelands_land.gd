@@ -65,6 +65,7 @@ var tracks := [
 	{"points": PackedVector2Array([Vector2(-150, -78), Vector2(-157, -56), Vector2(-160, -30), Vector2(-158, -4), Vector2(-152, 16)])}, # cliff-top path to the overlook
 	{"points": PackedVector2Array([Vector2(8, -50), Vector2(16, -50)])},                                                           # into the tithe yard
 	{"points": PackedVector2Array([Vector2(-45, 131), Vector2(-42, 138), Vector2(-41, 145), Vector2(-45, 151), Vector2(-49, 156)])},           # the sunken lane up to the chapel
+	{"points": PackedVector2Array([Vector2(-4, -100), Vector2(-13, -104), Vector2(-21, -105), Vector2(-25, -110), Vector2(-24, -114), Vector2(-24, -118), Vector2(-27, -120), Vector2(-31, -121), Vector2(-36, -120), Vector2(-40, -118)])},           # a goat path up the Knight's Gap west hill (an overlook)
 ]
 
 # ---- cuts: the quarry floor carved into the scarp, a bench along its north
@@ -155,6 +156,18 @@ var keep_clear := PackedVector3Array([
 	Vector3(-150, -100, 24), Vector3(29, -33, 10), Vector3(40, 127, 10),
 	Vector3(94, 86, 11), Vector3(64, -55, 11), Vector3(102, -49, 14), Vector3(15, 64, 4),
 ])
+
+## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length,
+## eye above the ground]. Trees and tall plants in front of each are left out so it sees out.
+var view_wedges := [
+	[-152.0, 16.0, -60.0, 55.0, 70.0, 1.8],    # the scarp overlook: east over the mill, bridge and green, north-east to the castle
+	[105.0, 26.0, 45.0, 75.0, 70.0, 11.7],    # the watchtower's top (ladder 9.9 m): north and west over the valley
+	[-40.0, -118.0, 180.0, 40.0, 60.0, 1.8],  # Knight's Gap west hill: back south down the valley
+	[-40.0, -118.0, 0.0, 40.0, 60.0, 1.8],    # ...and north over the outpost to the castle
+	[-48.0, 148.0, 0.0, 50.0, 90.0, 1.8],     # in front of the ruined chapel: the whole valley and the castle
+	[-150.0, -121.0, 180.0, 55.0, 40.0, 1.8], # the quarry's north rim: down into the quarry
+	[-150.0, -121.0, -110.0, 35.0, 70.0, 1.8], # ...and east over the felling to the valley
+]
 
 
 func setup(n: FastNoiseLite) -> void:

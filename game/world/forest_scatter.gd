@@ -56,6 +56,8 @@ var _kinds: PackedStringArray = []
 var _lod: Array = []
 ## Work done in one go before waiting a frame (microseconds; see _scatter).
 const SLICE_US := 4000
+## Overlooks: trees that would block a view from one are left out (see the land script's view_wedges).
+const OverlookViews := preload("res://game/world/overlook_views.gd")
 var _slice_from := 0
 var _lod_next := 0
 
@@ -78,6 +80,7 @@ func _scatter() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var half := terrain.size * 0.5 + beyond_edge
+	var views: Array = land.get("view_wedges") if land.get("view_wedges") != null else []
 	var total_w := 0.0
 	for i in scenes.size():
 		total_w += weights[i] if i < weights.size() else 1.0
@@ -153,6 +156,8 @@ func _scatter() -> void:
 			var h := terrain.height_at(p.x, p.y)
 			var slope := Vector2(terrain.height_at(p.x + 1.0, p.y) - h, terrain.height_at(p.x, p.y + 1.0) - h).length()
 			if slope > max_slope:
+				continue
+			if not views.is_empty() and OverlookViews.blocks(terrain, views, p, h + OverlookViews.TREE_TOP * sc):
 				continue
 			var k := 0
 			var acc := weights[0] if weights.size() > 0 else 1.0
@@ -263,7 +268,7 @@ func _placement_key() -> String:
 	var tk := terrain._cache_key()
 	if tk == "":
 		return ""
-	return BakeCache.key(["res://game/world/forest_scatter.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
+	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/overlook_views.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
 		keep_off_tracks, keep_off_river, keep_off_pads, scale_range, density, max_slope, beyond_edge, sink,
 		weights, _kinds, species_from_land, landmarks, _in_zone()])
 

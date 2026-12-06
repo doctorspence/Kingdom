@@ -41,6 +41,10 @@ var walls: Array = []
 var flats: PackedVector4Array = L.FLATS
 var clearings: PackedVector3Array = L.CLEARINGS
 var keep_clear := PackedVector3Array()
+## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length, eye].
+var view_wedges := [
+	[36.0, -213.0, 0.0, 35.0, 40.0, 1.8],  # outside the North Postern, the head of the stair down to the Mire
+]
 var holes: Array = []
 var _quiet: Array = []   # [x0, z0, x1, z1] rects with no noise
 

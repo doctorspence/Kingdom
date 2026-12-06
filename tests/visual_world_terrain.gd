@@ -51,6 +51,16 @@ const SPOTS := [
 	# --- Sallow Mire (zone 3), looking back up ---
 	["m01_stair_foot_back", 36.0, -742.0, 1.8, 180.0, 6.0],
 	["m02_mire_aerial", 36.0, -1000.0, -170.0, 180.0, -18.0],
+	# --- P1 overlooks (TERRAIN_IMPROVEMENT_PLAN.md), standing at each one ---
+	["p1_scarp_overlook", -152.0, 16.0, 1.8, -60.0, -6.0],
+	["p1_crag_tower_north", 105.0, 26.0, 13.0, 15.0, -6.0],
+	["p1_crag_tower_west", 105.0, 26.0, 13.0, 90.0, -8.0],
+	["p1_gap_hill_south", -40.0, -118.0, 1.8, 180.0, -6.0],
+	["p1_gap_hill_north", -40.0, -118.0, 1.8, 0.0, -4.0],
+	["p1_chapel_north", -48.0, 148.0, 1.8, 0.0, -4.0],
+	["p1_quarry_rim_down", -150.0, -121.0, 1.8, 180.0, -32.0],
+	["p1_quarry_rim_east", -150.0, -121.0, 1.8, -110.0, -6.0],
+	["p1_postern_top", 36.0, -640.0, 1.8, 0.0, -10.0],
 ]
 
 
