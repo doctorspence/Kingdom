@@ -61,10 +61,12 @@ func _hill_rocks() -> void:
 		var bas := Basis(Quaternion(Vector3.UP, slope.normalized())) * Basis(Vector3.UP, deg_to_rad(float(r[3])))
 		var centre := Vector3(x, _ground(x, z), z)
 		var drop := 0.0
-		for i in 16:
-			var a := TAU * i / 16.0
-			var rim := centre + bas * (Vector3(cos(a) * squash.x * 0.95, -0.08, sin(a) * squash.z * 0.95) * radius)
-			drop = maxf(drop, rim.y - _ground(rim.x, rim.z))
+		# Two rings out to the widest a boulder grows (Boulder stretches each rock up to 1.15x).
+		for ring: float in [0.7, 1.15]:
+			for i in 16:
+				var a := TAU * i / 16.0
+				var rim := centre + bas * (Vector3(cos(a) * squash.x * ring, -0.08, sin(a) * squash.z * ring) * radius)
+				drop = maxf(drop, rim.y - _ground(rim.x, rim.z))
 		var rock := Boulder.new()
 		rock.radius = radius
 		rock.squash = squash

@@ -34,6 +34,9 @@ extends Node3D
 @export var seen_from := 90.0
 ## Batch size (meters): smaller for short-range plants, so a near batch doesn't also draw plants far away.
 @export var patch_size := 48.0
+## Rocks and stones: stand on the lowest ground under the piece, not the ground at its middle,
+## so a stone on a brow or a steep bank never hangs out over the drop (the uphill side beds in).
+@export var bed_low := false
 ## Multiplies the scanned colors (to match the zone's own rock, for example).
 @export var tint := Color(1, 1, 1)
 
@@ -113,7 +116,7 @@ func _placement_key() -> String:
 		part_info.append([pt[1], pt[2]])
 	return BakeCache.key(["res://game/world/plant_scatter.gd"], [tk, models, layer, spacing, density, scatter_seed,
 		target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max, road_band,
-		collide, patch_size, part_info, global_position])
+		collide, patch_size, part_info, global_position, bed_low])
 
 
 ## Works out where every plant stands: {groups: {"part|patch x|patch z": multimesh
@@ -179,6 +182,13 @@ func _place(land: Object) -> Dictionary:
 				var sz: Vector3 = part[2]
 				s *= target_size / maxf(sz.x, maxf(sz.y, sz.z))
 			var base := h - sink * s
+			if bed_low and cliff <= 0.0:
+				var fr: float = maxf((part[2] as Vector3).x, (part[2] as Vector3).z) * s * 0.5
+				var low := h
+				for k in 8:
+					var a := TAU * k / 8.0 + rot
+					low = minf(low, terrain.height_at(p.x + cos(a) * fr, p.y + sin(a) * fr))
+				base = low - sink * s
 			if cliff > 0.0:
 				var part_h: float = (part[2] as Vector3).y * s
 				base = h - part_h * 0.45  # outcrop: bedded about halfway into the slope
