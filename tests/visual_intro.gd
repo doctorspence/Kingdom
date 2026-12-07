@@ -36,6 +36,10 @@ func _run() -> void:
 		p = get_tree().get_first_node_in_group(&"local_player") as Player
 		if p and p.visible and Net.get(&"_loading_layer") == null:
 			break
+	if mode == "hold":
+		await _hold_test()
+		get_tree().quit()
+		return
 	if mode == "real" or mode == "skip":
 		await _real(mode == "skip")
 		get_tree().quit()
@@ -266,6 +270,41 @@ func _real(skip: bool) -> void:
 	_check(absf(dn.time - time_before) < 0.01, "the time of day is the world's again (%.3f vs %.3f)" % [dn.time, time_before])
 	get_viewport().get_texture().get_image().save_png(shots_dir + "intro_real_end.png")
 	_check(EnemySleep.wake_points.is_empty(), "no leftover wake points")
+
+
+## The camera must not move until the Hollow Templar is in clear view.
+##   ... -- visual_intro hold --intro
+func _hold_test() -> void:
+	var cin: Node = null
+	for i in 900:
+		await get_tree().process_frame
+		cin = get_tree().root.find_child("IntroCinematic", true, false)
+		if cin and cin.running:
+			break
+	_check(cin != null and cin.running, "the cinematic is running")
+	if cin == null:
+		return
+	var t0 := Time.get_ticks_msec()
+	var moved_early := false
+	var start_pos: Vector3 = cin._cam.global_position
+	while cin._holding and (Time.get_ticks_msec() - t0) < 40000:
+		await get_tree().process_frame
+		if cin._cam.global_position.distance_to(start_pos) > 0.15:
+			moved_early = true
+	print("held for %.1f s; subject: [%s]; route %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0, cin._subject_state(), cin.total])
+	for sh: Dictionary in cin._shots:
+		print("shot %s starts %.2f lasts %.2f (pre %.2f)" % [sh.name, sh.t0, sh.dur, sh.pre])
+	_check(absf(cin.total - 48.1) < 1.5, "the route is the expected length, ending on the player's camera (%.1f s, expected 48.1)" % cin.total)
+	_check(not cin._holding, "the hold ended")
+	_check(not moved_early, "the camera did not move while holding")
+	_check(cin._subject_state() == "", "the Hollow Templar is in clear view when it starts")
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://shots/intro_hold_start.png")
+	await _secs(3.0)
+	get_viewport().get_texture().get_image().save_png("user://shots/intro_hold_3s.png")
+	_check(cin.time > 1.0, "it is playing (time %.1f)" % cin.time)
+	_check(DayNight.raining, "it is raining")
+	_check(cin._voice != null and cin._voice.playing, "the voice-over is playing")
 
 
 func _check(ok: bool, what: String) -> void:

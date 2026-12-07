@@ -42,3 +42,10 @@ Put `intro_voiceover.ogg` (or .wav / .mp3) and `intro_music.ogg` in `assets/audi
 - The brief asked for about 50-60 s; this is about 70 s. It is the length of the real route at a calm speed. To shorten it, cut keys (fewer, or shorter `seconds`) in `intro_route.gd`; the voice-over, when it exists, sets the length anyway.
 - The enemies idle with the game's own idle life. They do not react to the camera.
 - A skipped or finished cinematic is remembered even if the game is closed during it.
+
+## Update 2026-12-07 (owner: B voice, rain, wait for the Hollow Templar)
+- **The camera waits for the Hollow Templar.** The screen stays black with the camera parked on its first frame until he is spawned, awake, drawn and in clear view (no wall between) for 1.2 s in a row; the voice-over starts with the movement, not before. After 25 s it goes ahead without him (`HOLD_*` in `intro_cinematic.gd`). No frame may advance the clock by more than 0.05 s (`MAX_STEP`), so a hitch while the world builds cannot swallow the start. The route is built only after the player and their camera have stood still for 0.5 s (`_wait_player_settled`): built early, the last leg came out 9 s too long.
+- **Rain** from the first frame with the ground already soaked (`wet_ground`), held against the random weather. Rain cannot fall underground (DayNight), so it shows from the Gate Yard on.
+- **Voice-over: take B ("deep gravel")**, retimed to the 48 s route (`tools/narrate_intro.py`, 7 lines). Other takes are in `F:\ai\kokoro\`.
+- Test: `... -- visual_intro hold --intro` (the camera waits, the Templar is in view, rain, voice, route length).
+- Not merged with `claude/intro-loads-zones` (pins the zones it flies through, for the streaming open world); that branch's `_begin` will need to wait for the zones before the hold.
