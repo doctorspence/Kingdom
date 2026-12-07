@@ -201,6 +201,7 @@ const PADS := [
 const YARDS := [
 	Vector3(0, -168, 16), Vector3(-22, -158, 13), Vector3(-44, -160, 8), Vector3(22, -152, 11), Vector3(40, -168, 10),
 	Vector3(28, -86, 10), Vector3(-28, -84, 9), Vector3(-50, -71, 9), Vector3(-14, -100, 4), Vector3(-42, -62, 4),
+	Vector3(72, -175, 3.5),   # trodden ground at the breach
 ]
 ## No trees, rocks or plants: (x, z, radius).
 const KEEP := [
@@ -261,3 +262,7 @@ static func road() -> Dictionary:
 ## Beyond it the cleared ground falls to Highcrown's war camp; the castle itself stands about
 ## 150 m up the road (docs/approach/approach_plan.png).
 const NORTH_GATE := {"z": -176.0, "half_width": 179.5, "half_opening": 6.0}
+## The break in the east palisade (outpost.gd _breach): bandits have pried out a few stakes, well
+## east of the gatehouse and out of its guards' sight, and creep through it into the village. A
+## way north that skips the gate, if you get past them. The gap runs from x - half to x + half.
+const BREACH := {"x": 72.0, "half": 1.9}

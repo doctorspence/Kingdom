@@ -88,9 +88,14 @@ func _north_gate() -> void:
 	var raw := K.oak("weathered")
 	var b := HK.MB.new(1700)
 	var cols: Array = []
-	# The palisade runs: along the north edge both sides of the gate, out to the zone's side edge walls.
-	for run: Array in [[Vector2(-g.half_width, z), Vector2(-half - 2.0, z)], [Vector2(half + 2.0, z), Vector2(g.half_width, z)]]:
+	# The palisade runs: along the north edge both sides of the gate, out to the zone's side edge walls,
+	# the east run broken where the bandits got in (Layout.BREACH).
+	var bx: float = Layout.BREACH.x
+	var bh: float = Layout.BREACH.half
+	for run: Array in [[Vector2(-g.half_width, z), Vector2(-half - 2.0, z)], [Vector2(half + 2.0, z), Vector2(bx - bh, z)],
+			[Vector2(bx + bh, z), Vector2(g.half_width, z)]]:
 		_palisade(b, raw, run[0], run[1], cols)
+	_breach(b, raw, Vector2(bx, z), bh)
 	# The gatehouse: a tower each side of the road, a covered walk across at 5.2 m.
 	var y0 := _ground(0.0, z)
 	for s in [-1.0, 1.0]:
@@ -124,6 +129,49 @@ func _north_gate() -> void:
 	cols.append(["box", Vector3(0, y0 + 5.2, z), Vector3(half * 2.0, 0.4, 2.4)])
 	var node := K.asset("NorthGate", b, cols)
 	add_child(node)
+
+
+## The bandits' way in (Layout.BREACH): the stakes in the gap snapped off near the ground, three
+## pulled ones lying where they were dragged, one leaning back against the fence, the rail on the
+## east side pried loose and hanging, a pry bar left behind. Nothing here collides: the gap is open.
+func _breach(b: HK.MB, wood: Material, c: Vector2, half: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7272
+	# Snapped stumps along the line, each with a slanted, splintered top.
+	var x := c.x - half + 0.35
+	while x < c.x + half - 0.2:
+		var y := _ground(x, c.y)
+		var h := rng.randf_range(0.18, 0.55)
+		b.cyl(wood, Vector3(x, y - 0.3, c.y), Vector3(x, y + h, c.y), 0.2, 0.19, 6)
+		b.cyl(wood, Vector3(x, y + h, c.y), Vector3(x + rng.randf_range(-0.06, 0.06), y + h + rng.randf_range(0.12, 0.25), c.y + 0.05), 0.17, 0.03, 5)
+		x += rng.randf_range(0.42, 0.55)
+	# Pulled stakes lying inside the fence, points toward the village, where they were dragged.
+	for s: Array in [[Vector2(-1.6, 1.4), Vector2(-0.4, 4.2)], [Vector2(-0.6, 1.8), Vector2(1.4, 4.6)], [Vector2(1.9, 1.2), Vector2(3.4, 3.6)]]:
+		var p0 := c + (s[0] as Vector2)
+		var p1 := c + (s[1] as Vector2)
+		var a := Vector3(p0.x, _ground(p0.x, p0.y) + 0.17, p0.y)
+		var e := Vector3(p1.x, _ground(p1.x, p1.y) + 0.17, p1.y)
+		var tip := e + (e - a).normalized() * 0.5
+		b.cyl(wood, a, e, 0.2, 0.19, 6)
+		b.cyl(wood, e, tip, 0.19, 0.02, 6)
+	# One stake pulled half out and leaning back against the fence on the east side.
+	var lx := c.x + half + 0.25
+	var ly := _ground(lx, c.y + 1.2)
+	var top := Vector3(lx + 0.3, ly + 2.75, c.y + 0.45)
+	b.cyl(wood, Vector3(lx, ly - 0.2, c.y + 1.2), top, 0.2, 0.19, 6)
+	b.cyl(wood, top, top + (top - Vector3(lx, ly - 0.2, c.y + 1.2)).normalized() * 0.5, 0.19, 0.02, 6)
+	# The rail on the east side pried off its stakes, one end down in the grass.
+	var r0 := Vector3(c.x + half + 0.1, _ground(c.x + half, c.y) + 1.1, c.y + 0.35)
+	var r1 := Vector3(c.x + half - 1.9, _ground(c.x + half - 1.9, c.y + 0.9) + 0.1, c.y + 0.9)
+	var dir := (r1 - r0)
+	b.box(wood, (r0 + r1) * 0.5, Vector3(dir.length(), 0.18, 0.18), HK.basis_x(dir.normalized()))
+	# The pry bar, dropped by the stumps; a few splinters.
+	var bar := Vector3(c.x + 0.6, _ground(c.x + 0.6, c.y + 0.8) + 0.03, c.y + 0.8)
+	b.box(HK.iron(), bar, Vector3(1.2, 0.04, 0.04), Basis(Vector3.UP, 0.5))
+	b.box(HK.iron(), bar + Vector3(-0.5, 0.03, -0.27), Vector3(0.16, 0.05, 0.04), Basis(Vector3.UP, 0.5) * Basis(Vector3.BACK, 0.6))
+	for i in 7:
+		var sp := c + Vector2(rng.randf_range(-half, half), rng.randf_range(-0.5, 2.0))
+		b.box(wood, Vector3(sp.x, _ground(sp.x, sp.y) + 0.02, sp.y), Vector3(rng.randf_range(0.2, 0.5), 0.04, 0.07), Basis(Vector3.UP, rng.randf() * TAU))
 
 
 ## A run of sharpened stakes (3.2 m, about 0.45 to 0.5 m apart) from a to c, standing on the

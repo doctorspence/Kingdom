@@ -86,6 +86,10 @@
 [ext_resource type="Material" path="res://levels/common/materials/water.tres" id="water_mat"]
 [ext_resource type="Resource" path="res://data/vendors/vendor_old_wenna.tres" id="wenna"]
 [ext_resource type="Script" path="res://game/world/zone_exit.gd" id="zone_exit"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_breach_pair.tres" id="spawn_breach_pair"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_sword.tres" id="spawn_g_sword"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_pick.tres" id="spawn_g_pick"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_lookout.tres" id="spawn_g_lookout"]
 
 [sub_resource type="BoxShape3D" id="edge_N"]
 size = Vector3(364, 80, 0.7)
@@ -724,6 +728,38 @@ script = ExtResource("spawnpt")
 table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
 patrol = PackedVector3Array()
+
+[node name="BreachSneaks" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 0, -168)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_breach_pair")
+radius = 1.0
+patrol = PackedVector3Array(0, 0, 0, -10, 0, 16, 2, 0, 5, 4, 0, -9.6)
+post = "sneak"
+
+[node name="BreachPrying" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.9, 0, -174.8)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_pick")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "sneak"
+
+[node name="BreachGuardW" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 68.2, 0, -174.0)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_sword")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "watch"
+
+[node name="BreachGuardE" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 76.0, 0, -172.0)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_lookout")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "watch"
 
 [node name="OutpostPatrol" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -116)
