@@ -3,7 +3,8 @@ extends Node
 ## Mire side by side, walked between without loading). Playing alone as the host:
 ## - the Mire run on its own (as the checks do): walking up its Postern Stair loads the open
 ##   world and puts you inside Highcrown's North Postern;
-## - every zone's enemies and Highcrown's bosses are there, each zone's under its own Enemies;
+## - every zone loads on request (realm.gd ensure), its enemies and Highcrown's bosses there,
+##   each zone's under its own Enemies;
 ## - the map offers shrines in every zone and fast travel between them never loads (the same
 ##   scene): the Crossroads, the Siege Lines and the Stairfoot shrines in turn;
 ## - the map: the realm view and back, and a zone you've never been to isn't on it.
@@ -46,15 +47,21 @@ func _run() -> void:
 	_ok(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(postern.x, postern.z)) < 8.0, "inside the North Postern (%s)" % p.global_position)
 	_ok(p.zone() != null and String(p.zone().zone_id) == "highcrown", "in Highcrown")
 
-	# Every zone's enemies, each under its own zone.
+	# Every zone's enemies, each under its own zone (zones are streamed: load each, then look).
 	var realm := get_tree().current_scene
-	for z in [["Tithelands", 15], ["Highcrown", 50], ["SallowMire", 10]]:
-		var root := realm.get_node(NodePath(z[0]))
-		var n := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return root.is_ancestor_of(e)).size()
-		_ok(n >= z[1], "%s's enemies are there (%d)" % [z[0], n])
 	var kinds := {}
-	for e in get_tree().get_nodes_in_group(&"enemies"):
-		kinds[String(e.get(&"data").display_name)] = true
+	for z in [["tithelands", 15], ["highcrown", 50], ["sallow_mire", 10]]:
+		realm.call(&"ensure", z[0], 60.0)
+		var t := 0.0
+		while not realm.call(&"is_loaded", z[0]) and t < 60.0:
+			await _secs(0.1)
+			t += 0.1
+		await _secs(1.0)
+		var root: Node = realm.get(&"zones").get(z[0])
+		var mine := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return root != null and root.is_ancestor_of(e))
+		_ok(mine.size() >= z[1], "%s loads, and its enemies are there (%d)" % [z[0], mine.size()])
+		for e in mine:
+			kinds[String(e.get(&"data").display_name)] = true
 	for k in ["Sir Odo Vane, Warden of the Gate", "High Commander Aldous Grey", "Lord Censor Aubrecht", "White Knight Crossbowman",
 			"Drowned", "Mire Witch", "Bog Brute", "Mire Hound", "The Bog Lantern"]:
 		_ok(kinds.has(k), "%s is there" % k)

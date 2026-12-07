@@ -678,6 +678,20 @@ func is_gripping(side: String) -> bool:
 	return is_instance_valid(item) and item.get_parent() == _hand_holders.get(side)
 
 
+## Whether a hand is closed round something right now (GripPose reads this):
+## a weapon or shield that is not stowed, or a carried item (a torch).
+func is_gripping(side: String) -> bool:
+	if _carried.has(side) and is_instance_valid(_carried[side]):
+		return true
+	# the second hand on the handle while guarding with a two-handed weapon
+	if side == "l" and _current in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] and WEAPON_GUARD.POSES.get(guard_style, {}).has("off"):
+		return is_gripping("r")
+	if _sheathed or not _hand_items.has(side):
+		return false
+	var item := _hand_items[side] as Node3D
+	return is_instance_valid(item) and item.get_parent() == _hand_holders.get(side)
+
+
 var _carried := {}  # side -> BoneAttachment3D holding a carried item
 
 ## Carry something light in a hand besides the weapons (a watcher's torch), held

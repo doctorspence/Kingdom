@@ -88,6 +88,10 @@ var walls: Array = []
 var flats: PackedVector4Array = FLATS
 var clearings: PackedVector3Array = CLEARINGS
 var keep_clear := PackedVector3Array()
+## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length, eye].
+var view_wedges := [
+	[0.0, 199.0, 0.0, 30.0, 90.0, 1.8],  # the head of the Postern Stair: down over the Mire
+]
 var _road_cells := {}
 
 

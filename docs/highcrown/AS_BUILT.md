@@ -106,3 +106,20 @@ Counts (rows above): **69 rows; 67 built where planned (some with small noted tw
 
 ## 3. PROPOSED-later items still not built (section 12, as the plan left them)
 P1 Censor's Lift. P2 Gatehouse interior. P3 South curtain guard-tower interiors. P4 Granary-to-Barracks cellar passage. P5 Westscar lookout. P6 Captain's Stair (keep NE turret). P7 Mess Hall and Smithy upper floors. P8 Throne approach balconies. Also not built, by owner decision D-005: the Throne fog (`THRONE_FOG` is kept in the layout, unused) and any Throne Hall boss; the owner's T1 / T2 / T3 choice remains open.
+
+## Keep look overhaul (2026-12-02/03)
+Look only. No layout, door, lock, spawn, chest, shrine or flag moved. Plan: `docs/highcrown/keep_overhaul/TREATMENT.md`; QA: `QA_FINAL.md` in that folder.
+- **Shell** (`castle_works.gd` `_keep`, `_keep_turret` and the "outside" block):
+  - Keep-only materials from `assets/castle/keep/`. The keep's inner stairs and their parapets use `keep_stair`.
+  - Window reveals are drawn only, so the walls keep their old collision. The plinth is drawn only.
+  - The roof west parapet collider (x -12, y 79, z -78..-90) is now drawn.
+  - Door fixtures are listed in `CastleWorks.keep_fixtures`, which is saved with the bake.
+  - Keep indoor factor: K1-K3 0.9, turret 1.0.
+- **Dressing** (`castle_dressing.gd` keep functions, `_k_*` helpers, and the "interiors" and "light" blocks):
+  - New collision follows each piece's drawn shape and keeps the KEEP_LANES walk lines clear.
+  - Throne Hall floor: no collision blockers (D-005).
+  - The K3 hearth is on the north wall, west of the door. The K4 great hearth is on the south wall, between the arcade arches.
+- **Lights:**
+  - Warm lights, all flickering: K1 12, K2 13, K3 14 (plus the shrine), K4 21, roof 7, outside 10.
+  - 16 window spotlights.
+  - Shadows: 5 lights cast them (the hearths of K2, K3 and K4, and the two K4 dais braziers), and ShadowBudget allows the nearest 3.

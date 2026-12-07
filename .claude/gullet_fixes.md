@@ -1,0 +1,11 @@
+Owner follow-up (2026-12-02): "Yes, fix them": fix the rough spots seen in your own contact sheets. Same rules as before (look-only, no layout/gameplay changes, nothing committed or pushed, no Highcrown files). No owner is available: don't ask, decide and list your calls. Start each specialist in the FOREGROUND and wait for its result in the same turn; never end a turn until everything is done and the final report is written (ending a turn early in this headless run kills every agent you started).
+
+Fix:
+1. Entrance Yard (a2_1_yard_from_door, a2_2_yard_to_door): it barely changed in the pictures; only a stack of stone blocks is visible. Make the worked-quarry and mining supplies plainly visible from those two views: the lifting tripod, a tool rack with picks and shovels, beams and props waiting to be set, a cart, buckets, rope, wedges and stacked cut blocks along the walls. Keep the fight space and every spawn clear.
+2. Descent tunnel (a1_5, a1_7): a thin pale stick or rope runs diagonally across the view; find it and fix it (darken, re-route along the wall or remove). The wall boards (lagging) read as flat slabs: give them thickness, gaps, a wood texture and some variety.
+3. Lane (a0_2 lane middle): a pink-and-white striped post stands by the road. Find what it is; make it fit the period (plain wood marker, for example) or remove it.
+4. Your leftovers: the pale cart-track pieces on the quarry floor (darken and dirty them), and if cheap, the mine face's stepped outline.
+
+Then reshoot the affected viewpoints, rebuild docs/gullet_overhaul/contact_sheet_area0.jpg and contact_sheet_area1_2.jpg, re-run the checks (gullet_check, walk checks, area0_lane_check, float_audit, frame rate), have qa-engineer verify, and update CLAUDE_OUTBOX.md and AUDIT.md. End with a short plain-language report.
+
+Note: another team (Highcrown Keep, in a different worktree) is running Godot tests and screenshots on this machine at the same time. Run one Godot process at a time from your side; if a test or screenshot fails for reasons that look like a busy port, GPU contention or a timeout, wait a minute and retry before changing anything. Treat frame-rate numbers taken while the other team is rendering as provisional and re-measure once before reporting a failure.
