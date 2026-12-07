@@ -48,6 +48,16 @@ func _run() -> void:
 	# The player waits about 40 m off to the side, out of the bandits' sight (but near enough that they stay awake), frozen.
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	player.global_position = Vector3(104, terrain.ground_y(Vector3(104, 0, -150)) + 0.1, -150)
+	# Zones stream in (realm.gd): wait until Highcrown has loaded next door and the edge wall between opened.
+	var hc_in := false
+	for i in 1800:
+		await get_tree().physics_frame
+		if get_tree().current_scene.get_node_or_null(^"Highcrown") != null and scene.get_node_or_null(^"EdgeN") == null:
+			hc_in = true
+			break
+	for i in 30:
+		await get_tree().physics_frame
+	_ck("Highcrown streams in next door and the edge wall opens", hc_in)
 	var z: float = Layout.NORTH_GATE.z
 	var bx: float = Layout.BREACH.x
 	var bh: float = Layout.BREACH.half
