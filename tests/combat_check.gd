@@ -251,7 +251,8 @@ func _run() -> void:
 	await _setup_duel()
 	hp = player.health
 	await _force_attack(SWEEP)
-	await _wait_until_hit_in(0.08)
+	# A tap rolls when the key comes up (holding sprints), so tap a little before the blow.
+	await _wait_until_hit_in(0.13)
 	player.stamina = 50.0
 	await _tap("dodge_sprint")
 	var evaded := false
@@ -266,7 +267,8 @@ func _run() -> void:
 	await _setup_duel()
 	hp = player.health
 	await _force_attack(CRUSH)
-	await _wait_until_hit_in(0.08)
+	# A tap rolls when the key comes up (holding sprints), so tap a little before the blow.
+	await _wait_until_hit_in(0.13)
 	Input.action_press("move_forward")
 	await _tap("dodge_sprint")
 	var rocked := false
