@@ -488,6 +488,8 @@ func _scatter(terrain: Node) -> void:
 		s.set(&"spacing", p[3])
 		s.set(&"scatter_seed", p[4])
 		s.set(&"collide", p[5])
+		if p[1] == "rocks" or p[1] == "clutter" or p[1] == "scree":
+			s.set(&"bed_low", true)  # stones bed into banks instead of hanging over drops
 		_add(_root, s)
 
 
