@@ -1,8 +1,9 @@
 extends Node
 ## Check of the break in the outpost's east palisade (outpost_layout.gd BREACH, outpost.gd _breach):
 ## a player-sized capsule passes through the gap from the village out past the fence line, the fence
-## still blocks just either side of it, and the bandits there spawn: a sneaking pair that creeps out
-## through the gap and back into the village, one crouched prying at the stakes, two standing guard.
+## still blocks just either side of it, and the bandits there spawn, all crouched and standing on the
+## ground: a sneaking pair that creeps out through the gap north toward the keep (to the bank about
+## 35 m out) and back inside the fence, one prying at the stakes, two lookouts.
 ##   ... --headless --path . --script res://tests/run.gd -- outpost_breach_check
 
 const SCENE := "res://levels/tithelands/tithelands.tscn"
@@ -62,40 +63,49 @@ func _run() -> void:
 	var by_point := {}
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		var n := e as Node3D
-		if Vector2(n.global_position.x, n.global_position.z).distance_to(Vector2(bx, z)) < 12.0:
+		if Vector2(n.global_position.x, n.global_position.z).distance_to(Vector2(bx, z)) < 14.0:
 			var id: String = String((e as Enemy).data.id) if (e as Enemy).data else String(n.name)
 			by_point[n] = id
 	_ck("five bandits at the breach (%s)" % [by_point.values()], by_point.size() == 5)
 	var sneaks := 0
-	var watch := 0
+	var lookouts := 0
+	var floating := []
 	for e: Enemy in by_point.keys():
 		if e.post and e.post.sneaking:
 			sneaks += 1
-		elif String(e.get_meta(&"post_kind", "")) == "watch":
-			watch += 1
-	_ck("three of them sneaking (%d) and two on watch (%d)" % [sneaks, watch], sneaks == 3 and watch == 2)
+			if String(e.get_meta(&"post_kind", "")) == "sneak_watch":
+				lookouts += 1
+		var g: float = terrain.ground_y(e.global_position)
+		if absf(e.global_position.y - g) > 0.5:
+			floating.append("%s %.1f vs ground %.1f" % [e.name, e.global_position.y, g])
+	_ck("all five crouched and sneaking (%d), two of them lookouts (%d)" % [sneaks, lookouts], sneaks == 5 and lookouts == 2)
+	_ck("all standing on the ground %s" % [floating], floating.is_empty())
 	var pair: Array = []
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		if not (e as Enemy).patrol_points.is_empty() and (e as Node3D).global_position.distance_to(Vector3(bx, 0, z)) < 40.0 \
 				and (e as Enemy).post and (e as Enemy).post.sneaking:
 			pair.append(e)
 	_ck("a sneaking patrol pair (%d)" % pair.size(), pair.size() == 2)
-	# They creep out past the fence and back in to the village, more than 20 m in.
+	# They creep out through the gap toward the keep, to the bank 35 m out, and back inside the fence.
 	var went_out := false
 	var went_in := false
+	var fought := []   # the Knights' picket 30 m on must not see them (no rival fight starts)
 	for i in 150 * 4:   # up to 2.5 minutes, checked every quarter second
 		await get_tree().create_timer(0.25).timeout
 		for e: Node3D in pair:
 			if not is_instance_valid(e):
 				continue
-			if e.global_position.z < z - 0.6:
+			if e.global_position.z < z - 30.0:
 				went_out = true
-			if e.global_position.z > z + 20.0:
+			if went_out and e.global_position.z > z + 2.5:
 				went_in = true
+			if (e as Enemy).state != Enemy.State.IDLE or (e as Enemy).rival != null:
+				fought.append("%s at %s" % [e.name, e.global_position.round()])
 		if went_out and went_in:
 			break
-	_ck("the pair creeps out through the gap", went_out)
-	_ck("...and back into the village", went_in)
+	_ck("the pair creeps out through the gap toward the keep, 30 m past the fence", went_out)
+	_ck("...and back inside the fence", went_in)
+	_ck("...staying calm all the way, no fight with the Knights %s" % [fought.slice(0, 2)], fought.is_empty())
 	print(("PASS" if bad == 0 else "FAIL") + ": %d problem(s)" % bad)
 	get_tree().quit(1 if bad else 0)
 
