@@ -2,7 +2,7 @@
 
 *Dedicated source of truth for the world's setting, history, factions, cultures, mythology, regions and narrative mysteries.*
 *Created: 2026-11-30.*
-*Last updated: 2026-12-05 — added owner-approved player experience philosophy and visual reference.*
+*Last updated: 2026-12-07 — pointer to the December as-built maps and screenshots (master bible Part XI).*
 *Status key: **ESTABLISHED** = supported by the owner's brief or an explicit owner decision; **PROPOSED** = a direction discussed but not approved as canon; **OPEN** = unanswered.*
 
 This document records the world as it is currently established and keeps future lore proposals separate. Do not silently turn proposals into canon. When a detail is not decided, preserve that uncertainty and ask the owner before building story-critical content around it.
@@ -264,6 +264,8 @@ When adding lore:
 5. Update this bible and the relevant location/faction documents together when a decision becomes canon.
 
 ## 10. The land as built: terrain inspection (2026-12-06)
+
+> **Update 2026-12-07:** the Tithelands relief pass and the opened overlooks have since changed the ground. Current topographic maps, new numbers and lighting screenshots are in `KINGDOM_MASTER_WORLDBIBLE.md`, Part XI. The pictures below show the land as it was on 2026-12-06.
 
 *A record of what the game's ground looks like today, taken from the running game (`main` at 0f00f06). It describes the current build; it is not canon and changes nothing. The improvement ideas that follow from it are in [docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md](docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md) and are all **PROPOSED**.*
 

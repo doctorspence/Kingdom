@@ -1,6 +1,6 @@
 # KINGDOM --- Master World & Game Design Bible
 
-**Version:** 0.3 --- Sub-specialization Branching Update\
+**Version:** 0.4 --- The World As Built, December 2026 (maps and lighting)\
 **Prepared:** November 25, 2026\
 **Status:** Working document; proposed material is not approved canon\
 **Project:** KINGDOM\
@@ -482,6 +482,9 @@ possible.
 
 ## 17. Existing regions
 
+*For how these regions look and connect in the current build (the open
+world, terrain, maps and lighting as of December 7, 2026), see Part XI.*
+
 The following names and concepts already appear in project material.
 Their relationship to the proposed multi-kingdom setting should be
 developed, not assumed.
@@ -960,6 +963,14 @@ that proposed features or lore have been implemented.
   -----------------------------------------------------------------------
   Version                 Date                    Change
   ----------------------- ----------------------- -----------------------
+  0.4                     December 7, 2026        Adds Part XI: recent
+                                                  world updates ranked
+                                                  by size, new
+                                                  topographic maps of
+                                                  the realm and each
+                                                  zone, and in-game
+                                                  lighting screenshots.
+
   0.3                     December 6, 2026         Adds the owner-approved
                                                   minimum two-branch
                                                   sub-specialization
@@ -1251,5 +1262,332 @@ field, or class implementation is complete.
 
 ------------------------------------------------------------------------
 
-**End of Working Draft 0.3**\
+# PART XI --- THE WORLD AS BUILT: RECENT UPDATES (DECEMBER 2026)
+
+*Recorded December 7, 2026 from the running game on `main` (8b33bda).
+This part describes what the build contains today. It does not make
+anything canon: the status labels in Part IX still apply, and lore
+questions stay open until the owner decides them.*
+
+The updates are listed from the biggest change to the world down to
+the smallest. Work that exists only on a side branch is listed at the
+end.
+
+## 41. Ranked summary
+
+  -----------------------------------------------------------------------
+  Rank    Update                                   Landed
+  ------- ---------------------------------------- ----------------------
+  1       One open world: the Tithelands,          Dec 1
+          Highcrown and the Sallow Mire are walked
+          without loading screens
+
+  2       The Tithelands relief pass and the six   Dec 6
+          opened overlooks: the valley's height
+          range doubled
+
+  3       Highcrown Keep look overhaul: flame-lit  Dec 3--4
+          floors and the Throne Hall's
+          stained-glass light shafts
+
+  4       The Gullet look overhaul, rounds 1--3:   Dec 3--6
+          firelit pools, the Halfway Shrine, the
+          Excavation, water and damp
+
+  5       The factions fight each other: White     Dec 6
+          Knights against bandits and the Dark
+          Ages; the Knights' road patrol; the
+          bandits' breach in the outpost palisade
+
+  6       The Tithelands village and outpost       Dec 1--5
+          dressed: road ruts, walls, hedgerows,
+          fields, cottages, crows, light pools,
+          the outpost's camp and painted ground
+
+  7       The opening: a rain-soaked camera flight Dec 1--7
+          from the crypt's Hollow Templar to the
+          player, with narration
+
+  8       Characters and gear: rebuilt bandits and Dec 4--6
+          hero bodies, 3D loot drops, the
+          one-screen character select
+
+  9       How the body moves: run by default,      Dec 1--6
+          hold to sprint or walk, rung-by-rung
+          ladders, hit reactions
+  -----------------------------------------------------------------------
+
+## 42. Topographic maps
+
+New maps rendered from the game's own ground heights on December 7,
+2026 (every zone sampled every 1 m in realm metres). Height tints run
+from dark marsh green (low) through ochre and brown to pale stone
+(high); hill shading is lit from the north-west; thin contours every
+2 m, bold every 10 m. White labels are landmarks; gold labels are the
+in-game shrines. North is up. The tool is
+`tests/visual_world_topo.gd` (rerun it after any ground change).
+
+**The realm, south to north:** the Tithelands, Highcrown above them,
+and the Sallow Mire in its basin beyond the castle.
+
+![Topographic map of the whole realm](docs/world_bible/maps/topo_realm.jpg)
+
+**The Tithelands.** After the relief pass the river runs between rock
+cliffs, the two Knight's Gap hills frame the road to the outpost, and
+Watchtower Crag stands as a ringed knoll east of the river. The quarry
+(the Gullet's entrance) is cut into the west scarp.
+
+![Topographic map of the Tithelands](docs/world_bible/maps/topo_tithelands.jpg)
+
+**Highcrown.** The fortress is a stack of level terraces: the Siege
+Lines and trenches in the south, the Gate Yard behind the Great Gate,
+the Outer Bailey, and the Inner Castle with the Keep, Great Hall and
+Chapel. The Crown Water's gorge runs down the east side. North of the
+walls the ground slopes down toward the Mire.
+
+![Topographic map of Highcrown](docs/world_bible/maps/topo_highcrown.jpg)
+
+**The Sallow Mire.** A drowned, nearly flat basin with a slow river
+across its north end, the sunken chapel beyond it, and the Postern
+Stair climbing the castle's cliff in the south.
+
+![Topographic map of the Sallow Mire](docs/world_bible/maps/topo_sallow_mire.jpg)
+
+**The land in numbers, before and after.** From the terrain survey
+(`tests/visual_world_terrain.gd survey`; full numbers in
+`docs/world_bible/screenshots/terrain_stats_2026-12-07.txt`). "Flat"
+means under 3 m of height change within a 40 m square.
+
+  ---------------------------------------------------------------------------
+  Zone            Ground height       Slope under 5°   Flat walkable   Relief
+                                                       ground          over 20 m
+  --------------- ------------------- ---------------- --------------- ------
+  Tithelands,     2.8 to 32.7 m       41%              9%              1%
+  Dec 6
+
+  Tithelands,     2.8 to 64.5 m       15%              0%              30%
+  Dec 7
+
+  Highcrown,      4.3 to 50.8 m       74%              39%             15%
+  Dec 6
+
+  Highcrown,      4.3 to 50.8 m       60%              30%             16%
+  Dec 7
+
+  Sallow Mire,    −7.1 to 33.3 m      64%              82%             8%
+  Dec 6
+
+  Sallow Mire,    5.7 to 33.3 m       68%              89%             1%
+  Dec 7
+  ---------------------------------------------------------------------------
+
+The Mire now sits about 20 m higher in the world than on December 6
+(its zone origin moved from −7.5 m to 13 m), so its floor no longer
+dips below the Tithelands' river.
+
+## 43. The updates in detail
+
+### 43.1 One open world (rank 1)
+
+**BUILT --- REPOSITORY**
+
+- The three zones now stream in and out as players walk: a zone loads
+  in the background when anyone comes within 160 m of it and unloads
+  once everyone is 260 m past it. Fast travel to an unloaded zone
+  loads it first.
+- **Outpost to keep as one place.** North out of the White Knights'
+  village through a new timber gatehouse in the palisade, across
+  cleared ground and straight up the road through the war camp to a
+  new barbican (walled forecourt, gate and four small towers), then the
+  ditch, drawbridge and Great Gate. The old moat and stand-in castle at
+  the outpost are gone.
+- **The Sallow Mire joins the world** as a drowned basin under
+  Highcrown's north side. The Postern Stair is a ramp cut up the cliff
+  from the stair foot to the castle's north postern. Where Highcrown's
+  river gorge meets the Mire the border stays walled, so no one can go
+  round the castle and up the stair before Aubrecht falls.
+
+World meaning: the realm now reads as one continuous land, which makes
+the route itself (village, outpost, war camp, castle, the Mire behind
+it) part of the environmental storytelling.
+
+![Night: the outpost's north gate, Knights on watch under the moon](docs/world_bible/screenshots/dec7/night_o02_outpost_street.jpg)
+
+![Night: the road through the war camp to Highcrown, the castle's towers lit from behind by the moon](docs/world_bible/screenshots/dec7/night_h01_camp_to_castle.jpg)
+
+### 43.2 The Tithelands relief pass and overlooks (rank 2)
+
+**BUILT --- REPOSITORY. Follows the PROPOSED terrain plan in
+`docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md` (step P1 and the relief
+step).**
+
+- The river runs between rock cliffs about 5 m high, which ramp down at
+  the bridge, the ford and the mill weir. A towpath runs along the
+  cliff top.
+- The valley sides, the south ridge, the Knight's Gap hills, the crag's
+  north face, the scarp and the East Woods ridge are all much higher:
+  the zone's height range went from 3--33 m to 3--64 m. The quarry and
+  the Gullet's door are unchanged.
+- **Six overlooks opened** by keeping tall trees out of their view
+  cones: the west scarp, the top of Watchtower Crag's tower, the
+  Knight's Gap west hill (reached by a new goat path), the chapel
+  ridge, the quarry rim and the top of the Postern Stair.
+
+Before and after pictures are in `docs/world_bible/screenshots/relief/`
+and `docs/world_bible/screenshots/p1/`.
+
+![After the relief pass: the river between its cliffs, looking west](docs/world_bible/screenshots/relief/r01_river_cliffs_west_after.jpg)
+
+![An opened overlook: the scarp top, the valley and the castle beyond](docs/world_bible/screenshots/p1/scarp_overlook_after.jpg)
+
+### 43.3 Highcrown Keep: flame light and stained-glass shafts (rank 3)
+
+**BUILT --- REPOSITORY. Owner feedback: the Throne Hall's lighting is
+the reference for all other interiors.**
+
+Every floor of the Keep is lit only by light a player can see:
+sconces, standing torches, hearths, candles and windows, falling in
+warm uneven pools with darkness between them. On the top floor, the
+Throne Hall, cool daylight falls in dusty shafts from eight tall
+stained-glass windows (ivory, gold and red, each with the Order's cross)
+onto the floor on either side of the carpet, while braziers burn
+beside the throne. The shafts fade with the time of day, thin in rain
+and become faint moonlight at night.
+
+World meaning: the hall stages the White Knights exactly as they wish
+to be seen: holy light, the Order's cross in every window, the throne
+in shadow at the end of a long red carpet.
+
+![The Throne Hall: light shafts through the stained glass, braziers beside the throne](docs/world_bible/screenshots/dec7/keep_k4_from_south.jpg)
+
+![The Throne Hall's east windows, the shafts slanting down past the chandeliers](docs/world_bible/screenshots/dec7/keep_k4_windows_east.jpg)
+
+![The Keep's third floor: the shrine and map table in candle and torch light](docs/world_bible/screenshots/dec7/keep_k3_shrine.jpg)
+
+![The Knights' Quarters: hearth and standing torches](docs/world_bible/screenshots/dec7/keep_pool_k2_hearth.jpg)
+
+### 43.4 The Gullet look overhaul (rank 4)
+
+**BUILT --- REPOSITORY. Look only: no route, encounter, loot or boss
+changes.**
+
+- **Approach and entrance:** Mill Lane through a felled wood to the
+  quarry clearing, the quarry adit, the Entrance Yard in softer
+  daylight.
+- **Old Tunnels:** torch pools with dark rock between, weathered
+  timber, iron brackets.
+- **Bandit Camp:** several firelit pools instead of mostly black, seen
+  from the raised walkway.
+- **Halfway Shrine:** a lit alcove under a shaft of pale light with
+  drifting dust; lanterns hang from the rock.
+- **Excavation, water and damp:** the dig galleries, a stream that
+  reads as shallow water over stones, soft waterfalls and damp walls.
+- Only area 7 (the Deep Chamber, Harl the Delver's arena) has not yet
+  had this pass.
+
+![The Halfway Shrine: a shaft of pale light and drifting dust in the tunnel](docs/world_bible/screenshots/dec7/go_a5_2_shrine_alcove.jpg)
+
+![The Bandit Camp from the walkway: one fire in the dark](docs/world_bible/screenshots/dec7/go_a4_5_walkway_overlook.jpg)
+
+![The Excavation's falls: thin water curtains in lantern light](docs/world_bible/screenshots/dec7/go_a6_5_falls.jpg)
+
+### 43.5 The factions fight each other (rank 5)
+
+**BUILT --- REPOSITORY. Supports the ESTABLISHED faction war (Part III);
+no new lore.**
+
+- Calm White Knights and bandits or Dark Ages who see each other now
+  fight while a player is nearby. These fights are slower than fights
+  with players, so they last about a minute, and allies join in. A
+  player who steps in or lands a blow takes over the fight. Loot always
+  drops; experience goes only to players who hurt the enemy.
+- **The Knights' road patrol:** three zealots walk the Tithe Road north
+  to the outpost and wait for a player to come near. A pair of
+  marauders lurks by the road to the south.
+- **The outpost breach:** a 3.8 m gap in the village's palisade with
+  snapped stakes and a pry bar. Five bandits use it: a pair creeps out
+  across the war camp toward the keep and back, one pries at the
+  stakes, and two crouched lookouts watch the village and the camp.
+
+World meaning: players now see the war between the factions happening
+around them, not only hear about it.
+
+### 43.6 The Tithelands village and outpost dressed (rank 6)
+
+**BUILT --- REPOSITORY**
+
+Muddy road ruts that hold rain; a stone wayside shrine at the
+crossroads; weathered field walls with repairs and fallen sections;
+hedgerows and four fields; six different cottages; crows; cloth moving
+in the wind; distant smoke and lights; warm light pools under lanterns
+and candles. The White Knights Outpost has a new layout, camp props and
+painted ground.
+
+![Dusk on the village green: the oak's lantern, candles on the flagstones, fog closing in](docs/world_bible/screenshots/dec7/dusk_t01_green_north.jpg)
+
+![Dusk at the outpost gate: braziers, banners and the Knights' barrier](docs/world_bible/screenshots/dec7/dusk_o02_outpost_street.jpg)
+
+### 43.7 The opening (rank 7)
+
+**BUILT --- REPOSITORY**
+
+The game opens on black until the Hollow Templar stands awake in
+Highcrown's crypt. The camera then flies back through the sewers, the
+Great Hall, the gate, the siege camp, the village and the Tithelands to
+the player's shoulder, in steady rain on already-soaked ground, with a
+deep narrated voice-over timed to the 48-second route. The rain keeps
+falling as play begins.
+
+World meaning: the first thing a player sees is that something is
+wrong beneath the White Knights' castle --- in line with the
+ESTABLISHED idea that the Order secretly uses forbidden magic. What the
+Templar is remains **OPEN**.
+
+### 43.8 Characters and gear (rank 8)
+
+**BUILT --- REPOSITORY**
+
+- Rebuilt bandit bodies, clothes, textures and outfits; hero body
+  options with face and body comparisons.
+- Armor and loot overhaul: old armor items removed, enemy loot tables
+  trimmed, dropped items shown as 3D models.
+- Character select: a single screen in a torch-lit hall, with saved
+  characters on the left, the chosen hero in 3D, and the creator and
+  world options on the right.
+
+### 43.9 How the body moves (rank 9)
+
+**BUILT --- REPOSITORY**
+
+Running is the default pace; hold Shift to sprint and Caps Lock to
+walk (a calmer walk with a lower step). Ladders are climbed rung by
+rung, with hands and feet on the rungs and a proper step on and off at
+the top. Shield pushback, hit reactions on players and enemies alike,
+a guard walk and a low roll.
+
+## 44. In progress on side branches (not yet in `main`)
+
+**NOT IN THE MAIN BUILD --- check the branch before relying on it.**
+
+- Thunderstorms: heavy cloud, lightning and thunder in the rain
+  (`claude/stream-zones`).
+- The Crossroads Shrine, second version: stone housing with a slate
+  gable, standing stones, a flagstone path and its own lantern light
+  (`claude/crossroads-shrine-polish-b748fa`).
+- The Gullet's area 7 (Harl's arena) look pass.
+
+## 45. Notes for canon review
+
+- Part V §17 says of Highcrown that "the player cannot enter
+  initially". The current build lets players walk from the outpost
+  through the war camp to the Great Gate. Whether entering the castle
+  is gated by story is a design question for the owner; this part
+  records only what the build allows.
+- The Throne Hall's stained glass shows only the Order's cross and
+  plain colors. Any story told in the windows (saints, founders, the
+  Order's history) is **OPEN**.
+
+------------------------------------------------------------------------
+
+**End of Working Draft 0.4**\
 **Status: PROPOSED / WORKING DOCUMENT --- NOT APPROVED CANON**
