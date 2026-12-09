@@ -11,7 +11,7 @@ static func groups() -> Array:
 	var items: Array = []
 	# S1 Shrine precinct: the oldest thing at the crossroads. Travellers leave small offerings (as at the
 	# wayside shrines); worn flags break the perfect circle of the cobble disc on the W, S and N sides.
-	items.append([P + "DT14_stone_piles", -12.8, 119.8, 40.0, 0.0, {"scale": 0.8}])      # a cairn of offerings, W side
+	items.append([P + "DT14_stone_piles", -12.8, 119.8, 40.0, -0.22, {"scale": 0.7, "tint": Color(0.5, 0.52, 0.4)}])      # a cairn of offerings, W side
 	items.append([P + "DT05_clay_plate", -9.4, 119.6, 20.0, 0.0])                         # left at the base, S side
 	items.append(["outpost:market/MK14_clay_pots", -7.9, 119.4, 200.0, 0.0, {"scale": 0.8}])
 	# S2 The great oak: its shade is where people sit on the green.

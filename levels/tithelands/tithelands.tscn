@@ -76,6 +76,7 @@
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_cottages.gd" id="ov_r2_cottages"]
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_crows.gd" id="ov_r2_crows"]
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_bushes.gd" id="ov_r2_bushes"]
+[ext_resource type="Script" path="res://levels/tithelands/overhaul/r3_verges.gd" id="ov_r3_verges"]
 [ext_resource type="Script" path="res://game/world/mist.gd" id="mist"]
 [ext_resource type="Script" path="res://game/world/enemy_sleep.gd" id="enemy_sleep"]
 [ext_resource type="Script" path="res://game/world/distance_cull.gd" id="dcull"]
@@ -1036,11 +1037,11 @@ code_ferns = false
 [node name="UndergroundCull" type="Node" parent="." unique_id=1034587490]
 script = ExtResource("ucull")
 underground = Array[NodePath]([NodePath("../Gullet")])
-surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood")])
+surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood")])
 
 [node name="DistanceCull" type="Node" parent="."]
 script = ExtResource("dcull")
-roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost")])
+roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost")])
 
 [node name="ShadowBudget" type="Node" parent="."]
 script = ExtResource("sbudget")
@@ -1304,6 +1305,10 @@ terrain = NodePath("../Terrain")
 
 [node name="OverhaulBushes" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("ov_r2_bushes")
+terrain = NodePath("../Terrain")
+
+[node name="OverhaulVerges" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("ov_r3_verges")
 terrain = NodePath("../Terrain")
 
 [node name="Mist" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]

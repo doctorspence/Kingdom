@@ -258,6 +258,16 @@ func _bake() -> void:
 	for c in land.cuts:
 		if c.get("late", false):
 			_apply_cut(c, after_pads)
+	# 6b. Optional, per land script (only Tithelands defines relief_apply): low ground relief on the final
+	# ground, masked by the baked road/pad/track/field data. Other zones skip this entirely.
+	if land.has_method("relief_apply"):
+		var places: Array = []
+		if not pad_root.is_empty() and has_node(pad_root):
+			for c in get_node(pad_root).get_children():
+				var n3 := c as Node3D
+				if n3 != null:
+					places.append(Vector2(n3.position.x, n3.position.z))
+		_h = land.relief_apply(_h, _rd, _rw, _td, _pm, _fp, _n, _half, cell, places)
 	# 7. Seams with the zone next door (the open world): meet its ground exactly at the edge.
 	for seam in seams:
 		_apply_seam(seam)
@@ -312,6 +322,13 @@ func _cache_key() -> String:
 	if land.get_script() != land_script:
 		return ""
 	s += "|%d|%f|%f|%d" % [noise_seed, size, cell, backdrop]
+	if land.has_method("cache_extra"):
+		s += "|" + String(land.cache_extra())
+		if not pad_root.is_empty() and has_node(pad_root):
+			for c in get_node(pad_root).get_children():
+				var n3 := c as Node3D
+				if n3 != null:
+					s += "|p %s" % n3.position
 	# Seams: the neighbour's heights along the edge are part of the result.
 	for seam in seams:
 		var hs := PackedFloat32Array()

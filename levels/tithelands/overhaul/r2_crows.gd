@@ -74,6 +74,8 @@ class Flock:
 var _flocks: Array[Flock] = []
 var _mesh: ArrayMesh
 var _mat: ShaderMaterial
+var _night_mat: ShaderMaterial
+var _dark_look := false
 var _check := 0.0
 var _scene_root: Node
 
@@ -84,6 +86,7 @@ func _ready() -> void:
 		return
 	_scene_root = get_parent()
 	_mat = _build_material()
+	_night_mat = _build_night_material()
 	_mesh = _build_mesh()
 	for f in FLOCKS:
 		_flocks.append(_make_flock(f))
@@ -204,6 +207,11 @@ func _process(delta: float) -> void:
 			if pn and pn.is_multiplayer_authority():
 				watchers.append(pn.global_position)
 	var night := DayNight.night > NIGHT_STAY
+	var dark := DayNight.night > 0.35
+	if dark != _dark_look:
+		_dark_look = dark
+		for fl2 in _flocks:
+			fl2.mmi.material_override = _night_mat if dark else null
 	for fl in _flocks:
 		var far := fl.center.distance_to(cpos) > FAR_OFF
 		if do_check:
@@ -442,6 +450,45 @@ void fragment() {
 	SPECULAR = 0.04;
 	METALLIC = 0.0;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
+## Round 3 (T8): the night look. Same wing shader, but unshaded and fog-free, so ambient light and fog cannot lift the
+## near-black feathers to grey; a faint rim keeps the outline readable and the body is 30 % larger so a bird is still
+## a speck at 30 m. No emission.
+func _build_night_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, unshaded, fog_disabled;
+
+varying float v_beak;
+
+void vertex() {
+	float span = COLOR.r;
+	v_beak = COLOR.b;
+	if (span > 0.0) {
+		float s = VERTEX.x >= 0.0 ? 1.0 : -1.0;
+		float ax = abs(VERTEX.x) - 0.06;
+		float phase = INSTANCE_CUSTOM.x;
+		float open = INSTANCE_CUSTOM.y;
+		float amp = INSTANCE_CUSTOM.z;
+		vec3 f = vec3(s * (0.085 + ax * 0.10), VERTEX.y * 0.4 + 0.05, VERTEX.z - ax * 0.62);
+		float th = 0.12 + sin(phase - span * 1.1) * 0.75 * amp;
+		vec3 w = vec3(s * (0.06 + ax * cos(th)), VERTEX.y + ax * sin(th), VERTEX.z);
+		VERTEX = mix(f, w, smoothstep(0.0, 1.0, open));
+	}
+	VERTEX *= 1.3;
+}
+
+void fragment() {
+	float rim = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
+	vec3 c = vec3(0.003, 0.003, 0.004) + vec3(0.010, 0.011, 0.014) * rim;
+	ALBEDO = mix(c, vec3(0.012, 0.011, 0.010), v_beak * 0.6);
 }
 """
 	var m := ShaderMaterial.new()

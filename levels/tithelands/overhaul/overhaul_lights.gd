@@ -231,6 +231,11 @@ func _process(_delta: float) -> void:
 		_cards.visible = on > 0.01
 	for sp in _smokes:
 		sp.emitting = DayNight.cave < 0.5
+	if not _smokes.is_empty():
+		LIFE.tint_smoke(DayNight.night)
+	if _wisp != null:
+		var camp := get_tree().get_first_node_in_group(&"camp") as Camp
+		_wisp.emitting = DayNight.cave < 0.5 and (camp == null or not camp.is_active())
 	if on > 0.01:
 		var t := Time.get_ticks_msec() * 0.001
 		for p: Array in _pools:
@@ -261,6 +266,7 @@ func _process(_delta: float) -> void:
 
 var _smokes: Array[GPUParticles3D] = []
 var _cards: MeshInstance3D
+var _wisp: GPUParticles3D
 
 
 ## Finds a building by name: ["outpost", scene] under Outpost, ["place", node] under Places.
@@ -294,7 +300,33 @@ func _world_box(n: Node3D) -> AABB:
 	return box
 
 
+## Round 3: the baked chimney smoke on the lived-in cottages is round balls; hide it and put a thin,
+## stretched, leaning thread on the same chimney top. Farm1 is cold and has none.
+func _add_chimney_smoke() -> void:
+	for nm: String in DATA.CHIMNEY_HOUSES:
+		var h := get_parent().get_node_or_null("Places/%s" % nm) as Node3D
+		if h == null:
+			continue
+		for s in h.find_children("Smoke", "", true, false):
+			var old := s as Node3D
+			if old == null or old.get_meta(&"r3_replaced", false):
+				continue
+			old.set_meta(&"r3_replaced", true)
+			if old is GPUParticles3D:
+				(old as GPUParticles3D).emitting = false
+			old.visible = false
+			var p := LIFE.chimney_smoke()
+			add_child(p)
+			p.global_position = old.global_position
+			_smokes.append(p)
+	# The cold hearth: one faint wisp, no flame.
+	_wisp = LIFE.wisp()
+	add_child(_wisp)
+	_wisp.position = Vector3(DATA.CAMP_WISP.x, _ground(DATA.CAMP_WISP.x, DATA.CAMP_WISP.y) + 0.7, DATA.CAMP_WISP.y)
+
+
 func _add_distant_life() -> void:
+	_add_chimney_smoke()
 	for src: Array in DATA.DISTANT_SMOKE:
 		var b := _find_building(src)
 		if b == null:

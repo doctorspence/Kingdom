@@ -593,6 +593,24 @@ func _init() -> void:
 		keep_clear.append(Vector3(lt[1], lt[2], 6.0 if String(lt[0]).begins_with("oak_anc") else 3.5))
 
 
+## Round 3 T1 (env-A): low relief on the green, verges and field edges, baked into the height grid by
+## SculptedTerrain after roads, pads and cuts (see overhaul/r3_ground/relief.gd). Set false to bake the old ground.
+const RELIEF: GDScript = preload("res://levels/tithelands/overhaul/r3_ground/relief.gd")
+var tithe_relief := true
+
+
+func relief_apply(h: PackedFloat32Array, rd: PackedFloat32Array, rw: PackedFloat32Array, td: PackedFloat32Array,
+		pm: PackedFloat32Array, fp: PackedFloat32Array, n: int, half: float, cell: float, places: Array) -> PackedFloat32Array:
+	if not tithe_relief:
+		return h
+	return RELIEF.apply(self, h, rd, rw, td, pm, fp, n, half, cell, places)
+
+
+## Part of the terrain bake-cache key: the relief code lives in its own file.
+func cache_extra() -> String:
+	return RELIEF.source_code if tithe_relief else "norelief"
+
+
 ## How much of the woods here is fir rather than broadleaf (0..1).
 func conifer_share(x: float, z: float) -> float:
 	var c := 0.45

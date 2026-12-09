@@ -27,6 +27,8 @@ var _wall_lines: Array = []
 var _n_type := FastNoiseLite.new()
 var _n_bare := FastNoiseLite.new()
 var _n_hue := FastNoiseLite.new()
+var _n_clump := FastNoiseLite.new()
+var _n_crop := FastNoiseLite.new()
 ## Paved ground where no grass may stand: [centre Vector2, radius]. Filled from the zone's Places
 ## (cobble paving, every shrine and the camp hearth); more can be added by hand.
 var clear_zones: Array = []
@@ -47,6 +49,10 @@ func _ready() -> void:
 	_n_bare.frequency = 0.055
 	_n_hue.seed = 8813
 	_n_hue.frequency = 0.05
+	_n_clump.seed = 8821
+	_n_clump.frequency = 0.38
+	_n_crop.seed = 8822
+	_n_crop.frequency = 0.12
 	_find_paved()
 	if terrain and terrain.land and terrain.land.get("walls") != null:
 		for w in terrain.land.walls:
@@ -131,6 +137,8 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 		var keep := pow(w.r, 1.6)
 		var big := 0.0
 		var size_mult := 1.0
+		var cap := 99.0
+		var trample := 0.0
 		if patchiness > 0.0:
 			# Big soft patches (thin and short here, thick and tall there) and a finer second layer.
 			big = clampf(_n_big.get_noise_2d(x, z) * 1.6 + 0.5, 0.0, 1.0)
@@ -164,6 +172,30 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 				keep = maxf(keep, 0.55 * green * (0.5 + 0.5 * smoothstep(-0.2, 0.3, typ)))
 				size_mult *= lerpf(1.0, 0.55, green)
 			big = clampf(big - 0.5 * turf + 0.25 * tall, 0.0, 1.0)
+			# Round 3 (Tithelands only, patchiness > 0): 1-2 m clumps with gaps, more cropped patches,
+			# a low strip along the road and in the first view, a trampled camp. Never adds tufts.
+			var clump := clampf(_n_clump.get_noise_2d(x, z) * 1.8 + 0.5, 0.0, 1.0)
+			keep *= lerpf(1.0, lerpf(0.3, 1.2, clump), patchiness)
+			size_mult *= lerpf(1.0, lerpf(0.8, 1.2, clump), patchiness)
+			var crop := smoothstep(0.1, 0.3, _n_crop.get_noise_2d(x - 90.0, z + 40.0))
+			keep *= lerpf(1.0, 0.8, crop * patchiness)
+			size_mult *= lerpf(1.0, 0.45, crop * patchiness)
+			var near_road := smoothstep(7.0, 3.0, road_d)
+			var near_view := smoothstep(14.0, 6.0, Vector2(x, z).distance_to(Vector2(-2.8, 116.0)))
+			cap = lerpf(3.0, 0.8, maxf(near_road, near_view))
+			var camp_d := Vector2(x, z).distance_to(Vector2(40.0, 128.0))
+			var camp := smoothstep(18.0, 9.0, camp_d)
+			if camp > 0.0:
+				var ang := atan2(z - 128.0, x - 40.0)
+				var path_d := INF
+				for pa in [0.4, 1.9, 3.3, 4.8]:
+					path_d = minf(path_d, absf(sin(ang - pa)) * camp_d)
+				var path := smoothstep(1.3, 0.6, path_d) * smoothstep(2.5, 4.0, camp_d)
+				var tramp := clampf(camp * 0.75 + path, 0.0, 1.0)
+				keep *= 1.0 - 0.6 * tramp
+				size_mult *= lerpf(1.0, 0.4, tramp)
+				cap = minf(cap, lerpf(3.0, 0.55, camp))
+				trample = tramp
 		if rng.randf() > keep:
 			continue
 		# Under the trees the turf gives way to leaf litter: fewer, shorter tufts.
@@ -172,10 +204,13 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 			shade = smoothstep(0.2, 0.7, float(terrain.land.call("woodland", x, z)))
 		if rng.randf() < shade * 0.75:
 			continue
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 1.45) * size_mult * (1.0 - 0.35 * shade))
+		var scl := rng.randf_range(0.55, 1.45) * size_mult * (1.0 - 0.35 * shade)
+		if patchiness > 0.0:
+			scl = minf(scl, cap)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * scl)
 		spots.append(Transform3D(basis, Vector3(x, y - 0.04, z)))
 		if patchiness > 0.0:
-			dryness.append(clampf((1.0 - big) * 1.3 - 0.15 + rng.randf_range(-0.08, 0.08), 0.0, 1.0) * patchiness)
+			dryness.append(clampf((1.0 - big) * 1.3 - 0.15 + 0.5 * trample + rng.randf_range(-0.08, 0.08), 0.0, 1.0) * patchiness)
 			hue.append(clampf(_n_hue.get_noise_2d(x, z) * 2.2, -1.0, 1.0))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

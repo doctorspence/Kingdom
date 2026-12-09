@@ -6,7 +6,7 @@ extends Node
 ## player-sized capsule, a raid march to the real Camp Hearth with and without the dressing, no forbidden scenes.
 
 const KeepOut := preload("res://levels/tithelands/overhaul/keep_out.gd")
-const ROUND2 := ["OverhaulFields", "OverhaulWalls", "OverhaulCottages", "OverhaulCrows", "OverhaulBushes"]  # round 2 nodes (ROUND2_PLAN.md)
+const ROUND2 := ["OverhaulFields", "OverhaulWalls", "OverhaulCottages", "OverhaulCrows", "OverhaulBushes", "OverhaulVerges"]  # round 2 nodes (ROUND2_PLAN.md)
 
 var zone: Node3D
 var terrain: ZoneTerrain

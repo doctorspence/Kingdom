@@ -22,6 +22,10 @@ const LIGHTS := [
 	# L7: breadcrumb lantern posts up the road north.
 	["props:lighting/LT04_lantern_post", 13.4, 86.0, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
 	["props:lighting/LT04_lantern_post", -8.8, 19.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	# L9 (round 3): one more post on the west verge, 9+ m from the road centre line (KeepOut K2/K3 pass, the east
+	# side is the road itself) and outside the intro corridor (x -3..+3); arm toward the road, lantern at about x -3.5.
+	# At z 85-90 a bush row hides it, so it stands at z 80. Not solid, unshadowed.
+	["props:lighting/LT04_lantern_post", -4.6, 80.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0}],
 ]
 
 # ["omni", x, y_above_ground, z, color, energy, range, opts]; opts.flicker adds the fire flicker.
@@ -30,6 +34,8 @@ const OMNIS := [
 	["omni", 23.7, 0.45, 98.8, Color(1.0, 0.4, 0.15), 0.6, 3.0, {"flicker": true}],
 	# L8: embers in the scorch at the raiders' camp edge.
 	["omni", 54.0, 0.4, 136.0, Color(1.0, 0.3, 0.1), 0.4, 2.5, {"flicker": true}],
+	# L10 (round 3): the cold Camp Hearth's embers, a little stronger than the shrine's own 0.25.
+	["omni", 40.0, 0.55, 128.0, Color(1.0, 0.32, 0.1), 0.55, 3.2, {"flicker": true, "night": true}],
 ]
 
 ## Subtractive fog "clearings": [cx, cz, size_x, height, size_z, density(negative), albedo].
@@ -54,6 +60,8 @@ const POOLS := [
 	["ground", -30.0, 99.0, 6.0, "fire"],    # L5 cooking fire
 	["ground", 23.7, 98.8, 4.5, "fire"],     # L6 smithy coal glow
 	["ground", 46.0, 125.4, 5.5, "lamp"],    # camp lean-to lantern
+	["ground", -3.7, 80.0, 6.5, "lamp"],     # L9 lantern post, road verge
+	["ground", 40.0, 128.0, 3.4, "fire"],    # L10 camp hearth embers
 ]
 
 ## Cottages whose lit windows get a pool on the ground outside: [x, z]. At most WINDOW_MAX each.
@@ -86,3 +94,9 @@ const DISTANT_LIGHTS := [
 ]
 const DISTANT_WINDOW_COLOR := Color(0.55, 0.26, 0.09)
 const DISTANT_FIRE_COLOR := Color(0.6, 0.18, 0.05)
+
+## Round 3 (T6): lived-in cottages whose baked chimney `Smoke` is hidden and replaced by thin smoke.
+## Names are children of Places. Farm1 is fled (cold), HamletCottage has none.
+const CHIMNEY_HOUSES := ["VillageW", "VillageE", "VillageS", "Farm2"]
+## The cold Camp Hearth wisp, world x, z (y is read from the ground).
+const CAMP_WISP := Vector2(40.0, 128.0)

@@ -44,6 +44,38 @@ static func leaf() -> StandardMaterial3D:
 	return m
 
 
+## Ivy: leaf clumps, lighter and more saturated than the bush leaf so they read on dark daub in dim light.
+static func ivy() -> StandardMaterial3D:
+	if _cache.has("ivy"):
+		return _cache["ivy"]
+	var m := moss().duplicate() as StandardMaterial3D
+	m.albedo_color = Color(0.5, 0.64, 0.26)
+	_cache["ivy"] = m
+	return m
+
+
+## Moss on thatch: duller and darker than the foundation moss (it sits in a mat of old straw, not on bright stone).
+static func roof_moss() -> StandardMaterial3D:
+	if _cache.has("roof_moss"):
+		return _cache["roof_moss"]
+	var m := moss().duplicate() as StandardMaterial3D
+	m.albedo_color = Color(0.3, 0.4, 0.2)
+	m.uv1_scale = Vector3(1.6, 1.6, 1.6)
+	_cache["roof_moss"] = m
+	return m
+
+
+## Fresh straw for roof patches: the thatch material pushed lighter so the repair reads against old grey thatch.
+static func fresh_thatch() -> Material:
+	if _cache.has("fresh_thatch"):
+		return _cache["fresh_thatch"]
+	var m: Material = building_mat("thatch").duplicate()
+	if m is BaseMaterial3D:
+		(m as BaseMaterial3D).albedo_color = Color(1.0, 0.88, 0.6)
+	_cache["fresh_thatch"] = m
+	return m
+
+
 static func cloth(tint_name := "") -> ShaderMaterial:
 	if _cache.has("cloth"):
 		return _cache["cloth"]

@@ -183,3 +183,98 @@ Remaining nits: RW2 piers (4a), field C gate width (4c), RickA (6), crows at nig
 **Final verdict: changes_requested.** One blocker (R-B1); everything else passes. After R-B1 is fixed, rerun `qa_tithe_r2` and grep its log for `SCRIPT ERROR`; that count should be 0.
 
 Files safe to commit: unchanged from the list above, plus `docs/tithelands_overhaul/shots/qa2_recheck_*.png`. `overhaul_lights.gd` only after R-B1 is fixed.
+
+---
+
+## Round 3 (qa-engineer, 2026-12-04/05)
+Scope: `ROUND3_PLAN.md` T1-T8. Every check below was run by me in the r3 worktree, one at a time. **Measuring caveat:** the PC ran several other Godot sessions throughout; frame rates were about half of round 2's (spawn_north ~45 FPS vs ~90) and load times swung 13-25 s with the same build, so the perf and load numbers carry large noise. QA-only test files added: `tests/qa_tithe_r3.gd` (windowed: load time incl. OverhaulVerges, every overhaul node's KeepOut/solids/lights/particles, the relief recomputed from the terrain's own masks and checked at every protected area, slopes with/without the relief, intro camera clearance, dressing items on uneven relief, the old Shrubs structure), `tests/qa_tithe_r3_raid.gd` + `tests/qa_tithe_norelief_land.gd` (raid march on the bare zone with/without the relief, no game file edited). Shots: `shots/r3_qa_*.png`, after pair `shots/r3_after_spawn_north_{day,night}.png`.
+
+### Checks
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | `--headless --import` | PASS | exit 0, no error lines |
+| 2 | `tithe_overhaul_check` | **PASS** | `ITEMS dressing=123 solid=7 lights=11`; `CHECKSUM 2258033669` twice; keep-out 0; sweeps 0 blocked; raids 2/4, 4/4, 1/4, 1/4 = baseline (largest difference 0.05 s) |
+| 3 | Raid march vs the relief (concern a) | **PASS** | `qa_tithe_r3_raid norelief`: same raiders arrive (2/4, 4/4, 1/4, 1/4), the same raiders stop at the same spots (e.g. (29.4,136.3), (103.0,95.7)), times within 0.42 s (bearing 22: 26.75 s without the relief, 27.17 s with). The "raider N did not arrive" lines are old: they appear identically without the relief and without any overhaul node (round 1 and 2 had them too) |
+| 4 | `qa_tithe_audit` | PASS | 5 Tithelands shrines unchanged; 12 overhaul lights (+2: camp embers, L9 lantern), **0 shadowed** |
+| 5 | `qa_tithe_props` | PASS | 4 pictures saved, exit 0 |
+| 6 | `qa_tithe_walls` | PASS | `PASS: 0 problem(s)` |
+| 7 | `qa_tithe_r2` | PASS (see issue 1) | 0 violations on all 7 round-2 nodes; but `SHRUBS 0 instances` (the audit can no longer see the old shrubs) |
+| 8 | `qa_tithe_r3` | PASS on quiet runs | 0 violations on all 8 nodes incl. OverhaulVerges (158 plants, 36 roots, 50 litter, 12 patches, 3.7k tris, non-solid, no shadows); 0 shadowed lights; 11 particle systems under OverhaulLights. Runs under heavy PC load fail its 20 s load limit (below) |
+| 9 | `zone_check`, `camp_check`, `posts_check`, `death_check`, `realm_check`, `outpost_check` | PASS each | `PASS: 0 problem(s)` |
+| 10 | `sleep_check` | PASS | `SLEEP CHECK PASSED (0 failures)` |
+| 11 | 3-player net check | PASS | 68 RESULT lines, 21 `=PASS`, no ERROR/FAIL/timeout (same as round 2) |
+| 12 | SCRIPT ERROR in every log (25 runs) | PASS | 0 |
+| 13 | Relief protected areas (concern b) | PASS | Relief alone: 17,745 cells, \|dh\| median 0.055 m, p99 0.35 m, max 0.48 m. **0.000 m** at the spawn row r4, shrine r6, Camp Hearth r16, all 13 enemy spawn markers in the box r5, within 1 m of every wall line, on every road surface. Hollows reach to 1.5 m of a Places child by design (RoadCart1 0.03 m, ForkSign1 0.06 m). Road shoulders up to 0.11 m |
+| 14 | Spawn/shrine slope | PASS (not the relief) | Max 10.5 deg at the spawn row r4 (at (4.7,123.9), the road ditch) and 10.1 deg at the shrine r6 (the paving edge) - identical without the relief (10.51/10.11). The relief adds 0.00 deg there |
+| 15 | Bake cache | PASS | The relief changes the terrain key (cache_extra = relief.gd source) and every scatter key includes the terrain key; first load after a change rebuilt (5.2 s), later loads "loaded 365x365 in 52-97 ms". Exported builds bake every time (no source), as before |
+| 16 | Other zones (concern c) | PASS (code) | `grass_field.gd`: every new line sits inside `if patchiness > 0.0` (only `tithelands.tscn` sets it), no new RNG draws, `cap` only applied under the gate. `sculpted_terrain.gd`: both hooks gated on `land.has_method(...)`; only `tithelands_land.gd` defines them. Same code path and key for every other zone. Not rendered (by construction identical) |
+| 17 | Intro corridor (concern g) | PASS (data) | Relief 0.000 m in x -3..1, z 103..121; up to 0.29 m at (1,70) in the long corridor (8 m off the road, allowed). Intro camera clearance along x -2.8 and x 0: lowest 1.81 m with and without the relief (at the spawn). Verges dropped 11 plants for the corridor; KeepOut 0. Not watched by eye |
+| 18 | Floating/buried (concern b) | PASS by eye, list kept | 21 dressing items stand on relief that varies > 0.12 m under their footprint (`qa_tithe_r3` UNEVEN list): the worst are the round-1 trough/hitching post/bucket/hoof tracks on the new stump mound (11,119.5) (0.18-0.32 m), the firewood stack (-12.4,83.6) 0.34 m, branches (-7.5,93) 0.34 m. Close-ups `r3_qa_trough_*`, `r3_qa_firewood_*`, `r3_qa_branches_*`: no visible gap or sunk end. Walls/roads/places are masked to 0; verges, roots, litter and ivy stems sample the ground per vertex/plant; crows' perches sample the ground at the same point as their prop |
+| 19 | Debug print (concern f) | FAIL (nit) | `r2_cottages.gd:598` prints "ivy on ... wall" 5 times per load; `r3_verges.gd:348-349` print the road x and tree picks |
+| 20 | Load time (windowed 1920x1080) | PASS when quiet, see issue 2 | Every overhaul node built **13.1 / 13.4 s** after the start (quiet runs); 16.1 s (`qa_tithe_r2`); under the later heavy load 24-25 s. Paired, same load: with OverhaulVerges 22.9/19.7 s vs freed 15.4/14.3 s. OverhaulVerges' own build: **3.1-5.1 s every load** (18 runs) |
+
+### Performance (perf_zone, 1920x1080, best of 4 windows; A = all on, B = `hide:` of all 8 overhaul nodes; interleaved A1 B1 A2 B2)
+| Spot | A1 / A2 FPS | B1 / B2 FPS | Ratio of means (pairs) | Draw calls A vs B |
+|---|---|---|---|---|
+| spawn_north | 43.3 / 49.2 | 48.2 / 58.7 | **87%** (90%, 84%) | 2500/2521 vs 2317/2335 (**+183**; round 2 was +150, so round 3 adds ~+33) |
+| camp_hearth | 36.2 / 44.7 | 44.7 / 51.2 | **84%** (81%, 87%) | 1312/1345 vs 1233/1226 (+80..119) |
+| road_checkpoint | 43.0 / 44.9 | 49.1 / 41.6 | **97%** (88%, 108%) | 1814/1828 vs 1752/1768 (+62) |
+| spawn_south | 56.1 / 68.1 | 60.7 / 76.9 | 90% | 776 vs 705 |
+| farms | 42.5 / 58.4 | 50.9 / 40.8 | 110% | 1621/1651 vs 1484/1490 |
+
+Same-run A/B (`ab:`, whole overhaul hidden and shown, measured twice per run): spawn_north 2.10 ms of 18.7 (89%) then -0.28 ms; camp_hearth 0.52 ms of 16.3 (97%) then 1.71 ms of 18.6 (91%). Single nodes jumped ±0.6-7 ms between windows (crows "7.1 ms" in one window, -0.6 ms in the next): the PC load swamps the signal. Draw calls by node at spawn_north: OverhaulDressing 75, OverhaulLights 58, OverhaulCottages 30 (round 2: 81/64/26); OverhaulVerges below the breakdown's threshold. **Verdict on perf: not proven either way.** The means are 84-97%; at spawn_north and camp_hearth they fall under 90%, but every pair spread (81-108%) is wider than the gap. Re-measure on a quiet PC before calling it.
+
+### Visual review (gameplay camera, against round 2 `qa2_*`/`fix_*` and the before pair)
+- **Spawn north** (`r3_after_spawn_north_day/night`, `r3_qa_spawn_first_*`): the black rut "rails" are gone; the road reads as an earth track with gravel speckle; no tall grass in the foreground; the two dead trees give a mid-ground silhouette right of the road by day (weak, deep in fog). Night: moonlit road, but the lantern light turns the road speckle orange-pink and busy. Rain day: shrine paving shines, the shoulder darkens a little.
+- **Road north** (`r3_qa_road_north_*`): dead tree + tipped cart + lantern compose well. **Hard-edged dark green flat polygons** lie on the pale shoulder (also in `r3_dress_cart_day.png`; not in round 2's `r3_audit_road_mid_day.png`). Issue 4.
+- **Verges** (`r3_qa_verge_e_*`, `r3_qa_lantern_night`): wildflower clumps read well; the foxglove reads as an upright stick of orange beads; dock leaves show a knitted/dither pattern up close and read as black blades from 5 m (`r3_qa_trough_day`).
+- **Village** (`r3_qa_villageS_*`): new chimney smoke is thin and leaning (good), ivy reads as large flat cut-out leaves (also `r3_cottage_hamlet_nw_day.png`), roof moss visible.
+- **Camp** (`r3_qa_camp_approach_*`): shelters readable from the approach; short trampled grass round the hearth.
+- **L9 lantern** (concern e, `r3_qa_lantern_night`): from the road at (0.5,84) the post, arm and light pool read clearly; the bush row hides it only from the west side. Acceptable.
+
+### Issues
+1. **Should-fix (verified): the round-2 shrub thinning does nothing any more** (owner env-B, `overhaul/r2_bushes.gd:96`). `_thin_old_shrubs` walks only the direct children of `Shrubs`; since `plant_scatter.gd:58-63` loads its build from the BakeScene cache, the MultiMeshes sit one level down under `BakedPlants`. Measured: `OverhaulBushes: old Shrubs [kept, removed, shrunk] = [0, 0, 0]` on every load, Shrubs has 1226 full-size instances (248 near the overhaul area) on top of the new bushes. Not caused by round 3 (the scene cache came in with commit 046991d), but it undoes round-2 issue 1's fix. Fix: walk `node.find_children("*", "MultiMeshInstance3D", true, false)`; `qa_tithe_r2` SHRUBS counting needs the same change (QA will do that).
+2. **Should-fix: OverhaulVerges costs 3.1-5.1 s on every load** (owner env-B, `overhaul/r3_verges.gd` `_build`). 158 plants and 3.7k triangles, rebuilt each time (reads 1677 tree colliders, runs Rules per plant). Load is still ~13 s on a quiet PC, but this is the largest new load cost. Cache the result (BakeCache keyed on the terrain key, like the other scatters) or cut the tree scan to the verges' area.
+3. **Nit: stale AVOID list** (owner env-B, `overhaul/r3_verges.gd:29-32`): it keeps plants off the plan's prop spots ((7.5,90), (-8,82), (9,78), (8,74)), but env-C moved the props to (14.4,83.4), (-7,86), (15.2,79), (14.2,73.4). KeepOut still passes; plants may clip into the cart/trees. Use the real positions (read them from `dressing_r3_roadside.gd`).
+4. **Should-fix (visual): hard-edged dark green patches on the road shoulders** (owner env-A, suspected `overhaul/ground_ribbons.gd` road shader "tongue" + hashed rim). Flat polygons with sharp outlines on the pale shoulder (`r3_qa_road_north_day.png` bottom right, `r3_dress_cart_day.png` right). Soften the tongue mask or keep it inside the ribbon's alpha.
+5. **Nit (visual): foxglove and dock** (owner env-B, `overhaul/r3_plants/r3_atlas.gd:66` foxglove card): foxglove reads as an orange bead stick, dock as dithered black blades.
+6. **Nit: debug prints** (arch `r2_cottages.gd:598`; env-B `r3_verges.gd:348-349`). Remove.
+7. **Nit: stump mound under round-1 props** (owner env-A, `overhaul/r3_ground/relief.gd:18`): the mound moved to (11,119.5) sits under the trough, hitching post and bucket (`dressing_spawn.gd:45-47`, relief range 0.18-0.32 m under them). No gap seen in `r3_qa_trough_*`, but a "tree-stump mound" under a trough has no reason; move it 3 m clear or mask it with the dressing items' footprints.
+8. **Info, concern d** (owner env-C, `dressing_r3_roadside.gd:13-14`): the two dead trees are scaled 1.9/1.75, so the dressing's default turns their shadows on (taller than 2.5 m), which adds shadow-pass draws. I could not isolate env-C's +16 under this load; suggest `"shadow": false` on both (they stand in fog). Round 3 total at spawn_north is ~+33 draw calls vs the items' combined budget of +32.
+9. **Info:** the "Old Wenna" world label still shows at the right edge of the spawn view (noted in the audit).
+
+### Not tested (owner playtest)
+A real 2-PC game; the intro by eye; smoke, crows and rain in motion (stills only); how the relief feels to walk on; perf on a quiet PC (the numbers above are too noisy to pass or fail the 90% rule).
+
+### Verdict
+**changes_requested.** Every functional check passes (overhaul check, raids identical with and without the relief, posts, camp, zone, realm, sleep, death, outpost, net, 0 SCRIPT ERROR), the relief is exactly 0 on every protected area, and the gates leave other zones untouched. Fix issues 1, 2 and 4; 3, 5-8 are nits. Perf must be re-measured on a quiet PC (current means 84-97%).
+
+### Round 3 recheck (qa-engineer, 2026-12-05, after the owners' fixes)
+The PC was much quieter this time (spawn_north ~90 FPS, as in round 2). QA test change: `tests/qa_tithe_r2.gd:99` now walks Shrubs recursively (the build sits under the BakeScene holder), so its SHRUBS line counts again.
+
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| RC1 | Import, parse errors (r3_atlas.gd 135/138) | PASS | `--headless --import` exit 0, no error lines; **0 SCRIPT ERROR / parse error in all 22 recheck logs** (zone loads, checks, shots) |
+| RC2 | `tithe_overhaul_check` | PASS | `ITEMS dressing=123 solid=7 lights=11`; `CHECKSUM 5075401` twice; keep-out 0; sweeps 0 blocked; raids 2/4, 4/4, 1/4, 1/4 = baseline to the frame (bearing 22 now 26.98 s both ways: the moved mound) |
+| RC3 | `zone_check` | PASS | `PASS: 0 problem(s)` |
+| RC4 | Shrub thinning (issue 1) | **FIXED** | `OverhaulBushes: old Shrubs [kept, removed, shrunk] = [190, 87, 161]` on cold and cached loads; `qa_tithe_r2`: `SHRUBS 1139 instances, 0 scaled to zero, 0 bottoms > 0.1 m above the ground, 0 sunk`, `PASS: 0 problem(s)` |
+| RC5 | `qa_tithe_r3` | PASS | 0 violations on all 8 nodes; relief still 0.000 on every protected area; UNEVEN list down from 21 to 18 (trough, bucket and hoof tracks gone; hitching post 0.18 m) |
+| RC6 | 3-player net check | PASS | 68 RESULT lines, 21 `=PASS`, no ERROR/FAIL/timeout |
+| RC7 | Verges cache and load time (issue 2) | **FIXED** | Cold (r3_verges cache moved aside): verges built in 6.3 s, all nodes built **19.9 s** after the start. Cached: verges **25 ms**, all nodes built **14.0 s** (`qa_tithe_r2` 14.4 s). Key covers the verge/plant/keep-out/dressing scripts and the terrain key. Small gap: tree positions come from Woods/Oaks settings in `tithelands.tscn`, which the key does not include (a tree re-scatter would need a cache clear) |
+| RC8 | AVOID from `dressing_r3_roadside.gd` (issue 3) | FIXED (code) | `r3_verges.gd:68-79` reads the items and debris discs |
+| RC9 | Debug prints (issue 6) | FIXED | the "ivy on ..." and road-x/tree-pick prints are gone; the one-line build summaries remain (as in round 2) |
+| RC10 | Dead-tree shadows (issue 8) | FIXED (code) | `"shadow": false` on both (`dressing_r3_roadside.gd:13-14`); spawn_north overhaul draw calls now +150..+180 (was +183..+186) |
+| RC11 | Mound under the trough (issue 7) | FIXED | mound now at (-27,113) (`relief.gd:18`); trough/bucket no longer on uneven ground |
+| RC12 | Green patches on the shoulder (issue 4) | **NOT FIXED, owner corrected** | Still there (`r3_qa_recheck_road_north_day.png`, `r3_qa_recheck_shoulder_day.png`). They stay with OverhaulVerges hidden and vanish with OverhaulDressing hidden, and the tongue shader change did not remove them: they are most likely the round-1 **"plant:dock" debris lines on the Tithe Road shoulder** (`dressing_village.gd:110, :114`, 3.3-5 m from the centre), low flat rosettes that now show hard and dark against env-A's paler shoulder. Owner: env-C (data owner of `dressing_village.gd`), with env-A for the shoulder contrast. Nit, not a blocker |
+| RC13 | Foxglove (issue 5) | r3 plants FIXED; **the bead stick is round 1** | The new verges foxglove reads as a purple/pale-green spike (`r3_qa_recheck_shoulder_day.png`). The orange bead stick with a black disc under it (`r3_qa_recheck_foxglove_day.png`) stays with OverhaulVerges hidden and vanishes with OverhaulDressing hidden: it is round-1 dressing (likely `dressing_village.gd:125` "plant:foxglove" line), not env-B's. I had mis-assigned it. Dock leaves in the verges still show a knitted/dither pattern up close (nit, env-B) |
+
+**Perf A/B** (perf_zone, 1920x1080, best of 4 windows, interleaved A = all on / B = 8 overhaul nodes hidden):
+| Spot | A FPS | B FPS | Ratio | Draw calls A vs B |
+|---|---|---|---|---|
+| spawn_north | 91.8 / 86.2 / 91.8 / 87.1 | 47.5 (outlier, a spike from another session) / 93.0 / 94.6 / 92.6 | **95.5%** without the outlier (pairs 93%, 97%, 94%) | 2505-2535 vs 2342-2358 (+150..+180) |
+| camp_hearth | 98.9 / 99.4 | 101.2 / 98.9 | **99%** | 1326-1329 vs 1261-1395 |
+Noise: B1 at spawn_north halved (47.5) while its neighbours were 86-94, clearly another program; the other runs agree within ±4%. Both spots now pass the 90% rule with margin.
+
+**Shots:** `r3_after_spawn_north_{day,night}.png` re-taken with the exact plan command (road as earth track, no black rails, dead-tree silhouettes right of the road); `r3_qa_recheck_{road_north,shoulder,foxglove,verge_e}_day.png`.
+
+**Recheck verdict: approved.** Issues 1, 2, 3, 6, 7, 8 are fixed; perf passes (95.5% / 99%); load 14.0 s cached, 19.9 s on the first load after a verges change. Left as nits for a later pass: the round-1 dock rosettes on the shoulder and the round-1 foxglove bead stick (env-C, `dressing_village.gd`), and the dithered verge dock leaves (env-B).

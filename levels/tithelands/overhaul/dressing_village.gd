@@ -107,11 +107,9 @@ static func debris() -> Array:
 		# R1 Tithe Road verges and ditch line: rank growth in clumps with bare stretches, stones in the ditch.
 		["line", "plant:tussock", "tithe_road", 3.3, 6.0, 34.0, 301, 0.9, 1.5, 0.0, 30.0, 96.0],
 		["line", "plant:thistle", "tithe_road", 3.4, 5.5, 9.0, 302, 0.9, 1.4, 0.0, 30.0, 96.0],
-		["line", "plant:dock", "tithe_road", 3.3, 5.0, 12.0, 303, 0.9, 1.4, 0.0, 30.0, 96.0],
 		["line", "plant:rush", "tithe_road", 3.6, 4.6, 14.0, 304, 0.9, 1.4, 0.0, 30.0, 96.0],
 		["line", "plant:tussock", "tithe_road", 3.3, 6.0, 34.0, 306, 0.9, 1.5, 0.0, 126.0, 176.0],
 		["line", "plant:cow_parsley", "tithe_road", 3.6, 6.5, 12.0, 307, 0.9, 1.3, 0.0, 126.0, 176.0],
-		["line", "plant:dock", "tithe_road", 3.3, 5.0, 12.0, 308, 0.9, 1.4, 0.0, 126.0, 176.0],
 		# R1b Lane verges, thinner.
 		["line", "plant:tussock", "mill_lane", 2.6, 4.6, 22.0, 311, 0.9, 1.4, 0.0, 60.0, 125.0],
 		["line", "plant:dock", "mill_lane", 2.6, 4.2, 7.0, 312, 0.9, 1.3, 0.0, 60.0, 125.0],
@@ -122,7 +120,6 @@ static func debris() -> Array:
 		["line", "plant:bramble", "tithe_road", 7.0, 10.5, 70.0, 322, 1.7, 2.4, 0.1, 56.0, 98.0, {"side": 1.0}],
 		["line", "plant:holly", "tithe_road", 8.5, 11.5, 60.0, 323, 1.6, 2.2, 0.15, 56.0, 98.0, {"side": -1.0}],
 		["line", "plant:bramble", "tithe_road", 8.0, 12.0, 60.0, 324, 1.6, 2.3, 0.1, 56.0, 98.0, {"side": -1.0}],
-		["line", "plant:foxglove", "tithe_road", 7.0, 11.0, 14.0, 325, 1.2, 1.6, 0.0, 56.0, 98.0],
 		# R8 Wall feet and field edges: uncut growth where the scythe does not reach.
 		["line", "plant:tussock", "walls", 0.4, 1.2, 20.0, 331, 0.9, 1.4, 0.0],
 		["line", "plant:ivy", "walls", 0.3, 0.9, 12.0, 332, 0.9, 1.4, 0.0],

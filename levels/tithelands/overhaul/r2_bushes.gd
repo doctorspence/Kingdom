@@ -95,7 +95,7 @@ func _thin_old_shrubs() -> Array:
 		return [0, 0, 0]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4711
-	for c in node.get_children():
+	for c in node.find_children("*", "MultiMeshInstance3D", true, false):
 		var mmi := c as MultiMeshInstance3D
 		if mmi == null or mmi.multimesh == null:
 			continue

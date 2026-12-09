@@ -9,6 +9,8 @@ extends RefCounted
 ##   ["road", road_index, road_half_width, span, ditch(0/1), xmin, xmax, zmin, zmax]
 ##   ["path", [Vector2, ...], width]   (width = the trodden strip; the mesh is a little wider)
 
+const R3Puddles := preload("res://levels/tithelands/overhaul/r3_ground/r3_puddles.gd")
+
 const STEP := 1.5
 const ROAD_STEP := 1.0
 const PATCH := 40.0
@@ -121,54 +123,70 @@ float vn(vec2 p) {
 	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.9 + 0.5, 0.0, 1.0);
 }
 
+float vs(vec2 p) {
+	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.1 + 0.5, 0.0, 1.0);
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	// COLOR: r = groove mask, g = lowness (how deep the water would stand), b = crown mask, a = rim fade
+	// UV2: x = damp shoulder band, y = how far toward the verge (0 at the road edge, 1 at the rim)
 	vec2 w = wpos.xz;
-	float n1 = vn(w * 0.21);
-	float n2 = vn(w * 0.85 + 7.0);
-	float n3 = vn(w * 3.3 + 3.0);
-	float n4 = vn(w * 7.0 + 11.0);
-	float groove = COLOR.r;
-	float low = COLOR.g;
+	float n1 = vn(w * 0.11);
+	float n2 = vn(w * 0.45 + 7.0);
+	float n3 = vn(w * 2.0 + 3.0);
+	float n4 = vn(w * 6.0 + 11.0);
+	// the far ruts melt into the fog: no hard black rails at distance
+	float far = 1.0 - smoothstep(30.0, 78.0, length(VERTEX));
+	float groove = COLOR.r * far;
+	float low = COLOR.g * far;
 	float crown = COLOR.b;
-	vec3 path_c = texture(tex_path, w * 0.35).rgb;
-	vec3 mud_c = texture(tex_mud, w * 0.45).rgb;
-	vec3 dirt_c = texture(tex_dirt, w * 0.4).rgb;
-	vec3 col = mix(path_c * vec3(0.5, 0.44, 0.4), dirt_c * vec3(0.7, 0.58, 0.5), smoothstep(0.35, 0.7, n1));
-	float splash = smoothstep(0.52, 0.72, n2 + 0.2 * n3) * (1.0 - crown) * (1.0 - groove);
-	col = mix(col, mud_c * vec3(0.38, 0.31, 0.26), splash * 0.8);
-	// Grooves: ragged edges and uneven width (noise pushes the mask in and out), a dark rough floor that is
-	// darkest down the middle, and a pale dry lip on both banks so the cut reads from far away and at night.
-	float gm = groove + (n4 - 0.5) * 0.5 + (n3 - 0.5) * 0.3 * (0.4 + groove);
-	float cut = smoothstep(0.26, 0.5, gm);
-	float deep = smoothstep(0.55, 0.95, groove + (n3 - 0.5) * 0.3);
-	col = mix(col, mud_c * vec3(0.17, 0.14, 0.115), cut);
-	col = mix(col, mud_c * vec3(0.07, 0.057, 0.047), cut * (0.35 + 0.65 * deep));
-	float lipm = smoothstep(0.08, 0.26, gm) * (1.0 - smoothstep(0.26, 0.46, gm));
-	float lipn = 0.55 + 0.9 * smoothstep(0.3, 0.7, n2);
-	col += (dirt_c * vec3(0.55, 0.46, 0.36)) * lipm * lipn * (1.0 - 0.5 * wetness);
-	// Hoof-churned patches: pitted, broken earth along the road where the herds were driven.
-	float patch = smoothstep(0.56, 0.7, vn(w * 0.33 + 17.0)) * (1.0 - cut) * (1.0 - 0.6 * crown);
-	float pits = smoothstep(0.5, 0.72, n4 + 0.2 * (n3 - 0.5));
-	col = mix(col, col * 0.4, patch * pits);
-	col += vec3(0.05, 0.042, 0.032) * patch * smoothstep(0.72, 0.8, n4) * (1.0 - 0.5 * wetness);
-	float gravel = smoothstep(0.76, 0.86, n4) * crown;
-	col = mix(col, vec3(0.1, 0.095, 0.09), gravel * 0.75);
-	float tuft = smoothstep(0.64, 0.74, n3 + 0.15 * n2) * crown * (1.0 - cut);
-	col = mix(col, vec3(0.09, 0.08, 0.05), tuft * 0.3);
-	// keep the earth muted and cool: less orange, so it sits with the terrain at night
+	float damp = UV2.x;
+	float verge = UV2.y;
+	// Packed earth: very soft, large, low-contrast drifts of three earths (no hard blobs: nothing here is thresholded).
+	float s1 = vs(w * 0.08);
+	float s2 = vs(w * 0.3 + 7.0);
+	float s3 = vs(w * 1.3 + 3.0);
+	vec3 mud_c = texture(tex_mud, w * 0.22).rgb;
+	vec3 dirt_c = texture(tex_dirt, w * 0.55).rgb;
+	vec3 path_c = texture(tex_path, w * 0.1).rgb;
+	vec3 col = mix(mud_c * vec3(1.1, 0.97, 0.87), dirt_c * vec3(1.1, 0.95, 0.85), s1);
+	col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.22 * s2);
+	col *= 0.88 + 0.24 * s3;
+	// hoof-churned patches: slightly darker, soft edged
+	float patch = smoothstep(0.35, 0.9, vs(w * 0.3 + 17.0)) * (1.0 - 0.6 * crown);
+	col *= 1.0 - 0.15 * patch * (0.5 + 0.5 * n4);
+	// gravel speckle on the crown: tiny pale stones and flints from the painted path texture's own fine detail
+	vec3 fine = texture(tex_path, w * 1.15).rgb - textureLod(tex_path, w * 1.15, 4.0).rgb;
+	float sp = dot(fine, vec3(0.33));
+	col += vec3(1.0, 0.95, 0.88) * sp * 1.6 * (0.4 + 0.6 * crown) * (1.0 - groove);
+	// wheel ruts: ragged, uneven, a damp brown floor (never black) and a dry lip on each bank
+	float gm = groove + (n4 - 0.5) * 0.4 + (n3 - 0.5) * 0.25 * (0.4 + groove);
+	float cut = smoothstep(0.3, 0.55, gm);
+	float deep = smoothstep(0.55, 1.0, groove + (n3 - 0.5) * 0.3);
+	vec3 floor_c = mud_c * vec3(0.55, 0.44, 0.36);
+	col = mix(col, floor_c, cut * 0.9);
+	col = mix(col, floor_c * 0.62, cut * deep * 0.7);
+	float lipm = smoothstep(0.1, 0.28, gm) * (1.0 - smoothstep(0.28, 0.48, gm));
+	col += dirt_c * vec3(0.3, 0.25, 0.2) * lipm * (0.5 + 0.7 * smoothstep(0.3, 0.7, n2)) * (1.0 - 0.5 * wetness);
+	// grass creeping onto the edges: tongues and tufts, strongest at the rim
+	float tongue = smoothstep(0.25, 0.7, verge * (0.55 + 1.1 * n2) + (n3 - 0.5) * 0.3 * verge);
+	vec3 grass_c = mix(vec3(0.075, 0.09, 0.04), vec3(0.12, 0.14, 0.06), n3);
+	col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));
+	// keep the earth muted and cool so it sits with the terrain at night
 	float lum = dot(col, vec3(0.33, 0.34, 0.33));
-	col = mix(vec3(lum), col, 0.6) * 0.88;
+	col = mix(vec3(lum), col, 0.62) * 0.8;
+	// damp shoulders: a darker band 1-2 m along each side, darker still when it rains
+	col *= 1.0 - damp * (0.1 + 0.32 * wetness);
 	float wet = wetness;
-	col *= 1.0 - 0.38 * wet * (0.5 + 0.5 * (cut + splash));
-	float rough = mix(0.95 + 0.04 * cut, 0.55, wet * (0.4 + 0.6 * max(groove, splash)));
-	// uneven pools: the deepest spots fill first, broken by slow noise, joining up only when soaked
+	col *= 1.0 - 0.3 * wet * (0.4 + 0.6 * max(cut, patch * 0.5));
+	float rough = mix(0.95 + 0.04 * cut, 0.6, wet * (0.3 + 0.5 * max(groove, damp)));
+	// uneven pools: the deepest spots fill first, only when it rains; joining up when soaked
 	float pn = clamp(0.5 * vn(w * 1.3 + 31.0) + 0.5 * vn(w * 0.45 + 5.0), 0.0, 1.0);
-	float level = 1.12 - 0.85 * wet;
+	float level = 1.75 - 1.3 * wet;
 	float amount = low * (0.5 + 1.0 * pn) + 0.25 * (n3 - 0.5);
 	float water = smoothstep(level, level + 0.2, amount);
 	vec3 nmap = vec3(0.5, 0.5, 1.0);
@@ -177,7 +195,7 @@ void fragment() {
 		float r1 = texture(noise_tex, w * 0.9 + t).r;
 		float r2 = texture(noise_tex, w * 0.9 + vec2(0.37, 0.11) - t).r;
 		nmap = vec3(0.5 + (r1 - 0.5) * 0.5 * wet, 0.5 + (r2 - 0.5) * 0.5 * wet, 1.0);
-		col = mix(col, vec3(0.045, 0.04, 0.036), water * 0.92);
+		col = mix(col, vec3(0.085, 0.07, 0.058), water * 0.9);
 		rough = mix(rough, 0.07, water);
 	}
 	ALBEDO = col;
@@ -185,7 +203,7 @@ void fragment() {
 	SPECULAR = mix(0.15, 0.5, water);
 	NORMAL_MAP = nmap;
 	NORMAL_MAP_DEPTH = 1.0;
-	ALPHA = COLOR.a;
+	ALPHA = COLOR.a * (1.0 - 0.55 * tongue);
 	ALPHA_HASH_SCALE = 1.0;
 }
 """
@@ -276,6 +294,10 @@ static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
 			parent.add_child(mi)
 			nodes += 1
 			tris += int(r[1])
+	# round 3: rain pools in the terrain hollows (one draw call, filled by the global wetness)
+	if terrain.get("land") != null and terrain.land.has_method("relief_apply") and terrain.land.get("tithe_relief"):
+		nodes += 1
+		R3Puddles.build(terrain, parent)
 	return [nodes, tris]
 
 
@@ -395,6 +417,9 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 	var noise2 := FastNoiseLite.new()
 	noise2.seed = 977
 	noise2.frequency = 0.012
+	var brk := FastNoiseLite.new()
+	brk.seed = 5531
+	brk.frequency = 0.045
 	var along := 0.0
 	for i in run.size():
 		var p := run[i]
@@ -409,37 +434,55 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 		var nrm := Vector2(-dir.y, dir.x)
 		if i > 0:
 			along += run[i].distance_to(run[i - 1])
-		# how deep the ruts are here: wanders, fades on firm ground, deepens at the crossroads and the green
-		var df := clampf(0.55 + 1.1 * noise2.get_noise_2d(p.x, p.y) + 0.35 * noise.get_noise_2d(p.x * 2.0, p.y * 2.0), 0.08, 1.0)
+		# Ruts, round 3: depth and width wander, each rut breaks every 8-20 m on its own, the two drift apart
+		# and merge into one wide track, and a faint third track (the hoof line) comes and goes in the middle.
+		var df := clampf(0.5 + 1.0 * noise2.get_noise_2d(p.x, p.y) + 0.3 * noise.get_noise_2d(p.x * 2.0, p.y * 2.0), 0.1, 1.0)
 		if p.y > 100.0 and p.y < 124.0 and absf(p.x) < 12.0:
-			df = minf(1.0, df + 0.35)
-		var gl := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7, p.y * 0.7 + 50.0)
-		var gr := 0.78 + 0.26 * noise.get_noise_2d(p.x * 0.7 + 90.0, p.y * 0.7)
-		var gw := 0.31 + 0.12 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
+			df = minf(1.0, df + 0.3)
+		var merge := smoothstep(0.35, 0.65, brk.get_noise_2d(p.x * 0.5 + 300.0, p.y * 0.7))     # 0 apart .. 1 merged
+		var apart := 0.78 + 0.34 * noise.get_noise_2d(p.x * 0.5 + 20.0, p.y * 0.5)
+		var gl := apart * (1.0 - 0.6 * merge) + 0.18 * noise.get_noise_2d(p.x * 0.8, p.y * 0.8 + 50.0)
+		var gr := apart * (1.0 - 0.6 * merge) + 0.18 * noise.get_noise_2d(p.x * 0.8 + 90.0, p.y * 0.8)
+		var gw := (0.3 + 0.14 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)) * (1.0 + 0.5 * merge)
+		# per-rut continuity: 1 where the rut runs, fading to 0 in the gaps (roughly 8-20 m apart)
+		var run_l := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9, p.y * 1.0))
+		var run_r := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9 + 77.0, p.y * 1.0 + 40.0))
+		var third := 0.5 * smoothstep(0.15, 0.55, brk.get_noise_2d(p.x * 0.7 + 150.0, p.y * 1.1))
+		var c3 := 0.2 * noise.get_noise_2d(p.x * 0.6 + 5.0, p.y * 0.6)
 		var edge := minf(minf(p.x - bounds.position.x, bounds.end.x - p.x), minf(p.y - bounds.position.y, bounds.end.y - p.y))
 		var endfade := smoothstep(0.0, 4.0, edge)
 		for c in n:
 			var lt: float = cols[c]
 			var a := absf(lt)
 			var gc := gl if lt < 0.0 else gr
-			var gm := exp(-pow((a - gc) / gw, 2.0))
+			var rrun := run_l if lt < 0.0 else run_r
+			var gm := exp(-pow((a - gc) / gw, 2.0)) * rrun
+			gm = maxf(gm, third * exp(-pow((lt - c3) / 0.2, 2.0)) * (0.7 + 0.3 * df))   # the faint third track
 			if a < 0.3:
-				gm = maxf(gm, 0.25 * df * (1.0 - a / 0.3) * (0.5 + noise.get_noise_2d(p.x * 3.0, p.y * 3.0)))  # the hoof-worn middle dips a little
+				gm = maxf(gm, 0.2 * df * (1.0 - a / 0.3) * (0.5 + noise.get_noise_2d(p.x * 3.0, p.y * 3.0)))  # the hoof-worn middle dips a little
 			var shoulder := 0.04 * (1.0 - smoothstep(half - 1.0, span, a))
 			# a low lip of thrown-up earth on the outer bank of each groove (the crown stays within +0.08 m)
-			var lipr := 0.02 * df * exp(-pow((a - (gc + gw * 1.3)) / (gw * 0.55), 2.0))
+			var lipr := 0.02 * df * rrun * exp(-pow((a - (gc + gw * 1.3)) / (gw * 0.55), 2.0))
 			var y := 0.018 + shoulder + lipr + 0.012 * (1.0 - smoothstep(0.0, 0.5, a)) - 0.065 * df * gm
 			var lowness := df * gm
 			if ditch:
 				var dit := exp(-pow((a - (half + 1.5)) / 0.55, 2.0))
 				y -= 0.03 * dit
 				lowness = maxf(lowness, 0.95 * dit * (0.7 + 0.3 * (noise.get_noise_2d(p.x * 2.0, p.y * 2.0) + 1.0) * 0.5))
-			y = maxf(y, 0.016)
+			y = maxf(y, 0.016 + 0.03 * smoothstep(half + 0.5, span, a))   # the rim sits a little proud so it never half-buries in the terrain mesh
 			var q := p + nrm * lt
-			var rim := (1.0 - smoothstep(span - 1.3, span - 0.05, a)) * endfade
+			var rim := (1.0 - smoothstep(span - 0.8, span - 0.05, a)) * endfade
+			var damp := smoothstep(half - 0.4, half + 0.4, a) * (1.0 - smoothstep(half + 1.4, half + 2.3, a))
+			var toward := smoothstep(half + 0.2, span - 0.3, a)
 			st.set_uv(Vector2(lt, along))
+			st.set_uv2(Vector2(damp, toward))
 			st.set_color(Color(clampf(gm * clampf(df * 1.6, 0.0, 1.0), 0.0, 1.0), clampf(lowness, 0.0, 1.0), 1.0 - smoothstep(0.1, 0.7, a), rim))
-			st.add_vertex(Vector3(q.x, terrain.height_at(q.x, q.y) + y, q.y))
+			# Sit on the highest ground within half a metre: the terrain mesh's own triangles bulge above the
+			# interpolated height on the curved ditch and shoulders, and poked through as flat green patches.
+			var gy := terrain.height_at(q.x, q.y)
+			for o: Vector2 in [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.5), Vector2(0.0, -0.5)]:
+				gy = maxf(gy, terrain.height_at(q.x + o.x, q.y + o.y))
+			st.add_vertex(Vector3(q.x, gy + y, q.y))
 	for i in run.size() - 1:
 		for c in n - 1:
 			var a := i * n + c
