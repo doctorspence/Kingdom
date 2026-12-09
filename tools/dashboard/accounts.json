@@ -1,0 +1,7 @@
+{
+  "_about": "The Claude accounts the dashboard can start tasks on. configDir is the account's own Claude Code folder (empty = the normal ~/.claude). Log an account in once with the dashboard's Log in button.",
+  "accounts": [
+    { "id": "claude1", "label": "Claude1 (Spencer2)", "configDir": "" },
+    { "id": "claude2", "label": "Claude2 (Spencer)", "configDir": "~/.claude-account2" }
+  ]
+}

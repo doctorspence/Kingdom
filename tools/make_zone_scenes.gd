@@ -272,7 +272,7 @@ func _sallow_mire() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Pools"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(420, 420)
+	pm.size = Vector2(400, 400)
 	pm.subdivide_width = 40
 	pm.subdivide_depth = 40
 	water.mesh = pm
@@ -280,14 +280,14 @@ func _sallow_mire() -> void:
 	water.position = Vector3(0, land.WATER, 0)
 	_add(_root, water)
 
-	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 104), Vector3(-4, 0, 102), Vector3(4, 0, 102), Vector3(0, 0, 98)], 0.0)
+	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 176), Vector3(-4, 0, 174), Vector3(4, 0, 174), Vector3(0, 0, 170)], 0.0)
 	var arrivals := _arrivals()
-	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 104), Vector3(-4, 0, 102), Vector3(4, 0, 102), Vector3(0, 0, 98)], 0.0)
-	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the Postern Stair)", Vector3(0, 0, 180), Vector3(8, 5, 4), r.terrain)  # up the stair's ramp
+	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 176), Vector3(-4, 0, 174), Vector3(4, 0, 174), Vector3(0, 0, 170)], 0.0)
+	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 194), Vector3(8, 5, 4), r.terrain)  # at the south edge
 
 	_spawns(r.spawns, [
-		["Causeway", 4.0, 116.0, "spawn_sm_drowned", {}],
-		["CausewayHounds", -20.0, 80.0, "spawn_sm_hounds", {}],
+		["Causeway", 4.0, 150.0, "spawn_sm_drowned", {}],
+		["CausewayHounds", -20.0, 118.0, "spawn_sm_hounds", {}],
 		["Hamlet", -100.0, 62.0, "spawn_sm_drowned", {}],
 		["HamletWitch", -112.0, 46.0, "spawn_sm_witch", {}],
 		["HamletWest", -128.0, 30.0, "spawn_sm_drowned", {}],
@@ -488,6 +488,8 @@ func _scatter(terrain: Node) -> void:
 		s.set(&"spacing", p[3])
 		s.set(&"scatter_seed", p[4])
 		s.set(&"collide", p[5])
+		if p[1] == "rocks" or p[1] == "clutter" or p[1] == "scree":
+			s.set(&"bed_low", true)  # stones bed into banks instead of hanging over drops
 		_add(_root, s)
 
 

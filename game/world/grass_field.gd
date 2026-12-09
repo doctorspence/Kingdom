@@ -132,6 +132,10 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 		var paved := _paved_factor(x, z)
 		if paved <= 0.0 or rng.randf() > paved:
 			continue  # no grass through the cobbles (a few short tufts only at the very rim)
+		# The quarry floor and its opening are worked stone and dust: no grass there, thinning out over the next few metres.
+		var qd := maxf(absf(x + 150.0) - 21.0, absf(z + 100.0) - 16.0)
+		if qd < 14.0 and rng.randf() > smoothstep(6.0, 14.0, qd):
+			continue
 		var w := terrain._ground_weights(Vector3(x, y, z), slope)
 		# Thicker where it is properly grassy, thin along edges, none on bare ground.
 		var keep := pow(w.r, 1.6)

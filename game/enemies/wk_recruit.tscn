@@ -41,7 +41,7 @@ properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
 
-[node name="WkRecruit" type="CharacterBody3D" unique_id=133892223]
+[node name="WkRecruit" type="CharacterBody3D" unique_id=1437919239]
 collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.5
@@ -49,16 +49,16 @@ script = ExtResource("1_01nek")
 data = ExtResource("2_i6ys2")
 patrol_points = PackedVector3Array()
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1211944773]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=255869486]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1723046359]
+[node name="Visual" type="Node3D" parent="." unique_id=1968101053]
 script = ExtResource("3_s5r4d")
 outfit = ExtResource("4_exnro")
 idle_anim = &"Sword_Idle"
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=549620721 instance=ExtResource("5_1t7hb")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=1375324178 instance=ExtResource("5_1t7hb")]
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1076497040]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1739558809]
 replication_config = SubResource("Sync_config")

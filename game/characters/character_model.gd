@@ -18,7 +18,7 @@ signal anim_started(anim_name: StringName)
 var audio: CharacterAudio
 
 ## Animations that should loop but don't in the source files.
-const FORCE_LOOP := [&"Sword_Idle", &"ual2/ClimbUp_1m"]
+const FORCE_LOOP := [&"Sword_Idle"]
 
 const ANIM_IDLE := &"Idle"
 const ANIM_WALK := &"Walk"
@@ -46,9 +46,22 @@ static var _library_cache := {}
 ## swings, so matching just the planted foot (5.9 / 9 m/s) left ~2.4 m glides
 ## between footfalls (looked like sliding). These are lower, so the legs cycle
 ## faster: ~185 steps/min running at 5.8 m/s, ~215 sprinting at 8 (2026-11-28).
+## Now set for the locomotion targets (2026-12-06): Jog_Fwd (0.93 s a cycle) plays
+## 1.24x at 6.3 m/s = 160 steps/min; Sprint (0.67 s) 1.03x at 8.6 m/s = 185.
+## The walk's rate comes from PlayerTuning (walk_speed / walk_stride): ~141 a minute.
 @export var walk_anim_speed := 0.95
-@export var run_anim_speed := 4.3
-@export var sprint_anim_speed := 6.6
+## Walking steps are this much longer than the clip's (StrideScale), so the walk
+## plays slower for the same ground speed. 1 = the clip as it is (enemies); the
+## player sets its own (PlayerTuning.walk_stride).
+@export_range(1.0, 2.0) var walk_stride_mult := 1.0
+## How relaxed the walk looks (0 = as animated, 1 = upright, unhurried stroll with
+## weight rolling foot to foot). The player sets its own (PlayerTuning.walk_relax).
+@export_range(0.0, 1.0) var walk_relax := 0.0
+## The relaxed walk (thighs lead, knees bend less) covers this much more ground per
+## cycle than walk_anim_speed * walk_stride_mult (measured, tests/stride_scale_check.gd).
+const RELAXED_STRIDE_GAIN := 1.06
+@export var run_anim_speed := 5.05
+@export var sprint_anim_speed := 8.33
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
 @export var leg_speed_mult := 1.0
 ## Share of the roll animation that plays during a roll (the rest is the get-up).
@@ -101,6 +114,7 @@ func anim_serial() -> int:
 const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
 
 var _twist: LegTwist
+var _stride: StrideScale
 var _steps: StanceSteps
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
@@ -130,6 +144,13 @@ func _ready() -> void:
 		_twist = twist
 	else:
 		twist.free()
+	var stride := StrideScale.new()
+	stride.name = "StrideScale"
+	if stride.setup(_skeleton, _anim.get_animation(ANIM_WALK) if _anim.has_animation(ANIM_WALK) else null, self):
+		_skeleton.add_child(stride)
+		_stride = stride
+	else:
+		stride.free()
 	var steps := StanceSteps.new()
 	steps.name = "StanceSteps"
 	if steps.setup(_skeleton):
@@ -171,6 +192,14 @@ func _ready() -> void:
 		_combat_body = body
 	else:
 		body.free()
+	# on a ladder the hands and feet go on the rungs (ladder_climb.gd), over the guard and combat poses
+	var ladder_mod := LadderClimb.new()
+	ladder_mod.name = "LadderClimb"
+	if ladder_mod.setup(_skeleton):
+		_skeleton.add_child(ladder_mod)
+		_ladder_climb = ladder_mod
+	else:
+		ladder_mod.free()
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"
@@ -304,6 +333,11 @@ func turn_smooth(direction: Vector3, sharpness: float, min_degrees_per_sec: floa
 ## Watch which way the body actually travels, and turn the legs that way when
 ## it's stepping sideways (works for players, other players' copies and enemies).
 func _physics_process(delta: float) -> void:
+	if _stride:
+		var want := walk_stride_mult if _current == ANIM_WALK else 1.0
+		_stride.amount = move_toward(_stride.amount, want, delta / 0.2 * maxf(walk_stride_mult - 1.0, 0.01))
+		var relax := walk_relax if _current == ANIM_WALK else 0.0
+		_stride.relax = move_toward(_stride.relax, relax, delta / 0.25)
 	if _twist == null or delta <= 0.0:
 		return
 	var moved := global_position - _last_pos
@@ -351,6 +385,22 @@ func _update_stance_steps(delta: float) -> void:
 	_steps.weight = move_toward(_steps.weight, want, delta / 0.15)
 
 
+var _ladder_climb: LadderClimb
+
+
+## Climb pose on a ladder: hands and feet on its rungs, `height` metres up it. `on` false
+## lets go (the pose fades out). `rail_top` is the highest point of the rails (ladder space).
+func ladder_pose(on: bool, ladder_xf := Transform3D.IDENTITY, height := 0.0, rail_top := 99.0, rung_gap := 0.35) -> void:
+	if _ladder_climb == null:
+		return
+	_ladder_climb.climbing = on
+	if on:
+		_ladder_climb.ladder_xf = ladder_xf
+		_ladder_climb.progress = height / rung_gap
+		_ladder_climb.rail_top = rail_top
+		_ladder_climb.rung_gap = rung_gap
+
+
 func face_instantly(direction: Vector3) -> void:
 	turn_toward(direction, TAU)
 
@@ -371,7 +421,7 @@ func update_locomotion(ground_speed: float, sprinting: bool, walking: bool, back
 	elif sprinting:
 		play(ANIM_SPRINT, 0.2, clampf(ground_speed / sprint_anim_speed * leg_speed_mult, 0.6, 2.0))
 	elif walking or ground_speed < 2.3:
-		play(ANIM_WALK, 0.2, dir_sign * clampf(ground_speed / walk_anim_speed, 0.5, 2.4))
+		play(ANIM_WALK, 0.2, dir_sign * clampf(ground_speed / (walk_anim_speed * walk_stride_mult * lerpf(1.0, RELAXED_STRIDE_GAIN, walk_relax)), 0.5, 3.4))
 	else:
 		play(ANIM_RUN, 0.2, dir_sign * clampf(ground_speed / run_anim_speed * leg_speed_mult, 0.6, 2.0))
 
@@ -588,6 +638,17 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 	_place_in_hand(item)
 
 
+## How far an axe is turned round its haft in the hand so the blade leads the swing (degrees,
+## right hand; the left hand mirrors it). Measured from the sword swing clips: the head travels
+## along item -Z with a little -X.
+const AXE_EDGE_TURN := 105.0
+const AXE_SCENES := ["BD_axe", "AxePlaceholder", "HandAxePlaceholder"]
+
+
+func _is_axe(item: Node3D) -> bool:
+	return String(item.name).begins_with("BD_axe") or item.name in AXE_SCENES or item.has_meta(&"axe")
+
+
 ## In the hand bone, fingers point along +Y and the knuckles along +Z, so a
 ## held blade points along +Z. Rotate the item's +Y onto +Z. The grip sits on
 ## the palm side at the base of the fingers (GripPose.GRIP), where the fingers
@@ -597,6 +658,10 @@ func _place_in_hand(item: Node3D) -> void:
 	var mirror := -1.0 if holder and String(holder.bone_name).ends_with("_r") else 1.0
 	item.position = Vector3(GripPose.GRIP.x * mirror, GripPose.GRIP.y, GripPose.GRIP.z)
 	item.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	# Axes are built with the cutting edge toward +X, but the swing clips (made for swords) carry
+	# the head along -Z in this frame, so the edge has to be turned round the haft to lead the swing.
+	if _is_axe(item):
+		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):

@@ -19,4 +19,7 @@ tools/dashboard/tasks/
 # ChatGPT bridge: last check time and run lock (local only)
 .claude/bridge_last_check.txt
 .claude/bridge_running.txt
+
+# itch.io uploader
+/tools/butler/
 reports/shots/*.import

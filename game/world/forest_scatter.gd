@@ -56,6 +56,8 @@ var _kinds: PackedStringArray = []
 var _lod: Array = []
 ## Work done in one go before waiting a frame (microseconds; see _scatter).
 const SLICE_US := 4000
+## Overlooks: trees that would block a view from one are left out (see the land script's view_wedges).
+const OverlookViews := preload("res://game/world/overlook_views.gd")
 var _slice_from := 0
 var _lod_next := 0
 
@@ -78,6 +80,7 @@ func _scatter() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var half := terrain.size * 0.5 + beyond_edge
+	var views: Array = land.get("view_wedges") if land.get("view_wedges") != null else []
 	var total_w := 0.0
 	for i in scenes.size():
 		total_w += weights[i] if i < weights.size() else 1.0
@@ -154,6 +157,8 @@ func _scatter() -> void:
 			var slope := Vector2(terrain.height_at(p.x + 1.0, p.y) - h, terrain.height_at(p.x, p.y + 1.0) - h).length()
 			if slope > max_slope:
 				continue
+			if not views.is_empty() and OverlookViews.blocks(terrain, views, p, h + OverlookViews.TREE_TOP * sc):
+				continue
 			var k := 0
 			var acc := weights[0] if weights.size() > 0 else 1.0
 			while pick > acc and k < scenes.size() - 1:
@@ -169,7 +174,17 @@ func _scatter() -> void:
 			else:
 				var node: Node3D = scenes[k].instantiate()
 				add_child(node)
-				node.position = Vector3(p.x, h - sink, p.y) - _in_zone()
+				var y := h - sink
+				# A boulder sits on the lowest ground under it, so on a brow or a bank it beds into
+				# the uphill side instead of hanging out over the drop.
+				if node.get("radius") != null:
+					var sq: Variant = node.get("squash")
+					var wide: float = maxf((sq as Vector3).x, (sq as Vector3).z) if sq is Vector3 else 1.0
+					var fr: float = float(node.get("radius")) * wide * sc * 1.1
+					for kk in 8:
+						var a := TAU * kk / 8.0
+						y = minf(y, terrain.height_at(p.x + cos(a) * fr, p.y + sin(a) * fr) - sink)
+				node.position = Vector3(p.x, y, p.y) - _in_zone()
 				node.rotation.y = rot
 				node.scale = Vector3.ONE * sc
 			placed += 1
@@ -263,7 +278,7 @@ func _placement_key() -> String:
 	var tk := terrain._cache_key()
 	if tk == "":
 		return ""
-	return BakeCache.key(["res://game/world/forest_scatter.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
+	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/overlook_views.gd"], [tk, str(terrain.get("neighbours")), layer, spacing, scatter_seed, keep_off_roads,
 		keep_off_tracks, keep_off_river, keep_off_pads, scale_range, density, max_slope, beyond_edge, sink,
 		weights, _kinds, species_from_land, landmarks, _in_zone()])
 
@@ -449,11 +464,24 @@ func _batch(mesh: Mesh, xfs: Array, shadows: bool) -> MultiMeshInstance3D:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = xfs.size()
+	var box := AABB()
+	var mbox := mesh.get_aabb()
 	for i in xfs.size():
 		mm.set_instance_transform(i, xfs[i])
+		var b: AABB = xfs[i] * mbox
+		box = b if i == 0 else box.merge(b)
+	# A fixed box around every tree of the batch. Without it Godot works the box out again
+	# after each detail-switch swap, a frame late, and for that frame the whole group was
+	# skipped as off-screen: nearby trees blinked out. Every buffer holds all the batch's
+	# trees (only their order and the drawn count change), so this box always fits.
+	mm.custom_aabb = box
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Batch%d" % get_child_count()  # named, so the saved copy can find a group's batches again
 	mmi.multimesh = mm
+	# Trees never move. With physics interpolation on (project setting), every buffer swap
+	# from the per-tree detail switch was blended over a frame from each slot's old tree to
+	# its new one, so whole patches flashed as you ran. Off: swaps land at once.
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mmi

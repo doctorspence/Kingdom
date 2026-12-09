@@ -70,6 +70,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 
 ## Phase 5: Classes ✅
 - [x] Character creator in the main menu: name, class (with role, story, passive, abilities), body (broad/slender), color; remembered
+- [x] Character select screen, step 1 (`CHARACTER_SELECT_PLAN.md`): one screen in the Character tab's look; saved characters left, the hero in 3D in a torch-lit hall, details or creator + World right, Enter World. 🧪 Click through your characters, make one, host and join
+- [ ] Character select steps 2-5: right-frame stats, delete/rename, saved-world picker, portraits and class crests, polish
 - [x] Bulwark (Resolve), Lamplighter (Oil), Headsman (Tally notches): 6 abilities each with cooldowns, costs and unlock levels (1/3/6/10/15/20); hotbar 1-6 or hold LT + face buttons
 - [x] New weapons: Executioner's Greatsword, Lantern-Staff (2-handed, own movesets, stat scaling)
 - [x] Aimed heals: Kindle lobs an ember to the center dot (can miss), Vigil Lantern / Snuff / Beacon land where you aim, Pyre around you

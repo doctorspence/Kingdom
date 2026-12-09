@@ -40,10 +40,10 @@ const SLOT_NAMES := {"head": "Helmet", "shoulders": "Shoulders", "chest": "Chest
 		"legs": "Legs", "feet": "Boots", "neck": "Necklace", "ring1": "Ring", "main": "Main hand",
 		"off": "Off hand", "cloak": "Utility (cloak)"}
 ## A faint picture in each empty slot.
-const EMPTY_ICONS := {"head": &"item_kettle_helm", "shoulders": &"item_leather_pauldrons", "chest": &"item_platebody",
+const EMPTY_ICONS := {"head": &"item_leather_hood", "shoulders": &"item_leather_pauldrons", "chest": &"item_platebody",
 		"hands": &"item_mail_gauntlets", "legs": &"item_plate_legs", "feet": &"item_leather_boots",
 		"neck": &"item_bone_amulet", "ring1": &"item_iron_ring", "main": &"item_bronze_sword",
-		"off": &"item_kite_shield", "cloak": &"item_tattered_cloak"}
+		"off": &"item_kite_shield", "cloak": &"item_wizard_cloak"}
 ## Filter tabs: [title, category (-1 = all, -2 = junk), icon item].
 const FILTERS := [
 	["All Items", -1, &""],
@@ -55,6 +55,11 @@ const FILTERS := [
 	["Junk", -2, &""],
 ]
 const HOLD_TO_MOVE := 0.4
+## Ability tiles under the stats (right panel): up to 6 (class 3 + path 3), 3 per row.
+const ABILITY_TILE := 58.0
+const ABILITY_GAP := 18.0
+const ABILITY_TOP := 798.0
+const ABILITY_SLOTS := 6
 
 var player: Player
 var page := "inventory"
@@ -91,6 +96,12 @@ var _pad := false
 var _nav_keys := false
 var _ps_pad := false
 var _hits := []  # [Rect2, Callable] clickable areas drawn on the stage
+var _ability_tiles: Array[Control] = []
+var _hover_ability := -1
+## The ability whose card stays open after a click (or A / Enter), -1 = none.
+var _pinned_ability := -1
+## The pin came from a mouse click (which also focused the tile).
+var _pinned_by_mouse := false
 var _time := 0.0
 var _glow: GradientTexture2D
 var _vignette: GradientTexture2D
@@ -153,6 +164,9 @@ func _ready() -> void:
 			_set_toggle.accept_event())
 	_stage.add_child(_set_toggle)
 
+	for i in ABILITY_SLOTS:
+		_add_ability_tile(i)
+
 	_overlay = Control.new()
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,19 +196,79 @@ func _add_slot(slot_name: String, pos: Vector2) -> void:
 	_slots[slot_name] = c
 
 
+## One ability tile (right panel, under the stats). Hover shows its card, focus
+## (keyboard / gamepad) shows it too, a click or A / Enter pins it open.
+func _add_ability_tile(i: int) -> void:
+	var c := Control.new()
+	var row_w := 3 * ABILITY_TILE + 2 * ABILITY_GAP
+	c.position = Vector2(RIGHT.get_center().x - row_w * 0.5 + (i % 3) * (ABILITY_TILE + ABILITY_GAP),
+			ABILITY_TOP + floorf(i / 3.0) * (ABILITY_TILE + ABILITY_GAP))
+	c.size = Vector2(ABILITY_TILE, ABILITY_TILE)
+	c.focus_mode = Control.FOCUS_ALL
+	c.visible = false
+	c.draw.connect(_draw_ability_tile.bind(i, c))
+	c.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+			if _carry:
+				# carrying an item: a click here cancels the carry like any empty spot (no pin)
+				if not _carry_pad:
+					_cancel_carry()
+				c.accept_event()
+				return
+			_pinned_by_mouse = e is InputEventMouseButton
+			_pin_ability(i)
+			if _pinned_ability == i:
+				c.grab_focus()
+			c.accept_event())
+	c.focus_entered.connect(_redraw)
+	c.focus_exited.connect(_redraw)
+	c.mouse_entered.connect(func() -> void:
+		_hover_ability = i
+		_redraw())
+	c.mouse_exited.connect(func() -> void:
+		if _hover_ability == i:
+			_hover_ability = -1
+		_redraw())
+	_stage.add_child(c)
+	_ability_tiles.append(c)
+
+
+func _pin_ability(i: int) -> void:
+	if _pinned_ability == i:
+		_unpin_ability()
+	else:
+		_pinned_ability = i
+	Audio.sfx(&"ui_click")
+	_redraw()
+
+
+## Close a pinned card. A mouse click also gave the tile focus; drop that too,
+## or the focused tile would keep showing the card.
+func _unpin_ability() -> void:
+	if _pinned_ability >= 0 and _pinned_ability < _ability_tiles.size():
+		var t := _ability_tiles[_pinned_ability]
+		# (a gamepad / keyboard user keeps focus there, so they can move on from it)
+		if t.has_focus() and _pinned_by_mouse:
+			t.release_focus()
+	_pinned_ability = -1
+	_redraw()
+
+
+## Show one tile per ability the character has (class 3, + path 3 once chosen).
+func _refresh_abilities() -> void:
+	var own := page in OWN_PAGES
+	var n := player.stats.abilities().size() if player and player.stats else 0
+	for i in _ability_tiles.size():
+		_ability_tiles[i].visible = own and i < n
+	# a hidden tile can't be hovered or stay pinned
+	if _pinned_ability >= 0 and not _ability_tiles[_pinned_ability].visible:
+		_pinned_ability = -1
+	if _hover_ability >= 0 and not _ability_tiles[_hover_ability].visible:
+		_hover_ability = -1
+
+
 static func _radial(colors: Array, start := 0.0) -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, colors[0])
-	g.set_color(1, colors[1])
-	g.set_offset(0, start)
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 256
-	t.height = 256
-	return t
+	return UiStyle.radial(colors, start)
 
 
 # --- Opening, pages ------------------------------------------------------------
@@ -203,12 +277,17 @@ func open(p: Player, which := "inventory") -> void:
 	player = p
 	if not player.inventory.changed.is_connected(_on_changed):
 		player.inventory.changed.connect(_on_changed)
+	# Level, talents and path change the ability list and its numbers.
+	if player.stats and not player.stats.changed.is_connected(_on_changed):
+		player.stats.changed.connect(_on_changed)
 	visible = true
 	set_page(which)
 
 
 func close() -> void:
 	_cancel_carry()
+	_pinned_ability = -1
+	_hover_ability = -1
 	visible = false
 
 
@@ -220,6 +299,8 @@ func set_page(which: String) -> void:
 	_set_toggle.visible = own
 	for s in _slots:
 		_slots[s].visible = own
+	_hover_ability = -1
+	_refresh_abilities()
 	_cancel_carry()
 	_layout_grid()
 	if own and player:
@@ -235,6 +316,7 @@ func _on_changed() -> void:
 	if not visible:
 		return
 	_layout_grid()
+	_refresh_abilities()
 	if player:
 		_preview.show_player(player)
 	_redraw()
@@ -257,6 +339,8 @@ func _redraw() -> void:
 	_set_toggle.queue_redraw()
 	for s in _slots:
 		_slots[s].queue_redraw()
+	for t in _ability_tiles:
+		t.queue_redraw()
 
 
 func _say(text: String) -> void:
@@ -587,6 +671,8 @@ func _input(event: InputEvent) -> void:
 	var handled := true
 	if event.is_action_pressed("ui_cancel") and _carry:
 		_cancel_carry()
+	elif event.is_action_pressed("ui_cancel") and _pinned_ability >= 0:
+		_unpin_ability()  # Esc / B closes a pinned ability card first
 	elif event.is_action_pressed("ui_cancel") and event is InputEventJoypadButton:
 		close_requested.emit()
 	elif page != "inventory":
@@ -629,6 +715,8 @@ func _on_stage_input(event: InputEvent) -> void:
 				return
 		if _carry and not _carry_pad:
 			_cancel_carry()
+		elif _pinned_ability >= 0:
+			_unpin_ability()  # a click on empty space closes a pinned ability card
 
 
 func _on_grid_input(event: InputEvent) -> void:
@@ -1021,14 +1109,7 @@ func _draw_stats() -> void:
 	UiStyle.text(_stage, Vector2(r.position.x, 178), cls, 19, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# experience bar
 	var bar := Rect2(r.position.x + 34, 194, r.size.x - 68, 12)
-	var frac := clampf(float(s.xp) / maxf(s.xp_to_next(), 1.0), 0.0, 1.0)
-	_stage.draw_rect(bar.grow(2), Color(0, 0, 0, 0.8))
-	_stage.draw_rect(bar, Color(0.14, 0.12, 0.1))
-	_stage.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(0.85, 0.66, 0.32))
-	_stage.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, 4)), Color(1, 0.9, 0.6, 0.6))
-	_stage.draw_rect(bar.grow(1), UiStyle.GOLD, false, 1.0)
-	UiStyle.diamond(_stage, Vector2(bar.position.x - 6, bar.get_center().y), 6, UiStyle.GOLD)
-	UiStyle.diamond(_stage, Vector2(bar.end.x + 6, bar.get_center().y), 6, UiStyle.GOLD)
+	UiStyle.xp_bar(_stage, bar, float(s.xp) / maxf(s.xp_to_next(), 1.0))
 	var w := player.weapon
 	var groups := [
 		[["strength", "Strength", "%d" % roundi(s.strength())],
@@ -1043,18 +1124,38 @@ func _draw_stats() -> void:
 		 ["stamina", "Stamina", "%d / %d" % [roundi(player.stamina), roundi(player.max_stamina())]],
 		 ["resource", s.class_data.resource_label, "%d / %d" % [roundi(player.caster.resource), roundi(s.resource_max())]]],
 	]
+	# (rows were 44 apart; 38 leaves room for the abilities below)
 	var y := 236.0
 	for gi in groups.size():
 		UiStyle.rule(_stage, Vector2(r.position.x + 24, y), Vector2(r.end.x - 24, y))
-		y += 22.0
+		y += 20.0
 		for row in groups[gi]:
 			var col := s.class_data.resource_color if row[0] == "resource" else UiStyle.GOLD
 			UiStyle.glyph(_stage, row[0], Vector2(r.position.x + 40, y + 16), col)
 			UiStyle.text(_stage, Vector2(r.position.x + 62, y + 24), row[1], 22)
 			UiStyle.text(_stage, Vector2(r.position.x, y + 24), row[2], 22, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 30)
-			y += 44.0
-		y += 12.0
+			y += 38.0
+		y += 10.0
 	UiStyle.rule(_stage, Vector2(r.position.x + 24, y), Vector2(r.end.x - 24, y))
+	_draw_abilities_header()
+
+
+## "Abilities" above the tiles, and a hint in the empty row before a path is chosen.
+func _draw_abilities_header() -> void:
+	var r := RIGHT
+	var t := "Abilities"
+	var tw := UiStyle.text_width(t, 21)
+	var cy := ABILITY_TOP - 22.0
+	UiStyle.text(_stage, Vector2(r.position.x, cy + 7), t, 21, UiStyle.IVORY_DIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	UiStyle.diamond(_stage, Vector2(r.get_center().x - tw * 0.5 - 14, cy), 4, UiStyle.GOLD)
+	UiStyle.diamond(_stage, Vector2(r.get_center().x + tw * 0.5 + 14, cy), 4, UiStyle.GOLD)
+	var s := player.stats
+	if s.abilities().size() <= 3:
+		var hint := "Path abilities at level %d" % Subclasses.CHOOSE_LEVEL
+		if s.subclass == null and s.level >= Subclasses.CHOOSE_LEVEL:
+			hint = "Rest at a shrine to choose a path"
+		var hy := ABILITY_TOP + ABILITY_TILE + ABILITY_GAP + ABILITY_TILE * 0.5 + 6.0
+		UiStyle.text(_stage, Vector2(r.position.x, hy), hint, 16, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 static func _thousands(n: int) -> String:
@@ -1200,6 +1301,18 @@ func _draw_overlay() -> void:
 		return
 	if _carry:
 		return
+	# An ability under the mouse wins; a focused one next, but only when you are on
+	# the keyboard / gamepad (a mouse click focuses too; that's what pinning is for).
+	var focused_ability := -1
+	for i in _ability_tiles.size():
+		if _ability_tiles[i].visible and _ability_tiles[i].has_focus() and (_pad or _nav_keys):
+			focused_ability = i
+	if _hover_ability >= 0:
+		_draw_ability_card(_hover_ability)
+		return
+	if focused_ability >= 0:
+		_draw_ability_card(focused_ability)
+		return
 	# Which item to describe: the one under the mouse, else the selection.
 	var it: ItemInstance = null
 	var anchor := Rect2()
@@ -1222,6 +1335,10 @@ func _draw_overlay() -> void:
 		if it:
 			anchor = Rect2(GRID_POS + Vector2(g.positions[it.uid]) * _cell, Vector2(g.size_of(it.uid)) * _cell)
 	if it == null:
+		# Nothing else to describe: a pinned ability card stays open.
+		var slot_label_shown := _hover_slot != "" or (_sel_slot != "" and (_slots[_sel_slot] as Control).has_focus() and (_pad or _nav_keys))
+		if _pinned_ability >= 0 and not slot_label_shown:
+			_draw_ability_card(_pinned_ability)
 		return
 	var worn := _equipped_like(it) if _sel_slot == "" or _hover_uid != "" else null
 	var card := _card_lines(it, worn)
@@ -1238,6 +1355,158 @@ func _draw_overlay() -> void:
 		if wp.x + ws.x > STAGE.x - 20:
 			wp.x = pos.x - ws.x - 10
 		_draw_card(wc, Rect2(wp, ws))
+
+
+# --- Abilities: tiles and their card ------------------------------------------------------------
+
+## A tile: the ability's colour with its initials (no icon art yet), its key,
+## and "Lv N" while it is still locked.
+func _draw_ability_tile(i: int, c: Control) -> void:
+	if player == null or player.stats == null:
+		return
+	var list := player.stats.abilities()
+	if i >= list.size():
+		return
+	var a := list[i]
+	var r := Rect2(Vector2.ZERO, c.size)
+	var unlocked := player.stats.ability_unlocked(a)
+	var pinned := _pinned_ability == i
+	UiStyle.slot(c, r, c.has_focus() or _hover_ability == i or pinned)
+	var inner := r.grow(-5)
+	var col := a.icon_color.darkened(0.25) if unlocked else Color(0.13, 0.12, 0.11)
+	c.draw_rect(inner, col)
+	c.draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.4)), Color(1, 1, 1, 0.06))
+	c.draw_rect(inner, Color(0, 0, 0, 0.5), false, 1.0)
+	var icon_r := Rect2(r.grow(-8).position + Vector2(0, 2), r.grow(-8).size)
+	if unlocked:
+		if not AbilityIcons.draw(c, a, icon_r):
+			UiStyle.text(c, Vector2(0, r.get_center().y + 13), _initials(a.display_name), 24, UiStyle.IVORY,
+					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
+	else:
+		AbilityIcons.draw(c, a, icon_r, Color(0.6, 0.6, 0.6, 0.25))
+		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level, 17, UiStyle.MUTED,
+				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# the key, in a small dark corner tab
+	var key := Prefs.binding_text(StringName("ability_%d" % (i + 1)))
+	var kw := maxf(UiStyle.text_width(key, 15) + 8.0, 18.0)
+	c.draw_rect(Rect2(inner.position, Vector2(kw, 19)), Color(0, 0, 0, 0.6))
+	UiStyle.text(c, inner.position + Vector2(0, 15), key, 15, UiStyle.GOLD_BRIGHT if unlocked else UiStyle.MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER, kw)
+	if pinned:
+		UiStyle.diamond(c, Vector2(r.get_center().x, r.end.y + 1), 5, UiStyle.GOLD_BRIGHT)
+
+
+## "Shield Bash" -> "SB", "Lunge" -> "Lu".
+static func _initials(n: String) -> String:
+	var words := n.split(" ", false)
+	if words.size() >= 2:
+		return (words[0].left(1) + words[1].left(1)).to_upper()
+	return n.left(2)
+
+
+func _draw_ability_card(i: int) -> void:
+	if i < 0 or i >= _ability_tiles.size() or not _ability_tiles[i].visible:
+		return
+	var lines := _ability_lines(i)
+	var size := _card_size(lines)
+	var anchor := _ability_tiles[i].get_rect()
+	# the tiles sit in the right panel: the card opens left of the panel, so it
+	# never covers the other tiles
+	var pos := Vector2(RIGHT.position.x - 10 - size.x, anchor.position.y)
+	pos.y = clampf(pos.y, 80, STAGE.y - size.y - 20)
+	_draw_card(lines, Rect2(pos, size))
+
+
+## The ability card's lines, in the item card's format ([text, size, color, kind]).
+func _ability_lines(i: int) -> Array:
+	var s := player.stats
+	var a := s.abilities()[i]
+	var short := String(a.id).trim_prefix("ability_")
+	var from_path := i >= s.class_data.abilities.size() and s.subclass != null
+	var L := []
+	L.append([a.display_name, 28, UiStyle.GOLD_BRIGHT, "title"])
+	var source := ("%s path" % s.subclass.display_name) if from_path else s.class_data.display_name
+	L.append(["%s ability  ·  key %s" % [source, Prefs.binding_text(StringName("ability_%d" % (i + 1)))], 19, Color(UiStyle.GOLD, 0.9), ""])
+	L.append(["", 0, Color.WHITE, "rule"])
+	var desc := a.description.strip_edges()
+	if desc == "":
+		desc = _ability_fallback(a)
+	L.append([desc, 19, UiStyle.IVORY, "wrap"])
+	L.append(["", 0, Color.WHITE, "rule"])
+	# cost
+	var cost_txt := "No cost"
+	if s.class_data.resource_kind == ClassData.ResourceKind.TALLY:
+		if a.kind == AbilityData.Kind.BEHEAD:
+			cost_txt = "Spends all your %s notches" % s.class_data.resource_label
+	elif a.cost > 0.0:
+		cost_txt = "Cost  %d %s" % [roundi(a.cost), s.class_data.resource_label]
+	L.append([cost_txt, 21, UiStyle.IVORY, ""])
+	# cooldown, with talents applied (the same rule as AbilityCaster._start_cooldown)
+	var mult := s.mod_mult(short + "_cooldown_mult")
+	var cd_txt := "Cooldown  %s" % _secs(a.cooldown * mult)
+	if not is_equal_approx(mult, 1.0):
+		cd_txt += "   (base %s)" % _secs(a.cooldown)
+	L.append([cd_txt, 21, UiStyle.IVORY, ""])
+	if a.attack:
+		L.append(["Weapon strike  ·  %s× weapon damage" % _num(a.attack.damage_mult), 19, UiStyle.IVORY_DIM, ""])
+	if a.pay_on_release:
+		L.append(["Channelled (%s): costs nothing if interrupted" % _secs(a.cast_time), 18, UiStyle.IVORY_DIM, "wrap"])
+	if a.needs_shield:
+		L.append(["Needs a shield", 19, UiStyle.IVORY_DIM if player.shield else UiStyle.BAD, ""])
+	# picked talents that change it (their modifier names start with the ability's name)
+	var shaping := []
+	for t in s.class_data.talents:
+		if t.id in s.talents:
+			for k in t.mods:
+				if String(k).begins_with(short + "_"):
+					shaping.append(t.display_name)
+					break
+	if not shaping.is_empty():
+		L.append(["Talents: " + ", ".join(PackedStringArray(shaping)), 18, UiStyle.GOOD, "wrap"])
+	L.append(["", 0, Color.WHITE, "rule"])
+	if s.ability_unlocked(a):
+		L.append(["Learned at level %d" % a.unlock_level, 18, UiStyle.IVORY_DIM, ""])
+	else:
+		L.append(["Unlocks at level %d" % a.unlock_level, 18, UiStyle.BAD, ""])
+	if _pinned_ability == i:
+		L.append(["Pinned  ·  click it again or %s to close" % _pad_label("cancel"), 15, UiStyle.MUTED, ""])
+	else:
+		L.append(["Click or %s to keep this card open" % _pad_label("equip"), 15, UiStyle.MUTED, ""])
+	return L
+
+
+## For an ability without description text: a plain sentence from its numbers.
+func _ability_fallback(a: AbilityData) -> String:
+	var bits := []
+	if a.attack:
+		bits.append("a weapon strike for %s× your weapon's damage" % _num(a.attack.damage_mult))
+	elif a.power > 0.0:
+		bits.append("power %s" % _num(a.power))
+	if a.max_targets > 1:
+		bits.append("hits up to %d enemies" % a.max_targets)
+	# only numbers set on purpose (the defaults 3 m and 5 s mean "not used")
+	if not a.attack and not is_equal_approx(a.radius, 3.0):
+		bits.append("%s m across" % _num(a.radius * 2.0))
+	if not a.attack and not is_equal_approx(a.duration, 5.0):
+		bits.append("lasts %s" % _secs(a.duration))
+	# knockdown_chance is newer than some AbilityData versions: read it softly
+	var knock := float(a.get("knockdown_chance")) if "knockdown_chance" in a else 0.0
+	if knock > 0.0:
+		bits.append("%d%% chance to knock down" % roundi(knock * 100.0))
+	if a.status != Effects.Status.NONE and a.status_amount > 0.0:
+		bits.append("builds %s" % String(Effects.Status.keys()[a.status]).to_lower())
+	if a.threat_mult > 1.0:
+		bits.append("%s× threat" % _num(a.threat_mult))
+	var out := ", ".join(PackedStringArray(bits))
+	return (out.left(1).to_upper() + out.substr(1) + ".") if out != "" else "No description yet."
+
+
+static func _secs(t: float) -> String:
+	return ("%d s" % roundi(t)) if is_equal_approx(t, roundf(t)) else ("%.1f s" % t)
+
+
+static func _num(v: float) -> String:
+	return str(roundi(v)) if is_equal_approx(v, roundf(v)) else ("%.2f" % v).trim_suffix("0")
 
 
 func _slot_label(slot_name: String) -> void:

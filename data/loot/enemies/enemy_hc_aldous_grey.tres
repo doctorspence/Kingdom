@@ -4,14 +4,12 @@
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_hf8cb"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_yusxf"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_2lrrh"]
-[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_ebhxm"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_pyjmc"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_88qj1"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_steel_2h_sword.tres" id="8_7vm8k"]
 [ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="9_o700u"]
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="10_poh6r"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_sn1jn"]
-[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="12_cww12"]
 
 [sub_resource type="Resource" id="Resource_gp7kg"]
 script = ExtResource("2_hf8cb")
@@ -63,11 +61,9 @@ script = ExtResource("11_sn1jn")
 enemy_id = &"enemy_hc_aldous_grey"
 tier = 2
 main_hand = ExtResource("8_7vm8k")
-shoulders = ExtResource("12_cww12")
 chest = ExtResource("1_gdqh2")
 hands = ExtResource("6_pyjmc")
 legs = ExtResource("7_88qj1")
-feet = ExtResource("5_ebhxm")
 item_level = Vector2i(10, 16)
 materials = Array[ExtResource("2_hf8cb")]([SubResource("Resource_0puvx"), SubResource("Resource_xou8f"), SubResource("Resource_dti0s")])
 consumables = Array[ExtResource("2_hf8cb")]([SubResource("Resource_gp7kg"), SubResource("Resource_plhrr")])

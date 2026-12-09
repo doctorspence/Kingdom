@@ -53,6 +53,14 @@
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
   details summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
   .empty { color: var(--muted); font-style: italic; }
+  #accounts { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 28px 0; }
+  .acct { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .acct.limited { border-color: var(--amber); }
+  .acct.out { border-color: #e0565c; }
+  .acct .name { font-weight: 600; }
+  .acct button { width: auto; margin: 0; padding: 3px 12px; font-size: 12px; }
+  .acct-tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid #36475a; color: var(--blue); white-space: nowrap; }
+  #acctHint.warn { color: var(--amber); }
 </style>
 </head>
 <body>
@@ -61,6 +69,7 @@
   <span class="sub">Agents, what they're doing, and new tasks</span>
   <span id="updated">loading…</span>
 </header>
+<div id="accounts"></div>
 <div id="needsBanner"></div>
 <main>
   <div>
@@ -71,6 +80,12 @@
         <input id="title" maxlength="80" placeholder="e.g. Fix the outpost gate collision" required>
         <label for="prompt">What should be done?</label>
         <textarea id="prompt" placeholder="Describe it the way you would in chat." required></textarea>
+        <label for="account">Which Claude account runs it</label>
+        <select id="account">
+          <option value="claude1">Claude1 (Spencer2)</option>
+          <option value="claude2">Claude2 (Spencer)</option>
+        </select>
+        <div class="hint" id="acctHint">Both accounts work in the same project folder; each task is told what the other tasks are doing.</div>
         <label for="agent">Who leads it</label>
         <select id="agent"></select>
         <div class="hint">The Technical Director plans big jobs and starts the other agents itself.</div>
@@ -127,13 +142,44 @@ const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished
 const openBit = (r, quiet) => r.canOpen || (r.kind === "background" && r.id)
   ? `<button class="open ${quiet ? "quiet" : ""}" data-open="${esc(r.id)}">Open</button>` : "";
 // A Retry button for a dashboard task that failed or stopped; a note once it has been retried.
-const retryBit = r => r.canRetry ? `<div><button class="retry" data-retry="${esc(r.id)}">Retry</button></div>`
+// After a usage limit the orchestrator retries on the other account, and the button says so.
+const retryBit = r => r.canRetry ? `<div><button class="retry" data-retry="${esc(r.id)}" data-account="${esc(r.retryAccount || "")}">Retry${r.retryAccount && r.retryAccount !== r.account ? " on " + esc(r.retryAccountLabel) : ""}</button></div>`
   : r.retriedAs ? `<div class="sub">retried as ${esc(r.retriedAs)}</div>` : "";
+const acctTag = x => x && x.accountLabel ? ` <span class="acct-tag">${esc(x.accountLabel)}</span>` : "";
+let accountState = [];
+
+async function post(path, data) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify(data) });
+  return r.json();
+}
+async function login(account, btn) {
+  btn.disabled = true;
+  try { const res = await post("/api/login", { account }); showResult(res.ok, res.ok ? res.output : res.error); }
+  catch (e) { showResult(false, "Can't reach the dashboard server."); }
+  btn.disabled = false;
+}
+function renderAccounts() {
+  document.getElementById("accounts").innerHTML = accountState.map(a => {
+    const cls = !a.signedIn ? "out" : a.limitedAt ? "limited" : "";
+    const status = !a.signedIn ? `<span class="needs-text">not signed in</span> <button data-login="${esc(a.id)}">Log in</button>`
+      : `<span class="sub">signed in as ${esc(a.signedInAs || "?")} · ${a.busy} busy${a.limitedAt ? ` · <span style="color:var(--amber)">hit its usage limit ${ago(a.limitedAt)}</span>` : ""}</span>`;
+    return `<div class="acct ${cls}"><span class="name">${esc(a.label)}</span>${status}</div>`;
+  }).join("");
+  // Warn about the account picked in the form, and point at the other one.
+  const pick = accountState.find(a => a.id === document.getElementById("account").value);
+  const other = accountState.find(a => pick && a.id !== pick.id && a.signedIn && !a.limitedAt);
+  const hint = document.getElementById("acctHint");
+  let warn = "";
+  if (pick && !pick.signedIn) warn = `${pick.label} isn't signed in yet: press its Log in button at the top.`;
+  else if (pick && pick.limitedAt) warn = `${pick.label} hit its usage limit ${ago(pick.limitedAt)}.` + (other ? ` ${other.label} has room.` : "");
+  hint.className = "hint" + (warn ? " warn" : "");
+  hint.textContent = warn || "Both accounts work in the same project folder; each task is told what the other tasks are doing.";
+}
 
 async function retry(id, btn) {
   btn.disabled = true; btn.textContent = "Starting…";
   try {
-    const r = await fetch("/api/retry", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id }) });
+    const r = await fetch("/api/retry", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify({ id, account: btn.dataset.account || undefined }) });
     const res = await r.json();
     btn.textContent = res.ok ? "Started" : "Failed";
     showResult(res.ok, res.ok ? res.output : res.error);
@@ -158,7 +204,13 @@ document.addEventListener("click", ev => {
   if (b && !b.disabled) retry(b.dataset.retry, b);
   const o = ev.target.closest("button[data-open]");
   if (o && !o.disabled) openTask(o.dataset.open, o);
+  const l = ev.target.closest("button[data-login]");
+  if (l && !l.disabled) login(l.dataset.login, l);
 });
+// The form remembers the last account picked.
+const acctSel = document.getElementById("account");
+if (localStorage.getItem("kingdomAccount")) acctSel.value = localStorage.getItem("kingdomAccount");
+acctSel.addEventListener("change", () => { localStorage.setItem("kingdomAccount", acctSel.value); renderAccounts(); });
 
 function card(a, runs) {
   const mine = runs.filter(r => r.agent === a.name);
@@ -167,10 +219,10 @@ function card(a, runs) {
   const last = mine[0];
   let status;
   if (needs.length) {
-    status = needs.map(r => `<div class="status"><span class="dot needs"></span><span class="needs-text">Needs you</span> (${esc(r.state.replace(/^needs you: /, ""))}) on <b>${esc(r.task)}</b><div>${openBit(r)}</div></div>`).join("")
-      + live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b><div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
+    status = needs.map(r => `<div class="status"><span class="dot needs"></span><span class="needs-text">Needs you</span> (${esc(r.state.replace(/^needs you: /, ""))}) on <b>${esc(r.task)}</b>${acctTag(r)}<div>${openBit(r)}</div></div>`).join("")
+      + live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b>${acctTag(r)}<div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
   } else if (live.length) {
-    status = live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b><div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
+    status = live.map(r => `<div class="status"><span class="dot working"></span>Working on <b>${esc(r.task)}</b>${acctTag(r)}<div class="sub">${esc(r.session)} · ${ago(r.lastActivity)}</div></div>`).join("");
   } else if (last) {
     const failed = last.state !== "finished";
     status = `<div class="status"><span class="dot ${dotClass(last.state)}"></span>Idle<div class="sub">Last: ${esc(last.task)} (${ago(last.lastActivity)}${last.model ? ", " + esc(last.model) : ""})${failed ? ` <b>${esc(last.state)}</b>` : ""}</div>${retryBit(last)}</div>`;
@@ -188,6 +240,8 @@ async function refresh() {
     const r = await fetch("/api/state", { cache: "no-store" });
     const st = await r.json();
     const agents = asArray(st.agents), runs = asArray(st.runs), sessions = asArray(st.sessions);
+    accountState = asArray(st.accounts);
+    renderAccounts();
     const team = agents.filter(a => a.team), older = agents.filter(a => !a.team);
     const order = ["technical-director","gameplay-programmer","ai-programmer","multiplayer-engineer","qa-engineer","environment-artist","architecture-artist","lighting-atmosphere-artist","world-designer","character-artist","creature-enemy-artist","animation-specialist"];
     team.sort((a, b) => (order.indexOf(a.name) + 99) % 99 - (order.indexOf(b.name) + 99) % 99);
@@ -196,13 +250,13 @@ async function refresh() {
     document.getElementById("runs").innerHTML = runs.slice(0, 40).map(r => `<tr>
       <td>${esc(r.agent)}</td><td>${esc(r.task)}${r.startedBy !== "the session" ? `<div class="sub">started by ${esc(r.startedBy)}</div>` : ""}${r.note ? `<div class="sub">Last message: ${esc(r.note)}</div>` : ""}</td>
       <td>${esc(r.model || "(its file's model)")}</td><td><span class="dot ${dotClass(r.state)}"></span><span class="${r.needsYou ? "needs-text" : ""}">${esc(r.state)}</span>${retryBit(r)}${r.id ? `<div>${openBit(r, !r.needsYou)}</div>` : ""}</td>
-      <td>${esc(r.session)}</td><td>${ago(r.lastActivity)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No agent runs yet.</td></tr>`;
+      <td>${esc(r.session)}${acctTag(r)}</td><td>${ago(r.lastActivity)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No agent runs yet.</td></tr>`;
     sessions.sort((a, b) => (b.started || "").localeCompare(a.started || ""));
     document.getElementById("sessions").innerHTML = sessions.length ? `<table><thead><tr><th>Session</th><th>Status</th><th>Started</th></tr></thead><tbody>` +
       sessions.map(s => {
         const waiting = s.status === "waiting";
         const label = waiting ? "needs you: " + (s.waitingFor || "an answer") : (s.status || (s.kind === "background" ? "stopped" : ""));
-        return `<tr><td>${esc(s.name || s.sessionId)}<div class="sub">${esc(s.kind === "background" ? "dashboard / background task" : "Claude app or terminal")}</div></td>
+        return `<tr><td>${esc(s.name || s.sessionId)}${acctTag(s)}<div class="sub">${esc(s.kind === "background" ? "dashboard / background task" : "Claude app or terminal")}</div></td>
         <td><span class="dot ${waiting ? "needs" : s.status === "busy" ? "busy" : "idle"}"></span><span class="${waiting ? "needs-text" : ""}">${esc(label)}</span>${s.kind === "background" && s.id ? `<div>${openBit(s, !waiting)}</div>` : ""}</td><td>${ago(s.started)}</td></tr>`;
       }).join("") + `</tbody></table>`
       : `<div class="empty">No open Claude Code sessions in this project.</div>`;
@@ -234,7 +288,8 @@ document.getElementById("taskForm").addEventListener("submit", async ev => {
     const r = await fetch("/api/task", {
       method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN },
       body: JSON.stringify({ title: document.getElementById("title").value, prompt: document.getElementById("prompt").value,
-        agent: document.getElementById("agent").value, mode: document.getElementById("mode").value })
+        agent: document.getElementById("agent").value, mode: document.getElementById("mode").value,
+        account: document.getElementById("account").value })
     });
     const res = await r.json();
     if (res.ok) {

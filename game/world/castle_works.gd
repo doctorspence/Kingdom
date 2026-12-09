@@ -205,6 +205,7 @@ func _load_baked(ck: String) -> bool:
 	if holder == null:
 		return false
 	_indoor = holder.get_meta(&"indoor", [])
+	keep_fixtures = holder.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
 	# Added in one go (about 0.1 s); moving its 700 nodes over one by one took seconds.
 	add_child(holder)
 	_body = holder.get_node_or_null(^"Collision") as StaticBody3D
@@ -218,6 +219,7 @@ func _save_baked(ck: String) -> void:
 	var holder := Node3D.new()
 	holder.name = "BakedCastle"
 	holder.set_meta(&"indoor", _indoor.duplicate(true))
+	holder.set_meta(&"keep_fixtures", keep_fixtures.duplicate(true))
 	for c in get_children():
 		remove_child(c)
 		holder.add_child(c)
@@ -954,6 +956,9 @@ func _portcullis(basis: Basis, foot: Vector3, w: float, h: float, collide: bool)
 
 # ---- stairs ----------------------------------------------------------------------
 
+var _stair_stone: Material = STONE   # the stone of the flight being built (the keep's inner stairs set the keep's own)
+
+
 ## A stair of the layout: rails on its open sides, an end rail past its top unless you walk
 ## straight on there.
 func _layout_stair(s: Array) -> void:
@@ -963,7 +968,10 @@ func _layout_stair(s: Array) -> void:
 	var o := _stair_opts(s)
 	if o.get("keep", false):
 		# Inside the keep (K5): open under, balustrades on both sides, walk straight on at the top.
+		# Keep look overhaul: the keep's own worn stair stone (blocks 0.35 m high) instead of the fortress ashlar.
+		_stair_stone = K_STAIR
 		_stairs(a, b, width, false, [-1.0, 1.0], false, false, 0.0, true)
+		_stair_stone = STONE
 		return
 	var dir := Vector2(b.x - a.x, b.z - a.z).normalized()
 	var right := Vector2(dir.y, -dir.x)   # the stair basis' x (see _stairs)
@@ -1003,7 +1011,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 		var lb := Basis(Vector3.UP, atan2(d3.x, d3.z))
 		var mid := (b2 + b) * 0.5
 		var low := (_h(mid.x, mid.z) - 0.5) if support else b.y - (0.12 if wood else 0.6)
-		_box(PLANK if wood else STONE, Transform3D(lb, Vector3(mid.x, (b.y + low) * 0.5, mid.z)), Vector3(width, b.y - low, landing + 0.02), false)
+		_box(PLANK if wood else _stair_stone, Transform3D(lb, Vector3(mid.x, (b.y + low) * 0.5, mid.z)), Vector3(width, b.y - low, landing + 0.02), false)
 		_collision_box(Transform3D(lb, mid - Vector3.UP * 0.15), Vector3(width, 0.3, landing + 0.02))
 		if wood:
 			for sx: float in [-1.0, 1.0]:
@@ -1011,7 +1019,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 				var g := _ground_under(pc)
 				if b.y - g > 0.3:
 					_box(WOOD, Transform3D(Basis(), Vector3(pc.x, (b.y + g) * 0.5 - 0.1, pc.z)), Vector3(0.2, b.y - g, 0.2), false)
-		var rail_mat2: Material = WOOD if wood else STONE
+		var rail_mat2: Material = WOOD if wood else _stair_stone
 		for side: float in rails:
 			_box(rail_mat2, Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.3 if not wood else 0.12, 1.1, landing + 0.3), true)
 			if wood:
@@ -1027,7 +1035,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
 	var steps := maxi(2, int(absf(rise) / 0.28))
 	var tread := run / steps
-	var mat: Material = PLANK if wood else STONE
+	var mat: Material = PLANK if wood else _stair_stone
 	for i in steps:
 		var c := Vector2(a.x, a.z) + dir * (tread * (i + 0.5))
 		var y := a.y + rise * (i + 1) / steps
@@ -1058,7 +1066,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 	_collision_box(Transform3D(slope, center), Vector3(width, 0.3, hyp + ext))
 	_collision_box(Transform3D(basis, (b0 + b) * 0.5 + Vector3(dir.x, 0, dir.y) * 0.05 - Vector3.UP * 0.15), Vector3(width, 0.3, tread + 0.12))
 	# Balustrades on the open sides, a rail across past the top.
-	var rail_mat: Material = WOOD if wood else STONE
+	var rail_mat: Material = WOOD if wood else _stair_stone
 	for side: float in rails:
 		var off := basis.x * side * (width * 0.5 + 0.15)
 		var c := (a0 + b) * 0.5 + off + Vector3.UP * 0.55
@@ -1069,7 +1077,8 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 		var rc := c - rb.z * (trim * 0.5)
 		_box(rail_mat, Transform3D(rb, rc), Vector3(0.3 if not wood else 0.12, 1.1, len_ + 0.2 - trim), true)
 		if wood:
-			_collision_box(Transform3D(rb, rc), Vector3(0.3, 1.1, len_ + 0.2 - trim))
+			# (The collider is the drawn 0.12 m rail: a 0.3 m one stood 9 cm proud of the timber each side.)
+			_collision_box(Transform3D(rb, rc), Vector3(0.12, 1.1, len_ + 0.2 - trim))
 	if cap:
 		_box(rail_mat, Transform3D(basis, b + Vector3(dir.x, 0, dir.y) * 0.15 + Vector3.UP * 0.55), Vector3(width + 0.6, 1.1, 0.3), true)
 
@@ -1375,7 +1384,7 @@ func _keep() -> void:
 	var t_floor: float = tspec.from
 	# The plinth, then the four walls (the south-west turret's bore cuts the south and west walls above
 	# its floor) with the doors of every floor.
-	_box(STONE, Transform3D(basis, Vector3(p.x, (base + f0 - 0.2) * 0.5, p.y)), Vector3(s.x, f0 - 0.2 - base, s.z), true)
+	_box(K_ASHLAR, Transform3D(basis, Vector3(p.x, (base + f0 - 0.2) * 0.5, p.y)), Vector3(s.x, f0 - 0.2 - base, s.z), true)
 	for side: String in ["n", "s", "e", "w"]:
 		var along_x := side == "n" or side == "s"
 		var line := Vector2(p.x, z0 + wt * 0.5) if side == "n" else (Vector2(p.x, z1 - wt * 0.5) if side == "s" else (Vector2(x1 - wt * 0.5, p.y) if side == "e" else Vector2(x0 + wt * 0.5, p.y)))
@@ -1389,7 +1398,7 @@ func _keep() -> void:
 			gaps.append([x0 - 0.1 - p.x, tc.x + t_bore - p.x, t_floor - f0, 1000.0])
 		elif side == "w":
 			gaps.append([tc.y - t_bore - p.y, z1 + 0.1 - p.y, t_floor - f0, 1000.0])
-		_wall_with_gaps(line, along_x, s.x if along_x else s.z, wt, f0, top - f0, gaps, STONE)
+		_wall_with_gaps(line, along_x, s.x if along_x else s.z, wt, f0, top - f0, gaps, K_ASHLAR_N if side == "n" else (K_ASHLAR_S if side == "s" else K_ASHLAR))
 	# Floors: a flagstone floor on the ground, then 1 m slabs, each cut over the top of the stair that
 	# comes up through it (a wall 1.1 m high stands round the cut, open where you step off).
 	var holes := _keep_holes()
@@ -1404,7 +1413,7 @@ func _keep() -> void:
 			if r.size.x > 0.05 and r.size.y > 0.05:
 				_box(FLAG, Transform3D(basis, Vector3(r.get_center().x, fy - thick * 0.5, r.get_center().y)), Vector3(r.size.x, thick, r.size.y), true)
 		var ceil_y: float = (float(floors[i + 1][0]) - 1.0) if i + 1 < floors.size() else top - 3.0
-		_indoor.append([AABB(Vector3(interior.position.x, fy - 0.5, interior.position.y), Vector3(interior.size.x, ceil_y - fy + 0.5, interior.size.y)), 0.85])
+		_indoor.append([AABB(Vector3(interior.position.x, fy - 0.5, interior.position.y), Vector3(interior.size.x, ceil_y - fy + 0.5, interior.size.y)), 0.9])
 	for hd: Dictionary in holes:
 		var d3 := Vector3(hd.dir.x, 0, hd.dir.y)
 		var hb := Basis(Vector3.UP, atan2(hd.dir.x, hd.dir.y))
@@ -1412,8 +1421,8 @@ func _keep() -> void:
 		var fy: float = hd.y
 		var w: float = hd.w
 		for sgn: float in [-1.0, 1.0]:
-			_box(STONE, Transform3D(hb, Vector3(mid.x, fy + 0.55, mid.y) + hb.x * sgn * (w * 0.5 + 0.15)), Vector3(0.3, 1.1, float(hd.len) + 0.3), true)
-		_box(STONE, Transform3D(hb, Vector3(hd.lo.x, fy + 0.55, hd.lo.y) - d3 * 0.15), Vector3(w + 0.6, 1.1, 0.3), true)
+			_box(K_STAIR, Transform3D(hb, Vector3(mid.x, fy + 0.55, mid.y) + hb.x * sgn * (w * 0.5 + 0.15)), Vector3(0.3, 1.1, float(hd.len) + 0.3), true)
+		_box(K_STAIR, Transform3D(hb, Vector3(hd.lo.x, fy + 0.55, hd.lo.y) - d3 * 0.15), Vector3(w + 0.6, 1.1, 0.3), true)
 	# The roof terrace (the Spire Walk): a 3 m slab over the Throne Hall, except the turret's corner.
 	var corner := Rect2(x0, z1 - t_out, t_out, t_out)
 	for r: Rect2 in _rects_minus([Rect2(x0, z0, s.x, s.z)], corner):
@@ -1425,10 +1434,8 @@ func _keep() -> void:
 	_box(STONE, Transform3D(basis, Vector3((x0 + pe + x1) * 0.5, top + 0.5, z1 - 0.3)), Vector3(x1 - x0 - pe, 1.0, 0.6), true)
 	_box(STONE, Transform3D(basis, Vector3(x1 - 0.3, top + 0.5, p.y)), Vector3(0.6, 1.0, s.z), true)
 	_box(STONE, Transform3D(basis, Vector3(x0 + 0.3, top + 0.5, (z0 + z1 - pe) * 0.5)), Vector3(0.6, 1.0, z1 - z0 - pe), true)
-	# Dark bands round the outside and a rim at the top (strips: the keep is hollow now).
-	for yb: float in [gr.y + 18.0, gr.y + 30.0, gr.y + 42.0]:
-		_edge_strips(p, s, yb, 0.6, 0.25)
-	_edge_strips(p, s, top - 0.4, 0.8, 0.5)
+	# The outside of the keep (Keep look overhaul): string courses, quoins, plinth, windows, machicolations,
+	# turret caps, the spire, banners and weathering. See the "Keep look overhaul" block below.
 	# The corner turrets: three solid, the south-west one hollow (the Spire Stair).
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -1436,9 +1443,8 @@ func _keep() -> void:
 			if sx < 0.0 and sz > 0.0:
 				_keep_turret(tc, base, top, tspec)
 				continue
-			_cylinder(STONE, Vector3(c.x, base, c.z), 3.2, top + 8.0 - base, 16, true)
-			_cylinder(DARK_STONE, Vector3(c.x, top + 7.4, c.z), 3.6, 0.7, 16, false)
-			_cone(SLATE, Vector3(c.x, top + 8.0, c.z), 4.0, 8.0, 16)
+			_cylinder(K_ASHLAR, Vector3(c.x, base, c.z), 3.2, top + 8.0 - base, 16, true)
+			_keep_cap(Vector2(c.x, c.z), 3.2, top, sx > 0.0 or sz < 0.0)
 	for s2: float in [-1.0, 1.0]:
 		for k in 8:
 			var t := lerpf(-0.42, 0.42, k / 7.0)
@@ -1449,15 +1455,8 @@ func _keep() -> void:
 			if Vector2(m2.x, m2.z).distance_to(tc) > t_out + 0.8:
 				_box(STONE, Transform3D(basis, m2), Vector3(0.6, 1.6, 1.4), true)
 	# A tall spire tower on top: the landmark seen from the Tithelands.
-	_box(STONE, Transform3D(basis, Vector3(p.x, top + 7.0, p.y)), Vector3(9.0, 14.0, 9.0), true)
-	_cone(SLATE, Vector3(p.x, top + 14.0, p.y), 7.0, 16.0, 4)
-	for sx: float in [-1.0, 1.0]:
-		_banner(basis, Vector3(p.x + sx * 6.5, top - 4.0, p.y + s.z * 0.5 + 0.12), 3.0, 14.0)
-	for y: float in [12.0, 24.0, 36.0, 48.0]:
-		for k in 4:
-			for side: float in [-1.0, 1.0]:
-				_box(_window_mat(), Transform3D(basis, Vector3(p.x + lerpf(-7.5, 7.5, k / 3.0), gr.y + y, p.y + side * (s.z * 0.5 + 0.03))), Vector3(0.9, 2.0, 0.06), false)
-				_box(_window_mat(), Transform3D(basis, Vector3(p.x + side * (s.x * 0.5 + 0.03), gr.y + y, p.y + lerpf(-7.5, 7.5, k / 3.0))), Vector3(0.06, 2.0, 0.9), false)
+	_box(K_ASHLAR, Transform3D(basis, Vector3(p.x, top + 7.0, p.y)), Vector3(9.0, 14.0, 9.0), true)
+	_keep_outside(p, s, f0, top, tc, t_out, floors)
 
 
 ## The south-west turret: a solid pier up to the Throne Hall's floor, then the Spire Stair inside a
@@ -1465,11 +1464,10 @@ func _keep() -> void:
 func _keep_turret(tc: Vector2, base: float, top: float, spec: Dictionary) -> void:
 	var r_out: float = float(spec.bore) + float(spec.ring)
 	var t_floor: float = spec.from
-	_cylinder(STONE, Vector3(tc.x, base, tc.y), r_out, t_floor - base, 24, true)
+	_cylinder(K_ASHLAR, Vector3(tc.x, base, tc.y), r_out, t_floor - base, 24, true)
 	_spiral(tc, spec)
-	_cylinder(DARK_STONE, Vector3(tc.x, top + 7.4, tc.y), r_out + 0.4, 0.7, 20, false)
-	_cone(SLATE, Vector3(tc.x, top + 8.0, tc.y), r_out + 0.8, 8.0, 20)
-	_indoor.append([AABB(Vector3(tc.x - spec.bore, t_floor - 0.5, tc.y - spec.bore), Vector3(float(spec.bore) * 2.0, float(spec.wall_top) - t_floor, float(spec.bore) * 2.0)), 0.85])
+	_keep_turret_dress(tc, r_out, top, spec)
+	_indoor.append([AABB(Vector3(tc.x - spec.bore, t_floor - 0.5, tc.y - spec.bore), Vector3(float(spec.bore) * 2.0, float(spec.wall_top) - t_floor, float(spec.bore) * 2.0)), 1.0])
 
 
 ## The cuts in the keep's floors over the tops of its inner stairs: [{rect, y (the floor cut), dir (xz,
@@ -1497,11 +1495,634 @@ func _keep_holes() -> Array:
 
 
 ## Four strips round the keep's outside (a band of stone): centre y, height, how far they stand out.
-func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float) -> void:
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, y, p.y - s.z * 0.5 - out * 0.5 + 0.02)), Vector3(s.x + out * 2.0, h, out), false)
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, y, p.y + s.z * 0.5 + out * 0.5 - 0.02)), Vector3(s.x + out * 2.0, h, out), false)
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x - s.x * 0.5 - out * 0.5 + 0.02, y, p.y)), Vector3(out, h, s.z), false)
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x + s.x * 0.5 + out * 0.5 - 0.02, y, p.y)), Vector3(out, h, s.z), false)
+func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float, mat: Material = DARK_STONE) -> void:
+	_box(mat, Transform3D(Basis(), Vector3(p.x, y, p.y - s.z * 0.5 - out * 0.5 + 0.02)), Vector3(s.x + out * 2.0, h, out), false)
+	_box(mat, Transform3D(Basis(), Vector3(p.x, y, p.y + s.z * 0.5 + out * 0.5 - 0.02)), Vector3(s.x + out * 2.0, h, out), false)
+	_box(mat, Transform3D(Basis(), Vector3(p.x - s.x * 0.5 - out * 0.5 + 0.02, y, p.y)), Vector3(out, h, s.z), false)
+	_box(mat, Transform3D(Basis(), Vector3(p.x + s.x * 0.5 + out * 0.5 - 0.02, y, p.y)), Vector3(out, h, s.z), false)
+
+
+# ---- Keep look overhaul (2026-12): outside ------------------------------------------------
+# The keep's outside as a real coursed-stone great tower: keep-specific masonry (assets/castle/keep, painted
+# by tools/paint_keep_textures.gd), a battered plinth, quoins, flat pilasters, string courses at the floor
+# lines, real windows per floor (drawn only: no collision, no holes in the walls), stone machicolations,
+# corbelled turret caps with slate cones, a belfry stage on the spire, the Order's banners and weathering.
+# Everything is visual: the only collision of the keep is still the walls, floors, turrets, terrace and parapet.
+# A face is {n (outward), plane, ax (runs along x), c (the face's centre along it), su (+-1: the way the
+# viewer's right runs along it), basis}. Positions along a face are `a` (x on the north and south faces, z
+# on the east and west ones), v is the height, d the distance out of the wall plane.
+
+const K_ASHLAR := preload("res://assets/castle/keep/keep_ashlar.tres")
+const K_ASHLAR_N := preload("res://assets/castle/keep/keep_ashlar_north.tres")
+const K_ASHLAR_S := preload("res://assets/castle/keep/keep_ashlar_south.tres")
+const K_STAIR := preload("res://assets/castle/keep/keep_stair.tres")
+const K_DRESSED := preload("res://assets/castle/keep/keep_dressed.tres")
+const K_PLINTH := preload("res://assets/castle/keep/keep_plinth.tres")
+const K_RAIN := preload("res://assets/castle/keep/keep_rain.tres")
+const K_SOOT := preload("res://assets/castle/keep/keep_soot.tres")
+const K_STAIN := preload("res://assets/castle/keep/keep_stain.tres")
+const K_GUANO := preload("res://assets/castle/keep/keep_guano.tres")
+
+var _k_mats := {}
+
+
+func _kmat(key: String) -> StandardMaterial3D:
+	if not _k_mats.has(key):
+		var m := StandardMaterial3D.new()
+		match key:
+			"lead":
+				m.albedo_color = Color(0.45, 0.47, 0.5)
+				m.roughness = 0.6
+				m.metallic = 0.3
+			"gold":
+				m.albedo_color = Color(0.76, 0.64, 0.36)
+				m.roughness = 0.4
+				m.metallic = 0.6
+			"flame":
+				m.albedo_color = Color(1.0, 0.45, 0.1)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.5, 0.12)
+				m.emission_energy_multiplier = 3.0
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			"flamecore":
+				m.albedo_color = Color(1.0, 0.85, 0.5)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.82, 0.45)
+				m.emission_energy_multiplier = 4.0
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			"ember":
+				m.albedo_color = Color(0.25, 0.08, 0.03)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.32, 0.06)
+				m.emission_energy_multiplier = 1.6
+			"glass0", "glass2", "glass3":
+				m.albedo_color = Color(0.035, 0.04, 0.045)
+				m.roughness = 0.35
+				if key != "glass0":
+					m.emission_enabled = true
+					m.emission = Color(1.0, 0.62, 0.3)
+					m.emission_energy_multiplier = 0.26 if key == "glass2" else 0.6
+		_k_mats[key] = m
+	return _k_mats[key]
+
+
+func _kface(side: String, p: Vector2, s: Vector3) -> Dictionary:
+	var n := Vector3.ZERO
+	var plane := 0.0
+	match side:
+		"n":
+			n = Vector3(0, 0, -1)
+			plane = p.y - s.z * 0.5
+		"s":
+			n = Vector3(0, 0, 1)
+			plane = p.y + s.z * 0.5
+		"e":
+			n = Vector3(1, 0, 0)
+			plane = p.x + s.x * 0.5
+		_:
+			n = Vector3(-1, 0, 0)
+			plane = p.x - s.x * 0.5
+	var ux := (-n).cross(Vector3.UP)
+	var ax := side == "n" or side == "s"
+	return {"n": n, "plane": plane, "ax": ax, "c": p.x if ax else p.y, "su": ux.x if ax else ux.z, "basis": Basis(Vector3.UP, atan2(n.x, n.z))}
+
+
+func _kp(f: Dictionary, a: float, v: float, d: float) -> Vector3:
+	var n: Vector3 = f.n
+	var plane: float = f.plane
+	if bool(f.ax):
+		return Vector3(a, v, plane + n.z * d)
+	return Vector3(plane + n.x * d, v, a)
+
+
+## A box on a face: centre along the face, centre height, centre distance out, sizes along / up / out.
+func _fbox(mat: Material, f: Dictionary, a: float, v: float, d: float, wa: float, hv: float, dd: float) -> void:
+	_box(mat, Transform3D(f.basis, _kp(f, a, v, d)), Vector3(wa, hv, dd), false)
+
+
+## A triangle drawn on the side `want` points to, whatever the order of its corners.
+func _ktri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, want: Vector3) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length_squared() < 1e-9:
+		return
+	if n.dot(want) >= 0.0:
+		_tri(st, a, b, c)
+	else:
+		_tri(st, a, c, b)
+
+
+func _kqf(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, want: Vector3) -> void:
+	_ktri(st, a, b, c, want)
+	_ktri(st, a, c, d, want)
+
+
+func _ktri_uv(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, want: Vector3) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length_squared() < 1e-9:
+		return
+	if n.dot(want) < 0.0:
+		n = -n
+		var t := b
+		b = c
+		c = t
+		var tu := ub
+		ub = uc
+		uc = tu
+	n = n.normalized()
+	st.set_normal(n)
+	st.set_uv(ua)
+	st.add_vertex(a)
+	st.set_normal(n)
+	st.set_uv(uc)
+	st.add_vertex(c)
+	st.set_normal(n)
+	st.set_uv(ub)
+	st.add_vertex(b)
+
+
+## A square-section beam from a to b (ridge rolls, finials).
+func _kbeam(mat: Material, a: Vector3, b: Vector3, w: float) -> void:
+	var dv := b - a
+	var l := dv.length()
+	var y := dv / l
+	var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.FORWARD).normalized()
+	var z := x.cross(y)
+	_box(mat, Transform3D(Basis(x, y, z), (a + b) * 0.5), Vector3(w, l, w), false)
+
+
+## A picture quad (alpha stain) hung on a face: its top edge at height v_top, `d` out of the wall.
+func _kuvquad(mat: Material, f: Dictionary, a: float, v_top: float, w: float, h: float, d: float) -> void:
+	var su: float = f.su
+	var n: Vector3 = f.n
+	var tl := _kp(f, a - su * w * 0.5, v_top, d)
+	var tr := _kp(f, a + su * w * 0.5, v_top, d)
+	var br := _kp(f, a + su * w * 0.5, v_top - h, d)
+	var bl := _kp(f, a - su * w * 0.5, v_top - h, d)
+	var st := _st(mat, tl)
+	_ktri_uv(st, tl, tr, br, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), n)
+	_ktri_uv(st, tl, br, bl, Vector2(0, 0), Vector2(1, 1), Vector2(0, 1), n)
+
+
+## The outline of an opening (u from the centre, v up from the sill), bottom left, round the head, bottom right.
+## kind: "rect", "round" (semicircular head) or "point" (equilateral pointed head); g grows it for the surround.
+func _kout(w: float, h: float, kind: String, g: float) -> PackedVector2Array:
+	var hw := w * 0.5
+	var pts := PackedVector2Array()
+	if kind == "rect":
+		pts.append(Vector2(-hw - g, 0.0))
+		pts.append(Vector2(-hw - g, h))
+		pts.append(Vector2(hw + g, h))
+		pts.append(Vector2(hw + g, 0.0))
+		return pts
+	pts.append(Vector2(-hw - g, 0.0))
+	if kind == "round":
+		var vs := h - hw
+		for i in 7:
+			var th := PI - PI * float(i) / 6.0
+			pts.append(Vector2(cos(th) * (hw + g), vs + sin(th) * (hw + g)))
+	else:
+		var vs2 := h - w * 0.8660254
+		var rr := w + g
+		var th_a := acos(-hw / rr)
+		var left: Array[Vector2] = []
+		for i in 5:
+			var th2 := lerpf(PI, th_a, float(i) / 4.0)
+			left.append(Vector2(hw + cos(th2) * rr, vs2 + sin(th2) * rr))
+		for q: Vector2 in left:
+			pts.append(q)
+		for i in range(left.size() - 2, -1, -1):
+			pts.append(Vector2(-left[i].x, left[i].y))
+	pts.append(Vector2(hw + g, 0.0))
+	return pts
+
+
+func _kw(f: Dictionary, a: float, v0: float, pt: Vector2, d: float) -> Vector3:
+	var su: float = f.su
+	return _kp(f, a + pt.x * su, v0 + pt.y, d)
+
+
+## One window on a face: dark glass at the back of a dressed surround that stands `dd` out of the wall,
+## its reveals, a sill, and (plate_from > 0) a mullion up to that height with a pierced tracery plate above.
+func _kwin(f: Dictionary, a: float, v0: float, w: float, h: float, kind: String, glass: String, jamb: float, dd: float, plate_from: float) -> void:
+	var n: Vector3 = f.n
+	var inner := _kout(w, h, kind, 0.0)
+	var outer := _kout(w, h, kind, jamb)
+	var c0 := _kw(f, a, v0, Vector2(0.0, h * 0.5), 0.0)
+	var st_g := _st(_kmat(glass), c0)
+	var st_d := _st(K_DRESSED, c0)
+	var gd := 0.03
+	var org := Vector2.ZERO
+	for i in inner.size() - 1:
+		_ktri(st_g, _kw(f, a, v0, org, gd), _kw(f, a, v0, inner[i], gd), _kw(f, a, v0, inner[i + 1], gd), n)
+		_kqf(st_d, _kw(f, a, v0, inner[i], dd), _kw(f, a, v0, inner[i + 1], dd), _kw(f, a, v0, outer[i + 1], dd), _kw(f, a, v0, outer[i], dd), n)
+		var om := (outer[i] + outer[i + 1]) * 0.5
+		_kqf(st_d, _kw(f, a, v0, outer[i], 0.0), _kw(f, a, v0, outer[i + 1], 0.0), _kw(f, a, v0, outer[i + 1], dd), _kw(f, a, v0, outer[i], dd), _kw(f, a, v0, om, 0.0) - c0)
+		var im := (inner[i] + inner[i + 1]) * 0.5
+		_kqf(st_d, _kw(f, a, v0, inner[i], gd), _kw(f, a, v0, inner[i + 1], gd), _kw(f, a, v0, inner[i + 1], dd), _kw(f, a, v0, inner[i], dd), c0 - _kw(f, a, v0, im, 0.0))
+	var last := inner.size() - 1
+	_kqf(st_d, _kw(f, a, v0, inner[0], gd), _kw(f, a, v0, inner[last], gd), _kw(f, a, v0, inner[last], dd), _kw(f, a, v0, inner[0], dd), Vector3.UP)
+	var hw := w * 0.5
+	if plate_from > 0.0:
+		_fbox(K_DRESSED, f, a, v0 + plate_from * 0.5, (gd + dd) * 0.5, 0.14, plate_from, dd - gd)
+		var poly: Array[Vector2] = [Vector2(-hw, plate_from)]
+		for q: Vector2 in inner:
+			if q.y > plate_from + 0.001:
+				poly.append(q)
+		poly.append(Vector2(hw, plate_from))
+		var cp := Vector2(0.0, plate_from)
+		for i in poly.size() - 1:
+			_ktri(st_d, _kw(f, a, v0, cp, 0.06), _kw(f, a, v0, poly[i], 0.06), _kw(f, a, v0, poly[i + 1], 0.06), n)
+		var rc := Vector2(0.0, plate_from + (h - plate_from) * 0.48)
+		var rr2 := minf(hw * 0.4, (h - plate_from) * 0.22)
+		for i in 10:
+			var t0 := TAU * float(i) / 10.0
+			var t1 := TAU * float(i + 1) / 10.0
+			_ktri(st_g, _kw(f, a, v0, rc, 0.075), _kw(f, a, v0, rc + Vector2(cos(t0), sin(t0)) * rr2, 0.075), _kw(f, a, v0, rc + Vector2(cos(t1), sin(t1)) * rr2, 0.075), n)
+	_fbox(K_DRESSED, f, a, v0 - 0.09, 0.17, w + jamb * 2.0 + 0.3, 0.18, 0.34)
+
+
+## The battered plinth of a face: a sloped skirt from `f0 + 2.5` out to `out` at the ground, a chamfered cap
+## course on top, broken at the ground doors (`gaps`: [[a0, a1]]). Visual only.
+func _keep_plinth(f: Dictionary, lo: float, hi: float, out: float, f0: float, gaps: Array) -> void:
+	var segs: Array = [[lo, hi]]
+	for g: Array in gaps:
+		var nxt: Array = []
+		for sg: Array in segs:
+			if float(g[1]) <= float(sg[0]) or float(g[0]) >= float(sg[1]):
+				nxt.append(sg)
+				continue
+			if float(g[0]) > float(sg[0]):
+				nxt.append([sg[0], g[0]])
+			if float(g[1]) < float(sg[1]):
+				nxt.append([g[1], sg[1]])
+		segs = nxt
+	var n: Vector3 = f.n
+	var su: float = f.su
+	var top_v := f0 + 2.5
+	var want := n + Vector3.UP * 0.4
+	for sg: Array in segs:
+		var a0: float = sg[0]
+		var a1: float = sg[1]
+		var tl := _kp(f, a0, top_v, 0.0)
+		var tr := _kp(f, a1, top_v, 0.0)
+		var br := _kp(f, a1, f0, out)
+		var bl := _kp(f, a0, f0, out)
+		var st := _st(K_PLINTH, tl)
+		var u0 := absf(a0) * 0.4167
+		var u1 := u0 + (a1 - a0) * 0.4167
+		if su < 0.0:
+			u1 = u0 - (a1 - a0) * 0.4167
+		_ktri_uv(st, tl, tr, br, Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), want)
+		_ktri_uv(st, tl, br, bl, Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1), want)
+		for e in 2:
+			var ae := a0 if e == 0 else a1
+			var away := _kp(f, ae + (-1.0 if e == 0 else 1.0), 0.0, 0.0) - _kp(f, ae, 0.0, 0.0)
+			_ktri_uv(st, _kp(f, ae, top_v, 0.0), _kp(f, ae, f0, out), _kp(f, ae, f0, 0.0), Vector2(0, 0), Vector2(0.3, 1), Vector2(0, 1), away)
+		_fbox(K_DRESSED, f, (a0 + a1) * 0.5, top_v + 0.15, 0.05, a1 - a0, 0.3, 0.2)
+
+
+## Long-and-short quoins up both ends of a face, where it meets the corner turrets.
+func _keep_quoins(f: Dictionary, r2: Vector2, v0: float, v1: float) -> void:
+	var step := 1.2
+	var n := int((v1 - v0) / step)
+	for e in 2:
+		var edge := r2.x if e == 0 else r2.y
+		var dir := 1.0 if e == 0 else -1.0
+		for k in n:
+			var wq := 0.95 if (k + e) % 2 == 0 else 0.55
+			_fbox(K_DRESSED, f, edge + dir * (wq * 0.5 - 0.05), v0 + (float(k) + 0.5) * step, 0.06, wq, step - 0.05, 0.12)
+
+
+## A flat pilaster buttress with a chamfered cap just under the corbel table.
+func _keep_pilaster(f: Dictionary, a: float, w: float, out: float, v0: float, v1: float) -> void:
+	_fbox(K_DRESSED, f, a, (v0 + v1) * 0.5, out * 0.5, w, v1 - v0, out)
+	_fbox(K_DRESSED, f, a, v1 + 0.1, (out + 0.12) * 0.5, w + 0.2, 0.3, out + 0.12)
+	_fbox(K_DRESSED, f, a, v0 + 0.2, (out + 0.1) * 0.5, w + 0.2, 0.4, out + 0.1)
+
+
+## The stone machicolations round the roof walk: a lip that stands out from the wall under the parapet,
+## on stepped corbels, with a dark slot between each pair. The parapet itself stays where it is.
+func _keep_machicolation(f: Dictionary, lo: float, hi: float, top: float) -> void:
+	_fbox(K_DRESSED, f, (lo + hi) * 0.5, top - 0.7, 0.35, hi - lo, 1.4, 0.7)
+	var cnt := maxi(2, int(round((hi - lo) / 1.8)))
+	var step := (hi - lo) / float(cnt)
+	for i in cnt:
+		var a := lo + (float(i) + 0.5) * step
+		_fbox(K_DRESSED, f, a, top - 1.9, 0.275, 0.55, 1.0, 0.55)
+		_fbox(K_DRESSED, f, a, top - 2.85, 0.2, 0.55, 0.9, 0.4)
+		_fbox(K_DRESSED, f, a, top - 3.65, 0.125, 0.55, 0.7, 0.25)
+		if i < cnt - 1:
+			_fbox(_kmat("glass0"), f, a + step * 0.5, top - 2.6, 0.03, step - 0.7, 1.6, 0.04)
+
+
+## A long ivory banner with the Order's red cross pattee, hung from a pole on a face.
+func _keep_banner(f: Dictionary, a: float, v_top: float, w: float, h: float, d0: float) -> void:
+	var d := d0 + 0.05
+	_fbox(WOOD, f, a, v_top + 0.08, d0 + 0.1, w + 0.5, 0.14, 0.14)
+	_fbox(CLOTH, f, a, v_top - h * 0.5, d, w, h, 0.05)
+	var d2 := d + 0.035
+	_fbox(RED, f, a, v_top - 0.2, d2, w, 0.34, 0.05)
+	_fbox(RED, f, a, v_top - h + 0.17, d2, w, 0.3, 0.05)
+	var cy := v_top - 1.9
+	var bar := w * 0.2
+	_fbox(RED, f, a, cy - 0.9, d2, bar, 3.1, 0.05)
+	_fbox(RED, f, a, cy, d2, w * 0.62, bar, 0.05)
+	for e in 2:
+		var sg := -1.0 if e == 0 else 1.0
+		_fbox(RED, f, a + sg * w * 0.31 * float(f.su), cy, d2, bar * 0.45, bar * 1.55, 0.05)
+	_fbox(RED, f, a, cy + 0.7, d2, bar * 1.55, bar * 0.45, 0.05)
+	_fbox(RED, f, a, cy - 2.4, d2, bar * 1.55, bar * 0.45, 0.05)
+
+
+## A narrow slit on a round turret's wall, radial at angle `ang` (radians, in x and z).
+func _keep_tloop(c: Vector2, r: float, ang: float, v: float, h: float) -> void:
+	var d := Vector2(cos(ang), sin(ang))
+	var b := Basis(Vector3.UP, atan2(d.x, d.y))
+	_box(K_DRESSED, Transform3D(b, Vector3(c.x + d.x * r, v + h * 0.5, c.y + d.y * r)), Vector3(0.5, h + 0.3, 0.14), false)
+	_box(_kmat("glass0"), Transform3D(b, Vector3(c.x + d.x * (r + 0.075), v + h * 0.5, c.y + d.y * (r + 0.075))), Vector3(0.14, h, 0.05), false)
+
+
+## A turret's corbelled cap: a ring of corbels, three stepped courses, a slate cone, a lead finial and
+## a pennant (or, without, a small iron vane).
+func _keep_cap(c: Vector2, r: float, top: float, pennant: bool) -> void:
+	var y0 := top + 8.0
+	for k in 16:
+		var ang := TAU * float(k) / 16.0
+		var d := Vector2(cos(ang), sin(ang))
+		var b := Basis(Vector3.UP, atan2(d.x, d.y))
+		_box(K_DRESSED, Transform3D(b, Vector3(c.x + d.x * (r + 0.05), y0 - 1.25, c.y + d.y * (r + 0.05))), Vector3(0.5, 0.9, 0.55), false)
+	_cylinder(K_DRESSED, Vector3(c.x, y0 - 0.8, c.y), r + 0.25, 0.35, 16, false)
+	_cylinder(K_DRESSED, Vector3(c.x, y0 - 0.45, c.y), r + 0.45, 0.3, 16, false)
+	_cylinder(K_DRESSED, Vector3(c.x, y0 - 0.15, c.y), r + 0.7, 0.3, 16, false)
+	_cone(SLATE, Vector3(c.x, y0, c.y), r + 0.95, 8.0, 16)
+	var lead := _kmat("lead")
+	_cylinder(lead, Vector3(c.x, y0 + 7.55, c.y), 0.22, 0.5, 8, false)
+	_kbeam(lead, Vector3(c.x, y0 + 8.0, c.y), Vector3(c.x, y0 + 9.4, c.y), 0.1)
+	if pennant:
+		_kbeam(WOOD, Vector3(c.x, y0 + 9.4, c.y), Vector3(c.x, y0 + 11.4, c.y), 0.08)
+		var st := _st(RED, Vector3(c.x, y0 + 10.0, c.y))
+		var pa := Vector3(c.x, y0 + 11.3, c.y)
+		var pb := Vector3(c.x, y0 + 10.1, c.y)
+		var tip := Vector3(c.x + 1.9, y0 + 10.7, c.y + 0.25)
+		_tri(st, pa, pb, tip)
+		_tri(st, pa, tip, pb)
+	else:
+		_box(IRON, Transform3D(Basis(), Vector3(c.x, y0 + 9.0, c.y)), Vector3(0.9, 0.22, 0.04), false)
+		_box(IRON, Transform3D(Basis(), Vector3(c.x + 0.5, y0 + 9.0, c.y)), Vector3(0.3, 0.4, 0.04), false)
+
+
+## The Spire Stair turret above the Throne Hall floor: the outer face is clad in the keep's ashlar (the stair's
+## own wall is the fortress stone), a course of slits following the stair, and the cap.
+func _keep_turret_dress(tc: Vector2, r_out: float, top: float, spec: Dictionary) -> void:
+	var y0: float = float(spec.from)
+	var y1: float = top + 8.0
+	var rs := r_out + 0.04
+	var st := _st(K_ASHLAR, Vector3(tc.x, y0, tc.y))
+	var n := 18
+	for i in n:
+		var a0 := TAU * 0.75 * float(i) / float(n)
+		var a1 := TAU * 0.75 * float(i + 1) / float(n)
+		var p0 := Vector3(cos(a0) * rs, 0, sin(a0) * rs)
+		var p1 := Vector3(cos(a1) * rs, 0, sin(a1) * rs)
+		var base := Vector3(tc.x, y0, tc.y)
+		_quad(st, base + p1, base + p0, base + p0 + Vector3.UP * (y1 - y0), base + p1 + Vector3.UP * (y1 - y0))
+	for k in 7:
+		_keep_tloop(tc, rs, deg_to_rad(100.0 + 25.0 * float(k)), 59.5 + 2.6 * float(k), 1.3)
+	_keep_cap(tc, r_out, top, false)
+
+
+## The spire above the roof: a belfry stage (louvred openings, string course, corbel table, quoins), a slate
+## pyramid with lead ridge rolls, a gilt cross, the great standard on the south face, droppings under the openings.
+func _keep_spire(p: Vector2, top: float) -> void:
+	var s9 := Vector3(9.0, 0.0, 9.0)
+	var y1 := top + 14.0
+	_edge_strips(p, s9, top + 7.1, 0.4, 0.2, K_DRESSED)
+	_edge_strips(p, s9, y1 - 0.3, 0.6, 0.5, K_DRESSED)
+	_edge_strips(p, s9, y1 - 0.8, 0.4, 0.35, K_DRESSED)
+	_edge_strips(p, s9, y1 - 1.15, 0.3, 0.2, K_DRESSED)
+	for side: String in ["n", "s", "e", "w"]:
+		var f := _kface(side, p, s9)
+		var c: float = f.c
+		_keep_quoins(f, Vector2(c - 4.5, c + 4.5), top + 0.1, y1 - 1.3)
+		for sg: float in [-1.5, 1.5]:
+			_kwin(f, c + sg, top + 8.0, 1.1, 3.4, "round", "glass0", 0.18, 0.2, 0.0)
+			for k in 5:
+				_fbox(WOOD, f, c + sg, top + 8.6 + 0.55 * float(k), 0.12, 0.98, 0.14, 0.14)
+		_kuvquad(K_GUANO, f, c, top + 8.0, 4.4, 2.6, 0.08)
+		_kuvquad(K_GUANO, f, c - 2.8, y1 - 1.3, 2.2, 2.2, 0.55)
+		_kuvquad(K_GUANO, f, c + 2.8, y1 - 1.3, 2.2, 2.2, 0.55)
+	_keep_banner(_kface("s", p, s9), p.x, top + 7.0, 2.2, 6.0, 0.0)
+	_cone(SLATE, Vector3(p.x, y1, p.y), 7.0, 16.0, 4)
+	var lead := _kmat("lead")
+	for i in 4:
+		var ang := PI * 0.25 + TAU * float(i) / 4.0
+		_kbeam(lead, Vector3(p.x + cos(ang) * 7.0, y1, p.y + sin(ang) * 7.0), Vector3(p.x, y1 + 16.0, p.y), 0.28)
+	var gold := _kmat("gold")
+	_kbeam(gold, Vector3(p.x, y1 + 15.8, p.y), Vector3(p.x, y1 + 17.8, p.y), 0.2)
+	_box(gold, Transform3D(Basis(), Vector3(p.x, y1 + 17.2, p.y)), Vector3(1.1, 0.2, 0.2), false)
+	_box(gold, Transform3D(Basis(), Vector3(p.x, y1 + 17.2, p.y)), Vector3(0.2, 0.2, 1.1), false)
+	for e in 4:
+		var d := Vector2(1.0 if e == 0 else (-1.0 if e == 1 else 0.0), 1.0 if e == 2 else (-1.0 if e == 3 else 0.0))
+		_box(gold, Transform3D(Basis(), Vector3(p.x + d.x * 0.58, y1 + 17.2, p.y + d.y * 0.58)), Vector3(0.34 if d.x != 0.0 else 0.5, 0.5, 0.34 if d.y != 0.0 else 0.5), false)
+
+
+## The fire fixtures of the keep's outside, for the lighting artist: [{"kind": "torch" or "brazier", "pos": Vector3,
+## the centre of the flame}]. The fixtures are drawn here (iron, a flame mesh, soot); the lights are not.
+var keep_fixtures: Array = []
+
+
+func _kflame(foot: Vector3, kind: String, h: float) -> void:
+	# A teardrop: a short bulb that swells to its widest a third of the way up and draws to a tip (the core inside).
+	for k in 2:
+		var r := 0.15 * h / 0.46 * (1.0 if k == 0 else 0.5)
+		var hh := h * (1.0 if k == 0 else 0.66)
+		var f0y := foot + Vector3.UP * (0.0 if k == 0 else 0.03)
+		var st := _st(_kmat("flame") if k == 0 else _kmat("flamecore"), f0y)
+		var tip := f0y + Vector3.UP * hh
+		var rim := f0y + Vector3.UP * hh * 0.3
+		var low := f0y - Vector3.UP * hh * 0.04
+		for i in 8:
+			var a0 := TAU * float(i) / 8.0
+			var a1 := TAU * float(i + 1) / 8.0
+			var p0 := rim + Vector3(cos(a0) * r, 0, sin(a0) * r)
+			var p1 := rim + Vector3(cos(a1) * r, 0, sin(a1) * r)
+			_tri(st, p1, p0, tip)
+			_tri(st, p0, p1, low)
+	keep_fixtures.append({"kind": kind, "pos": foot + Vector3.UP * h * 0.45})
+
+
+## An iron wall bracket with a torch on a face (`a` along, `v` the height of the bracket), soot above it.
+func _keep_torch(f: Dictionary, a: float, v: float) -> void:
+	_fbox(IRON, f, a, v, 0.04, 0.14, 0.62, 0.06)
+	_fbox(IRON, f, a, v - 0.12, 0.2, 0.05, 0.05, 0.4)
+	_fbox(IRON, f, a, v - 0.04, 0.42, 0.22, 0.1, 0.22)
+	_fbox(WOOD, f, a, v + 0.2, 0.42, 0.07, 0.5, 0.07)
+	_fbox(IRON, f, a, v + 0.3, 0.42, 0.2, 0.05, 0.2)
+	_kflame(_kp(f, a, v + 0.44, 0.42), "torch", 0.46)
+	_kuvquad(K_SOOT, f, a, v + 2.4, 1.2, 2.0, 0.045)
+
+
+## A standing iron brazier (a tripod, a bowl of embers and a flame) on the ground at `foot`.
+func _keep_brazier(foot: Vector3) -> void:
+	for i in 3:
+		var ang := TAU * float(i) / 3.0 + 0.5
+		var d := Vector3(cos(ang), 0, sin(ang))
+		_kbeam(IRON, foot + d * 0.45, foot + d * 0.3 + Vector3.UP * 0.85, 0.07)
+	_cylinder(IRON, foot + Vector3.UP * 0.82, 0.4, 0.2, 10, false)
+	_cylinder(_kmat("ember"), foot + Vector3.UP * 1.0, 0.33, 0.05, 10, false)
+	_kflame(foot + Vector3.UP * 1.05, "brazier", 0.75)
+
+
+## A garderobe (privy) on a face: a corbelled housing on the K2 line, its shaft down the wall and the
+## stained mouth above the plinth.
+func _keep_garderobe(f: Dictionary, a: float) -> void:
+	_fbox(K_DRESSED, f, a, 33.35, 0.07, 0.8, 6.1, 0.14)
+	_fbox(K_DRESSED, f, a, 36.2, 0.22, 1.0, 0.4, 0.45)
+	_fbox(K_DRESSED, f, a, 37.55, 0.35, 1.3, 2.3, 0.7)
+	_fbox(K_DRESSED, f, a, 38.8, 0.4, 1.5, 0.2, 0.9)
+	_fbox(_kmat("glass0"), f, a, 37.7, 0.71, 0.16, 1.0, 0.05)
+	_fbox(_kmat("glass0"), f, a, 29.9, 0.03, 0.5, 0.8, 0.04)
+	_fbox(K_DRESSED, f, a, 29.9, 0.035, 0.8, 0.3, 0.07)
+	_kuvquad(K_STAIN, f, a, 29.5, 1.8, 3.4, 0.06)
+
+
+func _keep_outside(p: Vector2, s: Vector3, f0: float, top: float, tc: Vector2, t_out: float, floors: Array) -> void:
+	var x0 := p.x - s.x * 0.5
+	var x1 := p.x + s.x * 0.5
+	var z0 := p.y - s.z * 0.5
+	var z1 := p.y + s.z * 0.5
+	var turrets: Array = [Vector3(x0, 3.2, z0), Vector3(x1, 3.2, z0), Vector3(x1, 3.2, z1), Vector3(x0, t_out, z1)]
+	var rng := {"n": Vector2(x0 + 3.2, x1 - 3.2), "s": Vector2(x0 + t_out, x1 - 3.2), "e": Vector2(z0 + 3.2, z1 - 3.2), "w": Vector2(z0 + 3.2, z1 - t_out)}
+	var courses: Array = []
+	# String courses at the floor lines (just under each floor), and round the turrets.
+	for i in range(1, floors.size()):
+		var y: float = float(floors[i][0]) - 0.5
+		courses.append(y)
+		_edge_strips(p, s, y, 0.5, 0.22, K_DRESSED)
+		_edge_strips(p, s, y - 0.34, 0.18, 0.12, K_DRESSED)
+		for tq: Vector3 in turrets:
+			_cylinder(K_DRESSED, Vector3(tq.x, y - 0.25, tq.z), tq.y + 0.2, 0.5, 20, false)
+	# Turret feet: a battered skirt, and slits up the three solid turrets.
+	for tq: Vector3 in turrets:
+		_keep_skirt(Vector2(tq.x, tq.z), tq.y, f0, Vector2(p.x - tq.x, p.y - tq.z))
+	for k in 3:
+		var corner: Vector3 = turrets[k]
+		var ang0 := atan2(signf(corner.z - p.y), signf(corner.x - p.x))
+		var vs: Array = [38.0, 49.0, 61.0, 70.0]
+		for j in vs.size():
+			_keep_tloop(Vector2(corner.x, corner.z), corner.y, ang0 + (0.55 if j % 2 == 0 else -0.55), float(vs[j]), 1.5)
+	var pil_off := {"n": [-4.0, 4.0], "e": [-4.0, 4.0], "w": [-4.0, 4.0], "s": [-6.0, 6.0]}
+	var loop_off := {"n": [-7.5, 0.0, 7.5], "e": [-7.5, 7.5], "w": [-7.5, 0.0, 7.5], "s": [-3.6, 3.6]}
+	var k3_off := {"n": [-6.6, 6.6], "e": [-6.6, 6.6], "w": [-6.6, 6.6], "s": [-3.0, 3.0]}
+	var v1 := top - 4.3   # under the corbels
+	var faces := {}
+	for side: String in ["n", "s", "e", "w"]:
+		var f := _kface(side, p, s)
+		faces[side] = f
+		var c: float = f.c
+		var r2: Vector2 = rng[side]
+		var gaps: Array = []
+		# Dressed stone round every door.
+		for fl: Array in floors:
+			for dr: Array in fl[1]:
+				if dr[0] != side:
+					continue
+				var a := c + float(dr[1])
+				var w: float = dr[2]
+				var sill: float = fl[0]
+				if sill <= f0 + 0.1:
+					gaps.append([a - w * 0.5 - 0.5, a + w * 0.5 + 0.5])
+				for sg: float in [-1.0, 1.0]:
+					_fbox(K_DRESSED, f, a + sg * (w * 0.5 + 0.25), sill + (DOOR_H + 0.45) * 0.5, 0.14, 0.5, DOOR_H + 0.45, 0.28)
+				_fbox(K_DRESSED, f, a, sill + DOOR_H + 0.225, 0.16, w + 1.0, 0.45, 0.32)
+				# Fire at every door: an iron wall bracket with a torch each side, high on the jambs' outer
+				# side (above head height: nothing stands on the route), and at the ground doors a standing
+				# brazier each side, clear of the doorway and of the pilasters.
+				for sg: float in [-1.0, 1.0]:
+					_keep_torch(f, a + sg * float(f.su) * (w * 0.5 + 1.1), sill + 2.2)
+					if sill <= f0 + 0.1 and side == "e":   # not the south gate: its forecourt strip is the route
+						var bp := _kp(f, a + sg * float(f.su) * (w * 0.5 + 2.1), 0.0, 1.15)
+						_keep_brazier(Vector3(bp.x, _h(bp.x, bp.z), bp.z))
+		_keep_plinth(f, r2.x, r2.y, 0.3 if side == "s" else 0.42, f0, gaps)
+		_keep_quoins(f, r2, f0 + 2.7, top - 4.2)
+		var pw := 2.2 if side == "s" else 1.6
+		var po := 0.35 if side == "s" else 0.4
+		for o: float in pil_off[side]:
+			_keep_pilaster(f, c + o, pw, po, f0 + 0.4, v1)
+		# Windows, low to high: slits, small round heads, two-lights, tall traceried lights.
+		for o: float in loop_off[side]:
+			_kwin(f, c + o, f0 + 2.5, 0.16, 1.6, "rect", "glass0", 0.12, 0.2, 0.0)
+			_kuvquad(K_SOOT, f, c + o, f0 + 4.25, 1.6, 2.4, 0.05)
+			_kwin(f, c + o, float(floors[1][0]) + 3.0, 0.5, 1.4, "round", "glass0", 0.2, 0.22, 0.0)
+		for o: float in k3_off[side]:
+			_kwin(f, c + o, float(floors[2][0]) + 3.0, 1.4, 2.2, "round", "glass2", 0.2, 0.22, 1.5)
+			_kuvquad(K_RAIN, f, c + o, float(floors[2][0]) + 2.8, 2.2, 3.0, 0.05)
+		if side == "e" or side == "w":
+			for o: float in [-6.0, -2.0, 2.0, 6.0]:
+				_kwin(f, c + o, float(floors[3][0]) + 6.3, 1.5, 7.4, "point", "glass3", 0.22, 0.24, 4.7)
+				_kuvquad(K_RAIN, f, c + o, float(floors[3][0]) + 6.1, 2.4, 3.6, 0.05)
+			_keep_banner(f, c, float(floors[3][0]) + 5.4, 1.5, 12.2, 0.0)
+		elif side == "s":
+			for o: float in pil_off[side]:
+				_keep_banner(f, c + o, top - 4.6, 1.9, 14.0, po)
+		# Stone machicolations under the parapet, and the wash below them.
+		_keep_machicolation(f, r2.x, r2.y, top)
+		courses.sort()
+		var rc: Array = courses.duplicate()
+		rc.append(top - 4.1)
+		for y: float in rc:
+			var cnt := maxi(1, int(round((r2.y - r2.x) / 4.4)))
+			var cw := (r2.y - r2.x) / float(cnt)
+			for i in cnt:
+				_kuvquad(K_RAIN, f, r2.x + (float(i) + 0.5) * cw, y - 0.25, cw, 3.2, 0.05)
+	_keep_garderobe(faces["w"], -86.5)
+	_keep_garderobe(faces["n"], -2.0)
+	_keep_spire(p, top)
+	# The merlons, clad in a hair larger dressed stone (a paler top; the collision boxes stay as they are).
+	for s2: float in [-1.0, 1.0]:
+		for k in 8:
+			var t := lerpf(-0.42, 0.42, float(k) / 7.0)
+			var m1 := Vector3(p.x + t * s.x, top + 0.8, p.y + s2 * (s.z * 0.5 - 0.3))
+			if Vector2(m1.x, m1.z).distance_to(tc) > t_out + 0.8:
+				_box(K_DRESSED, Transform3D(Basis(), m1), Vector3(1.42, 1.62, 0.62), false)
+			var m2 := Vector3(p.x + s2 * (s.x * 0.5 - 0.3), top + 0.8, p.y + t * s.z)
+			if Vector2(m2.x, m2.z).distance_to(tc) > t_out + 0.8:
+				_box(K_DRESSED, Transform3D(Basis(), m2), Vector3(0.62, 1.62, 1.42), false)
+	# The roof's west parapet (the collision box 0.6 x 1.0 x 20.8 at x -12): its coping stone, drawn.
+	var pe := t_out + 0.4
+	_box(K_DRESSED, Transform3D(Basis(), Vector3(x0 + 0.3, top + 1.06, (z0 + z1 - pe) * 0.5)), Vector3(0.78, 0.12, z1 - z0 - pe + 0.1), false)
+	_box(K_DRESSED, Transform3D(Basis(), Vector3(x0 + 0.3, top + 0.5, (z0 + z1 - pe) * 0.5)), Vector3(0.64, 1.02, z1 - z0 - pe + 0.02), false)
+
+
+## A turret's battered foot: a frustum skirt from the ground up to f0 + 2.5, on the outside half only
+## (`inward`: from the turret towards the keep's middle).
+func _keep_skirt(c: Vector2, r: float, f0: float, inward: Vector2) -> void:
+	var segs := 20
+	var top_v := f0 + 2.5
+	var st := _st(K_PLINTH, Vector3(c.x, f0, c.y))
+	var sd := _st(K_DRESSED, Vector3(c.x, f0, c.y))
+	for i in segs:
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		var dm := Vector2(d0.x + d1.x, d0.z + d1.z).normalized()
+		if dm.dot(inward.normalized()) > 0.3:
+			continue
+		var cc := Vector3(c.x, 0, c.y)
+		var u0 := TAU * r * float(i) / float(segs) * 0.4167
+		var u1 := TAU * r * float(i + 1) / float(segs) * 0.4167
+		var t0 := cc + d0 * r + Vector3.UP * top_v
+		var t1 := cc + d1 * r + Vector3.UP * top_v
+		var b0 := cc + d0 * (r + 0.3) + Vector3.UP * f0
+		var b1 := cc + d1 * (r + 0.3) + Vector3.UP * f0
+		var want := (d0 + d1) + Vector3.UP * 0.3
+		_ktri_uv(st, t0, t1, b1, Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), want)
+		_ktri_uv(st, t0, b1, b0, Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1), want)
+		var lip := Vector3.UP * 0.3
+		var q0 := cc + d0 * (r + 0.1) + Vector3.UP * top_v
+		var q1 := cc + d1 * (r + 0.1) + Vector3.UP * top_v
+		_kqf(sd, q0, q1, q1 + lip, q0 + lip, d0 + d1)
 
 
 # ---- underground rooms and tunnels -------------------------------------------------------

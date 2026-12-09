@@ -124,6 +124,10 @@ var _plunging := false
 var _buffered := &""
 var _buffer_timer := 0.0
 var _dodge_held := -1.0
+## Last input was a gamepad: the stick runs by itself instead of needing shift.
+var _using_pad := false
+## Shift / gamepad B held past the roll tap: sprinting (tests may set it to fake the key).
+var _sprint_held := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
@@ -235,6 +239,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group(&"player")
 	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
+	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
+	model.walk_relax = tuning.walk_relax  # laid-back stroll posture (StrideScale)
 	_make_lantern()
 	# The body itself never rotates; only the visible model turns.
 	if net_pos != Vector3.ZERO:
@@ -909,43 +915,151 @@ func set_level(new_level: int) -> void:
 
 
 ## Grab a ladder (from the bottom, or from the top if you're up there).
+## From the bottom you step onto the rungs; from the top you walk to the edge, turn
+## round and lower yourself onto them. At the top you pull up, step off and walk clear.
 func start_climb(l: Ladder) -> void:
 	if state != State.MOVE:
 		return
 	_ladder = l
 	var base_y := l.global_position.y
-	_climb_h = l.height if global_position.y > base_y + l.height * 0.5 else 0.0
+	var from_top := global_position.y > base_y + l.height * 0.5
+	_climb_h = l.height if from_top else 0.0
 	velocity = Vector3.ZERO
 	is_sprinting = false
 	_stop_blocking()
 	targeting.clear()
-	model.face_instantly(l.facing())
+	_climb_stage = ClimbStage.MOUNT
+	_climb_t = 0.0
+	_climb_to = l.climb_point(_climb_h)
+	_climb_from = global_position
+	_climb_walk = 0.0
+	if from_top:
+		# walk to the edge from where you stand (at most 2 m of it is shown)
+		var away := Vector3(_climb_from.x - _climb_to.x, 0.0, _climb_from.z - _climb_to.z)
+		if away.length() > 2.0:
+			_climb_from = _climb_to + away.normalized() * 2.0
+			global_position = _climb_from
+			reset_physics_interpolation()
+		_climb_from.y = _climb_to.y
+		_climb_walk = maxf(away.length() / CLIMB_WALK_SPEED, 0.2) if away.length() <= 2.0 else 2.0 / CLIMB_WALK_SPEED
+	else:
+		model.face_instantly(l.facing())
 	_set_state(State.CLIMB)
 
 
 const CLIMB_SPEED := 1.8
+const CLIMB_WALK_SPEED := 1.4
+## Seconds to turn round and take hold, and to pull up over the top.
+const CLIMB_TURN := 0.3
+const CLIMB_PULL_UP := 0.4
+
+enum ClimbStage { MOUNT, CLIMB, EXIT }
+var _climb_stage := ClimbStage.CLIMB
+var _climb_t := 0.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _climb_walk := 0.0
+var _climb_exit_dur := 1.0
+
+
+func _climb_pose(h: float) -> void:
+	model.ladder_pose(true, _ladder.global_transform, h, _ladder.rail_top(), Ladder.RUNG_GAP)
 
 
 func _state_climb(delta: float) -> void:
 	if not is_instance_valid(_ladder):
 		_set_state(State.MOVE)
 		return
-	var v := -_move_input().y
-	_climb_h = clampf(_climb_h + v * CLIMB_SPEED * delta, 0.0, _ladder.height)
-	global_position = _ladder.climb_point(_climb_h)
 	velocity = Vector3.ZERO
+	_climb_t += delta
+	match _climb_stage:
+		ClimbStage.MOUNT:
+			_climb_mount(delta)
+		ClimbStage.CLIMB:
+			_climb_rungs(delta)
+		ClimbStage.EXIT:
+			_climb_exit(delta)
+
+
+func _climb_mount(delta: float) -> void:
+	if _climb_t < _climb_walk:
+		# walking to the edge, facing the way you go
+		var k := _climb_t / _climb_walk
+		global_position = _climb_from.lerp(_climb_to, k)
+		model.turn_smooth(_climb_to - _climb_from, 12.0, 360.0, delta)
+		model.update_locomotion(CLIMB_WALK_SPEED, false, true)
+		model.ladder_pose(false)
+		return
+	# turn round and take hold (from the bottom there is no walk: you only step onto it)
+	global_position = _climb_to
+	var turned := _climb_t - _climb_walk
+	model.turn_smooth(_ladder.facing(), 14.0, 540.0, delta)
+	model.update_locomotion(0.0, false, false)
+	_climb_pose(_climb_h)
+	if turned >= CLIMB_TURN:
+		model.face_instantly(_ladder.facing())
+		_climb_stage = ClimbStage.CLIMB
+		_climb_t = 0.0
+
+
+func _climb_rungs(delta: float) -> void:
+	var v := -_move_input().y
+	if absf(v) > 0.1:
+		_climb_h = clampf(_climb_h + v * CLIMB_SPEED * delta, 0.0, _ladder.height)
+	else:
+		# stop with both hands and both feet on rungs
+		var rest := clampf(roundf(_climb_h / Ladder.RUNG_GAP) * Ladder.RUNG_GAP, 0.0, _ladder.height)
+		_climb_h = move_toward(_climb_h, rest, CLIMB_SPEED * 0.5 * delta)
+	global_position = _ladder.climb_point(_climb_h)
 	model.face_instantly(_ladder.facing())
-	model.play(&"ual2/ClimbUp_1m", 0.15, absf(v) * 1.2)
+	model.update_locomotion(0.0, false, false)
+	_climb_pose(_climb_h)
 	if _consume(&"jump"):
 		# Let go.
 		global_position += -_ladder.facing() * 0.4
 		_enter_air(false)
 		return
 	if _climb_h >= _ladder.height and v > 0.0:
+		_climb_stage = ClimbStage.EXIT
+		_climb_t = 0.0
+		_climb_from = _ladder.climb_point(_ladder.height)
+		_climb_to = _ladder.top_exit_point()
+		var flat := Vector2(_climb_to.x - _climb_from.x, _climb_to.z - _climb_from.z).length()
+		_climb_exit_dur = CLIMB_PULL_UP + clampf(flat / CLIMB_WALK_SPEED, 0.5, 1.8)
+	elif _climb_h <= 0.0 and v < 0.0:
+		_set_state(State.MOVE)
+
+
+## Top of the ladder: one more step up the rungs, a heave, then step off and walk clear.
+func _climb_exit(delta: float) -> void:
+	var walk_dur := _climb_exit_dur - CLIMB_PULL_UP
+	if _climb_t < CLIMB_PULL_UP:
+		var k := _climb_t / CLIMB_PULL_UP
+		var up := sin(PI * 0.5 * k) * 0.12
+		global_position = _climb_from + Vector3(0.0, up, 0.0)
+		model.face_instantly(_ladder.facing())
+		model.update_locomotion(0.0, false, false)
+		# the next hand-over-hand step goes past the top: one rung more
+		_climb_pose(_ladder.height + Ladder.RUNG_GAP * k)
+		return
+	var k2 := clampf((_climb_t - CLIMB_PULL_UP) / walk_dur, 0.0, 1.0)
+	var path := _climb_to - _climb_from
+	var flat_dir := Vector3(path.x, 0.0, path.z)
+	var eased := smoothstep(0.0, 1.0, k2)
+	var pos := _climb_from + path * eased
+	pos.y = lerpf(_climb_from.y + 0.12, _climb_to.y, eased) + sin(PI * clampf(k2 * 2.0, 0.0, 1.0)) * 0.05
+	global_position = pos
+	# hands let go early in the walk, the body turns toward where it's going
+	if k2 < 0.25:
+		_climb_pose(_ladder.height + Ladder.RUNG_GAP)
+	else:
+		model.ladder_pose(false)
+	if flat_dir.length() > 0.05:
+		model.turn_smooth(flat_dir, 12.0, 360.0, delta)
+	model.update_locomotion(minf(flat_dir.length() / walk_dur, 2.2), false, true)
+	if _climb_t >= _climb_exit_dur:
 		global_position = _ladder.top_exit_point()
 		reset_physics_interpolation()
-		_set_state(State.MOVE)
-	elif _climb_h <= 0.0 and v < 0.0:
 		_set_state(State.MOVE)
 
 
@@ -1383,6 +1497,11 @@ func _state_cast(delta: float) -> void:
 # --- Input --------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Keyboard runs by default (shift held sprints, caps lock held walks); a gamepad stick keeps its analog walk / run.
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_using_pad = true
+	elif event is InputEventKey and event.pressed:
+		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
 	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6.
@@ -1445,10 +1564,11 @@ func _has_buffered(action: StringName) -> bool:
 	return _buffered == action and _buffer_timer > 0.0
 
 
-## Shift / gamepad B: tap to roll (on release), hold to sprint.
+## Shift / gamepad B: a tap rolls, holding it sprints (for as long as it is held).
 func _read_dodge_button(delta: float) -> void:
 	if Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
+		_sprint_held = false
 		return
 	if Input.is_action_just_pressed("dodge_sprint"):
 		_dodge_held = 0.0
@@ -1459,6 +1579,7 @@ func _read_dodge_button(delta: float) -> void:
 			if _dodge_held < tuning.dodge_hold_time:
 				_buffer(&"roll")
 			_dodge_held = -1.0
+	_sprint_held = _dodge_held >= tuning.dodge_hold_time
 
 
 func _move_input() -> Vector2:
@@ -1473,8 +1594,13 @@ func _input_direction() -> Vector3:
 	return camera_rig.flat_basis() * Vector3(v.x, 0.0, v.y)
 
 
+## Running is the default pace; holding the walk key (caps lock) slows to a walk.
+func _wants_run() -> bool:
+	return not Input.is_action_pressed("walk")
+
+
 func _wants_sprint() -> bool:
-	return _dodge_held >= tuning.dodge_hold_time
+	return _sprint_held
 
 
 ## Which ability slot is waiting in the input buffer (-1 = none).
@@ -1614,6 +1740,8 @@ func _tick_effects(delta: float) -> void:
 
 
 func _set_state(new_state: State) -> void:
+	if state == State.CLIMB and new_state != State.CLIMB:
+		model.ladder_pose(false)
 	# Leaving a cast by any road (stagger, guard break, roll, down, death...) interrupts
 	# a channel that has not released yet. The caster knows whether one is running.
 	if state == State.CAST and new_state != State.CAST and caster != null:
@@ -1734,7 +1862,12 @@ func _state_move(delta: float) -> void:
 	# Crouch is a toggle on the ground; blocking, sprinting, heavy load and deep water stand you up.
 	if Input.is_action_just_pressed("crouch") and not (Net.typing or Net.in_menu) and is_on_floor():
 		is_crouching = not is_crouching and not is_blocking and not overloaded and _water_mult() >= 1.0
-	is_walking = Input.is_action_pressed("walk") or (amount > 0.0 and amount < tuning.walk_stick_threshold)
+	# WASD runs; holding shift sprints, holding caps lock walks; a gamepad stick runs at full tilt (walks when gentle).
+	var run_wanted := _wants_run() or _wants_sprint()
+	if _using_pad:
+		is_walking = not run_wanted or (amount > 0.0 and amount < tuning.walk_stick_threshold)
+	else:
+		is_walking = not run_wanted
 	is_sprinting = _wants_sprint() and amount > 0.3 and not overloaded and not _sprint_locked \
 			and stamina > 0.0 and not is_blocking
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
@@ -2857,7 +2990,7 @@ const LANTERN_POWER := 2.2
 func _make_lantern() -> void:
 	_lantern = OmniLight3D.new()
 	_lantern.name = "Lantern"
-	_lantern.position = Vector3(0.28, 1.0, 0.12)
+	_lantern.position = Vector3(0.0, 1.1, 0.0)  # fixed on the player, so it never swings or shimmers as you move
 	_lantern.light_color = Color(1.0, 0.68, 0.38)
 	_lantern.omni_range = 15.0
 	_lantern.omni_attenuation = 1.0
@@ -2865,7 +2998,7 @@ func _make_lantern() -> void:
 	_lantern.light_energy = 0.0
 	_lantern.visible = false
 	_lantern.shadow_enabled = false
-	$Visual.add_child(_lantern)
+	add_child(_lantern)
 
 
 func lantern_lit() -> bool:
@@ -2876,9 +3009,8 @@ func _update_lantern(delta: float) -> void:
 	var want := maxf(smoothstep(0.35, 0.8, DayNight.night), 0.85 * smoothstep(0.2, 0.8, DayNight.cave)) * (0.0 if state == State.DEAD else 1.6)
 	_lantern_glow = move_toward(_lantern_glow, want, delta * 1.5)
 	_lantern.visible = _lantern_glow > 0.01
-	# A gentle flicker (not tied to position: running used to shift the phase and make it shimmer).
-	var t := Time.get_ticks_msec() * 0.001
-	_lantern.light_energy = _lantern_glow * LANTERN_POWER * (0.97 + 0.03 * sin(t * 5.0) * sin(t * 2.3))
+	# Steady glow: no flicker (it read as a flashing light while moving at night).
+	_lantern.light_energy = _lantern_glow * LANTERN_POWER
 
 
 ## ID of the armor worn in a slot ("head", "chest", "legs", "hands", "feet", "cloak") that has a 3D model, or empty.

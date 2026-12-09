@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_mr4dq"]
-[ext_resource type="Resource" path="res://data/items/armor/item_tattered_cloak.tres" id="2_wo6oj"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="3_203t1"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_ki1xi"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_7rvn6"]
@@ -53,7 +52,6 @@ chest = ExtResource("1_mr4dq")
 hands = ExtResource("6_rxq6l")
 legs = ExtResource("7_whkak")
 feet = ExtResource("5_7rvn6")
-cloak = ExtResource("2_wo6oj")
 item_level = Vector2i(4, 7)
 materials = Array[ExtResource("3_203t1")]([SubResource("Resource_p3ute"), SubResource("Resource_1o20u")])
 consumables = Array[ExtResource("3_203t1")]([SubResource("Resource_m4csd")])

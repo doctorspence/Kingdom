@@ -1,7 +1,9 @@
 extends Node3D
-## An item lying on the ground: a small glowing box, a light beam colored by
-## rarity (Uncommon and up), and its name when you're close. Interact to pick
-## it up. A won roll reserves it for the winner.
+## An item lying on the ground: its own 3D model with a faint shimmer, a light
+## beam colored by rarity (Uncommon and up), and its name when you're close.
+## Interact to pick it up. A won roll reserves it for the winner.
+
+const LootModel := preload("res://game/items/loot_model.gd")
 
 var drop_id := 0
 var item: ItemInstance
@@ -10,24 +12,15 @@ var owner_peer := 0
 var owner_name := ""
 
 var _label: Label3D
-var _bob := 0.0
+var _model: Node3D
+var _shimmer: StandardMaterial3D
+var _time := 0.0
 
 
 func _ready() -> void:
 	add_to_group(&"interactables")
 	var color := item.color()
-	var box := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.35, 0.2, 0.35)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = item.base.icon_color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 0.6
-	mesh.material = mat
-	box.mesh = mesh
-	box.position.y = 0.15
-	add_child(box)
+	_add_model(color)
 	if item.rarity >= ItemInstance.Rarity.UNCOMMON:
 		var beam := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
@@ -48,9 +41,9 @@ func _ready() -> void:
 		add_child(beam)
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = 0.6 + 0.4 * item.rarity
+	light.light_energy = 0.25 + 0.4 * item.rarity
 	light.omni_range = 2.5
-	light.position.y = 0.5
+	light.position.y = 0.8
 	add_child(light)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -63,9 +56,54 @@ func _ready() -> void:
 	add_child(_label)
 
 
+## The item itself, lying at a random angle (the same on every player's screen).
+func _add_model(color: Color) -> void:
+	_model = LootModel.build(item.base)
+	if _model == null:  # no model at all: a plain bundle
+		var bundle := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.35, 0.2, 0.35)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = item.base.icon_color
+		mesh.material = mat
+		bundle.mesh = mesh
+		bundle.position.y = 0.1
+		_model = Node3D.new()
+		_model.add_child(bundle)
+	_shimmer = StandardMaterial3D.new()
+	_shimmer.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shimmer.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shimmer.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_shimmer.albedo_color = Color(color.r, color.g, color.b, 0.02)
+	for m in _model.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = _shimmer
+	add_child(_model)
+	_model.rotation.y = fposmod(drop_id * 2.39996, TAU)
+	_settle.call_deferred()
+
+
+## Rest the model on the ground under it, tipped with the slope.
+func _settle() -> void:
+	if not is_inside_tree():
+		return
+	var from := global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 3.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var normal: Vector3 = hit.normal
+	if normal.y < 0.6:
+		return  # a wall or an edge: leave it level
+	var yaw := _model.rotation.y
+	_model.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, normal.normalized())) * Basis(Vector3.UP, yaw),
+			Vector3(global_position.x, (hit.position as Vector3).y, global_position.z))
+	_model.reset_physics_interpolation()
+
+
 func _process(delta: float) -> void:
-	_bob += delta
-	get_child(0).position.y = 0.15 + sin(_bob * 2.0) * 0.04
+	_time += delta
+	# a glint that comes and goes, so the item still reads as itself most of the time
+	_shimmer.albedo_color.a = 0.01 + 0.09 * pow(maxf(0.0, sin(_time * 2.2)), 6.0)
 	var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
 	_label.visible = me != null and me.global_position.distance_to(global_position) < 8.0
 	_label.text = item.display_name() + ("  (rolling...)" if rolling else ("  (%s's)" % owner_name if owner_peer != 0 else ""))

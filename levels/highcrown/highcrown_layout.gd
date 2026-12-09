@@ -33,6 +33,8 @@ const NORTH_Z := -102.6
 const RULE_Z := -5.4
 const KEEP := Vector2(0, -84.5)   # its corner turrets clear the north wall walk
 const POSTERN_X := 36.0
+## Ground height where the back slope reaches the Mire (z -230): the Mire's causeway edge.
+const NORTH_EDGE_Y := 10.3
 
 ## Level ground, applied in order (later wins): [x0, z0, x1, z1, height, blend m].
 static var TERRACES := [
@@ -524,8 +526,7 @@ static var FOG_GATES := [
 	["GateYardFog", &"enemy_hc_odo_vane", Vector3(0, SIEGE_Y, 80.55), 7.0, 6.5, 0.0],
 	["GreatHallFog", &"enemy_hc_aldous_grey", Vector3(0, INNER_Y, -26.7), 6.0, 4.2, 0.0],
 	["ReliquaryFog", &"enemy_hc_aubrecht", Vector3(0, DEPTHS_Y, -59.6), 4.0, 4.0, 0.0],
-	# Spans the hall between the sarcophagi rows, south of the east and west doors; yaw 180 puts its arena (-Z side) to the south.
-	["CryptFog", &"enemy_hc_vigil_knight", Vector3(-68.4, DEPTHS_Y, -23.5), 14.0, 6.0, 180.0],
+	# The Hollow Templar (enemy_hc_vigil_knight) has no fog gate: the crypt's south end is too small to wall off (owner, 2026-12-04).
 ]
 ## The Throne Hall's fog (C32; wired in stage 9, with Aldous's move to the throne, as a fog gate on the boss id
 ## enemy_hc_aldous_grey / the new flag): [name, position, width, height, yaw]. The plan puts it at z -93.6, 1.1 m past the

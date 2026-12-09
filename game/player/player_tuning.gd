@@ -11,9 +11,20 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var max_health := 100.0
 
 @export_group("Speeds (meters per second)")
-@export var walk_speed := 1.5
-@export var run_speed := 5.8
-@export var sprint_speed := 8.0
+## Walking is an easy stroll ("RP walk"), a little quicker than crouching
+## (crouch_speed): ~141 steps a minute.
+@export var walk_speed := 2.6
+## Walking steps are this much longer than the walk animation's own (1 = as
+## animated). Longer = the legs cycle slower for the same speed, feet planted.
+## Relaxed, one step cycle covers about 1.34 m x walk_stride (tests/stride_scale_check.gd),
+## so steps a minute = walk_speed / (1.34 * walk_stride) * 120: 2.6 m/s at 1.65 = ~141.
+## Past ~1.8 the foot starts lifting high again.
+@export_range(1.0, 2.0) var walk_stride := 1.65
+## How laid back the walk looks: upright back, weight rolling foot to foot,
+## easy arms (0 = the walk animation as it is).
+@export_range(0.0, 1.0) var walk_relax := 1.0
+@export var run_speed := 6.3
+@export var sprint_speed := 8.6
 ## Movement speed while locked on to a target (strafing), going forward.
 @export var lock_on_speed := 5.0
 ## Combat stance (locked on or guarding): backing away is this share of forward speed ...
@@ -248,8 +259,8 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_group("Input feel")
 ## A button pressed slightly early (during a roll) still counts (seconds).
 @export var input_buffer_time := 0.2
-## Gamepad B held longer than this is a sprint, not a roll (seconds).
-@export var dodge_hold_time := 0.25
+## Shift / gamepad B held longer than this is a sprint, not a roll (seconds).
+@export var dodge_hold_time := 0.2
 
 
 func load_tier(load_ratio: float) -> LoadTier:

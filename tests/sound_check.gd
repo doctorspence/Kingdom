@@ -49,7 +49,9 @@ func _run() -> void:
 
 	n = Audio.played_count
 	Input.action_press("move_forward")
+	Input.action_press("dodge_sprint")  # shift held = run (WASD alone walks)
 	await _seconds(2.2)
+	Input.action_release("dodge_sprint")
 	Input.action_release("move_forward")
 	_check("running makes footsteps (%d sounds)" % (Audio.played_count - n), Audio.played_count - n >= 3)
 

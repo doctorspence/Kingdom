@@ -32,6 +32,7 @@ const STYLES := {
 	"hood": ["cloth", Color(0.228, 0.153, 0.100)],
 	"wrap": ["wrap", Color(0.435, 0.380, 0.275)],
 	"wrap_turn": ["wrap", Color(0.485, 0.425, 0.310)],
+	"legwrap": ["legwrap", Color(0.420, 0.380, 0.300)],   # cloth wound round the shins (wrapped boots)
 	"vest": ["leather", Color(0.215, 0.145, 0.088)],
 	"trim": ["leather", Color(0.150, 0.100, 0.062)],
 	"lace": ["leather", Color(0.420, 0.340, 0.215)],
@@ -79,7 +80,7 @@ const STYLES := {
 }
 
 ## What the black stone gives off.
-const STONE_LIGHT := Color(0.52, 0.20, 0.86)
+const STONE_LIGHT := Color(0.35, 0.95, 0.45)   # StoneGlow.EMISSION (the shared toxic green)
 ## Skin that Harl's marks can run through.
 const SKIN_STYLES := ["skin", "hand", "finger", "face", "nose", "ear"]
 
@@ -210,7 +211,7 @@ static func _mix(a: Color, b: Color, t: float) -> Color:
 
 ## 1 on a dashed stitch line `at` meters from either end of v.
 static func _stitch(uv: Vector2, line: float) -> float:
-	if absf(uv.y - line) < 0.0021 and fposmod(uv.x, 0.015) < 0.008:
+	if absf(uv.y - line) < 0.0032 and fposmod(uv.x, 0.018) < 0.010:
 		return 1.0
 	return 0.0
 
@@ -268,7 +269,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.05 * soft + 0.025 * stroke)
 			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35)
 			var grime := smoothstep(0.35, 0.75, nz.blob(p, 0.03, 9.0))
-			col = _mix(col, Color(0.34, 0.25, 0.16), grime * 0.35)
+			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3))
 			if name_ == "finger" or name_ == "hand":
 				# knuckles and dirty nails
 				var x := absf(p.x)
@@ -327,8 +328,8 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 				col = _mix(col, Color(0.058, 0.050, 0.052) * (1.0 + 0.30 * stroke), dusty * 0.97)
 			var vein := _vein(name_, p, nz, opts)
 			if vein > 0.0:
-				col = _mix(col, col * Color(0.70, 0.60, 0.86), smoothstep(0.0, 0.5, vein) * 0.8)
-				col = _mix(col, Color(0.085, 0.030, 0.140), smoothstep(0.30, 0.85, vein))
+				col = _mix(col, col * Color(0.66, 0.84, 0.64), smoothstep(0.0, 0.5, vein) * 0.8)
+				col = _mix(col, Color(0.030, 0.105, 0.045), smoothstep(0.30, 0.85, vein))
 		"eye":
 			var d := absf(absf(p.x) - 0.031)
 			if Body.F.eye == "dark":
@@ -353,14 +354,14 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			var fold_k := 0.11 if name_ in ["tunic_skirt", "cowl", "cloak"] else 0.065
 			col = col * (1.0 + 0.09 * soft + 0.045 * stroke + fold_k * fold)
 			col = _mix(col, col * Color(1.30, 1.24, 1.10), smoothstep(0.78, 1.0, fold) * 0.35)
-			col = _mix(col, col * Color(0.72, 0.74, 0.72), smoothstep(0.35, 0.8, nz.blob(p, 0.14, 6.0)) * 0.6)
+			col = _mix(col, col * Color(0.72, 0.74, 0.72), smoothstep(0.35, 0.8, nz.blob(p, 0.14, 6.0)) * 0.35)
 			# coarse weave
 			if fposmod(p.y, 0.010) < 0.0035:
 				col = col * 0.955
 			# mud and grease, heavier toward the ground
 			var low := smoothstep(1.0, 0.35, p.y)
 			var mud := smoothstep(0.62 - low * 0.5, 0.95 - low * 0.35, nz.blob(p, 0.055, 12.0) * 0.6 + dab * 0.4 + 0.1)
-			col = _mix(col, DIRT, mud * 0.6)
+			col = _mix(col, DIRT, mud * 0.38)
 			if name_ == "tunic_skirt":
 				col = _mix(col, DIRT, smoothstep(size.y - 0.085, size.y, uv.y) * 0.45)
 				col = _mix(col, col * 1.35, _stitch(uv, 0.028) * 0.8)
@@ -426,12 +427,21 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			if s < 0.13:
 				col = col * 0.55
 			col = _mix(col, DIRT, smoothstep(0.15, 0.75, nz.blob(p, 0.035, 5.0)) * 0.55)
+		"legwrap":
+			# strips of cloth wound slanting round the shin, each turn shadowed under the next
+			var ang := atan2(p.z + 0.02, absf(p.x) - 0.094)
+			var s := fposmod((p.y + ang * 0.0095) / 0.032, 1.0)
+			col = col * (1.0 + 0.10 * soft + 0.07 * stroke)
+			col = col * (0.78 + 0.36 * smoothstep(0.0, 0.55, s))
+			if s < 0.12:
+				col = col * 0.55
+			col = _mix(col, DIRT, smoothstep(0.1, 0.7, nz.blob(p, 0.035, 7.0) + smoothstep(0.30, 0.10, p.y) * 0.4) * 0.5)
 		"leather", "boot":
 			col = col * (1.0 + 0.13 * soft + 0.06 * stroke)
 			# scuffed through to the tan underneath
 			var wear := smoothstep(0.28, 0.72, nz.blob(p, 0.032, 17.0) * 0.75 + stroke * 0.35)
 			col = _mix(col, col * Color(1.42, 1.36, 1.22), wear * 0.5)
-			col = _mix(col, col * 0.68, smoothstep(0.35, 0.85, nz.blob(p, 0.06, 23.0)) * 0.7)
+			col = _mix(col, col * 0.68, smoothstep(0.35, 0.85, nz.blob(p, 0.06, 23.0)) * 0.42)
 			var scratch := nz.blob(Vector3(p.x * 4.0 + p.y * 3.0, p.y * 0.5 - p.x * 0.4, p.z * 4.0), 0.022, 31.0)
 			if scratch > 0.88:
 				col = col * Color(1.32, 1.26, 1.12)
@@ -508,10 +518,19 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 
 	if family == "flame":
 		return col
-	# painted light: warm from above and in front, cool underneath; shadow where layers meet
-	var lit := clampf(n.y * 0.55 + n.z * 0.20 + n.x * 0.08 + 0.52, 0.0, 1.0)
-	col = col * _mix(Color(0.70, 0.71, 0.76), Color(1.09, 1.07, 1.02), lit)
-	var shadow := smoothstep(0.42, 0.98, ao)
-	col = col * _mix(Color(0.50, 0.45, 0.44), Color(1, 1, 1), shadow)
+	# classic MMO colour (2026-11-29, owner): clean, saturated colour blocks; skin and metal stay near
+	# their own colour
+	if family in ["cloth", "leather", "boot", "wrap", "legwrap", "rope", "wood", "rim", "timber", "haft"]:
+		col.s = minf(col.s * 1.62, 1.0)
+		col.v = minf(col.v * 1.14, 1.0)
+	elif family in ["hair", "skin", "face"]:
+		col.s = minf(col.s * 1.12, 1.0)
+	# painted light, strong enough that the model looks lit even in flat light: warm from above and
+	# in front, cool and dark underneath, a bright top on every upward face, deep shadow where layers meet
+	var lit := clampf(n.y * 0.62 + n.z * 0.22 + n.x * 0.08 + 0.50, 0.0, 1.0)
+	col = col * _mix(Color(0.54, 0.55, 0.66), Color(1.22, 1.17, 1.06), lit)
+	col = _mix(col, col * Color(1.24, 1.20, 1.10), smoothstep(0.72, 0.98, n.y) * 0.4)
+	var shadow := smoothstep(0.40, 0.98, ao)
+	col = col * _mix(Color(0.34, 0.30, 0.31), Color(1, 1, 1), shadow)
 	col.a = 1.0
 	return col

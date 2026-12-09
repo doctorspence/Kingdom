@@ -169,11 +169,7 @@ func glint(where: Vector3, color: Color, parent: Node3D = null, strength := 1.0)
 		_world().add_child(mi)
 		mi.global_position = where
 	mi.scale = Vector3.ONE * 0.1
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.light_energy = 3.0 * strength
-	light.omni_range = 3.0
-	mi.add_child(light)
+	# (No real light here: the point light made the whole scene flash when enemies attacked.)
 	var tween := mi.create_tween()
 	tween.tween_property(mi, "scale", Vector3.ONE * 1.6 * strength, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.3)

@@ -38,6 +38,15 @@ const HEALTH_PER_EXTRA_PLAYER := 0.6
 const POISE_PER_EXTRA_PLAYER := 0.25
 ## At most this many enemies attack the same player at once; the rest circle.
 const MAX_ATTACKERS := 2
+## Enemy swings play this much faster than their authored timing (wind-up, hit, recovery, lunge).
+const SWING_SPEED := 2.1
+## Pause between enemy attacks is scaled by this (below 1 = they come back at you quicker).
+const COOLDOWN_SCALE := 0.45
+## Closing in on a target (chase run/walk) is this much faster than the authored speeds.
+const CHASE_SPEED_SCALE := 1.55
+## While a swing winds up and lands, the enemy keeps stepping after you at this speed, so
+## one step back (tapping S) no longer dodges it. Stops once the target is in reach.
+const SWING_PURSUIT_SPEED := 3.2
 ## Seconds to draw the sword from the hip when it sets off (stage 7).
 const DRAW_TIME := 0.5
 ## A blow that lands while it is winding up a swing does this much more balance damage.
@@ -161,6 +170,18 @@ var _string_parries := 0  # blows of this attack that were deflected (all of the
 ## What it does on its post before a fight: calm idles, huddles, sheathed weapons (EnemyPost).
 var post: EnemyPost
 var fight: EnemyFight  # stance, taunts and hurt look in a fight (enemy_fight.gd)
+## Faction fights (enemy_rivals.gd): the enemy of the other side it is fighting, while
+## no player has its attention.
+var rivals: EnemyRivals
+var rival: Enemy:
+	set(v):
+		var was := rival != null
+		rival = v
+		if was != (v != null) and is_inside_tree() and multiplayer.has_multiplayer_peer() and _is_host():
+			_net_rival_armed.rpc(v != null)
+var _rival_armed := false  # clients: the host says it is in a rival fight (weapon out)
+var _hurt_by := {}  # network ids of players who have damaged it since it last reset
+var _rival_blow := false  # the last blow it took came from a rival, not a player
 var _alarm_time := -1.0  # noticed a player: seconds left to get ready (< 0 = not alarmed)
 var _alarm_horn := true  # when ready, a caller may still blow its horn
 ## Awareness (host only): player network id -> 0..1, and seconds since it last
@@ -207,6 +228,7 @@ func _ready() -> void:
 		model.guard_style = _guard_style()
 	post = EnemyPost.new(self)
 	fight = EnemyFight.new(self)
+	rivals = EnemyRivals.new(self)
 	if data.keep_distance > 0.0:
 		model.stow_places = {"r": "bow", "l": "back"}
 	max_health = data.max_health
@@ -248,6 +270,9 @@ func _reset() -> void:
 	_poise = max_poise
 	_cooldown = 0.5
 	target = null
+	rival = null
+	_hurt_by.clear()
+	_rival_blow = false
 	effects.clear_all()
 	threat.clear()
 	_taunt_time = 0.0
@@ -623,6 +648,9 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	_net_number.rpc(damage, hit.is_crit)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	_hitstop = maxf(_hitstop, hit.hit_stop)
+	_rival_blow = hit.attacker is Enemy
+	if hit.attacker is Player and damage > 0.0:
+		_hurt_by[hit.attacker.get_multiplayer_authority()] = true
 	if hit.attacker is Player:
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
@@ -967,6 +995,29 @@ func _state_idle(delta: float) -> void:
 	if _alarm_time >= 0.0:
 		_get_ready(delta)
 		return
+	# Fighting a rival of the other side (EnemyRivals): a player close by, or one it
+	# has fully noticed, takes over; otherwise the rival fight goes on.
+	if rival:
+		var near := rivals.player_close()
+		if near:
+			rivals.stop()
+			_aggro(near)
+			return
+		if rivals.tick(delta):
+			return
+	# A patrol that waits for a player to come near before it sets off (SpawnPoint).
+	if has_meta(&"wait_for_player") and patrol_points.size() >= 2:
+		if _player_within(get_meta(&"wait_for_player")):
+			remove_meta(&"wait_for_player")
+			if _patrol_i == 0:
+				_patrol_i = 1  # it stood at the first point: straight off to the next
+		else:
+			_move(Vector3.ZERO, delta)
+			model.play(model.idle_anim, 0.25)
+			var p0 := _find_player()
+			if p0:
+				_notice(p0)
+			return
 	# Walk the patrol route, or stand guard.
 	if patrol_points.size() >= 2 and post.enabled:
 		post.patrol(delta)  # side by side, stopping at corners to look around
@@ -1004,6 +1055,8 @@ func _state_idle(delta: float) -> void:
 		_spotted(seen)
 	elif _top_awareness() >= SUSPICIOUS_AT:
 		_become_suspicious()
+	else:
+		rivals.scan(delta)
 
 
 ## The meter is full: a red "!", then the usual notice.
@@ -1206,19 +1259,26 @@ func _update_sheath() -> void:
 	if post == null or not post.enabled:
 		return
 	post.update_torch()
-	if state == State.IDLE:
+	var rival_fight := rival != null or _rival_armed
+	if state == State.IDLE and not rival_fight:
 		model.sheathe(true)
-	elif state == State.CHASE or state == State.SUSPICIOUS:
+	elif state == State.CHASE or state == State.SUSPICIOUS or state == State.IDLE:
 		model.draw_weapon(DRAW_TIME)
 	elif state != State.DEAD:
 		model.finish_draw()
 		model.sheathe(false)
 
 
+@rpc("authority", "call_remote", "reliable")
+func _net_rival_armed(on: bool) -> void:
+	_rival_armed = on
+
+
 ## Noticed a player: callers raise the alarm first. `spread`: warn calm friends
 ## nearby too (false when it was warned itself).
 func _aggro(p: Player, spread := true) -> void:
 	target = p
+	rival = null
 	_alarm_time = -1.0
 	_unseen = 0.0
 	if spread and post and post.enabled:
@@ -1335,7 +1395,7 @@ func _state_chase(delta: float) -> void:
 	if dist > data.attack_range * 0.9:
 		# Close in: run when far, walk when near; near the target, head for our own
 		# spot in the ring so the group spreads out around it.
-		var speed := data.run_speed if dist > 5.0 else data.walk_speed * 1.4
+		var speed := (data.run_speed if dist > 5.0 else data.walk_speed * 1.4) * CHASE_SPEED_SCALE
 		var heading := to.normalized()
 		if dist < 7.0:
 			var spot := _slot_point() - global_position
@@ -1716,10 +1776,11 @@ func start_attack(index: int) -> void:
 
 func _state_attack(delta: float) -> void:
 	var a := _attack.attack
-	_attack.step(delta)
+	_attack.step(delta, SWING_SPEED)
 	# Track the target during the wind-up, then commit to the swing.
-	if target and not _attack.past(a.track_until):
-		var to := target.global_position - global_position
+	var aim: Node3D = target if target else (rival if rival and is_instance_valid(rival) else null)
+	if aim and not _attack.past(a.track_until):
+		var to := aim.global_position - global_position
 		model.turn_toward(to, deg_to_rad(data.turn_speed) * delta)
 	# Warning: white glint (parryable) or red glow (unblockable).
 	if not _telegraphed and _attack.past(a.telegraph_time):
@@ -1743,6 +1804,13 @@ func _state_attack(delta: float) -> void:
 	if model.overlay_kind() == "danger" and _attack.past(a.hit_end):
 		model.set_overlay("")
 	var lunge := _attack.lunge_speed()
+	# Keep stepping after a target that backs off during the swing (melee only).
+	if lunge < 0.5 and target and a.projectile_speed <= 0.0 and data.keep_distance <= 0.0 \
+			and not _attack.past(a.hit_end):
+		var gap := target.global_position - global_position
+		gap.y = 0.0
+		if gap.length() > data.attack_range * 0.8 and _facing_error(gap) < 50.0:
+			lunge = SWING_PURSUIT_SPEED
 	_move(model.forward() * lunge, delta, true)
 	if _attack.in_hit_window():
 		var index := _attacks().find(a)
@@ -1754,6 +1822,8 @@ func _state_attack(delta: float) -> void:
 			if not _shot:
 				_shot = true
 				_shoot(a, index)
+		elif rival and target == null:
+			rivals.strike(index)
 		else:
 			for n in _attack.find_new_targets(self, model.forward(), &"player"):
 				var p := n as Player
@@ -1770,6 +1840,12 @@ func _state_attack(delta: float) -> void:
 		elif _grip_active:
 			_grip_active = false
 			model.set_overlay("")
+		if target == null and rival:
+			# A swing at a rival: back to that fight (EnemyRivals), with a longer pause
+			# between blows than against a player, so the fight is easy to follow.
+			_set_state(State.IDLE)
+			_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0)
+			return
 		_set_state(State.CHASE)
 		# Sometimes it strings a second attack straight on (a change of tempo to read).
 		if not a.grip and _chain < 1 and data.combo_chance > 0.0 and target and randf() < data.combo_chance:
@@ -1781,7 +1857,7 @@ func _state_attack(delta: float) -> void:
 				if state == State.ATTACK:
 					return
 		_chain = 0
-		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0)
+		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0) * COOLDOWN_SCALE
 
 
 ## Archers: loose an arrow at where the target is now (it flies, so a roll or a sidestep beats it).
@@ -1888,7 +1964,8 @@ func _die() -> void:
 	# The last of a group nearby may hesitate (EnemyFight).
 	EnemyFight.friend_fell(self)
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
-	Loot.enemy_died(self, data.loot_table, data.xp)
+	# Killed by the other faction: the XP only goes to players who hurt it (loot still drops).
+	Loot.enemy_died(self, data.loot_table, data.xp, _hurt_by.keys() if _rival_blow else null)
 
 
 # --- Helpers ------------------------------------------------------------------

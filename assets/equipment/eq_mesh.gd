@@ -194,6 +194,15 @@ func finish() -> ArrayMesh:
 	return mesh
 
 
+## Scales everything built so far toward `pivot` (a hat shrunk with the head it sits on).
+func scale_about(pivot: Vector3, amount: float) -> void:
+	for mat in _s:
+		var vs: PackedVector3Array = _s[mat].v
+		for i in vs.size():
+			vs[i] = pivot + (vs[i] - pivot) * amount
+		_s[mat].v = vs
+
+
 func triangle_count() -> int:
 	var t := 0
 	for mat in _s:

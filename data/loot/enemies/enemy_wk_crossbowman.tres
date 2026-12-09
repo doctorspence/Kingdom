@@ -4,14 +4,12 @@
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_i8tfh"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_bpt88"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_itcd3"]
-[ext_resource type="Resource" path="res://data/items/armor/item_ironshod_boots.tres" id="5_5kbg3"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_qg6k8"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="7_ygan5"]
 [ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="8_athti"]
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="9_og17e"]
 [ext_resource type="Resource" path="res://data/items/materials/item_crossbow_bolts.tres" id="10_k4yil"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_yt1ie"]
-[ext_resource type="Resource" path="res://data/items/armor/item_mail_mantle.tres" id="12_n756v"]
 
 [sub_resource type="Resource" id="Resource_uclpw"]
 script = ExtResource("2_i8tfh")
@@ -49,11 +47,9 @@ rarity = 0
 [resource]
 script = ExtResource("11_yt1ie")
 enemy_id = &"enemy_white_knight_crossbowman"
-shoulders = ExtResource("12_n756v")
 chest = ExtResource("1_vdkjy")
 hands = ExtResource("6_qg6k8")
 legs = ExtResource("7_ygan5")
-feet = ExtResource("5_5kbg3")
 item_level = Vector2i(2, 5)
 materials = Array[ExtResource("2_i8tfh")]([SubResource("Resource_py6c8"), SubResource("Resource_vouwv"), SubResource("Resource_o5o1s")])
 consumables = Array[ExtResource("2_i8tfh")]([SubResource("Resource_uclpw"), SubResource("Resource_xiclv")])

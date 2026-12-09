@@ -33,7 +33,7 @@ func _run() -> void:
 	await _go_to(ladder.climb_point(0.0) + ladder.global_transform.basis.z * 0.6)
 	player.start_climb(ladder)
 	Input.action_press("move_forward")
-	await _seconds(7.0)
+	await _seconds(9.0)
 	Input.action_release("move_forward")
 	await _frames(10)
 	_check("climb the watchtower ladder to the platform (height %.1f)" % (player.global_position.y - tower.global_position.y),
@@ -58,7 +58,7 @@ func _run() -> void:
 	# --- Wading -----------------------------------------------------------------------
 	var river_spot := Vector3(-31, 0, 1)
 	await _go_to(Vector3(river_spot.x, terrain.height_at(river_spot.x, river_spot.z) + 0.2, river_spot.z))
-	Input.action_press("move_right")
+	Input.action_press("move_right")  # running through the water (running is the default pace)
 	await _seconds(1.0)
 	var wade_speed := Vector2(player.velocity.x, player.velocity.z).length()
 	Input.action_release("move_right")

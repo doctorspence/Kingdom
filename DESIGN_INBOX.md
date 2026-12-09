@@ -114,8 +114,6 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 - **Status:** decided
 - **Replaces:** Extends `HIGHCROWN_FORTRESS_PLAN.md` (2026-11-28); nothing built yet from this entry.
 
-## Filed
-
 ### 2026-11-23: KINGDOM inventory and character panel UI standard
 - **Area:** UI / loot
 - **Decision:** Adopt the approved Champions of Norrath-inspired combined character and spatial inventory screen, with Oblivion-inspired top navigation. Owner supplied an actual in-game screenshot on 2026-11-25; it is now the visual reference for the implemented composition and styling, rather than relying only on the earlier concept. The clarified equipment layout is authoritative for the UI: one ring slot, no belt slot, and one Utility slot that also equips the cloak. Keep the existing two weapon sets and their swap behavior; the character panel shows the currently active main-hand and off-hand slots.

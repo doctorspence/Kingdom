@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://bmn75ftdk4t4g" path="res://game/items/item_data.gd" id="9_item"]
 [ext_resource type="Resource" uid="uid://dnpo5pnjll5ny" path="res://data/items/weapons/item_rusty_sword.tres" id="50_start"]
 [ext_resource type="Resource" uid="uid://blwp3y28jrfym" path="res://data/items/weapons/item_round_shield.tres" id="51_start"]
-[ext_resource type="Resource" uid="uid://d1c4itygoqu3x" path="res://data/items/armor/item_rusty_hauberk.tres" id="52_start"]
 
 [sub_resource type="Resource" id="Strike_bash"]
 script = ExtResource("4_attack")
@@ -200,7 +199,7 @@ role = "Tank"
 description = "A shield-wall veteran who outlived every wall. Bashes enemies off balance, hurls a shield through a line of them and plants into Iron Resolve. Learns Shield Bash at level 2, Shield Throw at 4 and Iron Resolve at 6. Chooses a fighting style at level 10 (later)."
 weapon = ExtResource("5_weapon")
 shield = ExtResource("6_shield")
-starting_items = Array[ExtResource("9_item")]([ExtResource("50_start"), ExtResource("51_start"), ExtResource("52_start")])
+starting_items = Array[ExtResource("9_item")]([ExtResource("50_start"), ExtResource("51_start")])
 resource_color = Color(0.62, 0.66, 0.72, 1)
 strength = 14.0
 strength_per_level = 1.2

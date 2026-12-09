@@ -16,6 +16,60 @@ Format:
 
 ---
 
+### 2026-12-03 19:00: answer to the owner's chat request "improve the Keep" (and "keep improving it", round 2)
+- **Result:** built. This was a look pass on Highcrown's keep, in two rounds plus the owner's lighting direction, and it is merged into `main` (2026-12-04, from `claude/highcrown-keep-look`). No route, lock, encounter, spawn, chest, shrine, boss or flag changed.
+- **What was done:**
+  - **Outside:** the keep has its own smaller coursed stone, with pale quoins, string courses at the floor lines, a battered plinth (drawn only) and flat buttresses. Each floor has its own window type: arrow loops, small round-headed windows, two-light windows, and tall traceried windows in the Throne Hall. Above that come stone machicolations, corbelled turret caps, a belfry stage and a gilt cross on the spire, banners with the Order's red cross, rain and soot weathering, and garderobe chutes. Every door has torches, and the East Postern also has braziers. The far skyline seen from the Tithelands was redrawn to match.
+  - **Inside**, every floor is furnished for what it is:
+    - Guardroom: winch, racks, a mess table and benches, a store bay, a well head and a duty board.
+    - Knights' Quarters: a hooded hearth, box beds with chests, armour stands and tapestries.
+    - Command Chambers: a map table under a candelabra, a clerk's desk and lectern, a cloth map and shelves.
+    - Throne Hall: limewash with red lines, a blind arcade, a great hearth, a canopy over the throne and a tiled floor. The fight floor is still clear.
+    - The stairs got worn treads and torches, the spire stair a rope rail, and the roof a beacon, a watch post and a signal horn.
+  - **Lighting, to the owner's direction:** all of it comes from flames you can see (torches, braziers, hearths, candles, chandeliers) or from windows, which give cool beams by day and go dark blue at night. Rooms have pools of light with darkness between them, the flames flicker, there is no invisible fill light, and there is no green in the keep.
+- **Files changed:**
+  - Code: `game/world/castle_works.gd` (the keep functions plus a marked "outside" block; a small branch in `_stairs` for the keep stair stone), `game/world/castle_dressing.gd` (the keep functions plus marked "interiors" and "light" blocks), `game/world/highcrown_art.gd` (`_keep()`).
+  - New scripts: `game/world/keep_flicker.gd`, `game/world/keep_daylight.gd`.
+  - Textures: `tools/paint_keep_textures.gd`, which makes the new `assets/castle/keep/**`.
+  - Tests and tools: `tests/visual_keep.gd` (new: 37 viewpoints; `time=`, `only=` and `nolantern` options), `tools/contact_sheet.ps1` (new).
+  - Docs: `docs/highcrown/keep_overhaul/**` (new), plus `HIGHCROWN_FORTRESS_PLAN.md`, `docs/highcrown/AS_BUILT.md` and `HANDOFF.md`.
+- **Checks:**
+  - PASS: fortress_walk_check, highcrown_locks_check (27 locks), highcrown_routes (36 legs), highcrown_outside_loop_check, highcrown_lever_check, highcrown_spawn_probe (495 points), highcrown_map_check.
+  - castle_sight_check: still FAIL, but this is an old failure and it is now better: 57 areas instead of 67, and inside the keep 1 instead of 11.
+  - float_audit: no real new problems. It also lists the flames' glow sprites, which hang in the air on purpose.
+  - Great Hall frame rate: 55-62.6 FPS (51-52 before any keep work; the processor and its 56 nearby enemies set the limit, not the keep). 58 is not reliably proven while other Godot programs run.
+  - Inside the keep, K1-K3 run at about 59-66 FPS and the Throne Hall at 75-147.
+- **Report:** `docs/highcrown/keep_overhaul/QA_FINAL.md`, with these picture sheets in the same folder: `before_r1_r2_outside.jpg`, `before_r1_r2_inside.jpg`, `before_r1_r2_inside_2.jpg`, `contact_sheet_round2_day.jpg`, `contact_sheet_round2_night.jpg` and `contact_sheet_pools.jpg`.
+- **Left to do:**
+  - Done 2026-12-04: the Great Hall runs at 62-65 FPS on a quiet PC (target 58).
+  - The player's belt lantern (`player.gd`: range 15, linear falloff) lights narrow stairs evenly. A gameplay change for every zone; not made.
+  - The spire stair is dim without the lantern.
+  - The middle of each keep floor is left open for fights.
+  - From the ward, the midday fog still washes out the keep's walls.
+  - The guardroom's arrow loops are in different places inside and outside.
+- **Questions for ChatGPT:**
+  1. Should the belt lantern fall off faster indoors (about range 8, attenuation 2)? That would make the stairs look right, and it affects every zone.
+  2. Is the midday fog over Highcrown meant to be that thick?
+  3. The Throne Hall's climax (T1/T2/T3) is still the owner's choice. The new dressing is neutral.
+
+### 2026-12-02 22:45: answer to "Gullet full environmental art overhaul plan" (fix round on areas 0-2)
+- **Result:** built, merged into `main` 2026-12-04.
+- **What was done:** the owner asked to fix the rough spots in the contact sheets. Lane: the pink-and-white "striped post" was a lone foxglove; foxgloves now keep off Mill Lane's verges. Entrance Yard: the mining supplies (tripod with windlass, props and beams, tool rack, cart, barrows, buckets, cut-stone stacks) are now big enough and lit by two hung miner's lanterns, so both views plainly show a mining crew's yard; the fight floor stays clear. Descent: the pale stick across the view was the hand-rope, now along the wall in dark tarred hemp; the wall boards have thickness, gaps and variety. Quarry floor ruts are dark mud; the mine face has a ragged outline instead of the stepped cross.
+- **Files changed:** `levels/tithelands/tithelands_land.gd`, `game/world/gullet_yard.gd`, `quarry_kit.gd`, `quarry_descent.gd`, `quarry_adit.gd`; `docs/gullet_overhaul/` (contact sheets, `after/`, AUDIT progress).
+- **Checks:** gullet_check, gullet_walk_check, descent_check, bandit_check, zone_check, route_check, area0_lane_check: PASS; tunnel collision unchanged; lowest FPS 62 at 1080p (measured while another team was rendering).
+- **Report:** `docs/gullet_overhaul/contact_sheet_area0.jpg`, `contact_sheet_area1_2.jpg`.
+- **Left to do:** small notes in AUDIT.md (board "fins", small tool rack, near-black ruts, a busy draw count at the descent's 50 m bend, the aged-oak texture still reads brick-red under lanterns); areas 3-8. Follow-up 2026-12-03: the two orange posts that filled the edges of the a1_7 picture were darkened and the set moved off the camera spot.
+- **Questions for ChatGPT:** none.
+
+### 2026-12-02 17:45: answer to "Gullet full environmental art overhaul plan" (areas 0, 1 and 2)
+- **Result:** partly done: areas 0 (forest road and clearing), 1 (quarry, adit mouth, the way down) and 2 (Entrance Yard) built and QA-accepted; merged into `main` 2026-12-04.
+- **What was done:** Mill Lane now runs through dense, dark, enclosed woods from the weir; the trees thin, stumps line both verges, and the lane opens into a wide felled clearing before the quarry (about 170 axe-cut stumps, felled trunks, log piles, cordwood, lopped brush, chips). A woodcutters' yard in the clearing (pole lean-to with a tool wall, framed pit saw on a trestle, sawhorses, chopping block, wedges and mallet, log sled, squared props for the mine, timber cart) and a roadside chopping spot. The clearing's fog thins and the sky opens a little after the dark woods. Quarry: stepped cut-limestone face with chisel marks, braced oak mouth with fresh pale repairs, lantern on a bracket, chain hoist, boarded barrow way (the iron rails and iron mine carts are gone), three kinds of timber set down the tunnel, spoil heaps, plank cart way, drainage gutter, block stacks, shear-legs crane with windlass, wooden carts and barrows, tools. Entrance Yard: cut faces, stacked stone, lifting tripod, props, tool rack, cart and supplies along the walls with the fighting floor left open. Period guide followed (axes fell trees, framed saws only at the sawpit, no signs, no blackstone up top). Layout, route, spawns, shrine and gameplay unchanged.
+- **Files changed:** new `game/world/forest_felling.gd`, `logging_camp.gd`, `felling_atmosphere.gd`, `gullet_yard.gd`; changed `quarry_adit.gd`, `quarry_descent.gd`, `quarry_kit.gd`, `quarry_works.gd`, `gullet.gd` (yard props moved out), `levels/tithelands/tithelands.tscn`, `tithelands_land.gd`, `tithelands_dressing.gd`; tests `area0_lane_check`, `area0_stream_check`, `visual_logging_camp`, `visual_quarry_yard`, QA probes, `perf_zone` (four lane spots); `tools/gullet_contact_sheet.ps1`; docs `docs/gullet_overhaul/` (AUDIT progress, STORY_AREAS_0_2.md, contact sheets, `after/`).
+- **Checks:** gullet_check, gullet_walk_check, descent_check, bandit_check, zone_check, camp_check, realm_check: PASS; route_check: Mill Lane blocked by nothing; area0_lane_check: PASS; perf_zone 1080p: lowest spot 96.6 FPS.
+- **Report:** `docs/gullet_overhaul/contact_sheet_area0.jpg` and `contact_sheet_area1_2.jpg` (before/after); reports/LATEST.md not refreshed this run (nothing committed yet).
+- **Left to do:** areas 3-8 (tunnels next). Small notes: the quarry rut pieces read a little pale; the adit face keeps its old stepped outline; the old bare scaffold frame by the mouth is unchanged.
+- **Questions for ChatGPT:** none new (the four from the stage 1 answer still stand).
+
 ### 2026-12-01 05:30: answer to "Gullet full environmental art overhaul plan" (stage 1 of several)
 - **Result:** partly done: stage 1 (visual audit, before pictures, asset inventory, per-area treatment plan). No game code, scene, asset or layout changed yet.
 - **What was done:** 44 viewpoints covering areas 0-8 (road 4, quarry/adit/descent 7, yard 2, tunnels 9, camp 5, shrine 2, Excavation 6, Deep Chamber 6, water 3), each with coordinates and yaw so later runs shoot matching "after" pictures. Pictures: `docs/gullet_overhaul/contact_sheet_before.jpg` and `docs/gullet_overhaul/before/*.jpg` (960 px). `docs/gullet_overhaul/AUDIT.md` has, per area: what's there now, what's below target, the gameplay elements that must not move (checked against the code), the asset inventory with keep / upgrade / replace verdicts, and the proposed treatment with the new quarry assets needed. `GULLET_DESIGN.md` got a short pointer section (look-only overhaul; layout and gameplay rules unchanged).

@@ -35,12 +35,12 @@ by `tools/build_wk_skeleton.gd`; worn by `wk_skeleton_model.gd`. Pictures: `test
 ## Where he stands
 The Crypt Hall (B1-16) ran z -40.5 to -13.5. It now runs to z -9.5 (centre z -25, depth 31; the east
 and west doors stay at z -27, offset -2). The south wall stops 2.4 m short of the Rule Wall's footing
-(z -7.4). `CryptFog` (fog gate, yaw 180: its arena is the south) spans the hall at z -23.5, between
-the sarcophagi rows and south of the doors, so the route through the crypt (stair, east door, west
-grate) is never blocked: he is an optional dead end. Arena `CryptArena`: z -23.5 to -9.5, 14.4 wide,
-7 high; a death inside leaves the pile north of the gate. Two lights added over the floor so he can
+(z -7.4). There is **no fog gate** (removed 2026-12-04, owner: the area was too small to wall off), so he stands
+in the open and fights anyone who comes within his sight; the route through the crypt (stair, east door,
+west grate) is never blocked: he is an optional dead end. Arena `CryptArena` (only marks where a death
+pile goes): z -23.5 to -9.5, 14.4 wide, 7 high; a death inside leaves the pile at z -26 (north of the arena). Two lights added over the floor so he can
 be read. He is the `VigilKnight` pack at (-68.4, -15.5).
 
 ## Checks run
-`boss_check`, `enemy_check`, `highcrown_locks_check` (27 locks), `highcrown_spawn_probe` (495
+`boss_check`, `enemy_check`, `highcrown_locks_check` (27 locks; 26 after the fog gate was removed), `highcrown_spawn_probe` (495
 points), `highcrown_map_check`; see HANDOFF for the walking checks. Not run by hand in the game.

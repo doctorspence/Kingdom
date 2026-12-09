@@ -1,11 +1,9 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_robe.tres" id="1_mr1ot"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_ip6lk"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_avm43"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="4_7jfch"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_d60as"]
-[ext_resource type="Resource" path="res://data/items/armor/item_padded_cowl.tres" id="6_o6dl2"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_mystic_staff.tres" id="7_ri5rq"]
 [ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="8_r8i6v"]
 [ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="9_v75dx"]
@@ -54,8 +52,6 @@ script = ExtResource("11_428rx")
 enemy_id = &"enemy_wk_inquisitor"
 tier = 1
 main_hand = ExtResource("7_ri5rq")
-head = ExtResource("6_o6dl2")
-chest = ExtResource("1_mr1ot")
 feet = ExtResource("5_d60as")
 item_level = Vector2i(10, 16)
 materials = Array[ExtResource("2_ip6lk")]([SubResource("Resource_unugl"), SubResource("Resource_0ch6p"), SubResource("Resource_4wpj4")])

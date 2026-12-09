@@ -25,21 +25,44 @@ func _run() -> void:
 	player.reset_physics_interpolation()
 	await _frames(5)
 
-	# Running speed
+	# Running (WASD alone), walking (caps lock held), sprinting (shift held)
 	Input.action_press("move_forward")
 	await _seconds(1.5)
 	_check("run speed", _speed(), t.run_speed, 0.15)
-	# Sprinting speed and stamina drain
-	Input.action_press("dodge_sprint")
+	Input.action_press("walk")
+	await _seconds(1.5)
+	_check("walk speed (caps lock held)", _speed(), t.walk_speed, 0.15)
+	_check_true("walk key is caps lock", InputMap.action_get_events("walk").any(
+			func(e: InputEvent) -> bool: return e is InputEventKey and KEY_CAPSLOCK in [(e as InputEventKey).keycode, (e as InputEventKey).physical_keycode]))
+	Input.action_release("walk")
+	await _seconds(1.5)
+	_check("letting go of walk runs again", _speed(), t.run_speed, 0.15)
+	await _start_sprint()
 	await _seconds(1.5)
 	_check("sprint speed", _speed(), t.sprint_speed, 0.2)
 	_check_true("sprint drains stamina", player.stamina < t.max_stamina - 10.0)
-	Input.action_release("dodge_sprint")
+	await _end_sprint()
+	_check_true("letting go of shift ends the sprint without a roll", not player.is_sprinting and player.state != Player.State.ROLL)
+	await _seconds(1.0)
+	_check("back to running after the sprint", _speed(), t.run_speed, 0.15)
 	Input.action_release("move_forward")
 	await _seconds(1.2)
 	_check("stops when you let go", _speed(), 0.0, 0.05)
 	await _seconds(2.5)
 	_check("stamina refills", player.stamina, t.max_stamina, 0.5)
+
+	# Roll: a tap of shift rolls, running or standing
+	Input.action_press("move_forward")
+	await _seconds(0.5)
+	await _tap("dodge_sprint")
+	await _frames(3)
+	_check_true("a tap while running rolls", player.state == Player.State.ROLL)
+	Input.action_release("move_forward")
+	await _seconds(t.roll_duration[0] + 1.5)
+	await _tap("dodge_sprint")
+	await _frames(3)
+	_check_true("a tap standing still rolls", player.state == Player.State.ROLL)
+	await _seconds(t.roll_duration[0] + 1.5)
 
 	# Crouch: a toggle; slow; roll, jump, sprint, block and being hit stand you up
 	await _tap("crouch")
@@ -65,10 +88,10 @@ func _run() -> void:
 	await _tap("crouch")
 	await _frames(3)
 	_check_true("crouch on before sprint", player.is_crouching)
-	Input.action_press("dodge_sprint")
+	await _start_sprint()
 	await _seconds(0.5)
 	_check_true("sprint clears crouch", not player.is_crouching)
-	Input.action_release("dodge_sprint")
+	await _end_sprint()
 	Input.action_release("move_forward")
 	await _seconds(1.5)
 	await _tap("crouch")
@@ -277,3 +300,14 @@ func _check_true(label: String, ok: bool) -> void:
 	print("%s  %s" % ["ok  " if ok else "FAIL", label])
 	if not ok:
 		failures += 1
+
+
+## Hold shift to sprint (past the roll tap), let go to stop.
+func _start_sprint() -> void:
+	Input.action_press("dodge_sprint")
+	await _seconds(0.3)
+
+
+func _end_sprint() -> void:
+	Input.action_release("dodge_sprint")
+	await _frames(2)

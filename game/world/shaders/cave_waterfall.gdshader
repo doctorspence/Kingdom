@@ -6,6 +6,8 @@ render_mode blend_mix, cull_disabled, shadows_disabled, diffuse_lambert_wrap;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform float speed = 1.5;
 uniform vec3 tint : source_color = vec3(0.72, 0.88, 0.96);
+uniform float phase = 0.0;        // shifts the streak pattern so a second layer does not copy the first
+uniform float alpha_scale = 1.0;
 
 void vertex() {
 	float t = UV.y;
@@ -13,9 +15,9 @@ void vertex() {
 }
 
 void fragment() {
-	float a = texture(noise_tex, vec2(UV.x * 1.6, UV.y * 0.45 - TIME * speed * 0.3)).r;
-	float b = texture(noise_tex, vec2(UV.x * 3.3 + 0.31, UV.y * 0.9 - TIME * speed * 0.62)).r;
-	float c = texture(noise_tex, vec2(UV.x * 6.1 + 0.77, UV.y * 1.7 - TIME * speed)).r;
+	float a = texture(noise_tex, vec2(UV.x * 1.6 + phase, UV.y * 0.45 - TIME * speed * 0.3)).r;
+	float b = texture(noise_tex, vec2(UV.x * 3.3 + 0.31 + phase * 1.7, UV.y * 0.9 - TIME * speed * 0.62)).r;
+	float c = texture(noise_tex, vec2(UV.x * 6.1 + 0.77 + phase * 2.3, UV.y * 1.7 - TIME * speed)).r;
 	float streak = smoothstep(0.32, 0.82, a * 0.45 + b * 0.35 + c * 0.3);
 	float edge = smoothstep(0.0, 0.14, UV.x) * smoothstep(1.0, 0.86, UV.x);
 	float lip = smoothstep(0.0, 0.03, UV.y);
@@ -23,5 +25,5 @@ void fragment() {
 	ALBEDO = mix(tint * 0.55, vec3(1.0), clamp(streak + spray * 0.4, 0.0, 1.0));
 	ROUGHNESS = 0.35;
 	NORMAL = VIEW;
-	ALPHA = clamp((0.22 + 0.7 * streak + spray * 0.25) * edge * lip, 0.0, 0.92);
+	ALPHA = clamp((0.22 + 0.7 * streak + spray * 0.25) * edge * lip * alpha_scale, 0.0, 0.92);
 }

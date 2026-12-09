@@ -261,6 +261,7 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 	_check_true("strafing is the slowest guarded movement", speeds["move_right"] < speeds["move_back"] and speeds["move_back"] < speeds["move_forward"])
 	var run_speed := 0.0
 	Input.action_press("move_forward")
+	# WASD alone runs
 	await _seconds(1.0)
 	run_speed = _speed()
 	_check_true("guarded forward is slower than normal movement (%.2f vs %.2f)" % [speeds["move_forward"], run_speed], speeds["move_forward"] < run_speed - 1.0)
@@ -351,7 +352,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		player.global_position = Vector3(0, 0.05, 14.0)
 		player.reset_physics_interpolation()
 		Input.action_press("move_forward")
-		Input.action_press("dodge_sprint")
+		await _start_sprint()
 		var reached := false
 		for i in 240:
 			await get_tree().physics_frame
@@ -392,7 +393,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		await _frames(2)
 		_check_true("%s: an instant second press is not another sprinting attack (%s)" % [kind, player._attack.attack.display_name],
 				not player._sprint_attack)
-		Input.action_release("dodge_sprint")
+		_end_sprint()
 		Input.action_release("move_forward")
 		await _seconds(1.5)
 
@@ -402,7 +403,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 	player.global_position = Vector3(0, 0.05, 14.0)
 	player.reset_physics_interpolation()
 	Input.action_press("move_forward")
-	Input.action_press("dodge_sprint")
+	await _start_sprint()
 	await _seconds(1.2)
 	player.stamina = 8.0
 	var st2 := player.stamina
@@ -410,7 +411,7 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 	await _frames(2)
 	_check_true("too little stamina: no sprinting heavy (state %s, stamina %.1f -> %.1f)" % [Player.State.keys()[player.state], st2, player.stamina],
 			player.state != Player.State.ATTACK and player.stamina > st2 - 1.0)
-	Input.action_release("dodge_sprint")
+	_end_sprint()
 	Input.action_release("move_forward")
 	await _seconds(1.0)
 
@@ -421,13 +422,13 @@ func _sprint_attack_tests(t: PlayerTuning, full: float) -> void:
 		player.global_position = Vector3(0, 0.05, 14.0)
 		player.reset_physics_interpolation()
 		Input.action_press("move_forward")
-		Input.action_press("dodge_sprint")
+		await _start_sprint()
 		await _seconds(1.2)
 		var from_z := player.global_position.z
 		await _tap("heavy_attack" if kind == "heavy" else "light_attack")
 		await _frames(2)
 		Input.action_release("move_forward")
-		Input.action_release("dodge_sprint")
+		_end_sprint()
 		var started := player._sprint_attack
 		var frames2 := 0
 		while player.state == Player.State.ATTACK and frames2 < 200:
@@ -522,3 +523,14 @@ func _check_true(label: String, ok: bool) -> void:
 
 func _check_near(label: String, value: float, expected: float, tolerance: float) -> void:
 	_check_true("%s: %.2f (want %.2f ± %.2f)" % [label, value, expected, tolerance], absf(value - expected) <= tolerance)
+
+
+## Hold shift to sprint (past the roll tap), let go to stop.
+func _start_sprint() -> void:
+	Input.action_press("dodge_sprint")
+	await _seconds(0.3)
+
+
+func _end_sprint() -> void:
+	Input.action_release("dodge_sprint")
+	await _frames(2)

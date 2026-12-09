@@ -21,7 +21,7 @@ const LIGHTS := [
 	["outpost:vfx/FX09_campfire", -30.0, 99.0, 0.0, 0.0, {"energy": 1.5, "range": 6.0}],
 	# L7: breadcrumb lantern posts up the road north.
 	["props:lighting/LT04_lantern_post", 13.4, 86.0, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
-	["props:lighting/LT04_lantern_post", -8.8, 19.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	["props:lighting/LT04_lantern_post", -10.5, 16.7, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
 	# L9 (round 3): one more post on the west verge, 9+ m from the road centre line (KeepOut K2/K3 pass, the east
 	# side is the road itself) and outside the intro corridor (x -3..+3); arm toward the road, lantern at about x -3.5.
 	# At z 85-90 a bush row hides it, so it stands at z 80. Not solid, unshadowed.
@@ -54,7 +54,7 @@ const POOLS := [
 	["ground", -8.0, 106.5, 6.5, "lamp"],    # L1 lantern post, Mill Lane mouth
 	["ground", 9.0, 110.5, 6.5, "lamp"],     # L2 lantern post, East Lane mouth
 	["ground", 13.4, 86.0, 6.5, "lamp"],     # L7 lantern post, road north
-	["ground", -8.8, 19.0, 6.5, "lamp"],     # L7 second post
+	["ground", -10.5, 16.7, 6.5, "lamp"],     # L7 second post
 	["ground", -20.6, 99.7, 5.0, "lamp"],    # L4 alehouse lantern, ground below it
 	["wall", -21.6, 1.9, 98.6, 51.0, 3.6, 3.0, "lamp"],  # L4 on the alehouse wall
 	["ground", -30.0, 99.0, 6.0, "fire"],    # L5 cooking fire

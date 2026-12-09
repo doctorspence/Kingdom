@@ -87,6 +87,13 @@
 [ext_resource type="Material" path="res://levels/common/materials/water.tres" id="water_mat"]
 [ext_resource type="Resource" path="res://data/vendors/vendor_old_wenna.tres" id="wenna"]
 [ext_resource type="Script" path="res://game/world/zone_exit.gd" id="zone_exit"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_breach_pair.tres" id="spawn_breach_pair"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_sword.tres" id="spawn_g_sword"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_pick.tres" id="spawn_g_pick"]
+[ext_resource type="Resource" path="res://data/spawns/spawn_g_lookout.tres" id="spawn_g_lookout"]
+[ext_resource type="Script" path="res://game/world/forest_felling.gd" id="felling"]
+[ext_resource type="Script" path="res://game/world/logging_camp.gd" id="logcamp"]
+[ext_resource type="Script" path="res://game/world/felling_atmosphere.gd" id="felling_atmo"]
 
 [sub_resource type="BoxShape3D" id="edge_N"]
 size = Vector3(364, 80, 0.7)
@@ -726,6 +733,38 @@ table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
 patrol = PackedVector3Array()
 
+[node name="BreachSneaks" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, -174.5)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_breach_pair")
+radius = 1.0
+patrol = PackedVector3Array(0, 0, 0, 1, 0, -11.5, 7, 0, -24.5, 12, 0, -36.5, 1, 0, -15.5, 0, 0, 3.5)
+post = "sneak"
+
+[node name="BreachPrying" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.9, 0, -174.8)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_pick")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "sneak"
+
+[node name="BreachGuardW" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 68.2, 0, -174.0)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_sword")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "sneak_watch"
+
+[node name="BreachGuardE" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.0, 0, -179.0)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_g_lookout")
+radius = 0.3
+patrol = PackedVector3Array()
+post = "sneak_watch"
+
 [node name="OutpostPatrol" type="Marker3D" parent="EnemySpawns"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -116)
 script = ExtResource("spawnpt")
@@ -905,6 +944,21 @@ table = ExtResource("spawn_zealot_or_none")
 radius = 2.0
 patrol = PackedVector3Array()
 
+[node name="KnightRoadPatrol" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -4)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_zealot_trio")
+radius = 2.5
+patrol = PackedVector3Array(0, 0, 0, 1, 0, -8, 6, 0, -26, 7, 0, -46, 2, 0, -68, -3, 0, -88, -1, 0, -104)
+wait_for_player = 45.0
+
+[node name="RoadBandits" type="Marker3D" parent="EnemySpawns"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10, 0, -82)
+script = ExtResource("spawnpt")
+table = ExtResource("spawn_marauder_pair")
+radius = 2.5
+patrol = PackedVector3Array()
+
 [node name="MillRoad" type="Marker3D" parent="EnemySpawns" unique_id=717242548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0, 30)
 script = ExtResource("spawnpt")
@@ -1037,11 +1091,11 @@ code_ferns = false
 [node name="UndergroundCull" type="Node" parent="." unique_id=1034587490]
 script = ExtResource("ucull")
 underground = Array[NodePath]([NodePath("../Gullet")])
-surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood")])
+surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood"), NodePath("../ForestFelling"), NodePath("../LoggingCamp"), NodePath("../FellingAtmosphere")])
 
 [node name="DistanceCull" type="Node" parent="."]
 script = ExtResource("dcull")
-roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost")])
+roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost"), NodePath("../LoggingCamp")])
 
 [node name="ShadowBudget" type="Node" parent="."]
 script = ExtResource("sbudget")
@@ -1094,6 +1148,7 @@ models = PackedStringArray("rock_moss_set_01", "rock_moss_set_02")
 layer = "rocks"
 spacing = 6.0
 scatter_seed = 573
+bed_low = true
 scale_range = Vector2(0.5, 1.5)
 keep_off_tracks = 5.0
 sink = 0.15
@@ -1134,6 +1189,18 @@ species_from_land = true
 script = ExtResource("qworks")
 terrain = NodePath("../Terrain")
 
+[node name="ForestFelling" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("felling")
+terrain = NodePath("../Terrain")
+
+[node name="LoggingCamp" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("logcamp")
+terrain = NodePath("../Terrain")
+
+[node name="FellingAtmosphere" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("felling_atmo")
+terrain = NodePath("../Terrain")
+
 [node name="Scree" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("66_17ghg")
 terrain = NodePath("../Terrain")
@@ -1141,6 +1208,7 @@ models = PackedStringArray("kit:rubble", "kit:slab", "kit:block_broken")
 layer = "scree"
 spacing = 2.6
 scatter_seed = 919
+bed_low = true
 scale_range = Vector2(0.6, 1.3)
 keep_off_roads = 3.0
 keep_off_tracks = 2.0

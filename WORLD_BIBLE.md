@@ -2,6 +2,7 @@
 
 *Dedicated source of truth for the world's setting, history, factions, cultures, mythology, regions and narrative mysteries.*
 *Created: 2026-11-30.*
+*Last updated: 2026-12-07 — pointer to the December as-built maps and screenshots (master bible Part XI).*
 *Status key: **ESTABLISHED** = supported by the owner's brief or an explicit owner decision; **PROPOSED** = a direction discussed but not approved as canon; **OPEN** = unanswered.*
 
 This document records the world as it is currently established and keeps future lore proposals separate. Do not silently turn proposals into canon. When a detail is not decided, preserve that uncertainty and ask the owner before building story-critical content around it.
@@ -21,6 +22,63 @@ This document records the world as it is currently established and keeps future 
 - The player characters may be connected to a fallen civilization. This could give the Outcasts a deeper shared history without making them a formal faction.
 - The disappearance or collapse of that civilization may be connected to the old shrines, blackstone and forbidden knowledge.
 - These ideas need owner approval before becoming established history.
+
+## 1A. Player experience philosophy — attachment, immersion and earned progression
+
+**ESTABLISHED — OWNER DESIGN DIRECTION (2026-12-05)**
+
+The world must support a player experience in which characters feel personally owned and the world feels worth inhabiting. Players should become attached to the character they create, the equipment they earn, the people they meet, the places they help build and the stories that emerge from their decisions.
+
+KINGDOM should feel like a dangerous medieval world that existed before the player arrived and will continue beyond any single expedition. Its systems should reinforce that feeling rather than expose themselves as disconnected engagement mechanics.
+
+### The player's relationship with the world
+- **Identity:** Character appearance, class, equipment, abilities, skills and accomplishments should create a recognizable personal identity.
+- **Belonging:** Allies, factions, shared camps and settlements should create meaningful social and physical places in which the player has a stake. The Outcasts' camp should feel like a foothold built by displaced people, not a detached management interface.
+- **History:** Ruins, roads, buildings, shrines, objects and settlements should imply previous lives and practical purposes. Environmental storytelling should carry much of this history.
+- **Discovery:** Exploration should invite curiosity. Hidden spaces, unusual landmarks, rare resources, dangerous encounters and fragments of history should be found through observation and risk—not only through map markers or constant notifications.
+- **Emergent stories:** Combat, cooperation, danger, preparation, setbacks and returns to safety should create player memories that are not limited to scripted quest beats.
+
+### Meaningful progression
+Progression should be felt in the player's capabilities and place in the world, not only measured by levels or percentages.
+- Character growth should open new tactics, abilities, specializations and ways to approach danger.
+- Equipment should feel like a meaningful acquisition through its use, silhouette, materials, history or distinctive properties.
+- Exploration should increase knowledge and access as well as inventory.
+- Faction and relationship changes should be reflected in trust, recognition, access or consequences where appropriate.
+- Settlement growth should visibly and functionally change protection, capacity, services and strategic identity.
+- Personal progression and settlement progression should reinforce each other: capable characters help defend and develop the settlement; a stronger settlement gives characters a more meaningful home and a reason to return.
+
+### The grounded experience loop
+**Explore → encounter danger → discover something meaningful → return and recover → prepare and improve → venture farther.**
+
+This loop should remain understandable in the fiction. The player should have reasons to leave, reasons to return and reasons to take greater risks as their character and community grow.
+
+### Keep the world coherent; avoid gimmicks
+- Do not flood the player with XP popups, reward fireworks, arbitrary currencies or constant celebratory notifications.
+- Do not make loot so abundant or disposable that discoveries lose meaning.
+- Do not rely on rarity colors alone to communicate value; equipment should have recognizable functional, visual or narrative distinctions.
+- Do not add daily chores, battle-pass-like pressure, artificial timers or engagement mechanics whose main purpose is to manufacture return visits.
+- Do not let quest markers and UI instructions replace observation and discovery everywhere.
+- Do not introduce mechanics that have no believable purpose in the world or contradict established rules.
+- Preserve the existing grounded-to-supernatural escalation: extraordinary things should feel consequential because the ordinary world has a consistent baseline.
+
+### System approval questions
+For each major feature, ask:
+1. Does it strengthen character identity, world believability, meaningful choice, discovery, belonging or earned progression?
+2. Does the player understand why it exists in the world?
+3. Does it create a meaningful decision or a memorable experience?
+4. Does it respect the player's time without becoming a chore?
+5. Would it remain satisfying without popups, reward fanfare or artificial urgency?
+
+A feature that mainly manufactures engagement or inflates playtime should be simplified or rejected.
+
+**Scope note:** This is an owner-approved experience and creative direction. It does not silently rewrite existing lore, alter implemented mechanics or approve every proposed progression system. Preserve established facts and mark new lore or implementation details according to this bible's canon and change-control rules.
+
+### Visual reference — character, settlement and discovery
+The companion concept image illustrates the intended emotional range: a lone adventurer looking out over a dangerous landscape, a lived-in settlement worth returning to, and a mysterious place worth exploring. It is a mood reference, not a literal asset or a specification for existing locations.
+
+**Companion visual reference:** `kingdom_player_attachment_reference.jpg` — stored in the KINGDOM project Library alongside the design references. It is a mood reference, not a literal asset or a specification for existing locations.
+
+---
 
 ## 2. Factions and people
 
@@ -204,3 +262,113 @@ When adding lore:
 3. Add owner-approved decisions as established.
 4. Keep unapproved ideas visibly marked as proposed.
 5. Update this bible and the relevant location/faction documents together when a decision becomes canon.
+
+## 10. The land as built: terrain inspection (2026-12-06)
+
+> **Update 2026-12-07:** the Tithelands relief pass and the opened overlooks have since changed the ground. Current topographic maps, new numbers and lighting screenshots are in `KINGDOM_MASTER_WORLDBIBLE.md`, Part XI. The pictures below show the land as it was on 2026-12-06.
+
+*A record of what the game's ground looks like today, taken from the running game (`main` at 0f00f06). It describes the current build; it is not canon and changes nothing. The improvement ideas that follow from it are in [docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md](docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md) and are all **PROPOSED**.*
+
+### How this was captured
+- Every picture is a real in-game render of the open world (`levels/realm/realm.tscn`, all three zones loaded), made by `tests/visual_world_terrain.gd`: `Godot --path . --resolution 1600x900 --script res://tests/run.gd -- visual_world_terrain survey shots [clear]`. Late morning (day clock 0.42), HUD and player body hidden.
+- Pictures named `..._clear` were taken with the fog thinned and the drifting mist banks hidden, **for inspection only**, so the shape of the land can be read. The others are exactly as played.
+- Positions are realm metres: x east, z south (north is -z), y up. Highcrown's own numbers are realm z + 412; the Mire's are realm x - 36, z + 842.
+- The survey samples each zone's ground every 2 m. "Relief" is the height difference inside a 40 m square around a point: under 3 m feels flat when you walk it; over 8 m reads as a real hill or drop. Numbers: [screenshots/terrain_stats.txt](docs/world_bible/screenshots/terrain_stats.txt).
+
+### The three zones in numbers
+
+| Zone | Ground height (world y) | Slope under 5° | Steeper than 30° | Relief under 3 m (flat) | Relief over 20 m |
+|---|---|---|---|---|---|
+| Tithelands (364 m square) | 2.8 to 32.7 m | 41% | 7% | 10% | 1% |
+| Highcrown (460 m square) | 4.3 to 50.8 m | 74% | 14% | 44% | 15% |
+| Sallow Mire (400 m square) | -7.1 to 33.3 m | 64% | 7% | 58% (82% of the walkable inside) | 8% |
+
+The whole walk from the Tithelands' south road to the Mire's sunken chapel spans about 40 m of height. The Keep's roof (about 83 m) is the only place far above the land.
+
+Slope maps (green flat, yellow gentle, orange steep, red/purple cliff; lines every 5 m, darker every 25 m; north is up) and relief maps (blue flat, teal rolling, yellow hilly, red sheer):
+
+| Tithelands | Highcrown | Sallow Mire |
+|---|---|---|
+| ![](docs/world_bible/screenshots/terrain_tithelands_slope.jpg) | ![](docs/world_bible/screenshots/terrain_highcrown_slope.jpg) | ![](docs/world_bible/screenshots/terrain_sallow_mire_slope.jpg) |
+| ![](docs/world_bible/screenshots/terrain_tithelands_relief.jpg) | ![](docs/world_bible/screenshots/terrain_highcrown_relief.jpg) | ![](docs/world_bible/screenshots/terrain_sallow_mire_relief.jpg) |
+
+### What the player actually sees: fog sets the view
+As played, the distance fog and mist banks close the view at roughly 60 to 100 m. From the village green the road fades out before the bridge, and from the war camp the castle wall is a grey shape at 200 m. No long view in the current build reaches a place you visited earlier, except from the Keep's roof.
+
+![As played: the village green looking north](docs/world_bible/screenshots/wt_t01_green_north.jpg)
+![As played: the war camp looking north at Highcrown](docs/world_bible/screenshots/wt_h01_camp_to_castle.jpg)
+![As played: from 140 m up over the south edge, the whole zone is fog](docs/world_bible/screenshots/wt_t12_zone_aerial_north.jpg)
+
+### Tithelands (zone 1)
+**What exists** (`levels/tithelands/tithelands_land.gd`): a river valley running west to east (water about 4 to 7 m) with a mill weir, a broken bridge, a ford and a short gorge under Watchtower Crag; the **west scarp**, a limestone cliff band at x about -140 (top about 25 to 30 m), with the quarry cut into it; **Watchtower Crag** (summit about 22 m at 105, 26); **Knight's Gap**, two 8 m hills either side of the road at z -120; a low **south ridge** (8 m) with the ruined chapel; the East Woods climbing to a ridge at the east edge; a sunken lane, a brook and a spoil heap.
+
+![Fog thinned: the Tithelands from 140 m over the south edge, looking north to Highcrown](docs/world_bible/screenshots/wt_t12_zone_aerial_north_clear.jpg)
+![Fog thinned: 60 m over the south road](docs/world_bible/screenshots/wt_t11_village_aerial_clear.jpg)
+
+**Too flat or repetitive**
+- The valley middle: the land between the village (z 110) and Knight's Gap (z -100), and the fields west of the road, is a gentle bowl. 41% of the zone slopes under 5°, and only 1% has more than 20 m of relief. The river barely cuts the ground: the banks are 1 to 4 m.
+- The Tithe Road runs nearly straight north to south for 400 m, wandering only a few metres either side (visible in both aerials), so it never bends round a hill or climbs a spur.
+- Every edge of the zone is a straight, flat-topped bank. Beyond it the ground is flat slabs that stop in grey nothing (the aerials show this clearly).
+- The ford, Mill Lane and the fields: walled in by trees at eye level with no ground shape to look over.
+
+![Fog thinned: the ford camp, flat ground boxed in by trees](docs/world_bible/screenshots/wt_t09_ford_flat_clear.jpg)
+
+**Good elevation that already exists**
+- The west scarp and the quarry are the strongest landform in the zone: a real cliff with benches, a ramp and a ladder.
+- From the scarp top (-160, -75, 25 m) the castle shows over the trees: the one ground-level place in zone 1 where you see a landmark across the valley.
+- Watchtower Crag and the Knight's Gap hills have real height, but trees and the crag's palisade close every view from their tops.
+- The south ridge looks north toward the castle, but only through a gap in the canopy.
+
+![Fog thinned: scarp top above the quarry, castle across the valley](docs/world_bible/screenshots/wt_t06_scarp_top_east_clear.jpg)
+![Fog thinned: Watchtower Crag summit, 9 m up, view closed by palisade and trees](docs/world_bible/screenshots/wt_t04_crag_summit_north_clear.jpg)
+![Fog thinned: south ridge near the chapel, castle seen only through a gap](docs/world_bible/screenshots/wt_t07_south_ridge_north_clear.jpg)
+![As played: the cliff-top overlook (-152, 16) looking east, fog and trees](docs/world_bible/screenshots/wt_t05_overlook_east.jpg)
+
+### The Gullet (under the west scarp)
+**What exists:** the quarry floor (about 12 m) cut into the scarp with terraces at 15 to 18 m, a cart ramp, a ladder and the adit mouth at the back wall (-170, -98); the descent tunnel takes you under the scarp into the dungeon. Inside, the Gullet has its own levels: a raised walkway over the bandit camp, the excavation galleries and Harl's arena.
+
+![Fog thinned: the quarry from 55 m up over Mill Lane](docs/world_bible/screenshots/wt_g05_quarry_aerial_clear.jpg)
+![Fog thinned: looking down into the quarry from above its north rim](docs/world_bible/screenshots/wt_g02_quarry_rim_down_clear.jpg)
+![Fog thinned: the quarry floor looking west at the adit](docs/world_bible/screenshots/wt_g01_quarry_floor_west_clear.jpg)
+![Inside: the walkway over the bandit camp](docs/world_bible/screenshots/go_a4_5_walkway_overlook.jpg)
+![Inside: the excavation's north gallery](docs/world_bible/screenshots/go_a6_3_north_gallery.jpg)
+
+**Findings:** the quarry is the best piece of carved terrain in the game, and the Gullet's interior already uses height well (walkways over camps, galleries over the dig). Its weakness is that the surface around it gives nothing back: the rim is thick woodland, so you can't stand on the edge and look down into the quarry or out over the valley, and nothing from the dungeon comes out somewhere high.
+
+### White Knights Outpost (north end of zone 1)
+**What exists:** the road climbs through Knight's Gap (ground about 15 m) to the outpost's gate at about 13 m, then out of the north gate onto Highcrown's war camp. The Knight's Gap hills reach about 28 m.
+
+![Fog thinned: the outpost gate on the Tithe Road](docs/world_bible/screenshots/wt_o02_outpost_street_clear.jpg)
+![Fog thinned: from 75 m over the East Woods, the outpost below the castle](docs/world_bible/screenshots/wt_o05_outpost_aerial_clear.jpg)
+![Fog thinned: from 45 m over the west Knight's Gap hill](docs/world_bible/screenshots/wt_o04_gap_hill_west_clear.jpg)
+
+**Findings:** the outpost sits on the same level as the war camp and the castle's Siege Lines, so the castle rises from a flat plain instead of from a height. The Knight's Gap hills are the outpost's only framing; they are wooded to the top with no path up.
+
+### Highcrown and the Keep (zone 2)
+**What exists** (`levels/highcrown/highcrown_land.gd`, `highcrown_layout.gd`): level terraces for each part of the fortress (Siege Lines 6 m, dry ditch 1 m, Outer Bailey 12 m, sunken Gate Yard 6 m, Inner Castle 24 m, plus 5 m for the zone), ramps between them, two trench lines, the Crown Water's gorge with a cliff under the east wall, a west hill rising 22 m, the North Ravine, and a fall from the inner castle to the Mire's rim in the north. The Keep's roof is at about 83 m.
+
+![Fog thinned: Highcrown from 120 m up over the war camp](docs/world_bible/screenshots/wt_h07_highcrown_aerial_clear.jpg)
+![Fog thinned: the Keep's roof looking south over the bailey, the outpost and the whole Tithelands](docs/world_bible/screenshots/wt_h04_keep_roof_south_clear.jpg)
+![Fog thinned: the Keep's roof looking north over the Sallow Mire](docs/world_bible/screenshots/wt_h05_keep_roof_north_clear.jpg)
+![Fog thinned: the west hill, the castle wall through the trees](docs/world_bible/screenshots/wt_h02_west_hill_to_keep_clear.jpg)
+
+**Findings**
+- The **Keep roof looking south** is the best composition in the game today: the bailey below, the outpost, Knight's Gap and the whole Tithelands valley you walked through, with the quarry scarp on the right.
+- The fortress terraces are big flat rectangles joined by sheer steps: 74% of the zone is flatter than 5°, yet 14% is steeper than 30°. There is little in between, so the ground reads as built, not natural (fine inside the walls, not outside them).
+- Outside the walls the land is flat: the Siege Lines and camp are a level plain, and the castle stands on it instead of on a hill.
+- The east gorge and the west hill are real height but have straight, ruler-edged banks.
+
+### Sallow Mire (zone 3), seen from the castle side
+**What exists** (`levels/sallow_mire/sallow_mire_land.gd`): a drowned basin with water at 1.6 m (zone metres) and hummocks under 2 m, a raised causeway, and a rim: the castle's cliff in the south, climbed by the Postern Stair to 25.8 m, and wooded banks on the other three sides.
+
+![Fog thinned: the top of the Postern Stair looking down into the Mire](docs/world_bible/screenshots/wt_h08_postern_down_mire_clear.jpg)
+![Fog thinned: the foot of the Postern Stair looking back up at the Keep](docs/world_bible/screenshots/wt_m01_stair_foot_back_clear.jpg)
+![Fog thinned: from 170 m over the Mire's north end, looking south](docs/world_bible/screenshots/wt_m02_mire_aerial_clear.jpg)
+
+**Findings:** the **Postern Stair foot looking back** is a true "look back up at where you came from" moment: the road climbs the cliff to the Keep's towers. Elsewhere the Mire is the flattest zone (82% of its walkable inside has under 3 m of relief), and its rim is a square, even bank around the basin, as the aerial shows.
+
+### Summary
+- **Exists:** a river valley, one strong cliff (the west scarp and quarry), a crag, two gap hills, a low south ridge, a terraced fortress with a gorge, a basin under a castle cliff. The route rises from the Tithelands to Highcrown and falls into the Mire, which is the right shape for "look back" views.
+- **Too flat:** the Tithelands' valley middle and fields; everything outside Highcrown's walls; the whole Mire floor. Zone edges are straight banks with flat slabs and empty space beyond.
+- **Good elevation already:** the west scarp and quarry, the Gullet's interior levels, the Keep roof, the Postern Stair, the east gorge.
+- **What blocks the views:** fog closes everything past about 100 m as played; every hilltop is wooded to the top (and the crag has a palisade), so none of the natural high points works as an overlook.

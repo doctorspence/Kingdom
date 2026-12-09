@@ -1,9 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Resource" path="res://data/items/armor/item_rusty_hauberk.tres" id="1_yntqq"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_4l6hq"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="3_lw4fw"]
-[ext_resource type="Resource" path="res://data/items/armor/item_kettle_helm.tres" id="4_i2sed"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="5_rfy6k"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="6_qp1go"]
 [ext_resource type="Resource" path="res://data/loot/loot_harl.tres" id="7_a5nai"]
@@ -12,9 +10,7 @@
 script = ExtResource("5_rfy6k")
 enemy_id = &"enemy_harl"
 tier = 2
-head = ExtResource("4_i2sed")
 shoulders = ExtResource("6_qp1go")
-chest = ExtResource("1_yntqq")
 feet = ExtResource("3_lw4fw")
 equipment_chance = 0.0
 uncommon_chance = 0.0

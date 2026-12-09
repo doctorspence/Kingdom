@@ -76,6 +76,9 @@ extends Resource
 @export var martyr_fury := false
 ## A named enemy (rare): name shown over its health bar.
 @export var named := false
+## Its side in faction fights (EnemyRivals): "white_knights", "dark_ages", "none", or
+## empty to work it out from the id (wk_/hc_/white_knight vs da_/bandit_/dark_ages).
+@export var faction := &""
 
 @export_group("Behavior")
 ## Notices you from this far away (meters), if it can see you.

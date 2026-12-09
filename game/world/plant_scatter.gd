@@ -8,6 +8,9 @@ extends Node3D
 ## ground, turned to face down the slope and pushed into it: rock faces that
 ## break up smooth cliffs.
 
+## Overlooks: plants that would block a view from one are left out (see the land script's view_wedges).
+const OverlookViews := preload("res://game/world/overlook_views.gd")
+
 @export var terrain: SculptedTerrain
 ## Model ids in assets/nature (each id/id.gltf).
 @export var models: PackedStringArray = []
@@ -34,6 +37,9 @@ extends Node3D
 @export var seen_from := 90.0
 ## Batch size (meters): smaller for short-range plants, so a near batch doesn't also draw plants far away.
 @export var patch_size := 48.0
+## Rocks and stones: stand on the lowest ground under the piece, not the ground at its middle,
+## so a stone on a brow or a steep bank never hangs out over the drop (the uphill side beds in).
+@export var bed_low := false
 ## Multiplies the scanned colors (to match the zone's own rock, for example).
 @export var tint := Color(1, 1, 1)
 
@@ -154,9 +160,9 @@ func _placement_key() -> String:
 	var part_info: Array = []
 	for pt: Array in _parts:
 		part_info.append([pt[1], pt[2]])
-	return BakeCache.key(["res://game/world/plant_scatter.gd"], [tk, models, layer, spacing, density, scatter_seed,
+	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/overlook_views.gd"], [tk, models, layer, spacing, density, scatter_seed,
 		target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max, road_band,
-		collide, patch_size, part_info, _in_zone()])
+		collide, patch_size, part_info, _in_zone(), bed_low])
 
 
 ## Works out where every plant stands: {groups: {"part|patch x|patch z": multimesh
@@ -166,6 +172,7 @@ func _place(land: Object) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var half := terrain.size * 0.5 - 2.0
+	var views: Array = land.get("view_wedges") if land.get("view_wedges") != null else []
 	var patch := patch_size
 	var groups := {}
 	var dens_cache := {}
@@ -221,7 +228,16 @@ func _place(land: Object) -> Dictionary:
 			if target_size > 0.0:
 				var sz: Vector3 = part[2]
 				s *= target_size / maxf(sz.x, maxf(sz.y, sz.z))
+			if not views.is_empty() and cliff <= 0.0 and OverlookViews.blocks(terrain, views, p, h + (part[2] as Vector3).y * s):
+				continue
 			var base := h - sink * s
+			if bed_low and cliff <= 0.0:
+				var fr: float = maxf((part[2] as Vector3).x, (part[2] as Vector3).z) * s * 0.5
+				var low := h
+				for k in 8:
+					var a := TAU * k / 8.0 + rot
+					low = minf(low, terrain.height_at(p.x + cos(a) * fr, p.y + sin(a) * fr))
+				base = low - sink * s
 			if cliff > 0.0:
 				var part_h: float = (part[2] as Vector3).y * s
 				base = h - part_h * 0.45  # outcrop: bedded about halfway into the slope

@@ -100,7 +100,7 @@ func _drops_of(id: String, kills: int) -> Dictionary:
 func _named_cases() -> void:
 	var n := 50000
 	var sword := _drops_of("enemy_bandit_sword", n)
-	var robes := ["item_wizard_robe_top", "item_wizard_robe_bottom", "item_padded_robe", "item_wizard_hat"]
+	var robes := ["item_wizard_robe_top", "item_wizard_robe_bottom", "item_wizard_hat"]
 	_check("sword-and-shield bandit: never a wizard robe in %d kills, but its own sword (%d) and shield (%d)" % [n, sword.get(&"item_steel_sword", 0), sword.get(&"item_round_shield", 0)],
 			robes.all(func(r: String) -> bool: return not sword.has(StringName(r)))
 			and sword.get(&"item_steel_sword", 0) > 0 and sword.get(&"item_round_shield", 0) > 0)
@@ -109,10 +109,10 @@ func _named_cases() -> void:
 	_check("crossbow bandit: no swords or other weapons (%s), bolts drop (%d)" % [weapons, archer.get(&"item_crossbow_bolts", 0)],
 			weapons.is_empty() and archer.get(&"item_crossbow_bolts", 0) > 0)
 	var acolyte := _drops_of("enemy_wk_acolyte", n)
-	var allowed := [&"item_wooden_staff", &"item_padded_cowl", &"item_padded_robe", &"item_leather_boots"]
+	var allowed := [&"item_wooden_staff", &"item_leather_boots"]
 	var gear := acolyte.keys().filter(func(k: StringName) -> bool: return ItemDB.get_item(k).is_equipment())
-	_check("robed acolyte (caster): only its staff, cowl, robe and boots %s" % [gear],
-			gear.all(func(k: StringName) -> bool: return k in allowed) and gear.size() >= 3)
+	_check("robed acolyte (caster): only its staff and boots %s" % [gear],
+			gear.all(func(k: StringName) -> bool: return k in allowed) and gear.size() >= 2)
 
 
 func _creatures() -> void:

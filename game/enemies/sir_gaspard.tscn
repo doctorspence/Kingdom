@@ -40,7 +40,7 @@ properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
 
-[node name="SirGaspard" type="CharacterBody3D" unique_id=129566237]
+[node name="SirGaspard" type="CharacterBody3D" unique_id=711349891]
 collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.5
@@ -48,15 +48,15 @@ script = ExtResource("1_e6usq")
 data = ExtResource("2_bmyya")
 patrol_points = PackedVector3Array()
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1317187810]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=642253026]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node3D" parent="." unique_id=2034235544]
+[node name="Visual" type="Node3D" parent="." unique_id=10828555]
 script = ExtResource("3_rk2br")
 idle_anim = &"Sword_Idle"
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=1078138281 instance=ExtResource("4_t7w35")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=201408804 instance=ExtResource("4_t7w35")]
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=685344744]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2056173621]
 replication_config = SubResource("Sync_config")

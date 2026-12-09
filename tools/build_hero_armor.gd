@@ -9,6 +9,7 @@ extends SceneTree
 
 const Mesh_ := preload("res://assets/characters/bandit/bandit_mesh.gd")
 const Paint := preload("res://assets/characters/bandit/bandit_paint.gd")
+const Body := preload("res://assets/characters/bandit/bandit_body.gd")
 const HA := preload("res://assets/characters/hero/hero_armor.gd")
 const RIG_SCENE := "res://assets/characters/mannequin/UAL1_Standard.glb"
 const OUT := "res://assets/equipment/"
@@ -60,6 +61,8 @@ func _run() -> void:
 		var mat_path := "%sMaterials/hero_%s.tres" % [OUT, set_name]
 		ResourceSaver.save(mat, mat_path, ResourceSaver.FLAG_CHANGE_PATH)
 		mat.take_over_path(mat_path)
+		# the hood shrinks with the head it covers (bandit_body.gd HEAD_SCALE)
+		m.scale_bone("Head", Body.HEAD_PIVOT, Body.HEAD_SCALE)
 		var meshes: Dictionary = m.meshes(ATLAS, mat, bones)
 		var report: Array[String] = []
 		for piece: String in d[2]:

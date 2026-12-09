@@ -266,7 +266,8 @@ func _hold(where: Vector3, sprint: bool, crouch: bool, creep := false) -> void:
 	_place(where)
 	me.stamina = me.tuning.max_stamina
 	me.is_crouching = crouch
-	_press(&"dodge_sprint", sprint)
+	_press(&"dodge_sprint", sprint)  # shift held = sprint
+	me._dodge_held = me.tuning.dodge_hold_time if sprint else -1.0  # already past the roll tap
 	_press(&"move_forward", sprint or creep)
 
 
