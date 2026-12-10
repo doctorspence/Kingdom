@@ -12,6 +12,10 @@ const COBBLE_N := preload("res://assets/textures_painted/cobble/normal.png")
 ## The alcove behind the character: half its width, and the height where the arch starts.
 const ARCH_R := 0.68
 const ARCH_SPRING := 1.95
+## The hero's idle flourishes (shield bang and roar, looking round...), main menu only.
+const FLOURISH := preload("res://game/characters/idle_flourishes.gd")
+## Seconds of plain idle between two flourishes.
+const FLOURISH_GAP := Vector2(5.0, 9.0)
 
 var _vp: SubViewport
 var _turntable: Node3D
@@ -26,6 +30,16 @@ var _yaw := deg_to_rad(18.0)
 var _drag := false
 var _look_key := ""
 var _t := 0.0
+## Plays the idle flourishes now and then (use_hall_framing turns it on).
+var flourishes := false
+var _has_shield := false
+var _has_weapon := false
+var _flourish := &""        # the one playing, or ""
+var _flourish_t := 0.0      # how far into it
+var _flourish_wait := 0.0   # idle time left before the next
+var _flourish_next := &""   # a chosen next one (the signature, after picking a character)
+var _flourish_last := &""
+var _cues_done := 0
 
 
 func _ready() -> void:
@@ -217,6 +231,7 @@ func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dict
 ## stands in the middle of a wide room, and the torches move in so they show
 ## between the side panels. Call once, before showing anyone.
 func use_hall_framing() -> void:
+	flourishes = true
 	_cam.fov = 34.0
 	_cam.position = Vector3(0, 1.18, 6.4)
 	_cam.rotation_degrees = Vector3(-2.0, 0, 0)
@@ -282,7 +297,75 @@ func _dress(inv: Inventory, net_body: int, net_color: int) -> void:
 	for s in armor:
 		_model.set_armor(s, armor[s])
 	_model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+	_has_shield = shield != null and weapon != null
+	_has_weapon = weapon != null and not weapon.id == &"weapon_fists"
+	_flourish = &""
 	_model.play(&"Idle", 0.2)
+	# A new hero on the pedestal shows off straight away.
+	if flourishes:
+		_flourish_next = _signature()
+		_flourish_wait = 0.8
+
+
+# --- Idle flourishes --------------------------------------------------------------------------
+
+## The hero's big move: banging the shield then roaring, or (no shield) a battle roar.
+func _signature() -> StringName:
+	return &"Shield_Bang_Roar" if _has_shield else &"Battle_Roar"
+
+
+## Play a flourish now (by its name in idle_flourishes.gd). Returns false if it can't.
+func play_flourish(clip: StringName) -> bool:
+	if _model == null or not _model.is_inside_tree():
+		return false
+	var ap: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	if not ap.has_animation_library(FLOURISH.LIB):
+		var sk: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0]
+		var lib: AnimationLibrary = FLOURISH.library(sk, ap)
+		if lib == null:
+			return false
+		ap.add_animation_library(FLOURISH.LIB, lib)
+	var anim := StringName("%s/%s" % [FLOURISH.LIB, clip])
+	if not ap.has_animation(anim):
+		return false
+	_model.play(anim, 0.3, 1.0, true)
+	_flourish = clip
+	_flourish_last = clip
+	_flourish_t = 0.0
+	_cues_done = 0
+	return true
+
+
+func _pick_flourish() -> StringName:
+	var pool: Array[StringName] = [_signature(), _signature(), &"Look_Around", &"Neck_Roll"]
+	if _has_weapon:
+		pool.append(&"Weapon_Check")
+	pool = pool.filter(func(c: StringName) -> bool: return c != _flourish_last)
+	return pool[randi() % pool.size()]
+
+
+func _update_flourish(delta: float) -> void:
+	if _model == null:
+		return
+	if _flourish != &"":
+		_flourish_t += delta
+		var cues: Array = FLOURISH.CUES.get(_flourish, [])
+		while _cues_done < cues.size() and _flourish_t >= cues[_cues_done][0]:
+			var cue: Array = cues[_cues_done]
+			Audio.sfx(cue[1], Vector3.INF, -4.0, cue[2])
+			_cues_done += 1
+		# Blend back into the idle just before the clip ends.
+		if _flourish_t >= FLOURISH.CLIPS[_flourish][1] - 0.35:
+			_flourish = &""
+			_model.play(&"Idle", 0.45)
+			_flourish_wait = randf_range(FLOURISH_GAP.x, FLOURISH_GAP.y)
+		return
+	_flourish_wait -= delta
+	if _flourish_wait <= 0.0:
+		var next := _flourish_next if _flourish_next != &"" else _pick_flourish()
+		_flourish_next = &""
+		if not play_flourish(next):
+			_flourish_wait = FLOURISH_GAP.y
 
 
 func turn(amount: float) -> void:
@@ -293,6 +376,8 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
+	if flourishes:
+		_update_flourish(delta)
 	# Right stick turns the character.
 	var stick := Input.get_axis("look_left", "look_right")
 	if absf(stick) > 0.2:

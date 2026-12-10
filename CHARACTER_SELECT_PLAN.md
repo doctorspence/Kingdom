@@ -118,7 +118,7 @@ Rules:
 2. **Right frame:** details (name, level, class, XP bar, description, real stats, abilities).
 3. **Create, delete, rename** with confirm dialogs.
 4. **World section:** `list_worlds()`, ‹ › picker, Host World / Join World, status, player count.
-5. **Polish:** portraits, class crests, banners, transitions, sounds, full gamepad pass.
+5. **Polish:** portraits, class crests, banners, transitions, sounds, full gamepad pass. *(Done early, owner asked 2026-12-10: the hero's idle flourishes, see `game/characters/idle_flourishes.gd`.)*
 6. **Optional, ask first:** LAN discovery so friends' hosted games appear in Join.
 
 Don't build: online accounts, internet server browsers, appearance options beyond body and skin until the owner approves more.
