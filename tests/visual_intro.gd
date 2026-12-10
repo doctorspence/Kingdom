@@ -14,6 +14,8 @@ extends Node
 ##       single full-size frames user://shots/intro_<time>.png
 ## Enemies need a moment to settle; the first thing it does is let the world run for a few seconds.
 
+## Where the pictures go (see INTRO_SHOTS below).
+var SHOTS := "user://shots/" + (OS.get_environment("INTRO_SHOTS") + "/" if OS.has_environment("INTRO_SHOTS") else "")
 const IntroScript := preload("res://game/cinematic/intro_cinematic.gd")
 var _cin: Node
 
@@ -23,12 +25,14 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOTS))
 	var args := OS.get_cmdline_user_args().slice(1)
 	var mode := String(args[0]) if args.size() > 0 else "sheets"
 	Net.world_scene = Net.REALM_SCENE
 	Net.save_settings_enabled = false
-	Net.port = 31497  # not the checks' 31499 (another session may be running one) and never the live game's 31415
+	# Own port and picture folder, so several of these can run at once: INTRO_PORT (default 31497; never
+	# the checks' 31499 or the live game's 31415) and INTRO_SHOTS (a sub-folder of user://shots).
+	Net.port = int(OS.get_environment("INTRO_PORT")) if OS.has_environment("INTRO_PORT") else 31497
 	Net.host_game()
 	var p: Player = null
 	for i in 600:
@@ -49,6 +53,8 @@ func _run() -> void:
 	_cin.preview = true
 	get_tree().current_scene.add_child(_cin)
 	await _secs(1.0)
+	await _cin.load_zones()
+	await _secs(2.0)   # enemies near the route spawn and settle
 	_cin.build()
 	print("intro: %d shots, %.1f s" % [_cin._shots.size(), _cin.total])
 	match mode:
@@ -128,7 +134,7 @@ func _save_sheet(thumbs: Array[Image], n: int) -> void:
 	var sheet := Image.create(480 * 4, 270 * 3, false, Image.FORMAT_RGB8)
 	for i in thumbs.size():
 		sheet.blit_rect(thumbs[i], Rect2i(0, 0, 480, 270), Vector2i((i % 4) * 480, (i / 4) * 270))
-	sheet.save_png("user://shots/intro_sheet_%d.png" % n)
+	sheet.save_png(SHOTS + "intro_sheet_%d.png" % n)
 	print("saved intro_sheet_%d.png" % n)
 
 
@@ -146,7 +152,7 @@ func _frames(args: Array) -> void:
 		await get_tree().process_frame
 		if t >= next:
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png("user://shots/intro_%05.1f.png" % t)
+			get_viewport().get_texture().get_image().save_png(SHOTS + "intro_%05.1f.png" % t)
 			next += step
 		t += 1.0 / 30.0
 
@@ -172,7 +178,7 @@ func _spots(args: Array) -> void:
 		cam.global_rotation = Vector3(deg_to_rad(float(b[4])), deg_to_rad(float(b[3])), 0.0)
 		await _secs(1.5)
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("user://shots/spot_%s.png" % b[5])
+		get_viewport().get_texture().get_image().save_png(SHOTS + "spot_%s.png" % b[5])
 
 
 ## Camera speed (m/s) and height every second, so a leg that is too fast or too slow shows up.
@@ -238,7 +244,7 @@ func _real(skip: bool) -> void:
 	var p := get_tree().get_first_node_in_group(&"local_player") as Player
 	_check(Net.in_menu, "the game's input is held")
 	_check(not p.camera_rig.camera.current, "the cinematic camera is the current one")
-	var shots_dir := "user://shots/"
+	var shots_dir := SHOTS + ""
 	if skip:
 		await _secs(6.0)
 		var ev := InputEventKey.new()
@@ -299,9 +305,9 @@ func _hold_test() -> void:
 	_check(not moved_early, "the camera did not move while holding")
 	_check(cin._subject_state() == "", "the Hollow Templar is in clear view when it starts")
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("user://shots/intro_hold_start.png")
+	get_viewport().get_texture().get_image().save_png(SHOTS + "intro_hold_start.png")
 	await _secs(3.0)
-	get_viewport().get_texture().get_image().save_png("user://shots/intro_hold_3s.png")
+	get_viewport().get_texture().get_image().save_png(SHOTS + "intro_hold_3s.png")
 	_check(cin.time > 1.0, "it is playing (time %.1f)" % cin.time)
 	_check(DayNight.raining, "it is raining")
 	_check(cin._voice != null and cin._voice.playing, "the voice-over is playing")

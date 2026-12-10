@@ -11,6 +11,8 @@ extends Node
 ## `-- --intro` on the command line (always) or stop it with `-- --nointro`.
 
 const Route := preload("res://game/cinematic/intro_route.gd")
+## The cinematic's own grading, per shot (fog, light, rain): intro_look.gd.
+const Look := preload("res://game/cinematic/intro_look.gd")
 ## The spot the game begins at, in the Tithelands (the SpawnPoints in tithelands.tscn).
 const START_SPOT := Vector3(0.0, 0.0, 120.4)
 const START_RADIUS := 30.0
@@ -135,6 +137,7 @@ func _begin() -> void:
 		return
 	await get_tree().create_timer(0.6).timeout  # the camera rig settles behind the player
 	await _wait_player_settled()
+	await load_zones()
 	if not preview and not "--intro" in OS.get_cmdline_user_args():
 		var flat := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		if flat.distance_to(START_SPOT) > START_RADIUS:
@@ -143,6 +146,40 @@ func _begin() -> void:
 	build()
 	if not preview:
 		start()
+
+
+## The open world streams zones in only near a player (levels/realm/realm.gd), and the player starts
+## far from Highcrown. Pin every zone the route flies through for as long as the cinematic lasts, and
+## wait until they are all in (plus a moment for their builders: castle walls, dressing, enemies).
+func load_zones() -> void:
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm == null or not realm.has_method(&"ensure"):
+		return
+	for id: String in Route.ZONES:
+		realm.call(&"ensure", id, 900.0)
+	var waited := 0.0
+	while waited < 120.0:
+		var all := true
+		for id: String in Route.ZONES:
+			if not realm.call(&"is_loaded", id):
+				all = false
+		if all:
+			break
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	await get_tree().create_timer(2.0).timeout
+
+
+## Let the pinned zones go again (the realm unloads them once nobody is near).
+func _release_zones() -> void:
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm == null:
+		return
+	var pinned: Variant = realm.get(&"_pinned")
+	if pinned is Dictionary:
+		for id: String in Route.ZONES:
+			if (pinned as Dictionary).has(id):
+				(pinned as Dictionary)[id] = 1.0
 
 
 ## The route ends exactly on the player's own camera, so it must be built from where that camera
@@ -530,21 +567,19 @@ func _tune_look() -> void:
 	if env == null:
 		return
 	var out := (1.0 - clampf(DayNight.cave, 0.0, 1.0)) * _look_blend
-	var fog := lerpf(1.0, Route.FOG_MULT, out)
-	env.fog_density *= fog
-	env.volumetric_fog_density *= fog
-	env.tonemap_exposure *= lerpf(1.0, Route.EXPOSURE_MULT, out)
 	if _mists.is_empty():
 		for fv in get_tree().root.find_children("*", "FogVolume", true, false):
 			var fm := (fv as FogVolume).material as FogMaterial
 			if fm:
 				_mists.append(fm)
-	var mist := lerpf(1.0, Route.MIST_MULT, out)
-	for m in _mists:
-		m.density *= mist   # the banks set their own density again at the start of every frame
+	var shot := ""
+	if not _shots.is_empty():
+		shot = String(_shots[_locate(minf(time, total))[0]].name)
+	Look.tune(self, dn, env, shot, out, _mists)
 
 
 func _put_game_back() -> void:
+	_release_zones()
 	EnemySleep.wake_points = []
 	if RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.disconnect(_tune_look)

@@ -17,6 +17,8 @@ extends RefCounted
 
 ## Time of day while it plays (DayNight.time, 0 = dawn .. 0.667 = dusk). The world's own clock is
 ## put back afterwards. Cold, flat morning light.
+## The zones the route flies through: they are loaded (and kept) for the whole cinematic.
+const ZONES := ["tithelands", "highcrown"]
 const LOOK_TIME := 0.27
 ## Rain during the cinematic, and (RAIN_STAYS) it carries on raining as the game begins.
 const RAIN := true
