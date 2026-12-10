@@ -274,6 +274,28 @@ static func staff() -> Node3D:
 	return _root("Weapon_staff", m.finish(), Vector3(0, 1.3, 0))
 
 
+## The Classic Mystic Robes' walking staff (docs/concept/mystic/): a plain wooden staff whose head is
+## a carved knot of three lumps, an iron collar under it, a leather grip and an iron foot.
+static func knotted_staff() -> Node3D:
+	var m := Mesh_.new()
+	var wood = Kit.get_mat("wood")
+	var dark = Kit.get_mat("wood_dark")
+	var leather = Kit.get_mat("leather")
+	var iron = Kit.get_mat("iron")
+	m.lathe(wood, Transform3D.IDENTITY, [[0.026, -0.55], [0.030, -0.5], [0.027, 0.3], [0.025, 0.8], [0.029, 1.12], [0.034, 1.17]], 8, true, true)
+	_grip(m, -0.2, 0.12, 0.024, leather, iron, 5)
+	m.lathe(iron, Transform3D(Basis.IDENTITY, Vector3(0, -0.57, 0)), [[0.02, 0.0], [0.03, 0.03], [0.027, 0.08], [0.02, 0.09]], 8, true, true)
+	m.lathe(iron, Transform3D(Basis.IDENTITY, Vector3(0, 1.12, 0)), [[0.031, 0.0], [0.040, 0.012], [0.040, 0.030], [0.031, 0.040]], 8, true, true)
+	# the knot: three lumps of darker wood grown round each other
+	m.sphere(dark, Vector3(0.000, 1.225, 0.004), 0.060, 10, 6)
+	m.sphere(dark, Vector3(0.034, 1.262, -0.012), 0.046, 8, 5)
+	m.sphere(dark, Vector3(-0.026, 1.270, 0.020), 0.042, 8, 5)
+	# two small knots along the shaft
+	m.sphere(dark, Vector3(0.024, 0.62, 0.0), 0.016, 6, 4)
+	m.sphere(dark, Vector3(-0.022, 0.18, 0.006), 0.014, 6, 4)
+	return _root("Weapon_knotted_staff", m.finish(), Vector3(0, 1.28, 0))
+
+
 static func mystic_staff() -> Node3D:
 	var m := Mesh_.new()
 	var wood = Kit.get_mat("wood_dark")

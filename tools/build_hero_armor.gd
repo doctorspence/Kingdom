@@ -19,6 +19,7 @@ const ATLAS := 1024
 static func sets() -> Dictionary:
 	return {
 		"leather": ["Leather", HA.build_leather, HA.LEATHER, HA.LEATHER_COLORS],
+		"mystic": ["Mystic", HA.build_mystic, HA.MYSTIC, HA.MYSTIC_COLORS],
 	}
 
 
@@ -75,6 +76,9 @@ func _run() -> void:
 			mi.name = "Mesh"
 			mi.mesh = meshes[piece]
 			mi.skin = skin
+			# a hat sits on the hair instead of hiding it (eq_outcast.gd is_hidden)
+			if piece in HA.KEEP_HAIR:
+				mi.mesh.set_meta("keep_hair", true)
 			root.add_child(mi)
 			mi.owner = root
 			root.set_meta("kit", "hero")

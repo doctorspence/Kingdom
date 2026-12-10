@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_yea7p"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_knotted_staff.tres" id="2_0xm04"]
+
+[resource]
+script = ExtResource("1_yea7p")
+id = &"item_knotted_staff"
+display_name = "Knotted Staff"
+flavor = "Every wizard starts with a stick. Most of them end with one too."
+slot = 12
+grid_size = Vector2i(1, 4)
+weight = 2.8
+icon_color = Color(0.45, 0.33, 0.22, 1)
+tier = &"wood"
+weapon = ExtResource("2_0xm04")

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Mystic/mystic_robe_skirt.scn" id="1_cn8qe"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_t3j8q"]
+
+[resource]
+script = ExtResource("2_t3j8q")
+id = &"item_mystic_robe_skirt"
+display_name = "Mystic Robe Skirt"
+flavor = "Long enough to trip on. Most of them do, once."
+slot = 5
+grid_size = Vector2i(2, 3)
+weight = 1.4
+value = 20
+icon_color = Color(0.45, 0.33, 0.22, 1)
+model_scene = ExtResource("1_cn8qe")
+tier = &"cloth"
+armor = 2.0
+stats = {
+"intellect": 1
+}

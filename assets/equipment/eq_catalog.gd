@@ -53,6 +53,9 @@ static func entries() -> Array:
 	out.append({"id": "item_mystic_staff", "name": "Mystic Staff", "cat": "Staves", "folder": "Weapons", "kind": "weapon", "slot": TWO, "tier": "wood",
 			"build": "mystic_staff", "grid": Vector2i(1, 4), "weight": 3.2, "value": 70, "level": 4, "template": "weapon_lantern_staff", "base_dmg": 15.0, "int_scaling": 0.6,
 			"flavor": "The stone is small. It does not feel small."})
+	out.append({"id": "item_knotted_staff", "name": "Knotted Staff", "cat": "Staves", "folder": "Weapons", "kind": "weapon", "slot": TWO, "tier": "wood",
+			"build": "knotted_staff", "grid": Vector2i(1, 4), "weight": 2.8, "value": 10, "level": 1, "template": "weapon_lantern_staff", "base_dmg": 13.0,
+			"flavor": "Every wizard starts with a stick. Most of them end with one too."})
 	return out
 
 
@@ -73,5 +76,6 @@ static func build_model(e: Dictionary, profile := "") -> Node3D:
 		"bow": return W.bow(t)
 		"staff": return W.staff()
 		"mystic_staff": return W.mystic_staff()
+		"knotted_staff": return W.knotted_staff()
 		_: return A.build(e.build, profile)
 	return null

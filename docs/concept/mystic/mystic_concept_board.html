@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOM · Mystic Equipment Concept Drafts</title>
+<style>
+  :root{
+    --bg:#121010; --panel:#1b1816; --panel2:#221e1b; --gold:#b39a62; --gold2:#7d6a44;
+    --ivory:#e2dac6; --muted:#a39a88; --dim:#6f685c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at top,#1d1916 0%,#100e0d 70%);color:var(--ivory);
+       font-family:"EB Garamond",Garamond,"Palatino Linotype",Georgia,serif;font-size:17px;line-height:1.45}
+  h1,h2,h3,.cap{font-family:Cinzel,"Trajan Pro","Palatino Linotype",Georgia,serif;font-weight:600;letter-spacing:.06em}
+  .ui{font-family:"IBM Plex Sans Condensed","Arial Narrow","Segoe UI",sans-serif;letter-spacing:.02em}
+  header{display:flex;align-items:baseline;gap:18px;padding:22px 34px;border-bottom:1px solid var(--gold2)}
+  header h1{margin:0;font-size:34px;color:var(--gold)}
+  header .sub{font-size:22px;color:var(--ivory)}
+  header .stamp{margin-left:auto;font-size:13px;color:var(--muted)}
+  main{padding:10px 34px 60px;max-width:1500px;margin:auto}
+  section{margin-top:34px}
+  .frame{background:linear-gradient(#1c1917,#161412);border:1px solid var(--gold2);outline:1px solid #2c2620;outline-offset:3px;padding:16px 18px;border-radius:2px}
+  h2{color:var(--gold);font-size:25px;margin:0 0 4px}
+  h3{color:var(--gold);font-size:16px;margin:0 0 6px}
+  .tag{color:var(--muted);font-style:italic;margin:0 0 12px}
+  .row{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch}
+  .card{background:var(--panel2);border:1px solid #3a3229;padding:10px;border-radius:2px}
+  .lbl{font-size:12px;color:var(--muted);text-align:center;margin-top:4px;text-transform:uppercase}
+  .views{display:flex;gap:6px}
+  .views .card{padding:6px 4px}
+  .notes{flex:1;min-width:330px;font-size:16px}
+  .notes ul{margin:4px 0 10px 18px;padding:0}
+  .notes li{margin:2px 0}
+  .sw{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+  .sw div{width:62px}
+  .sw i{display:block;height:34px;border:1px solid #000;box-shadow:inset 0 0 0 1px #ffffff14}
+  .sw span{display:block;font-size:11px;color:var(--muted);line-height:1.15;margin-top:2px}
+  .pieces{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+  .pieces .card{display:flex;flex-direction:column;align-items:center}
+  .pieces p{font-size:13px;color:var(--muted);margin:4px 0 0;line-height:1.25}
+  .weap{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+  .weap .card{flex:1;min-width:300px}
+  .weap .angles{display:flex;justify-content:space-around;align-items:flex-end}
+  .flav{font-style:italic;color:#cbbf9f}
+  .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .tiers .card{display:flex;gap:10px}
+  .tiers p{font-size:14px;margin:2px 0}
+  .lineup{display:flex;justify-content:space-around;flex-wrap:wrap}
+  .lineup>div{text-align:center}
+  .warn{border-left:3px solid #6b2326;padding-left:10px;color:#cbbfa8}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  td,th{border-bottom:1px solid #3a3229;padding:5px 8px;text-align:left;vertical-align:top}
+  th{color:var(--gold);font-family:Cinzel,Georgia,serif;font-weight:600;font-size:13px;letter-spacing:.05em}
+  .small{font-size:13px;color:var(--muted)}
+  svg{display:block;flex-shrink:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="lightGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2d8" stop-opacity=".20"/>
+      <stop offset=".45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".42"/>
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="7"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.1"/>
+    </filter>
+    <filter id="sil"><feColorMatrix type="matrix" values="0 0 0 0 .09  0 0 0 0 .08  0 0 0 0 .07  0 0 0 1 0"/></filter>
+    <radialGradient id="glowB"><stop offset="0" stop-color="#cfe3f2" stop-opacity=".55"/><stop offset="1" stop-color="#cfe3f2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowV"><stop offset="0" stop-color="#a383b5" stop-opacity=".5"/><stop offset="1" stop-color="#a383b5" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowI"><stop offset="0" stop-color="#f3ead2" stop-opacity=".55"/><stop offset="1" stop-color="#f3ead2" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
+
+<header>
+  <h1>KINGDOM</h1><span class="sub cap">Mystic Equipment · Concept Drafts</span>
+  <span class="stamp ui">Draft v1 · 2026-12-07 · concept only, no game files changed</span>
+</header>
+
+<main>
+<section class="frame">
+  <h2>How to read this board</h2>
+  <p>These are <b>design drafts</b>: flat, painterly-shaded construction drawings built on the player's proportions (1.85 m, chunky build, UAL1 rig, same pose as the Outcast sheet). They settle silhouette, layering, materials, colour and progression. The hand-painted presentation sheets are made from them with the prompts in <span class="ui">MYSTIC_EQUIPMENT_CONCEPTS.md</span> (same folder). Every piece is drawn as its own slot (Head, Shoulders, Chest, Hands, Legs, Feet, Utility/cloak), so pieces stay mixable with Leather, Chain, Plate and Wizard. Belts and pouches are part of the Chest piece, because there is no belt slot.</p>
+  <p class="warn small">Names of tiers and weapons are placeholders. Anything that touches lore (the Open Circle, blackstone, the blue wick-light) is marked as a <b>proposal</b> in the document, not canon.</p>
+</section>
+
+<section class="frame" id="shared"></section>
+<section class="frame" id="silhouettes"></section>
+<div id="classes"></div>
+<section class="frame" id="classic"></section>
+<section class="frame" id="compare"></section>
+</main>
+
+<script>
+/* ================= drawing kit ================= */
+const OUT='#16110d';
+let UID=0;
+const f1=n=>(+n).toFixed(1);
+function polyD(p){return p.map((q,i)=>(i?'L':'M')+f1(q[0])+' '+f1(q[1])).join(' ')+' Z';}
+function smoothD(p){const n=p.length,g=i=>p[(i+n)%n];let d='M'+f1(p[0][0])+' '+f1(p[0][1]);
+  for(let i=0;i<n;i++){const a=g(i-1),b=g(i),c=g(i+1),e=g(i+2);
+    d+=` C${f1(b[0]+(c[0]-a[0])/6)} ${f1(b[1]+(c[1]-a[1])/6)} ${f1(c[0]-(e[0]-b[0])/6)} ${f1(c[1]-(e[1]-b[1])/6)} ${f1(c[0])} ${f1(c[1])}`;}
+  return d+' Z';}
+function sh(d,fill,o={}){return `<path d="${d}" fill="${fill}" stroke="${o.s||OUT}" stroke-width="${o.w??1.5}" stroke-linejoin="round" stroke-linecap="round"${o.op!=null?` opacity="${o.op}"`:''}/>`;}
+const poly=(p,f,o)=>sh(polyD(p),f,o), blob=(p,f,o)=>sh(smoothD(p),f,o);
+const M=p=>p.map(([x,y])=>[240-x,y]);
+const both=(p,fn)=>fn(p)+fn(M(p));
+const ln=(x1,y1,x2,y2,c,w=1.2,op=1)=>`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+const circ=(x,y,r,f,o={})=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${f}" stroke="${o.s||OUT}" stroke-width="${o.w??1.3}"${o.op!=null?` opacity="${o.op}"`:''}/>`;
+const ell=(x,y,rx,ry,f,o={})=>`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${o.s||OUT}" stroke-width="${o.w??1.3}"${o.op!=null?` opacity="${o.op}"`:''}/>`;
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;
+  const f=c=>Math.max(0,Math.min(255,Math.round(k<0?c*(1+k):c+(255-c)*k)));
+  return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');}
+function rnd(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280;};}
+
+/* wrap any drawing in an svg with painterly light + grain clipped to the drawing */
+function render(inner,vb,w,h,opt={}){
+  const id='u'+(UID++);
+  return `<svg viewBox="${vb}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+  <defs><filter id="${id}w"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+  <mask id="${id}m" maskUnits="userSpaceOnUse" x="-500" y="-500" width="1500" height="1500"><use href="#${id}g" filter="url(#${id}w)"/></mask></defs>
+  ${opt.ground?`<ellipse cx="120" cy="413" rx="62" ry="7" fill="#000" opacity=".45"/>`:''}
+  <g id="${id}g"${opt.sil?' filter="url(#sil)"':''}>${inner}</g>
+  ${opt.sil?'':`<g mask="url(#${id}m)"><rect x="-500" y="-500" width="1500" height="1500" fill="url(#lightGrad)"/>
+  <rect x="-500" y="-500" width="1500" height="1500" filter="url(#grain)" opacity=".16"/></g>`}
+  ${opt.after||''}</svg>`;
+}
+
+/* ================= emblems ================= */
+function emblem(type,x,y,r,col){
+  const w=Math.max(1,r*.26);
+  if(type==='circle') // Priest: the Open Circle (ring + upright wick-line); deliberately not a god, face or cross
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>${ln(x,y-r*1.55,x,y+r*1.55,col,w)}`;
+  if(type==='rune'){ // Mage: measured ring, inscribed triangle, four ticks
+    let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    s+=`<path d="M${x} ${y-r*.78} L${x+r*.68} ${y+r*.4} L${x-r*.68} ${y+r*.4} Z" fill="none" stroke="${col}" stroke-width="${w*.8}"/>`;
+    for(let a=0;a<4;a++){const t=a*Math.PI/2+Math.PI/4;s+=ln(x+Math.cos(t)*r,y+Math.sin(t)*r,x+Math.cos(t)*r*1.35,y+Math.sin(t)*r*1.35,col,w*.8);}
+    return s;}
+  if(type==='sigil'){ // Warlock: broken circle closed with cross-stitches
+    let s=`<path d="M${x+r*.5} ${y-r*.87} A${r} ${r} 0 1 0 ${x+r*.98} ${y+r*.2}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    for(let i=0;i<3;i++){const yy=y-r*.6+i*r*.38,xx=x+r*.75+i*r*.08;s+=ln(xx-r*.18,yy-r*.15,xx+r*.18,yy+r*.15,col,w*.7)+ln(xx-r*.18,yy+r*.15,xx+r*.18,yy-r*.15,col,w*.7);}
+    s+=ln(x,y-r*.45,x,y+r*.45,col,w*.8);
+    return s;}
+  if(type==='ticks'){ // Mystic: reading-marks band
+    let s='';for(let i=-3;i<=3;i++){s+=ln(x+i*r*.5,y-(i%2?r*.35:r*.6),x+i*r*.5,y+(i%2?r*.35:r*.6),col,w*.8);}
+    return s+`<circle cx="${x}" cy="${y}" r="${r*.18}" fill="${col}"/>`;}
+  return '';
+}
+
+/* ================= garment parts ================= */
+function hemPts(xa,xb,y,style,seed){ // left -> right
+  if(style==='ragged'){const r=rnd(seed);const pts=[];const n=9;
+    for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n;pts.push([x,y+(i%2?-r()*14-4:r()*6)]);}return pts;}
+  if(style==='scallop'){const pts=[];const n=8;for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n;pts.push([x,y+(i%2?-5:0)]);}return pts;}
+  return [[xa,y],[xb,y]];
+}
+function coat(u,view,seed=3){
+  const split=view==='back'?(u.backSplit||0):(u.split||0);
+  const hy=u.hemY,hw=u.hemW,top=u.waistOnly?194:92;
+  const left=u.waistOnly?[[84,194],[120-hw,hy]]:[[76,92],[85,198],[120-hw,hy]];
+  const right=u.waistOnly?[[120+hw,hy],[156,194]]:[[120+hw,hy],[155,198],[164,92],[133,84],[107,84]];
+  let hemL,hemR;
+  if(split){hemL=hemPts(120-hw,120-split,hy,u.hemStyle,seed);hemR=hemPts(120+split,120+hw,hy,u.hemStyle,seed+5);
+    const st=view==='back'?(u.backSplitTop||290):(u.splitTop||236);
+    hemL=[...hemL,[120,st]];}
+  else {hemL=hemPts(120-hw,120+hw,hy,u.hemStyle,seed);hemR=[];}
+  const pts=[...left,...hemL.slice(1),...hemR,...right.slice(1)];
+  let s=poly(pts,u.color);
+  // folds
+  const fc=shade(u.color,-.35),hc=shade(u.color,.18);
+  [[-30,-.12],[-16,-.06],[16,.06],[30,.12]].forEach(([dx,k])=>{
+    if(split&&Math.abs(dx)<split+4)return;
+    s+=ln(120+dx*.8,232,120+dx+hw*k*2.2,hy-6,fc,1.6,.55);
+    s+=ln(120+dx*.8+3,240,120+dx+hw*k*2.2+3,hy-10,hc,1,.35);
+  });
+  if(u.band&&u.hemStyle!=='ragged'){const h=u.band.h;
+    const seg=(a,b)=>poly([[a,hy-h],[b,hy-h],[b,hy],[a,hy]],u.band.c,{w:1.1});
+    if(split){s+=seg(120-hw+.5,120-split-.5)+seg(120+split+.5,120+hw-.5);} else s+=seg(120-hw+.5,120+hw-.5);
+    if(u.band.pattern) s+=bandPattern(u.band.pattern,120-hw,120+hw,hy-h/2,h,split);}
+  if(!u.waistOnly&&view==='front'&&!u.noClosure) s+=ln(120,90,120,split?(u.splitTop||236):194,shade(u.color,-.45),1.4);
+  return s;
+}
+function bandPattern(p,xa,xb,y,h,split){let s='';const c=p.c;
+  for(let x=xa+5;x<xb-3;x+=p.step){ if(split&&Math.abs(x-120)<split+3)continue;
+    if(p.type==='tri') s+=`<path d="M${f1(x-h*.32)} ${f1(y+h*.3)} L${f1(x)} ${f1(y-h*.32)} L${f1(x+h*.32)} ${f1(y+h*.3)} Z" fill="none" stroke="${c}" stroke-width=".9"/>`;
+    else if(p.type==='tick') s+=ln(x,y-h*.32,x,y+h*.32,c,1);
+    else if(p.type==='stitch') s+=ln(x-2,y-2,x+2,y+2,c,1)+ln(x-2,y+2,x+2,y-2,c,1);
+    else if(p.type==='dot') s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${h*.18}" fill="${c}"/>`;}
+  return s;}
+function tabard(t,view){
+  const w=t.w/2,pts=[[120-w+2,86],[120+w-2,86],[120+w+1,t.hemY],[120-w-1,t.hemY]];
+  let s=poly(pts,t.color);
+  if(t.border) s+=`<path d="${polyD([[120-w+5,92],[120+w-5,92],[120+w-2,t.hemY-4],[120-w+2,t.hemY-4]])}" fill="none" stroke="${t.border}" stroke-width="${t.bw||2.4}"/>`;
+  if(t.emblem&&(view==='front'||t.backEmblem)) s+=emblem(t.emblem,120,view==='front'?150:155,t.er||7,t.ec);
+  if(t.hemFringe){for(let x=120-w;x<=120+w;x+=4)s+=ln(x,t.hemY,x,t.hemY+5,t.hemFringe,1.1);}
+  return s;}
+function vest(v){
+  let s=poly([[90,98],[150,98],[152,198],[88,198]],v.color);
+  if(v.type==='vneck'){return poly([[109,85],[131,85],[120,112]],v.color)+`<path d="M108 85 L120 113 L132 85" fill="none" stroke="${v.trim}" stroke-width="3"/>`;}
+  if(v.type==='laced'){for(let y=112;y<190;y+=12)s+=ln(116,y,124,y+6,v.trim,1.2)+ln(124,y,116,y+6,v.trim,1.2);
+    s+=ln(120,98,120,198,shade(v.color,-.4),1.4);}
+  if(v.type==='plackart'){s=poly([[90,148],[150,148],[153,200],[87,200]],v.color);
+    s+=`<path d="M92 150 Q120 140 148 150" fill="none" stroke="${shade(v.color,.35)}" stroke-width="2"/>`;
+    s+=emblem('rune',120,174,9,shade(v.color,.45));}
+  if(v.type==='cinch'){s=poly([[86,176],[154,176],[155,214],[85,214]],v.color);
+    for(let x=96;x<150;x+=12)s+=ln(x,178,x,212,shade(v.color,-.35),1);}
+  if(v.type==='bindings'){s='';
+    [[86,100,152,186],[154,100,88,186],[86,140,152,140]].forEach(([a,b,c,d])=>{s+=ln(a,b,c,d,OUT,4)+ln(a,b,c,d,v.color,2.4);});
+    s+=circ(120,143,4,v.trim);}
+  if(v.type==='silverplate'){s=poly([[104,98],[136,98],[140,132],[120,146],[100,132]],v.color);
+    s+=emblem('sigil',120,118,8,'#2a2a2e');}
+  if(v.type==='brigandine'){s=poly([[92,100],[148,100],[150,196],[90,196]],v.color);
+    for(let y=110;y<192;y+=14)for(let x=98;x<146;x+=12)s+=`<circle cx="${x}" cy="${y}" r="1.3" fill="${v.trim}"/>`;}
+  return s;}
+function strap(c,col,itemsCol){
+  let s=poly([[84,96],[96,93],[158,190],[147,196]],col);
+  for(let i=0;i<5;i++)s+=ln(90+i*13,104+i*19.5,96+i*13,100+i*19.5,shade(col,-.4),1);
+  if(itemsCol){[[104,123],[116,141],[128,159]].forEach(([x,y],i)=>{s+=vial(x,y-4,itemsCol[i%itemsCol.length]);});}
+  return s;}
+function belt(c,view='front'){
+  const b=c.belt;let s='';
+  if(b.type==='sash'){
+    s+=poly([[84,194],[156,194],[156,208],[84,208]],b.color);
+    s+=ln(84,201,156,201,shade(b.color,-.3),1,.6);
+    if(view==='back') return s;
+    s+=poly([[128,204],[136,204],[140,246],[131,244]],b.color)+poly([[132,204],[140,204],[149,240],[141,242]],shade(b.color,-.15));
+    s+=blob([[128,196],[140,196],[142,206],[134,210],[126,206]],shade(b.color,.1));
+    return s;}
+  if(b.type==='rope'){
+    s+=`<path d="M84 200 Q120 208 156 200" fill="none" stroke="${OUT}" stroke-width="7"/><path d="M84 200 Q120 208 156 200" fill="none" stroke="${b.color}" stroke-width="4.5"/>`;
+    s+=`<path d="M132 205 Q134 236 128 266" fill="none" stroke="${OUT}" stroke-width="5.5"/><path d="M132 205 Q134 236 128 266" fill="none" stroke="${b.color}" stroke-width="3.2"/>`;
+    s+=circ(133,224,3.2,b.color)+circ(130,248,3.2,b.color)+ln(128,266,126,274,b.color,2)+ln(128,266,131,275,b.color,2);
+    if(b.leather) s+=poly([[86,188],[154,188],[154,196],[86,196]],b.leather,{w:1.1});
+    return s;}
+  s+=poly([[84,193],[156,193],[156,208],[84,208]],b.color);
+  s+=`<rect x="114" y="191" width="12" height="19" fill="none" stroke="${OUT}" stroke-width="3.6"/><rect x="114" y="191" width="12" height="19" fill="none" stroke="${b.buckle}" stroke-width="2"/>`;
+  if(b.tail) s+=poly([[124,206],[130,206],[129,236],[125,236]],b.color,{w:1.1});
+  return s;}
+
+/* ---- small items ---- */
+const pouch=(x,y,c)=>blob([[x-8,y],[x+8,y],[x+9,y+12],[x,y+16],[x-9,y+12]],c)+poly([[x-8,y],[x+8,y],[x+7,y+7],[x-7,y+7]],shade(c,-.25),{w:1.1})+circ(x,y+6,1.4,'#8d8f8a',{w:.6});
+const vial=(x,y,c)=>`<rect x="${x-3}" y="${y}" width="6" height="12" rx="2.5" fill="${c}" stroke="${OUT}" stroke-width="1.1"/><rect x="${x-2}" y="${y-3}" width="4" height="3.5" fill="#7a5a3a" stroke="${OUT}" stroke-width=".8"/>`;
+const book=(x,y,cov,pl)=>`<path d="M${x} ${y} L${x-3} ${y-10} L${x+2} ${y-16}" fill="none" stroke="#5f646b" stroke-width="1.6" stroke-dasharray="2 1.5"/>`+poly([[x-10,y],[x+10,y],[x+10,y+24],[x-10,y+24]],cov)+[[x-10,y],[x+6,y],[x-10,y+20],[x+6,y+20]].map(([a,b])=>`<rect x="${a}" y="${b}" width="4" height="4" fill="${pl}"/>`).join('')+ln(x+10,y+12,x+13,y+12,pl,2.5);
+const charm=(x,y,c,len=16)=>ln(x,y,x,y+len,'#2b2522',1.1)+circ(x,y+len+2.5,2.6,c,{w:.9});
+const boneTag=(x,y,c)=>ln(x,y,x+1,y+10,'#2b2522',1)+poly([[x-2,y+10],[x+4,y+10],[x+3,y+21],[x-1,y+21]],c,{w:.9});
+const knife=(x,y)=>poly([[x-3,y],[x+3,y],[x+2.4,y+30],[x,y+35],[x-2.4,y+30]],'#2e2420')+poly([[x-5,y-2],[x+5,y-2],[x+5,y+1],[x-5,y+1]],'#6e6a6e',{w:.9})+poly([[x-2,y-11],[x+2,y-11],[x+2,y-2],[x-2,y-2]],'#c9bda0',{w:.9});
+const scroll=(x,y)=>`<g transform="rotate(-8 ${x} ${y})">`+poly([[x-4,y],[x+4,y],[x+4,y+30],[x-4,y+30]],'#6b4a33')+poly([[x-5,y-3],[x+5,y-3],[x+5,y+2],[x-5,y+2]],'#8d8f8a',{w:.9})+'</g>';
+function lantern(x,y,light,t,frame='#3a3b3f'){
+  let s='';
+  if(t>=3) s+=`<circle cx="${x}" cy="${y+18}" r="20" fill="url(#${light==='#bcd2e2'?'glowB':light==='#9a7aa8'?'glowV':'glowI'})"/>`;
+  s+=circ(x,y,2.6,'none',{s:frame,w:1.6});
+  s+=poly([[x-7,y+7],[x+7,y+7],[x+4,y+2],[x-4,y+2]],frame,{w:1.1});
+  s+=poly([[x-7,y+7],[x+7,y+7],[x+7,y+26],[x-7,y+26]],'#d6c08e',{w:1.2});
+  s+=ell(x,y+17,3,5.5,light,{w:0,op:.95});
+  s+=ln(x,y+7,x,y+26,frame,1.2,.9)+ln(x-7,y+16,x+7,y+16,frame,1,.6);
+  s+=poly([[x-8,y+26],[x+8,y+26],[x+6,y+30],[x-6,y+30]],frame,{w:1.1});
+  return s;}
+function censer(x,y,metal,light){
+  return ln(x,y,x,y+14,'#3a3b3f',1.2)+circ(x,y+22,8,metal)+[[-3,-3],[3,-3],[0,2],[-3,4],[3,4]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+22+b}" r="1.2" fill="${light}"/>`).join('')+poly([[x-4,y+13],[x+4,y+13],[x+3,y+16],[x-3,y+16]],metal,{w:.9});}
+const beads=(x,y,c)=>{let s=`<path d="M${x} ${y} Q${x+6} ${y+18} ${x-2} ${y+34}" fill="none" stroke="#2b2522" stroke-width="1"/>`;
+  for(let i=0;i<8;i++){const t=i/7;const bx=x+(1-t)*(1-t)*0+2*(1-t)*t*6+t*t*-2,by=y+2*(1-t)*t*18+t*t*34;s+=`<circle cx="${f1(bx)}" cy="${f1(by)}" r="1.9" fill="${c}" stroke="${OUT}" stroke-width=".6"/>`;}
+  return s+emblem('circle',x-2,y+40,3.2,c);};
+const strips=(x,y,len=30)=>[0,6].map(d=>poly([[x+d,y],[x+d+4,y],[x+d+6,y+len],[x+d+2,y+len]],'#ddd2b5',{w:.9})+[6,12,18,24].filter(k=>k<len-2).map(k=>ln(x+d+1.5,y+k,x+d+4.5,y+k,'#6b2326',.8)).join('')).join('');
+const relicBox=(x,y,metal,light)=>poly([[x-8,y],[x+8,y],[x+8,y+13],[x-8,y+13]],metal)+poly([[x-3.5,y+3],[x+3.5,y+3],[x+3.5,y+10],[x-3.5,y+10]],light,{w:.8})+poly([[x-9,y-3],[x+9,y-3],[x+8,y],[x-8,y]],shade(metal,-.3),{w:.9});
+
+/* ---- body parts ---- */
+function legs(c){const L=[[86,222],[118,226],[117,320],[115,394],[93,394],[90,320]];
+  let s=poly(L,c.legs)+poly(M(L),c.legs);
+  s+=ln(104,240,103,316,shade(c.legs,-.35),1.4,.6)+ln(136,240,137,316,shade(c.legs,-.35),1.4,.6);
+  return s;}
+function boots(c){
+  const b=c.boots;let s='';
+  if(b.type==='tall'){
+    const B=[[89,316],[117,316],[117,394],[125,403],[125,412],[85,412],[88,394]];
+    const cuff=[[87,314],[119,314],[119,328],[87,328]];
+    s+=both(B,p=>poly(p,b.color))+both(cuff,p=>poly(p,shade(b.color,.12)));
+    for(let i=0;i<b.straps;i++){const y=346+i*16;s+=both([[88,y],[117,y],[117,y+5],[88,y+5]],p=>poly(p,shade(b.color,-.35),{w:1}));
+      s+=`<rect x="${110}" y="${y-1}" width="4" height="7" fill="none" stroke="${b.buckle||'#8d8f8a'}" stroke-width="1.2"/><rect x="${126}" y="${y-1}" width="4" height="7" fill="none" stroke="${b.buckle||'#8d8f8a'}" stroke-width="1.2"/>`;}
+    if(b.greave) s+=both([[94,330],[114,330],[113,382],[104,390],[95,382]],p=>poly(p,b.greave))+ln(104,334,104,384,shade(b.greave,.4),1.2)+ln(136,334,136,384,shade(b.greave,.4),1.2);
+  } else if(b.type==='wrapped'){
+    const W=[[89,318],[117,318],[116,372],[90,372]];
+    s+=both(W,p=>poly(p,b.wrap));
+    for(let y=324;y<370;y+=8)s+=ln(90,y,116,y+6,shade(b.wrap,-.4),1.2,.8)+ln(150,y,124,y+6,shade(b.wrap,-.4),1.2,.8);
+    if(b.stitch){s+=ln(98,340,106,346,b.stitch,1.2)+ln(134,350,142,344,b.stitch,1.2);}
+    const B=[[90,368],[117,368],[117,396],[125,404],[125,412],[85,412],[89,396]];
+    s+=both(B,p=>poly(p,b.color));
+    if(b.iron) s+=both([[92,370],[115,370],[114,378],[93,378]],p=>poly(p,b.iron,{w:1}));
+  } else {
+    const B=[[91,376],[117,376],[117,398],[125,405],[125,412],[85,412],[89,398]];
+    s+=both(B,p=>poly(p,b.color))+both([[90,376],[118,376],[118,384],[90,384]],p=>poly(p,shade(b.color,.15),{w:1}));
+  }
+  return s;}
+function sleeves(c,view){
+  const sl=c.sleeve;let s='';
+  const up=[[76,92],[95,104],[93,150],[88,192],[64,192],[61,140],[65,108]];
+  if(sl.type==='bell'){
+    s+=both(up,p=>poly(p,sl.color));
+    const bell=[[62,168],[92,168],[100,264],[54,270]];
+    s+=both(bell,p=>poly(p,sl.color));
+    s+=both([[56,262],[99,257],[100,264],[54,270]],p=>poly(p,sl.lining,{w:1}));
+    s+=ln(77,172,72,262,shade(sl.color,-.3),1.4,.6)+ln(163,172,168,262,shade(sl.color,-.3),1.4,.6);
+    if(sl.cuff) s+=both([[57,250],[98,245],[99,252],[56,258]],p=>poly(p,sl.cuff,{w:1}));
+    return s;}
+  s+=both(up,p=>poly(p,sl.color));
+  const fore=[[64,188],[89,188],[86,258],[67,258]];
+  if(sl.type==='wrapped'){
+    s+=both(fore,p=>poly(p,sl.wrap));
+    for(let y=196;y<256;y+=7)s+=ln(66,y,87,y+5,shade(sl.wrap,-.35),1.1,.7)+ln(174,y,153,y+5,shade(sl.wrap,-.35),1.1,.7);
+    s+=both([[62,180],[91,180],[91,194],[62,194]],p=>blob(p,shade(sl.color,.1)));
+    if(sl.tick) s+=emblem('ticks',76,226,5,sl.tick)+emblem('ticks',164,226,5,sl.tick);
+  } else if(sl.type==='fitted'){
+    s+=both(fore,p=>poly(p,sl.color));
+    s+=both([[63,212],[90,212],[88,256],[66,256]],p=>poly(p,sl.bracer));
+    s+=ln(70,222,84,222,shade(sl.bracer,.4),1,.8)+ln(156,222,170,222,shade(sl.bracer,.4),1,.8);
+    s+=emblem('rune',77,238,5,shade(sl.bracer,.5))+emblem('rune',163,238,5,shade(sl.bracer,.5));
+  } else if(sl.type==='cuffed'){
+    s+=both(fore,p=>poly(p,sl.color));
+    s+=ln(76,196,75,236,shade(sl.color,-.35),1.4,.6)+ln(164,196,165,236,shade(sl.color,-.35),1.4,.6);
+    s+=both([[60,236],[93,236],[92,258],[61,258]],p=>poly(p,sl.cuff));
+  } else if(sl.type==='bandaged'){
+    s+=both(fore,p=>poly(p,sl.wrap));
+    for(let y=196;y<256;y+=8)s+=ln(66,y,87,y-3,shade(sl.wrap,-.4),1.1,.7)+ln(174,y,153,y-3,shade(sl.wrap,-.4),1.1,.7);
+    [[72,212],[80,232],[160,218],[168,240]].forEach(([x,y])=>{s+=ln(x-3,y-3,x+3,y+3,sl.stitch,1.3)+ln(x-3,y+3,x+3,y-3,sl.stitch,1.3);});
+  }
+  return s;}
+function gloves(c){const g=c.glove;
+  const H=[[66,254],[87,254],[91,272],[87,290],[77,297],[66,289],[62,271]];
+  let s=both(H,p=>blob(p,g.color));
+  if(g.fingerless) s+=both([[68,286],[86,286],[83,296],[71,297]],p=>blob(p,'#c49a7c',{w:1}));
+  if(g.cuff) s+=both([[63,252],[90,252],[90,262],[63,262]],p=>poly(p,g.cuff,{w:1.1}));
+  if(g.studs) [[70,278],[76,280],[82,278],[158,278],[164,280],[170,278]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y}" r="1.5" fill="${g.studs}"/>`);
+  if(g.wrap) for(let y=262;y<284;y+=6)s+=ln(66,y,88,y+3,g.wrap,1.5,.8)+ln(174,y,152,y+3,g.wrap,1.5,.8);
+  return s;}
+function mantle(c,view){
+  const m=c.mantle;let s='';
+  if(m.type==='capelet'){
+    const P=[[70,92],[96,84],[120,82],[144,84],[170,92],[176,112],[166,124],[152,118],[138,128],[120,124],[102,128],[88,118],[74,124],[64,112]];
+    s+=blob(P,m.color);
+    s+=ln(98,96,96,120,shade(m.color,-.35),1.3,.6)+ln(142,96,144,120,shade(m.color,-.35),1.3,.6);
+    if(m.caps){const cap=[[60,100],[80,94],[92,104],[88,124],[70,130],[58,118]];
+      s+=both(cap,p=>blob(p,m.caps));
+      for(let i=1;i<=2;i++)s+=`<path d="M${62} ${100+i*8} Q75 ${96+i*8} ${89} ${104+i*8}" fill="none" stroke="${shade(m.caps,-.4)}" stroke-width="1.2"/><path d="M${178} ${100+i*8} Q165 ${96+i*8} ${151} ${104+i*8}" fill="none" stroke="${shade(m.caps,-.4)}" stroke-width="1.2"/>`;
+      if(m.rim) s+=both(cap,p=>`<path d="${smoothD(p)}" fill="none" stroke="${m.rim}" stroke-width="1.8"/>`);
+      if(m.rune) s+=emblem('ticks',74,112,4,m.rune)+emblem('ticks',166,112,4,m.rune);}
+    if(view==='front') s+=circ(120,96,3.8,m.clasp||'#8d8f8a');
+  }
+  if(m.type==='squared'){
+    for(let i=m.plates-1;i>=0;i--){const y=i*10;
+      const pl=[[100,90+y],[64,95+y],[56,116+y],[96,112+y]];
+      s+=both(pl,p=>poly(p,i===0?m.color:shade(m.color,-.12*i)));
+      if(m.edge) s+=both([[64,95+y],[56,116+y]],p=>`<path d="M${p[0][0]} ${p[0][1]} L${p[1][0]} ${p[1][1]}" stroke="${m.edge}" stroke-width="2.6"/>`);}
+    if(m.collar) s+=poly(view==='front'?[[100,68],[108,76],[110,94],[104,96],[98,90]]:[[100,68],[140,68],[142,94],[98,94]],m.collarColor)+(view==='front'?poly(M([[100,68],[108,76],[110,94],[104,96],[98,90]]),m.collarColor):'');
+    if(m.rune&&view==='front') s+=emblem('rune',78,106,5.5,m.rune)+emblem('rune',162,106,5.5,m.rune);
+    if(view==='front') s+=circ(120,94,3.5,m.clasp||'#7b8592');
+  }
+  if(m.type==='asym'){const flip=view!=='back';
+    let heavy=[[116,86],[140,78],[164,76],[186,88],[196,114],[190,142],[172,152],[156,140],[138,122],[122,106]];
+    let light=[[72,92],[96,86],[102,98],[80,108]];
+    if(flip){heavy=M(heavy);light=M(light);}
+    s+=poly(light,m.color2);
+    const r=rnd(11);const rag=[];heavy.forEach((p,i)=>{rag.push(p);});
+    s+=blob(heavy,m.color);
+    // hide fringe
+    const base=flip?-1:1;
+    for(let i=0;i<6;i++){const x=flip?240-(156+i*5.5):156+i*5.5,y=138+Math.sin(i)*4;s+=ln(x,y,x+base*(r()*3-1),y+10+r()*8,shade(m.color,-.3),2.2,.9);}
+    // bindings
+    for(let i=0;i<m.binds;i++){const x0=flip?240-(140+i*12):140+i*12,x1=flip?240-(150+i*12):150+i*12;
+      s+=ln(x0,92+i*4,x1,132+i*3,OUT,3.4)+ln(x0,92+i*4,x1,132+i*3,m.cord,2);}
+    if(m.toggles) [[160,110],[172,126]].forEach(([x,y])=>{x=flip?240-x:x;s+=poly([[x-2,y-5],[x+2,y-5],[x+2.5,y+5],[x-2.5,y+5]],m.toggles,{w:.9});});
+    if(m.iron){let ip=[[150,92],[176,100],[182,118],[160,112]];if(flip)ip=M(ip);s+=poly(ip,m.iron);
+      let ip2=[[154,108],[180,118],[182,134],[162,128]];if(flip)ip2=M(ip2);s+=poly(ip2,shade(m.iron,-.15));}
+  }
+  if(m.type==='round'){
+    for(let i=m.layers-1;i>=0;i--){const dy=i*14;const col=m.colors[i%m.colors.length];
+      const P=[[70,94],[96,84],[120,82],[144,84],[170,94],[178,118+dy],[160,134+dy],[120,142+dy],[80,134+dy],[62,118+dy]];
+      s+=blob(P,col);
+      if(m.edge) s+=`<path d="M${62} ${118+dy} Q${80} ${138+dy} ${120} ${142+dy} Q${160} ${138+dy} ${178} ${118+dy}" fill="none" stroke="${m.edge}" stroke-width="2.6"/>`;}
+    if(m.pauldron) s+=both([[58,104],[80,98],[90,112],[82,130],[62,128],[54,116]],p=>blob(p,m.pauldron));
+    if(m.gorget) s+=`<path d="M100 84 Q120 100 140 84 L142 92 Q120 110 98 92 Z" fill="${m.gorget}" stroke="${OUT}" stroke-width="1.4"/>`;
+    if(view==='front'&&m.emblem) s+=emblem('circle',120,120,4.5,m.emblem);
+  }
+  return s;}
+function head(c,view){
+  const h=c.hood,skin='#c49a7c';let s='';
+  s+=poly([[113,70],[127,70],[128,90],[112,90]],skin);
+  if(h.type==='deep'){
+    const O=[[120,13],[137,26],[148,50],[150,76],[162,94],[78,94],[90,76],[92,50],[103,26]];
+    s+=blob(O,h.color);
+    if(view==='front'){s+=ell(120,60,15,20,'#120e0b',{w:0});s+=ell(120,64,12,15.5,skin,{w:1});s+=ell(120,53,13.5,9,'#120e0b',{w:0,op:.55});
+      s+=ln(113,62,117,62,'#3a2a20',1.3)+ln(123,62,127,62,'#3a2a20',1.3)+`<path d="M112 72 Q120 80 128 72" fill="#5a3f2e" opacity=".5"/>`;
+      s+=`<ellipse cx="120" cy="60" rx="16" ry="21" fill="none" stroke="${shade(h.color,.15)}" stroke-width="3.5"/>`;
+      if(h.trim) s+=`<ellipse cx="120" cy="60" rx="17.5" ry="22.5" fill="none" stroke="${h.trim}" stroke-width="1.6"/>`;}
+    else {s+=ln(120,16,120,90,shade(h.color,-.35),1.4,.7);if(h.trim)s+=ln(100,92,140,92,h.trim,2);}
+  }
+  if(h.type==='stiff'){
+    const O=[[120,15],[140,27],[148,54],[148,80],[158,93],[82,93],[92,80],[92,54],[100,27]];
+    s+=poly(O,h.color);
+    if(view==='front'){s+=ell(120,61,14.5,19.5,'#120e0b',{w:0});s+=ell(120,65,12,15,skin,{w:1});s+=ell(120,54,13,8,'#120e0b',{w:0,op:.5});
+      s+=ln(113,63,117,63,'#3a2a20',1.3)+ln(123,63,127,63,'#3a2a20',1.3);}
+    else s+=ln(120,18,120,90,shade(h.color,-.35),1.4,.7);
+    s+=poly([[99,37],[141,37],[143,46],[97,46]],h.band);
+    if(h.loupe&&view==='front') s+=circ(144,46,5.5,h.lens,{s:'#7b8592',w:2})+ln(144,40,140,37,'#7b8592',1.2);
+    if(h.brow) s+=poly([[101,34],[139,34],[142,44],[120,51],[98,44]],h.brow)+(view==='front'?emblem('rune',120,42,4,shade(h.brow,.5)):'');
+  }
+  if(h.type==='veiled'){
+    const O=[[120,11],[141,24],[151,52],[156,80],[168,97],[72,97],[84,80],[89,52],[99,24]];
+    s+=blob(O,h.color);
+    if(view==='front'){s+=ell(120,63,13,18,'#0e0b0a',{w:0});s+=ell(120,64,10.5,12,skin,{w:1,op:.85});s+=ell(120,56,12,8,'#0e0b0a',{w:0,op:.65});
+      s+=`<circle cx="115" cy="62" r="1.5" fill="${h.eyes||'#1b1310'}"/><circle cx="125" cy="62" r="1.5" fill="${h.eyes||'#1b1310'}"/>`;
+      s+=poly([[105,67],[135,67],[138,84],[120,90],[102,84]],h.wrap);
+      if(h.stitch) s+=ln(108,72,132,72,h.stitch,1)+[110,116,122,128].map(x=>ln(x,70,x+2,75,h.stitch,1)).join('');
+      s+=`<path d="M${104} ${50} Q120 ${38} ${136} ${50}" fill="none" stroke="${shade(h.color,.12)}" stroke-width="3.5"/>`;
+      if(h.circlet) s+=`<path d="M104 46 Q120 38 136 46" fill="none" stroke="${h.circlet}" stroke-width="2"/>`;}
+    else s+=`<path d="M120 14 Q116 50 122 92" fill="none" stroke="${shade(h.color,-.35)}" stroke-width="1.4" opacity=".7"/>`;
+  }
+  if(h.type==='hat'){
+    s+=blob([[100,52],[103,36],[120,30],[137,36],[140,52],[139,76],[101,76]],h.hair);
+    if(view==='front'){s+=ell(120,61,13,17,skin,{w:1});s+=ln(113,60,117,60,'#3a2a20',1.4)+ln(123,60,127,60,'#3a2a20',1.4);
+      if(h.beard) s+=blob([[106,64],[112,70],[120,72],[128,70],[134,64],[133,80],[120,90],[107,80]],h.beard);
+      else s+=`<path d="M114 70 Q120 74 126 70" fill="none" stroke="#7a5442" stroke-width="1.2"/>`;}
+    else s+=ell(120,60,16,20,h.hair);
+    // back half of brim, cone, front half of brim
+    s+=`<path d="M${120-h.brim} 42 A${h.brim} 9 0 0 1 ${120+h.brim} 42 Z" fill="${shade(h.color,-.25)}" stroke="${OUT}" stroke-width="1.4"/>`;
+    const tipX=120+h.lean,tipY=42-h.tall;
+    s+=`<path d="M98 42 Q103 ${42-h.tall*.45} ${tipX-3} ${tipY+4} L${tipX} ${tipY} L${tipX+3} ${tipY+5} Q137 ${42-h.tall*.45} 142 42 Z" fill="${h.color}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    s+=`<path d="M106 40 Q110 ${42-h.tall*.4} ${tipX-1} ${tipY+8}" fill="none" stroke="${shade(h.color,.22)}" stroke-width="2" opacity=".6"/>`;
+    s+=`<path d="M99 41 Q120 47 141 41 L140 33 Q120 39 100 33 Z" fill="${h.band}" stroke="${OUT}" stroke-width="1.2"/>`;
+    s+=`<path d="M${120-h.brim} 42 A${h.brim} 9 0 0 0 ${120+h.brim} 42 Q120 47 ${120-h.brim} 42 Z" fill="${h.color}" stroke="${OUT}" stroke-width="1.4"/>`;
+  }
+  if(h.type==='coif'){
+    const O=[[120,22],[143,32],[153,58],[157,86],[170,97],[70,97],[83,86],[87,58],[97,32]];
+    s+=blob(O,h.hood);
+    s+=ell(120,58,19,24,h.color,{w:1.4});
+    if(view==='front'){s+=ell(120,62,12,15.5,skin,{w:1});s+=ln(113,61,117,61,'#3a2a20',1.3)+ln(123,61,127,61,'#3a2a20',1.3);
+      s+=poly([[105,72],[135,72],[140,88],[100,88]],h.color);
+      if(h.edge) s+=`<ellipse cx="120" cy="60" rx="14" ry="18" fill="none" stroke="${h.edge}" stroke-width="2"/>`;}
+    if(h.cap){s+=poly([[100,28],[140,28],[143,44],[97,44]],h.cap)+poly([[98,40],[142,40],[143,46],[97,46]],h.capBand||h.cap,{w:1.1});
+      if(view==='front') s+=emblem('circle',120,35,3.2,h.capEmblem||'#6b2326');}
+  }
+  return s;}
+function cloak(c,mode){
+  const k=c.cloak;if(!k)return '';
+  const len=k.len,w=k.hemW||66;
+  let pts=[[86,88],[154,88],[120+w*.9,len-30],[120+w,len]];
+  const hem=hemPts(120+w,120-w,len,k.style==='tattered'?'ragged':'straight',21).map(([x,y])=>[x,y]);
+  pts=[...pts,...hem.slice(1),[120-w*.9,len-30]];
+  if(k.style==='tattered'){const r=rnd(5);pts=[[86,88],[154,88],[120+w*.9,len-30]];
+    for(let i=0;i<=10;i++){const x=120+w-(2*w)*i/10;pts.push([x,len+(i%2?-r()*26-6:r()*8)]);}
+    pts.push([120-w*.9,len-30]);}
+  if(k.style==='half'){pts=[[86,88],[154,88],[162,len],[78,len]];}
+  let s=poly(pts,mode==='behind'?shade(k.color,-.25):k.color);
+  if(mode==='over'){
+    [-36,-14,10,32].forEach(dx=>s+=ln(120+dx*.4,110,120+dx,len-14,shade(k.color,-.35),1.6,.55));
+    if(k.band) s+=`<path d="M${120-w*.97} ${len-12} L${120+w*.97} ${len-12}" stroke="${k.band}" stroke-width="7"/>`;
+    if(k.lining) s+=poly([[120-w,len],[120-w*.9,len-30],[120-w*.78,len]],k.lining,{w:1});
+    if(k.emblem) s+=emblem(k.emblem,120,k.ey||200,k.er||14,k.ec);
+  }
+  return s;}
+function backItems(c){let s='';(c.back||[]).forEach(it=>{
+  if(it.k==='scrollcase') s+=`<g transform="rotate(32 120 160)">`+poly([[114,96],[126,96],[126,214],[114,214]],it.c)+poly([[112,92],[128,92],[128,100],[112,100]],'#8d8f8a')+poly([[112,210],[128,210],[128,218],[112,218]],'#8d8f8a')+'</g>'+ln(86,96,156,196,'#3f2c20',3);
+  if(it.k==='tome') s+=poly([[100,120],[140,120],[140,168],[100,168]],it.c)+poly([[100,120],[108,120],[108,168],[100,168]],shade(it.c,-.3))+emblem('rune',122,144,10,it.e)+ln(96,126,144,126,'#3a2a20',3)+ln(96,160,144,160,'#3a2a20',3);
+  if(it.k==='bundle') s+=blob([[104,118],[138,114],[146,140],[136,170],[102,168],[96,140]],it.c)+ln(98,132,146,128,'#6e1e22',2.4)+ln(100,152,142,156,'#6e1e22',2.4)+boneTag(110,166,'#c9bda0')+boneTag(130,166,'#c9bda0');
+  if(it.k==='bedroll') s+=poly([[90,98],[150,98],[150,116],[90,116]],it.c)+ln(102,98,102,116,'#3f2c20',2.5)+ln(138,98,138,116,'#3f2c20',2.5);
+  if(it.k==='reliquary') s+=relicBox(120,112,'#a68c52','#efe6cc');
+});return s;}
+
+/* ================= figure ================= */
+function figure(c,view){
+  let s='';
+  if(view==='front') s+=cloak(c,'behind');
+  if(view==='back'&&c.held) s+=`<g transform="translate(72 272)">${WEAPONS[c.held].draw(c.tier)}</g>`;
+  s+=legs(c)+boots(c);
+  (c.under||[]).forEach((u,i)=>s+=coat(u,view,7+i));
+  s+=coat(c.coat,view);
+  if(c.vest&&view==='front') s+=vest(c.vest);
+  if(c.tabard) s+=tabard(c.tabard,view);
+  if(c.strap&&view==='front') s+=strap(c,c.strap.c,c.strap.vials);
+  s+=belt(c,view);
+  if(view==='front') s+=beltItems(c);
+  s+=sleeves(c,view);
+  if(view==='front'&&c.held) s+=`<g transform="translate(168 272)">${WEAPONS[c.held].draw(c.tier)}</g>`;
+  s+=gloves(c);
+  if(view==='back'){s+=cloak(c,'over');s+=backItems(c);}
+  if(c.mantle.overHead){s+=head(c,view);s+=mantle(c,view);}
+  else {s+=mantle(c,view);s+=head(c,view);}
+  return s;}
+function beltItems(c){let s='';(c.items||[]).forEach(it=>{const y=it.y||206;
+  if(it.k==='pouch')s+=pouch(it.x,y,it.c||'#6b4a33');
+  if(it.k==='vial')s+=vial(it.x,y,it.c);
+  if(it.k==='book')s+=book(it.x,y+2,it.c,it.p);
+  if(it.k==='charm')s+=charm(it.x,y,it.c,it.len);
+  if(it.k==='bone')s+=boneTag(it.x,y,it.c);
+  if(it.k==='knife')s+=knife(it.x,y+4);
+  if(it.k==='scroll')s+=scroll(it.x,y);
+  if(it.k==='lantern')s+=lantern(it.x,y,it.c,c.tier,it.f);
+  if(it.k==='censer')s+=censer(it.x,y,it.c,it.l);
+  if(it.k==='beads')s+=beads(it.x,y,it.c);
+  if(it.k==='strips')s+=strips(it.x,y,it.len);
+  if(it.k==='relic')s+=relicBox(it.x,y+4,it.c,it.l);
+});return s;}
+
+/* ================= weapons (1 px ≈ 0.49 cm; grip at 0,0) ================= */
+const WEAPONS={
+ knotstaff:{name:'Knotted Staff',slot:'Two-hand staff',len:'1.75 m',top:-266,bot:140,side:.8,
+  draw:t=>{const wood='#7a5a3c';let s='';
+   s+=poly([[-3.8,-236],[3.8,-236],[4,138],[-4,138]],wood)+ln(-1.2,-230,-1.2,132,shade(wood,.25),1,.6);
+   [-180,-120,-60,60].forEach(y=>s+=`<path d="M-4 ${y} Q-7 ${y+4} -4 ${y+8}" fill="${shade(wood,-.2)}" stroke="${OUT}" stroke-width="1"/>`);
+   for(let y=-16;y<24;y+=5)s+=ln(-4.2,y,4.2,y+3,'#5a3e2b',3);
+   s+=poly([[-4.6,124],[4.6,124],[3,141],[-3,141]],'#3a3b3f');
+   s+=poly([[-5,-240],[5,-240],[5,-232],[-5,-232]],'#5d646e');
+   s+=blob([[-9,-262],[-2,-268],[8,-264],[11,-252],[7,-242],[-7,-242],[-11,-252]],shade(wood,-.1));
+   s+=`<path d="M-6 -258 Q0 -250 6 -258" fill="none" stroke="${shade(wood,-.45)}" stroke-width="1.3"/>`;
+   if(t>=2) s+=circ(0,-252,3.6,'#8fb0d8',{w:1});
+   return s;}},
+ wickstaff:{name:'Wickstaff',slot:'Two-hand staff',len:'1.75 m',top:-262,bot:140,side:.45,
+  draw:t=>{const wood='#8a6a48',iron='#3a3b3f';let s='';
+   s+=poly([[-3.5,-232],[3.5,-232],[3.8,138],[-3.8,138]],wood)+ln(-1,-228,-1,132,shade(wood,.25),1,.6);
+   s+=poly([[-4.6,122],[4.6,122],[3,141],[-3,141]],iron);
+   for(let y=-16;y<24;y+=5)s+=ln(-4,y,4,y+3,'#3f2c20',3);
+   s+=emblem('ticks',0,-150,5,'#cfc3a4');
+   if(t>=2) s+=poly([[-4.6,-236],[4.6,-236],[4.6,-226],[-4.6,-226]],iron);
+   s+=`<path d="M0 -232 L0 -246 Q0 -258 14 -258 Q26 -258 26 -246 L26 -240" fill="none" stroke="${OUT}" stroke-width="5.6" stroke-linecap="round"/><path d="M0 -232 L0 -246 Q0 -258 14 -258 Q26 -258 26 -246 L26 -240" fill="none" stroke="${iron}" stroke-width="3.4" stroke-linecap="round"/>`;
+   s+=lantern(26,-238,'#bcd2e2',t);
+   if(t>=3) s+=charm(-3,-226,'#c9bda0',18)+charm(3,-224,'#56677a',12);
+   return s;}},
+ blackthorn:{name:'Blackthorn Rod',slot:'One-hand focus',len:'0.6 m',top:-108,bot:34,side:.8,
+  draw:t=>{const wood='#3b2a22';let s='';const L=[],R=[];
+   for(let y=-96;y<=28;y+=8){const b=(Math.abs(y)%24<8)?2.4:0;L.push([-3.4-b,y]);R.unshift([3.4+(Math.abs(y+8)%24<8?2:0),y]);}
+   s+=poly([...L,...R],wood)+blob([[-6,-104],[6,-104],[7,-94],[-7,-94]],shade(wood,.15));
+   s+=poly([[-4,26],[4,26],[2.5,34],[-2.5,34]],'#3a3b3f');
+   for(let y=-6;y<20;y+=5)s+=ln(-4,y,4,y+3,'#6b4a33',2.6);
+   s+=emblem('ticks',0,-60,4,'#cfc3a4');
+   s+=charm(5,-96,'#cfc3a4',14)+(t>=2?charm(9,-94,'#6b4a33',22)+boneTag(-8,-94,'#cfc3a4'):'');
+   return s;}},
+ surveyor:{name:"Surveyor's Staff",slot:'Two-hand staff',len:'1.85 m',top:-312,bot:140,side:.35,
+  draw:t=>{const wood='#43372c',iron='#5d646e';let s='';
+   s+=poly([[-3.6,-246],[3.6,-246],[3.8,138],[-3.8,138]],wood);
+   [-210,-160,-110,-60,60].forEach(y=>{s+=poly([[-4.8,y],[4.8,y],[4.8,y+9],[-4.8,y+9]],iron,{w:1.1});for(let k=-3;k<=3;k+=2)s+=ln(k,y+1,k,y+(k%3?4:8),'#d6c9a3',.8);});
+   for(let y=-14;y<24;y+=5)s+=ln(-4,y,4,y+3,'#4a3a30',3);
+   s+=poly([[-4.6,124],[4.6,124],[2.6,141],[-2.6,141]],iron);
+   s+=poly([[-5,-258],[5,-258],[4,-244],[-4,-244]],iron);
+   s+=`<circle cx="0" cy="-282" r="24" fill="none" stroke="${OUT}" stroke-width="7"/><circle cx="0" cy="-282" r="24" fill="none" stroke="${iron}" stroke-width="4.4"/>`;
+   for(let a=0;a<12;a++){const r=a*Math.PI/6;s+=ln(Math.cos(r)*20,-282+Math.sin(r)*20,Math.cos(r)*22.5,-282+Math.sin(r)*22.5,'#d6c9a3',.9);}
+   s+=`<ellipse cx="0" cy="-282" rx="24" ry="8" transform="rotate(28 0 -282)" fill="none" stroke="#8b939d" stroke-width="2.2"/>`;
+   if(t>=2) s+=`<ellipse cx="0" cy="-282" rx="8" ry="24" transform="rotate(-18 0 -282)" fill="none" stroke="#8b939d" stroke-width="1.6"/>`;
+   if(t>=3) s+=`<circle cx="0" cy="-282" r="16" fill="url(#glowB)"/>`;
+   s+=ln(0,-306,0,-289,'#8b939d',1)+circ(0,-282,6.5,'#8fb0d8',{w:1.4})+ln(-2,-285,1,-286,'#e8f2fb',1.4);
+   s+=poly([[-3,-306],[3,-306],[0,-318]],iron);
+   return s;}},
+ runerod:{name:'Rune Rod',slot:'One-hand focus',len:'0.55 m',top:-132,bot:32,side:.9,
+  draw:t=>{const iron='#5d646e';let s='';
+   s+=poly([[-4,-100],[4,-100],[4,20],[-4,20]],iron)+ln(-1.5,-98,-1.5,18,'#8b939d',1,.7);
+   [-88,-72,-56,-40].forEach((y,i)=>{s+=ln(-4,y,4,y,'#d6c9a3',1.1);s+=i%2?`<path d="M-2 ${y+4} L0 ${y+9} L2 ${y+4}" fill="none" stroke="#d6c9a3" stroke-width=".9"/>`:ln(0,y+3,0,y+10,'#d6c9a3',.9);});
+   for(let y=-24;y<16;y+=5)s+=ln(-4.4,y,4.4,y+3,'#4a3a30',3);
+   s+=ell(0,25,7,3.5,iron);
+   s+=ln(-5,-100,-6,-118,OUT,3)+ln(5,-100,6,-118,OUT,3)+ln(-5,-100,-6,-118,iron,1.8)+ln(5,-100,6,-118,iron,1.8);
+   if(t>=3) s+=`<circle cx="0" cy="-116" r="14" fill="url(#glowB)"/>`;
+   s+=poly([[0,-130],[7,-115],[0,-103],[-7,-115]],'#3d5a86')+poly([[0,-130],[7,-115],[0,-115]],'#6d8fc0',{w:.6});
+   return s;}},
+ bloodknife:{name:'Bleeding Knife',slot:'One-hand dagger',len:'0.42 m',top:-90,bot:44,side:.22,
+  draw:t=>{const silver='#77737a';let s='';
+   s+=`<path d="M-4 -12 C -7 -40, -1 -64, 15 -86 C 9 -60, 7 -36, 5 -12 Z" fill="${silver}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>`;
+   s+=`<path d="M-1 -16 C -2 -40, 2 -58, 11 -76" fill="none" stroke="#6e1e22" stroke-width="1.6"/>`;
+   s+=`<path d="M5 -14 C 7 -36, 9 -58, 15 -84" fill="none" stroke="#b8b3bb" stroke-width=".9"/>`;
+   s+=poly([[-11,-13],[11,-13],[9,-7],[-9,-7]],'#2a2a2e');
+   s+=poly([[-4.5,-7],[4.5,-7],[5,31],[-5,31]],'#c9bda0');
+   for(let y=-2;y<30;y+=4)s+=ln(-5,y,5,y+2,'#6e1e22',1.4);
+   s+=`<circle cx="0" cy="37" r="5" fill="none" stroke="${OUT}" stroke-width="3.4"/><circle cx="0" cy="37" r="5" fill="none" stroke="#2a2a2e" stroke-width="2"/>`;
+   if(t>=2) s+=boneTag(2,40,'#c9bda0');
+   s+=circ(5,58,2.6,'#54405c',{w:.8});
+   return s;}},
+ bindingpost:{name:'Binding Post',slot:'Two-hand staff',len:'1.8 m',top:-276,bot:140,side:.6,
+  draw:t=>{const wood='#2e2622';let s='';const L=[],R=[];
+   for(let y=-228;y<=138;y+=6){const o=Math.sin(y/13)*1.6;L.push([-4+o,y]);R.unshift([4+o,y]);}
+   s+=poly([...L,...R],wood);
+   for(let y=-226;y<136;y+=18)s+=`<path d="M${-4+Math.sin(y/13)*1.6} ${y} Q 0 ${y+6} ${4+Math.sin((y+12)/13)*1.6} ${y+12}" fill="none" stroke="${shade(wood,.25)}" stroke-width="1" opacity=".7"/>`;
+   [[-196,1],[-158,-1],[-120,1],[-70,-1],[40,1],[86,-1]].forEach(([y,sd])=>s+=poly([[sd*4,y],[sd*12,y-3],[sd*12,y+1],[sd*4,y+3]],'#2a2a2e',{w:1}));
+   [-176,-34].forEach(y=>{for(let k=0;k<3;k++)s+=ln(-5,y+k*3,5,y+k*3+1,'#6e1e22',2);});
+   for(let y=-12;y<24;y+=5)s+=ln(-4.5,y,4.5,y+3,'#3a2c26',3);
+   s+=poly([[-4,126],[4,126],[2,141],[-2,141]],'#2a2a2e');
+   if(t>=3) s+=`<circle cx="0" cy="-248" r="22" fill="url(#glowV)"/>`;
+   s+=blob([[-8,-258],[8,-258],[10,-244],[6,-234],[-6,-234],[-10,-244]],'#8f8270')+ln(-9,-252,9,-240,'#6e1e22',1.8)+ln(-9,-240,9,-252,'#6e1e22',1.8);
+   [-16,-6,6,16].forEach(x=>s+=`<path d="M0 -228 Q ${x*1.25} -248 0 -270" fill="none" stroke="${OUT}" stroke-width="3.6"/><path d="M0 -228 Q ${x*1.25} -248 0 -270" fill="none" stroke="#2a2a2e" stroke-width="2"/>`);
+   s+=poly([[-2.5,-270],[2.5,-270],[0,-280]],'#2a2a2e');
+   s+=boneTag(-12,-232,'#c9bda0')+charm(12,-232,'#54405c',14)+(t>=2?charm(-4,-230,'#6e1e22',22):'');
+   return s;}},
+ reliquarymace:{name:'Reliquary Mace',slot:'One-hand mace',len:'0.72 m',top:-158,bot:52,side:.85,
+  draw:t=>{const metal='#8c8a82',gold='#a68c52';let s='';
+   s+=poly([[-3.6,-100],[3.6,-100],[4,40],[-4,40]],'#4b3627');
+   for(let y=-6;y<34;y+=5)s+=ln(-4.4,y,4.4,y+3,'#2f2219',3);
+   s+=circ(0,46,5.5,t>=2?gold:metal);
+   s+=poly([[-6.5,-112],[6.5,-112],[6.5,-98],[-6.5,-98]],gold)+poly([[-3,-110],[3,-110],[3,-100],[-3,-100]],'#efe6cc',{w:.8});
+   if(t>=3) s+=`<circle cx="0" cy="-105" r="10" fill="url(#glowI)"/>`;
+   s+=poly([[-7,-112],[7,-112],[7,-146],[-7,-146]],metal);
+   s+=both([[113,-114],[102,-121],[101,-140],[113,-146]].map(([x,y])=>[x-120,y]).map(([x,y])=>[x+120,y]),p=>poly(p.map(([x,y])=>[x-120,y]),shade(metal,-.1)));
+   s+=poly([[-2,-110],[2,-110],[2.4,-150],[-2.4,-150]],shade(metal,.3),{w:1});
+   if(t>=2) s+=poly([[-7.5,-130],[7.5,-130],[7.5,-126],[-7.5,-126]],gold,{w:.9});
+   s+=circ(0,-153,5,metal)+emblem('circle',0,-127,3,'#6b2326');
+   s+=`<g transform="rotate(-12 7 -100)">${strips(5,-100,26)}</g>`;
+   return s;}},
+ vigilhammer:{name:'Vigil Hammer',slot:'Two-hand staff-hammer',len:'1.65 m',top:-256,bot:140,side:.4,
+  draw:t=>{const wood='#5a4330',metal='#8c8a82',gold='#a68c52';let s='';
+   s+=poly([[-3.6,-222],[3.6,-222],[3.8,138],[-3.8,138]],wood);
+   [-150,-40,90].forEach(y=>s+=poly([[-4.6,y],[4.6,y],[4.6,y+6],[-4.6,y+6]],t>=2?gold:metal,{w:1}));
+   for(let y=-14;y<24;y+=5)s+=ln(-4,y,4,y+3,'#2f2219',3);
+   s+=poly([[-4.6,124],[4.6,124],[2.6,141],[-2.6,141]],metal);
+   s+=poly([[-6,-232],[6,-232],[5,-220],[-5,-220]],metal);
+   s+=poly([[-27,-246],[27,-246],[27,-230],[-27,-230]],metal)+poly([[-30,-248],[-24,-248],[-24,-228],[-30,-228]],shade(metal,-.2))+poly([[24,-248],[30,-248],[30,-228],[24,-228]],shade(metal,-.2));
+   s+=emblem('circle',0,-238,4,'#6b2326');
+   s+=poly([[-4,-246],[4,-246],[0,-258]],metal);
+   s+=`<path d="M0 -214 L20 -214 Q24 -214 24 -208" fill="none" stroke="${OUT}" stroke-width="4"/><path d="M0 -214 L20 -214 Q24 -214 24 -208" fill="none" stroke="#3a3b3f" stroke-width="2.4"/>`;
+   if(t>=3) s+=`<circle cx="24" cy="-186" r="18" fill="url(#glowI)"/>`;
+   s+=censer(24,-208,t>=2?gold:metal,'#efe6cc');
+   s+=poly([[-5,-222],[-22,-222],[-22,-168],[-14,-175],[-5,-168]],'#6b2326')+emblem('circle',-13.5,-198,4,'#d8cdb2');
+   return s;}},
+};
+
+/* ================= class definitions (tier 1-3) ================= */
+const CLASSES={
+ mystic:{title:'Mystic',role:'Base class · levels 1–10',tagline:'Someone who has read the wrong books and survived it. Every Mystic carries a light.',
+  shape:'Soft triangle: pointed hood, short capelet, A-line coat split for walking.',
+  pal:[['#7d7260','Undyed wool'],['#4a4238','Hood wool'],['#6b4a33','Oiled leather'],['#3f2c20','Dark leather'],['#cfc3a4','Linen wraps'],['#8d8f8a','Pewter/iron'],['#56677a','Faded slate dye'],['#bcd2e2','Wick-light (blue)']],
+  weapons:['wickstaff','blackthorn'],
+  tiers:['Hedge-Reader','Wayward Scholar','Lampbearer'],
+  tierLv:['Lv 1–4','Lv 5–7','Lv 8–10'],
+  tierNote:['Second-hand wool, a satchel, one vial. Nothing matches.','Leather shoulder caps, linen under-robe, a book on a chain, a slate-blue hem.','Pewter-rimmed caps, ticked runes, a hip lantern that burns blue. Ready to choose a path.'],
+  make:t=>({tier:t,legs:'#3b352e',
+   boots:{type:'tall',color:'#5a3e2b',straps:t},
+   under:t>=2?[{hemY:350+t*6,hemW:48+t*2,split:10,splitTop:240,color:'#cfc3a4',backSplit:6}]:[],
+   coat:{hemY:326+t*10,hemW:46+t*4,split:14,splitTop:236,color:'#7d7260',backSplit:8,band:t>=2?{c:'#56677a',h:6+t,pattern:t>=3?{type:'tick',c:'#cfc3a4',step:5}:null}:null},
+   vest:t>=2?{type:'laced',color:'#6b4a33',trim:'#cfc3a4'}:null,
+   strap:{c:'#3f2c20',vials:t>=2?['#9fb7c8','#8a6a48','#b9a07a']:null},
+   belt:{color:'#3f2c20',buckle:'#8d8f8a'},
+   items:[{k:'pouch',x:96},{k:'pouch',x:146,c:'#5a3e2b'},...(t>=2?[{k:'book',x:104,c:'#3f2c20',p:'#8d8f8a'}]:[{k:'vial',x:106,c:'#9fb7c8'}]),...(t>=3?[{k:'lantern',x:138,y:208,c:'#bcd2e2'}]:[{k:'charm',x:136,c:'#cfc3a4'}])],
+   sleeve:{type:'wrapped',color:'#5c5446',wrap:'#cfc3a4',tick:t>=3?'#56677a':null},
+   glove:{color:'#5a3e2b',fingerless:true,cuff:t>=2?'#3f2c20':null},
+   mantle:{type:'capelet',color:'#4a4238',caps:t>=2?'#6b4a33':null,rim:t>=3?'#8d8f8a':null,rune:t>=3?'#cfc3a4':null,clasp:'#8d8f8a'},
+   hood:{type:'deep',color:'#4a4238',trim:t>=3?'#56677a':null},
+   cloak:{color:'#5c5446',len:296+t*24,hemW:58+t*4,style:t===1?'half':'straight',band:t>=3?'#56677a':null},
+   back:[{k:'scrollcase',c:'#6b4a33'},...(t===1?[{k:'bedroll',c:'#7d7260'}]:[])],
+   held:'wickstaff'}),
+  pieces:{head:'Deep wool hood, pointed, no hat. Face stays readable. T3 adds a slate-blue rim.',
+   shoulders:'Short scalloped capelet with a pewter clasp; leather shoulder caps from T2.',
+   chest:'Knee-to-shin wool coat split for walking, linen under-robe, laced leather vest, bandolier of vials. Belt and pouches live here.',
+   hands:'Fingerless leather gloves over linen forearm wraps (ink-stained fingers show).',
+   legs:'Plain wool trousers, darker at the knee.',
+   feet:'Tall soft riding boots, one more strap per tier.',
+   cloak:'Travel half-cloak at T1, full cloak later; scroll case worn across the back.'}},
+
+ mage:{title:'Mage',role:'Specialization · levels 10+',tagline:'Magic as a craft that can be measured, copied and taught. Everything is ruled, numbered and filed.',
+  shape:'Tall rectangle: stiff high collar, stacked square shoulder plates, long straight coat, ring-headed staff.',
+  pal:[['#2f3a56','Indigo wool'],['#3e4d70','Blue sleeve wool'],['#1d2029','Ink-black'],['#d6c9a3','Vellum'],['#4a3a30','Cuir-bouilli'],['#7b8592','Blued steel'],['#8fb0d8','Arcane blue (accent)'],['#3d5a86','Focus stone']],
+  weapons:['surveyor','runerod'],
+  tiers:['Copyist','Rune-Warden','Archivist'],
+  tierLv:['Lv 10–15','Lv 16–22','Lv 23–30'],
+  tierNote:['Dyed wool coat, one leather shoulder plate, a small chained ledger. Plain leather band on the hood.','Two plates and a high collar, ink stole with a measured-ring mark, triangle hem band, a lens on the hood.','Steel-edged plates, steel plackart and greaves, etched brow plate, long cape with the ring mark. The focus stone glows faintly.'],
+  make:t=>({tier:t,legs:'#2a2a30',
+   boots:{type:'tall',color:'#3b2f28',straps:Math.min(t,2),greave:t>=3?'#7b8592':null,buckle:'#7b8592'},
+   under:t>=2?[{hemY:372+t*8,hemW:46+t*2,split:8,splitTop:250,color:'#1d2029',backSplit:6}]:[],
+   coat:{hemY:356+t*10,hemW:42+t*4,split:12,splitTop:240,color:'#2f3a56',backSplit:10,band:{c:'#1d2029',h:8+t*2,pattern:t>=2?{type:'tri',c:'#8fb0d8',step:9}:{type:'tick',c:'#d6c9a3',step:6}}},
+   vest:t===2?{type:'cinch',color:'#4a3a30'}:t>=3?{type:'plackart',color:'#7b8592'}:null,
+   tabard:t>=2?{w:24,hemY:300+t*10,color:'#1d2029',border:t>=3?'#7b8592':'#d6c9a3',bw:1.6,emblem:'rune',ec:'#8fb0d8',er:7}:null,
+   belt:{color:'#4a3a30',buckle:'#7b8592',tail:true},
+   items:[{k:'book',x:100,c:'#1d2029',p:'#7b8592'},{k:'vial',x:144,c:'#8fb0d8'},...(t>=2?[{k:'pouch',x:150,c:'#4a3a30'}]:[]),...(t>=3?[{k:'charm',x:136,c:'#3d5a86',len:12}]:[])],
+   sleeve:{type:'fitted',color:'#3e4d70',bracer:t>=3?'#7b8592':'#4a3a30'},
+   glove:{color:'#2b2420',cuff:'#4a3a30'},
+   mantle:{type:'squared',color:t>=3?'#4a3a30':'#4a3a30',plates:t,edge:t>=3?'#7b8592':null,collar:t>=2,collarColor:'#2f3a56',rune:t>=2?'#d6c9a3':null,clasp:'#7b8592'},
+   hood:{type:'stiff',color:'#2f3a56',band:'#4a3a30',loupe:t>=2,lens:'#8fb0d8',brow:t>=3?'#7b8592':null},
+   cloak:t===1?null:{color:'#2f3a56',len:t===2?250:380,hemW:t===2?54:66,style:t===2?'half':'straight',band:t>=3?'#1d2029':null,emblem:'rune',ec:'#8fb0d8',ey:t===2?170:210,er:t===2?11:16},
+   back:t===1?[{k:'tome',c:'#1d2029',e:'#8fb0d8'}]:[],
+   held:'surveyor'}),
+  pieces:{head:'Stiffened hood with a leather crown band (no pointed hat). T2: hinged reading-lens. T3: etched steel brow plate.',
+   shoulders:'Stacked square cuir-bouilli plates, 1/2/3 by tier, high stiff collar from T2, steel edges at T3.',
+   chest:'Long straight indigo coat, ink under-robe, ink stole with the measured-ring mark, triangle-band hem; T3 steel plackart.',
+   hands:'Full dark gloves; bracers with ring etchings (leather, then steel).',
+   legs:'Close dark trousers; hidden mostly by the coat.',
+   feet:'Tall boots with plain straps; steel greaves at T3.',
+   cloak:'T1 ledger on the back, T2 stiff half-cape, T3 full cape with the ring mark.'}},
+
+ warlock:{title:'Warlock',role:'Specialization · levels 10+',tagline:'Power borrowed from something that keeps the receipt. Bound, stitched, paid in blood.',
+  shape:'Leaning asymmetry: one heavy bound shoulder, hood pulled forward, ragged layered hem.',
+  pal:[['#3a2c26','Blackened hide'],['#34302d','Soot wool'],['#4a4340','Aged cloth'],['#9e9480','Grave linen'],['#c9bda0','Bone'],['#2a2a2e','Black iron'],['#77737a','Darkened silver'],['#6e1e22','Blood red (accent)'],['#54405c','Muted violet (accent)']],
+  weapons:['bloodknife','bindingpost'],
+  tiers:['Knot-Hexer','Bloodletter','Soulbinder'],
+  tierLv:['Lv 10–15','Lv 16–22','Lv 23–30'],
+  tierNote:['Hide wrap on one shoulder, bandaged arms, a knife at the belt. Looks like a hedge-witch who owes money.','Cords cross the chest, bone toggles, red-stitched face wrap, vials of something dark.','Black-iron shoulder lames, darkened silver chest plate with the stitched sigil, violet-lined cloak. Faint violet in the eyes and the post.'],
+  make:t=>({tier:t,legs:'#2b2624',
+   boots:{type:'wrapped',color:'#2e2420',wrap:'#5a514a',stitch:t>=2?'#6e1e22':null,iron:t>=3?'#2a2a2e':null},
+   under:[{hemY:356+t*8,hemW:50+t*3,split:14,splitTop:240,color:'#34302d',hemStyle:'ragged',backSplit:0},...(t>=2?[{hemY:372+t*6,hemW:48,split:10,splitTop:250,color:'#4a4340',hemStyle:'ragged'}]:[])],
+   coat:{hemY:326+t*10,hemW:44+t*4,split:16,splitTop:232,color:'#3a2c26',hemStyle:'ragged',backSplit:12,backSplitTop:300},
+   vest:t===2?{type:'bindings',color:'#6e1e22',trim:'#c9bda0'}:t>=3?{type:'silverplate',color:'#77737a'}:null,
+   belt:{color:'#2e2420',buckle:'#77737a'},
+   items:[{k:'knife',x:100},{k:'bone',x:136,c:'#c9bda0'},{k:'charm',x:144,c:'#54405c'},...(t>=2?[{k:'vial',x:110,c:'#6e1e22'},{k:'vial',x:150,c:'#6e1e22',y:208}]:[]),...(t>=3?[{k:'lantern',x:126,y:210,c:'#9a7aa8',f:'#2a2a2e'}]:[])],
+   sleeve:{type:'bandaged',color:'#34302d',wrap:'#9e9480',stitch:'#6e1e22'},
+   glove:{color:'#1f1a18',studs:t>=2?'#77737a':null},
+   mantle:{type:'asym',overHead:true,color:'#5a4436',color2:'#2e2420',cord:'#6e1e22',binds:t+1,toggles:t>=2?'#c9bda0':null,iron:t>=3?'#2a2a2e':null},
+   hood:{type:'veiled',color:'#34302d',wrap:'#4a4340',stitch:t>=2?'#6e1e22':null,eyes:t>=3?'#a383b5':null,circlet:t>=3?'#77737a':null},
+   cloak:{color:'#2b2624',len:320+t*22,hemW:60+t*4,style:'tattered',lining:t>=3?'#54405c':null,emblem:t>=2?'sigil':null,ec:'#6e1e22',ey:190,er:13},
+   back:t===1?[{k:'bundle',c:'#8f8270'}]:[],
+   held:'bindingpost'}),
+  pieces:{head:'Hood pulled forward over a stitched face wrap. Only the eyes show. T3 adds a darkened silver circlet under the hood edge.',
+   shoulders:'Deliberately asymmetric: one shoulder wrapped in hide and bound with red cord; T3 adds black-iron lames on that side only.',
+   chest:'Hide coat over two ragged layers; T2 cords cross the chest, T3 darkened silver plate with the stitched sigil. Knife, bone tags and vials at the belt.',
+   hands:'Black gloves; forearms bandaged in grave linen and closed with red cross-stitches.',
+   legs:'Dark trousers, mostly hidden.',
+   feet:'Low boots, shins wrapped in cloth strips; iron bands at T3.',
+   cloak:'Tattered cloak, stitched sigil from T2, muted violet lining at T3. T1 carries a wrapped bundle.'}},
+
+ priest:{title:'Priest',role:'Specialization · levels 10+',tagline:'Sanctioned rites, whoever is listening. Heals, blesses, cleanses and, when asked, judges.',
+  shape:'Broad bell: wide round collar-cape, long straight scapular, wide robe hem, bell sleeves.',
+  pal:[['#d8cdb2','Unbleached linen'],['#e4dccb','Aged white wool'],['#bfb398','Quilted linen'],['#6b2326','Oxblood'],['#a68c52','Muted gold (sparing)'],['#8c8a82','Pewter'],['#4b3627','Walnut leather'],['#efe6cc','Candle-pale light']],
+  weapons:['reliquarymace','vigilhammer'],
+  tiers:['Almoner','Vigilant','Censor'],
+  tierLv:['Lv 10–15','Lv 16–22','Lv 23–30'],
+  tierNote:['Linen robe, a single collar-cape, rope girdle, prayer cord, bandage pouch. Healing starts with herbs and wraps.','Double cape with oxblood edge, scapular with the Open Circle, brigandine under it, censer at the hip.','Pewter gorget and round pauldrons, triple cape, gold-banded cap, relic box and prayer strips. Judgment, not wings.'],
+  make:t=>({tier:t,legs:'#4a4036',
+   boots:{type:'low',color:'#4b3627'},
+   under:[{hemY:398,hemW:54+t*2,split:0,color:'#d8cdb2',noClosure:true}],
+   coat:{hemY:378+t*6,hemW:52+t*4,split:0,color:'#e4dccb',band:{c:'#6b2326',h:6+t*2,pattern:t>=3?{type:'dot',c:'#a68c52',step:8}:null},noClosure:true},
+   vest:t>=2?{type:'brigandine',color:'#4b3627',trim:'#a68c52'}:null,
+   tabard:{w:34,hemY:330+t*16,color:t===1?'#d8cdb2':'#bfb398',border:'#6b2326',bw:t>=2?3:2,emblem:t>=2?'circle':null,ec:t>=3?'#a68c52':'#6b2326',er:8,backEmblem:true,hemFringe:t>=3?'#6b2326':null},
+   belt:{type:'rope',color:'#6b2326',leather:t>=2?'#4b3627':null},
+   items:[{k:'beads',x:104,y:206,c:'#c9bda0'},{k:'pouch',x:146,c:'#4b3627'},...(t>=2?[{k:'censer',x:150,y:216,c:t>=3?'#a68c52':'#8c8a82',l:'#efe6cc'}]:[]),...(t>=3?[{k:'relic',x:92,y:212,c:'#a68c52',l:'#efe6cc'},{k:'strips',x:110,y:214,len:28}]:[])],
+   sleeve:{type:'bell',color:'#e4dccb',lining:'#6b2326',cuff:t>=2?'#6b2326':null},
+   glove:{color:'#4b3627',wrap:'#d8cdb2'},
+   mantle:{type:'round',layers:t,colors:['#d8cdb2','#e4dccb','#bfb398'],edge:t>=2?'#6b2326':null,gorget:t>=3?'#8c8a82':null,pauldron:t>=3?'#8c8a82':null,emblem:t===1?'#6b2326':null},
+   hood:{type:'coif',color:'#e4dccb',hood:'#d8cdb2',edge:t>=2?'#6b2326':null,cap:t>=3?'#e4dccb':null,capBand:'#a68c52',capEmblem:'#6b2326'},
+   cloak:{color:t===1?'#d8cdb2':'#e4dccb',len:t===1?260:330+t*20,hemW:62+t*4,style:t===1?'half':'straight',band:t>=2?'#6b2326':null,emblem:t>=3?'circle':null,ec:'#6b2326',ey:200,er:14},
+   back:t>=3?[]:[],
+   held:'vigilhammer'}),
+  pieces:{head:'Linen coif under a soft round hood. T3: low stiff cap with a muted-gold band and a small Open Circle. No halo, no mitre.',
+   shoulders:'Round collar-cape, 1/2/3 layers by tier, oxblood edge from T2; T3 pewter gorget and small round pauldrons.',
+   chest:'Aged-white robe over linen, long scapular with the Open Circle, rope girdle, prayer cord; brigandine (studded leather) from T2.',
+   hands:'Leather gloves wrapped in linen; bell sleeves lined oxblood.',
+   legs:'Plain brown hose, hidden under the robe.',
+   feet:'Low walnut boots, practical for pilgrim roads.',
+   cloak:'Linen half-cloak at T1; aged-white cloak with an oxblood band later; Open Circle on the back at T3.'}},
+};
+
+/* ================= page builders ================= */
+const FIG_VB='0 -52 240 472';
+const fig=(c,view,w=190,h=374,sil=false)=>{
+  let inner=figure(c,view==='three'?'front':view);
+  if(view==='three') inner=`<g transform="translate(120 0) skewY(-3) scale(0.82 1) translate(-120 0)">${inner}</g>`;
+  return render(inner,FIG_VB,w,h,{ground:true,sil});};
+
+function sharedSection(){
+  const el=document.getElementById('shared');
+  const rows=[['Light','Every Mystic carries a small light: wick, lens, vessel or censer. It is pale (blue-white, faint violet or candle-pale), never amber. <b>Amber stays the shrines\' colour.</b> No green glow anywhere (the green crypt light is unresolved lore).'],
+   ['Cloth below the knee','All four read as casters at range because the garment continues past the knee. Martial and Vanguard stop at the thigh.'],
+   ['Tools, not trinkets','Belts, straps, pouches, vials, books, scroll cases. Each spec turns these into its own tools: Mage ledgers and lenses, Warlock knives and bindings, Priest censers and relics.'],
+   ['Marks','Small, hand-made markings on cuffs, hems and shafts. The Mystic\'s <i>reading-marks</i> (tick band) branch into the Mage\'s <i>measured ring</i>, the Warlock\'s <i>stitched sigil</i> and the Priest\'s <i>Open Circle</i>.'],
+   ['Metal','Iron and pewter only at the base. Steel for Mage, black iron and darkened silver for Warlock, pewter and muted gold (sparingly) for Priest.'],
+   ['Construction','Same rules as the redesigned Leather/Chain/Plate/Wizard sets: few big readable layers, visible stitching and straps only where they do a job, no spikes or skulls. Every slot is a separate swappable piece on UAL1.']];
+  let marks=['ticks','rune','sigil','circle'].map((m,i)=>`<div style="text-align:center">${render(emblem(m,30,30,14,['#cfc3a4','#8fb0d8','#6e1e22','#a68c52'][i]),'0 0 60 60',70,70)}<div class="lbl">${['Mystic · reading-marks','Mage · measured ring','Warlock · stitched sigil','Priest · Open Circle'][i]}</div></div>`).join('');
+  el.innerHTML=`<h2>1 · Shared Mystic visual language</h2><p class="tag">The base set is the trunk; Mage, Warlock and Priest are three ways of finishing the same coat.</p>
+  <div class="row"><div class="notes"><table>${rows.map(r=>`<tr><th style="width:150px">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table></div>
+  <div class="card" style="min-width:360px"><h3>Mark lineage</h3><div class="row" style="justify-content:space-around">${marks}</div>
+  <p class="small">Marks are small and stitched, etched or stamped, never glowing script floating in the air.</p></div></div>`;
+}
+function silhouetteSection(){
+  const el=document.getElementById('silhouettes');
+  const ids=Object.keys(CLASSES);
+  el.innerHTML=`<h2>2 · Silhouette check</h2><p class="tag">Black fills at tier 2 with the main weapon. Each must read at gameplay distance without colour.</p>
+  <div class="lineup">${ids.map(id=>`<div>${fig(CLASSES[id].make(2),'front',200,366,true)}<div class="cap" style="color:var(--gold)">${CLASSES[id].title}</div><div class="small" style="max-width:220px">${CLASSES[id].shape}</div></div>`).join('')}</div>`;
+}
+function weaponCard(id,t){
+  const w=WEAPONS[id];const h=w.bot-w.top;const vb=`-45 ${w.top-6} 90 ${h+12}`;const H=h>300?330:220;const W=H*90/(h+12);
+  const v=(sx,label)=>`<div style="text-align:center">${render(`<g transform="scale(${sx} 1)">${w.draw(t)}</g>`,vb,W,H)}<div class="lbl">${label}</div></div>`;
+  return `<div class="card"><h3>${w.name}</h3><div class="small ui">${w.slot} · ${w.len}</div>
+   <div class="angles">${v(1,'front')}${v(.72,'¾')}${v(w.side,'edge / side')}${h>300?`<div style="text-align:center">${render(w.draw(t),`-42 ${w.top-6} 84 112`,126,168)}<div class="lbl">head detail</div></div>`:''}</div><p class="flav">${FLAVOR[id]}</p><p class="small">${WNOTE[id]}</p></div>`;}
+function scaleCard(c){
+  const ws=CLASSES[c.id].weapons;
+  let s=`<g filter="url(#sil)">${figureNoWeapon(c)}</g>`;
+  ws.forEach((id,i)=>{const w=WEAPONS[id];s+=`<g transform="translate(${270+i*70} ${412-w.bot})">${w.draw(c.tier)}</g>`;});
+  s+=`<line x1="0" y1="412" x2="420" y2="412" stroke="#5a5046" stroke-width="1"/>`;
+  for(let m=0;m<=2;m+=.5){const y=412-m*205;s+=ln(410,y,418,y,'#8a8070',1)+`<text x="400" y="${y+4}" fill="#8a8070" font-size="10" text-anchor="end" font-family="Arial Narrow,sans-serif">${m.toFixed(1)}m</text>`;}
+  return `<div class="card"><h3>Character-scale comparison</h3>${render(s,'0 -20 425 440',290,300)}<div class="lbl">1.85 m player · weapons at true size</div></div>`;}
+function figureNoWeapon(c){const k={...c,held:null};return figure(k,'front');}
+const FLAVOR={wickstaff:'"The flame is blue. Don\'t ask what it\'s eating."',blackthorn:'"Cut from a hedge nobody plants on purpose."',
+ surveyor:'"Measures everything twice. Forgives nothing."',runerod:'"Every notch is a sum. Some of them are still owed."',
+ bloodknife:'"Cuts clean. Heals ugly."',bindingpost:'"Nail it down and it stays down. Mostly."',
+ reliquarymace:'"Holds a piece of somebody holy. Hits like the rest of them."',vigilhammer:'"Lit for the dying. Swung for the rest."'};
+const WNOTE={wickstaff:'Ash staff with an iron hook and a horn-paned lantern. The in-game starting lantern-staff, cleaned up. T2 iron collar, T3 bone charms and a soft glow.',
+ blackthorn:'Knobbly blackthorn rod with reading-marks and tied charms. One-handed; pairs with an off-hand book or empty hand.',
+ surveyor:'Dark-stained shaft with graduated iron bands. Head is an iron ring with a tilted inner ring and a hanging lens. T2 second ring, T3 faint blue light.',
+ runerod:'Square-section iron rod with engraved rune bands; a three-pronged claw holds a dark blue focus stone. Off-hand: chained ledger.',
+ bloodknife:'Recurved single-edge ritual knife, darkened silver, blood groove, bone grip bound with red thread, ring pommel with a wax-sealed tag.',
+ bindingpost:'Twisted hawthorn staff with iron nails driven in and red cord bindings. An iron cage at the top holds a wrapped bundle. Not a skull.',
+ reliquarymace:'Pewter flanged mace with a small horn window in the collar holding a relic. Prayer strips hang from it. Gold bands at T2+.',
+ vigilhammer:'Long walnut staff-hammer with a blunt pewter head, a pierced censer hanging from a side hook, and an oxblood pennant with the Open Circle.'};
+
+function classSection(id,idx){
+  const C=CLASSES[id];const c=C.make(2);c.id=id;
+  const pieceVB={head:'72 4 96 100',shoulders:'48 72 144 82',chest:'52 76 136 340',hands:'52 180 52 124',legs:'78 216 84 190',feet:'80 308 80 108',cloak:'40 80 160 340'};
+  const pieceDraw={head:()=>head(c,'front'),shoulders:()=>mantle(c,'front'),
+    chest:()=>(c.under||[]).map((u,i)=>coat(u,'front',7+i)).join('')+coat(c.coat,'front')+(c.vest?vest(c.vest):'')+(c.tabard?tabard(c.tabard,'front'):'')+(c.strap?strap(c,c.strap.c,c.strap.vials):'')+belt(c)+beltItems(c),
+    hands:()=>{const g=gloves(c);const sl=sleeves(c,'front');return `<g>${sl}${g}</g>`;},
+    legs:()=>legs(c),feet:()=>boots(c),cloak:()=>cloak(c,'over')+backItems(c)};
+  const names={head:'Head',shoulders:'Shoulders',chest:'Chest',hands:'Hands',legs:'Legs',feet:'Feet',cloak:'Utility · cloak'};
+  const pieces=Object.keys(pieceVB).map(k=>{const [x,y,w,h]=pieceVB[k].split(' ').map(Number);const H=k==='chest'||k==='cloak'?190:k==='legs'?150:110;
+    return `<div class="card">${render(pieceDraw[k](),pieceVB[k],H*w/h>150?150:H*w/h,H*w/h>150?150*h/w:H)}<div class="lbl">${names[k]}</div><p>${C.pieces[k]}</p></div>`;}).join('');
+  const tiers=[1,2,3].map(t=>{const ct=C.make(t);return `<div class="card">${fig(ct,'front',140,256)}<div><div class="cap" style="color:var(--gold);font-size:14px">T${t} · ${C.tiers[t-1]}</div><div class="small ui">${C.tierLv[t-1]}</div><p>${C.tierNote[t-1]}</p></div></div>`;}).join('');
+  const sec=document.createElement('section');sec.className='frame';sec.id=id;
+  sec.innerHTML=`<h2>${idx} · ${C.title} <span class="small ui" style="letter-spacing:.05em">${C.role}</span></h2><p class="tag">${C.tagline}</p>
+   <div class="row"><div class="views">
+     <div class="card">${fig(c,'front')}<div class="lbl">Front · T2</div></div>
+     <div class="card">${fig(c,'back')}<div class="lbl">Back · T2</div></div>
+     <div class="card">${fig(c,'three')}<div class="lbl">Three-quarter · T2</div></div></div>
+    <div class="notes"><h3>Silhouette</h3><p>${C.shape}</p><h3>Palette & materials</h3>
+     <div class="sw">${C.pal.map(([hx,n])=>`<div><i style="background:${hx}"></i><span>${n}<br><span class="ui">${hx}</span></span></div>`).join('')}</div>
+     ${NOTES[id]}</div></div>
+   <h3 style="margin-top:14px">Armor piece breakdown (T2)</h3><div class="pieces">${pieces}</div>
+   <h3 style="margin-top:14px">Weapons</h3><div class="weap">${C.weapons.map(w=>weaponCard(w,2)).join('')}${scaleCard(c)}</div>
+   <h3 style="margin-top:14px">Equipment progression</h3><div class="tiers">${tiers}</div>`;
+  document.getElementById('classes').appendChild(sec);
+}
+const NOTES={
+ mystic:`<h3>Design intent</h3><ul><li>Grows out of the Outcast look: same boots, same wool, more books.</li><li>Neutral on purpose: no blue robe (Mage), no bindings (Warlock), no white (Priest).</li><li>Wick-light ties to the existing lantern-staff and the blue <i>Mana</i> bar and <i>Arcane Surge</i>.</li><li>Healing flavour at low level is herbs and wraps: vials, pouches, linen.</li></ul>`,
+ mage:`<h3>Design intent</h3><ul><li>Scholar-engineer, not a wizard: no pointed hat, no stars, no flowing sleeves.</li><li>Geometry does the talking: squares, ruled bands, rings, triangles.</li><li>Blue continues from the Wizard set and Arcane Surge; <b>no gold</b>, matching the Wizard rule. Steel replaces it.</li><li>Barriers, space and illusion read through lenses and rings: the staff head is an instrument.</li></ul>`,
+ warlock:`<h3>Design intent</h3><ul><li>Grounded, not demonic: no horns, no skulls, no fire. Fear comes from stitching, nails and bandages.</li><li>Asymmetry is the identity: it reads as wrong at a glance.</li><li>Red and violet stay as accents (thread, wax, lining, eyes at T3). The base is soot and hide.</li><li>Fits the Dark Ages' rust and black iron without making the class a faction uniform.</li></ul>`,
+ priest:`<h3>Design intent</h3><ul><li><b>No proof of gods:</b> no deity figures, faces, wings or halos. The Open Circle could mean a god, the shrines or nothing.</li><li>Not a White Knight: unbleached linen, oxblood (not bright red), <b>no cross pattée</b>, very little metal.</li><li>Not a paladin: armor is under the cloth (brigandine) and small (gorget, round pauldrons).</li><li>Healing by craft first (bandages, beads, censer), relics later.</li></ul>`};
+function compareSection(){
+  const el=document.getElementById('compare');const ids=Object.keys(CLASSES);
+  const line=t=>`<div class="lineup">${ids.map(id=>{const c=CLASSES[id].make(t);return `<div>${fig(c,'front',200,366)}<div class="cap" style="color:var(--gold)">${CLASSES[id].title}</div><div class="small ui">T${t} · ${CLASSES[id].tiers[t-1]}</div></div>`;}).join('')}</div>`;
+  el.innerHTML=`<h2>${ids.length+4} · Comparison sheet</h2><p class="tag">All four side by side. Distinct shapes and palettes, one tradition.</p>
+   <h3>Tier 2 (hero sets)</h3>${line(2)}<h3 style="margin-top:12px">Tier 3 (late game)</h3>${line(3)}
+   <table style="margin-top:14px"><tr><th></th><th>Mystic</th><th>Mage</th><th>Warlock</th><th>Priest</th></tr>
+   <tr><td class="cap small">Shape</td><td>Soft triangle</td><td>Tall rectangle</td><td>Leaning asymmetry</td><td>Broad bell</td></tr>
+   <tr><td class="cap small">Main colour</td><td>Undyed wool, slate</td><td>Indigo, ink, steel</td><td>Soot, hide, black iron</td><td>Linen, aged white, oxblood</td></tr>
+   <tr><td class="cap small">Accent</td><td>Blue wick-light</td><td>Arcane blue</td><td>Blood red, violet</td><td>Muted gold, candle-pale</td></tr>
+   <tr><td class="cap small">Signature piece</td><td>Hip lantern</td><td>Ring-headed staff</td><td>Bound shoulder</td><td>Round collar-cape</td></tr>
+   <tr><td class="cap small">Metal</td><td>Iron, pewter</td><td>Blued steel</td><td>Black iron, dark silver</td><td>Pewter, muted gold</td></tr>
+   <tr><td class="cap small">Mark</td><td>Reading-marks</td><td>Measured ring</td><td>Stitched sigil</td><td>Open Circle</td></tr></table>`;
+}
+/* ===== Classic Mystic Robes: plain, chunky starter robes (own design) ===== */
+const DYES={blue:{n:'Mystic blue',robe:'#30508c',robe2:'#27416f',trim:'#cfc3a4',sash:'#4a3a30'},
+ undyed:{n:'Undyed wool',robe:'#7d7260',robe2:'#5c5446',trim:'#cfc3a4',sash:'#3f2c20'},
+ dusk:{n:'Dusk grey',robe:'#4a4d55',robe2:'#383a40',trim:'#b9b3a6',sash:'#2b2420'}};
+function classic(variant='hat',dye='blue'){const d=DYES[dye];
+ return {tier:1,id:'classic',legs:'#3b352e',boots:{type:'low',color:'#5a3e2b'},
+  under:[{waistOnly:true,hemY:400,hemW:50,split:0,color:d.robe2,band:{c:d.trim,h:7},noClosure:true}],
+  coat:{hemY:238,hemW:40,split:0,color:d.robe,band:{c:d.trim,h:6},noClosure:true},
+  vest:{type:'vneck',color:'#d8cdb2',trim:d.trim},
+  belt:{type:'sash',color:d.sash},items:[{k:'pouch',x:100,c:'#6b4a33'}],
+  sleeve:{type:'cuffed',color:d.robe,cuff:d.trim},glove:{color:'#6b4a33'},
+  mantle:{type:'none'},
+  hood:variant==='hat'?{type:'hat',color:d.robe,band:'#5a3e2b',hair:'#6a4a32',beard:'#6a4a32',brim:37,tall:74,lean:11}:{type:'deep',color:d.robe,trim:d.trim},
+  cloak:null,back:[],held:'knotstaff'};}
+function classicSection(){
+  const el=document.getElementById('classic');
+  const hat=classic('hat'),hood=classic('hood');
+  const pv={hat:['72 -22 96 126',()=>head(hat,'front')],hood:['72 4 96 100',()=>head(hood,'front')],
+   chest:['52 76 136 180',()=>coat(hat.coat,'front')+vest(hat.vest)+belt(hat)+beltItems(hat)],
+   legs:['60 190 120 220',()=>coat(hat.under[0],'front',7)],
+   hands:['52 180 52 124',()=>sleeves(hat,'front')+gloves(hat)],feet:['80 360 80 56',()=>boots(hat)]};
+  const pn={hat:['Head · wizard hat','Tall soft felt cone that leans a little, wide floppy brim, plain leather band. No stars, no gold.'],
+   hood:['Head · hood','Deep wool hood with a linen rim, for players who hide the hat.'],
+   chest:['Chest · robe top','Hip-length robe top, linen V-neck, wide turned-back cuffs, cloth sash with hanging tails and one pouch.'],
+   legs:['Legs · robe skirt','Separate ankle-length robe skirt with a linen hem band. The skirt is the Legs piece, so the top and bottom mix with other sets.'],
+   hands:['Hands','Plain brown leather gloves (or bare hands with the slot empty).'],feet:['Feet','Low brown leather shoes that barely show under the hem.']};
+  const pieces=Object.keys(pv).map(k=>{const [vb,fn]=pv[k];const [x,y,w,h]=vb.split(' ').map(Number);const H=k==='legs'?170:k==='feet'?60:120;const W=Math.min(150,H*w/h);
+    return `<div class="card">${render(fn(),vb,W,W*h/w)}<div class="lbl">${pn[k][0]}</div><p>${pn[k][1]}</p></div>`;}).join('');
+  el.innerHTML=`<h2>${Object.keys(CLASSES).length+3} · Classic Mystic Robes <span class="small ui">starter set · hat or hood</span></h2>
+  <p class="tag">The simplest possible caster: a plain blue robe, a soft pointed hat and a walking staff. Chunky, flat and readable from across a field, in the spirit of classic 2000s MMORPG robes but our own design.</p>
+  <div class="row"><div class="views">
+   <div class="card">${fig(hat,'front')}<div class="lbl">Hat · front</div></div>
+   <div class="card">${fig(hat,'back')}<div class="lbl">Hat · back</div></div>
+   <div class="card">${fig(hat,'three')}<div class="lbl">Hat · ¾</div></div>
+   <div class="card">${fig(hood,'front')}<div class="lbl">Hood · front</div></div>
+   <div class="card">${fig(hood,'back')}<div class="lbl">Hood · back</div></div></div></div>
+  <div class="row" style="margin-top:12px"><div class="notes"><h3>Design rules</h3><ul>
+   <li><b>Five pieces, two big colour blocks:</b> the robe top and the robe skirt are separate slots (Chest and Legs), so a player can wear the robe top with chain leggings or plate legs with the skirt.</li>
+   <li><b>Hat or hood</b> share the Head slot: two items, same robe colour.</li>
+   <li><b>No gold, no stars, no moons, no glowing runes.</b> Trim is plain linen. This follows the Wizard set rule.</li>
+   <li><b>Dyes instead of new models:</b> the same meshes in three colours, so this works as the Mystic's starting outfit and as cheap vendor gear.</li>
+   <li>No magic showing at the start. The upgraded staff sets a tiny pale-blue stone into its knot.</li></ul>
+   <h3>Where it fits</h3><p>Use it as the <b>Mystic level 1 outfit</b> (before the Hedge-Reader tier), or as a re-skin of the existing <b>Wizard</b> armor type, which already has a blue cloak and hood. The hat is the new piece the Wizard set lacks.</p></div>
+   <div class="card"><h3>Dye variants</h3><div class="row">${Object.keys(DYES).map(k=>`<div style="text-align:center">${fig(classic('hat',k),'front',120,236)}<div class="lbl">${DYES[k].n}</div></div>`).join('')}</div></div>
+   ${weaponCard('knotstaff',1)}</div>
+  <h3 style="margin-top:14px">Piece breakdown</h3><div class="pieces" style="grid-template-columns:repeat(6,1fr)">${pieces}</div>`;
+}
+FLAVOR.knotstaff='"Every wizard starts with a stick. Most of them end with one too."';
+WNOTE.knotstaff='Plain walking staff with a carved knot head, an iron collar and a leather grip. The upgraded version sets a small pale-blue stone into the knot.';
+sharedSection();silhouetteSection();
+Object.keys(CLASSES).forEach((id,i)=>classSection(id,i+3));
+classicSection();
+compareSection();
+</script>
+</body>
+</html>

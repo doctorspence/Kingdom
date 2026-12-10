@@ -72,11 +72,25 @@ static func has_hero(female: bool) -> bool:
 	return not female and ResourceLoader.exists(HERO_SCENE)
 
 
+## True when every worn head mesh is a hat that sits on the hair (meta "keep_hair", set by
+## tools/build_hero_armor.gd for hero_armor.gd KEEP_HAIR), so the hair stays visible under it.
+static func _keeps_hair(nodes: Variant) -> bool:
+	if not (nodes is Array) or (nodes as Array).is_empty():
+		return false
+	for n in nodes:
+		if not is_instance_valid(n):
+			return false
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null or not mi.mesh.has_meta("keep_hair"):
+			return false
+	return true
+
+
 ## Whether an outfit piece is hidden while the armor slots in `worn` are filled.
 static func is_hidden(piece: String, female: bool, worn: Dictionary) -> bool:
 	if has_hero(female):
 		for slot: String in HeroParts.PIECES.get(piece, []):
-			if worn.has(slot):
+			if worn.has(slot) and not (piece == "hair" and _keeps_hair(worn[slot])):
 				return true
 		return false
 	var by: String = HIDDEN_BY.get(piece, "")

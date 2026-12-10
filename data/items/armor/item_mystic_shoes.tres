@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Mystic/mystic_shoes.scn" id="1_wjbdr"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_yag4d"]
+
+[resource]
+script = ExtResource("2_yag4d")
+id = &"item_mystic_shoes"
+display_name = "Mystic Shoes"
+flavor = "Made for roads, not for running."
+slot = 6
+grid_size = Vector2i(2, 2)
+weight = 0.8
+value = 9
+icon_color = Color(0.45, 0.33, 0.22, 1)
+model_scene = ExtResource("1_wjbdr")
+tier = &"cloth"
+armor = 1.0

@@ -1206,6 +1206,18 @@ static func catalog() -> Array:
 			"grid": Vector2i(2, 2), "weight": 1.5, "value": 10, "level": 1, "armor": 3.0, "stats": {}, "flavor": ""})
 	out.append({"id": "item_wizard_cloak", "name": "Wizard Cloak", "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 7, "tier": "cloth", "build": "wizard_cloak",
 			"grid": Vector2i(2, 3), "weight": 1.2, "value": 24, "level": 1, "armor": 1.0, "stats": {"intellect": 1}, "flavor": "Deep blue, with a clasp that has seen better years."})
+	# Classic Mystic Robes (docs/concept/mystic/, 2026-12-10): built with the character kit
+	# (hero_armor.gd build_mystic); "build" names the older piece the slender body wears meanwhile.
+	for r in [
+		["item_mystic_robe_top", "Mystic Robe Top", 3, "wizard_robe_top", Vector2i(2, 3), 1.8, 26, 3.0, {"intellect": 2}, "Plain blue wool. The cuffs are the only thing it has to boast about."],
+		["item_mystic_robe_skirt", "Mystic Robe Skirt", 5, "wizard_robe_bottom", Vector2i(2, 3), 1.4, 20, 2.0, {"intellect": 1}, "Long enough to trip on. Most of them do, once."],
+		["item_mystic_hat", "Mystic Hat", 1, "wizard_hat_blue", Vector2i(2, 2), 0.5, 16, 1.0, {"intellect": 1}, "Tall, soft and leaning. Nobody remembers why the point."],
+		["item_mystic_hood", "Mystic Hood", 1, "leather_hood", Vector2i(2, 2), 0.6, 14, 1.0, {"intellect": 1}, "For when the hat draws too much attention."],
+		["item_mystic_gloves", "Mystic Gloves", 4, "leather_gloves", Vector2i(2, 2), 0.3, 8, 1.0, {}, "Soft enough to turn a page."],
+		["item_mystic_shoes", "Mystic Shoes", 6, "leather_boots", Vector2i(2, 2), 0.8, 9, 1.0, {}, "Made for roads, not for running."],
+	]:
+		out.append({"id": r[0], "kit": "hero", "name": r[1], "cat": "Mystic", "folder": "Armor", "kind": "armor", "slot": r[2], "tier": "cloth", "build": r[3],
+				"grid": r[4], "weight": r[5], "value": r[6], "level": 1, "armor": r[7], "stats": r[8], "flavor": r[9]})
 	for c in [["blue", "Wizard Hat", "item_wizard_hat", 18], ["grey", "Grey Wizard Hat", "item_wizard_hat_grey", 18], ["red", "Red Wizard Hat", "item_wizard_hat_red", 18]]:
 		out.append({"id": c[2], "name": c[1], "cat": "Wizard", "folder": "Armor", "kind": "armor", "slot": 1, "tier": "cloth", "build": "wizard_hat_" + c[0],
 				"grid": Vector2i(2, 2), "weight": 0.6, "value": c[3], "level": 1, "armor": 1.0, "stats": {"intellect": 1}, "flavor": "Pointed, floppy, and quietly smug."})

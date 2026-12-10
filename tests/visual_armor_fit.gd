@@ -13,6 +13,8 @@ const SETS := {
 	"plate": ["item_platebody", "item_plate_legs"],
 	"leather": ["item_leather_body", "item_leather_breeches", "item_leather_gloves", "item_leather_boots"],
 	"wizard": ["item_wizard_hat", "item_wizard_robe_top", "item_wizard_robe_bottom", "item_wizard_cloak"],
+	"mystic_hat": ["item_mystic_hat", "item_mystic_robe_top", "item_mystic_robe_skirt", "item_mystic_gloves", "item_mystic_shoes"],
+	"mystic_hood": ["item_mystic_hood", "item_mystic_robe_top", "item_mystic_robe_skirt", "item_mystic_gloves", "item_mystic_shoes"],
 }
 const SLOT := {1: "head", 3: "chest", 5: "legs", 4: "hands", 6: "feet", 7: "cloak"}
 
