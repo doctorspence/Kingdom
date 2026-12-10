@@ -10,49 +10,35 @@ import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
 
-models, route, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+models, windows, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
 
-# --- the picture: shot windows from the route file -------------------------------------------
-shots, name, t = [], None, 0.0
-for line in route.read_text(encoding="utf-8").splitlines():
-    m = re.search(r'"name": "(\w+)".*?"pre": ([\d.]+)', line)
-    if m:
-        if name:
-            shots.append((name, t))
-        name, t = m.group(1), float(m.group(2))
-        continue
-    k = re.match(r"\t+\[\s*[^,\[\]]+,\s*[^,\[\]]+,\s*[^,\[\]]+,\s*([\d.]+)", line)
-    if k and name:
-        t += float(k.group(1))
-shots.append((name, t))
-at = 0.0
-for n, d in shots:
-    print(f"shot {n:10s} {at:5.1f} - {at + d:5.1f}")
-    at += d
+# --- the picture: "name=seconds,..." (the real shot windows, measured in the game) -------------
+WIN, at = {}, 0.0
+for part in windows.split(","):
+    n, d = part.split("=")
+    WIN[n] = (at, at + float(d))
+    at += float(d)
+    print(f"shot {n:10s} {WIN[n][0]:5.1f} - {WIN[n][1]:5.1f}")
 TOTAL = at
 print(f"picture {TOTAL:.2f} s")
 
-# --- the script: (earliest start s, [(phrase, speed, pause after s, loudness dB)]) -----------
-LINES = [
-    (2.6,  [("Beneath Highcrown,", 0.84, 0.45, -1.0), ("something is kept.", 0.76, 0.0, -2.0)]),
-    (6.7,  [("The Order says it is nothing.", 0.90, 0.40, -1.0), ("The Order guards it well.", 0.80, 0.0, 0.0)]),
-    (12.0, [("Every castle has its drains.", 0.86, 0.50, -1.0), ("Not all that lies in them", 0.82, 0.35, -2.0),
-            ("is dead.", 0.70, 0.0, -1.0)]),
-    (20.4, [("Above, the White Knights keep their vows", 0.88, 0.15, 0.5), ("in clean ivory.", 0.78, 0.0, -0.5)]),
-    (29.4, [("They call it order.", 0.76, 0.0, 0.0)]),
-    (35.4, [("Order has walls.", 0.86, 0.60, 0.5), ("Order has crossbows.", 0.80, 0.0, 1.0)]),
-    (43.0, [("And those who kneel", 0.84, 0.50, -0.5), ("are allowed to live beneath them.", 0.84, 0.0, -1.5)]),
-    (50.4, [("You never knelt.", 0.76, 0.70, 1.5), ("No banner will claim you.", 0.84, 0.0, 0.0)]),
-    (56.4, [("Only the old shrines", 0.82, 0.20, -1.5), ("will take you back.", 0.76, 0.0, -2.0)]),
-    (60.9, [("The road north", 0.78, 0.25, 0.0), ("is waiting.", 0.68, 0.0, -0.5)]),
+# --- the script: (shot, seconds after that shot's start, [(phrase, speed, pause after s, loudness dB)]) --
+SCRIPT = [
+    ("crypt",    1.3, [("Beneath Highcrown,", 0.84, 0.45, -1.0), ("something is kept.", 0.76, 0.0, -2.0)]),
+    ("sewers",   0.7, [("Every castle has its drains.", 0.86, 0.50, -1.0), ("Not all that lies in them", 0.82, 0.35, -2.0),
+                       ("is dead.", 0.70, 0.0, -1.0)]),
+    ("keep",     0.5, [("Above, the White Knights keep their vows", 0.88, 0.15, 0.5), ("in clean ivory.", 0.78, 0.0, -0.5)]),
+    ("approach", 0.9, [("They call it order.", 0.76, 0.0, 0.0)]),
+    ("approach", 5.0, [("Order has walls.", 0.86, 0.60, 0.5), ("Order has crossbows.", 0.80, 0.0, 1.0)]),
+    ("country",  0.5, [("You never knelt.", 0.76, 0.70, 1.5), ("No banner will claim you.", 0.84, 0.0, 0.0)]),
+    ("country",  6.4, [("The road north", 0.78, 0.25, 0.0), ("is waiting.", 0.68, 0.0, -0.5)]),
 ]
+LINES = [(WIN[sh][0] + off, phrases) for sh, off, phrases in SCRIPT]
 
 # --- the voices: a blend of Kokoro voices, lowered, aged and put in a stone room -------------
 TAKES = {
-    "A_old_wizard": {"mix": {"bm_george": 0.55, "bm_lewis": 0.45}, "semitones": -1.5, "grit": 0.08, "room": -29.0},
     "B_deep_gravel": {"mix": {"bm_lewis": 0.65, "am_onyx": 0.35}, "semitones": -2.0, "grit": 0.12, "room": -31.0},
-    "C_warm_storyteller": {"mix": {"bm_fable": 0.50, "bm_george": 0.50}, "semitones": -1.8, "grit": 0.06, "room": -25.0, "pace": 1.08},
 }
 SR = 24000
 rng = np.random.default_rng(7)

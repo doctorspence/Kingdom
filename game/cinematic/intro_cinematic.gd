@@ -17,6 +17,15 @@ const START_RADIUS := 30.0
 const SETTINGS_SECTION := "intro"
 ## Enemies within this many seconds ahead of the camera are kept awake (EnemySleep.wake_points).
 const LOOK_AHEAD := 3.0
+## The camera does not move until the first shot's subject is on screen: the Hollow Templar,
+## awake, drawn and in clear view for HOLD_SETTLE seconds. If that has not happened after
+## HOLD_TIMEOUT seconds (he is dead, or the world is badly stuck) it goes ahead without him.
+const HOLD_SUBJECT := &"enemy_hc_vigil_knight"
+const HOLD_SETTLE := 1.2
+const HOLD_TIMEOUT := 25.0
+## No single frame may advance the cinematic by more than this, so a hitch while the world is
+## still building cannot swallow the start.
+const MAX_STEP := 0.05
 
 signal finished(skipped: bool)
 
@@ -53,6 +62,10 @@ var _end_time := 0.0
 var _skipped := false
 var _final_xf := Transform3D.IDENTITY
 var _final_fov := 75.0
+## True while the screen is black and the camera waits for the first shot's subject.
+var _holding := false
+var _hold_time := 0.0
+var _in_view_for := 0.0
 
 
 # --- Starting it ---------------------------------------------------------------------------
@@ -121,6 +134,7 @@ func _begin() -> void:
 		queue_free()
 		return
 	await get_tree().create_timer(0.6).timeout  # the camera rig settles behind the player
+	await _wait_player_settled()
 	if not preview and not "--intro" in OS.get_cmdline_user_args():
 		var flat := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		if flat.distance_to(START_SPOT) > START_RADIUS:
@@ -129,6 +143,27 @@ func _begin() -> void:
 	build()
 	if not preview:
 		start()
+
+
+## The route ends exactly on the player's own camera, so it must be built from where that camera
+## really is. Right after the player appears the camera rig is still gliding in from the origin
+## (and the character may still be moved to its shrine), which made the last leg far too long.
+## Wait until both have stood still for half a second, with the camera close behind the player.
+func _wait_player_settled() -> void:
+	var cam := _player.camera_rig.camera
+	var last_player := _player.global_position
+	var last_cam := cam.global_position
+	var still := 0.0
+	var waited := 0.0
+	while waited < 10.0 and still < 0.5:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		waited += dt
+		var moved := _player.global_position.distance_to(last_player) > 0.02 or cam.global_position.distance_to(last_cam) > 0.02
+		var near := cam.global_position.distance_to(_player.global_position) < 7.0
+		still = 0.0 if (moved or not near) else still + dt
+		last_player = _player.global_position
+		last_cam = cam.global_position
 
 
 # --- Building the route --------------------------------------------------------------------
@@ -182,6 +217,46 @@ func build() -> void:
 			fov_now = float(o.get("fov", _final_fov if o.get("cam", false) else fov_now))
 			fovs.append(fov_now)
 			ts.append(t)
+		# Constant speed: each key's time is the distance from the one before divided by the shot's speed.
+		var speed := float(s.get("speed", 0.0))
+		if speed > 0.0:
+			t = 0.0
+			ts[0] = 0.0
+			for i in range(1, pts.size()):
+				t += maxf(pts[i].distance_to(pts[i - 1]) / speed, 0.02)
+				ts[i] = t
+			# Slow down gradually over the last `ease_end` metres (to `ease_to` m/s at the very end).
+			var ease_m := float(s.get("ease_end", 0.0))
+			var start_m := float(s.get("ease_start", 0.0))
+			if ease_m > 0.0 or start_m > 0.0:
+				var total_len := 0.0
+				for i in range(1, pts.size()):
+					total_len += pts[i].distance_to(pts[i - 1])
+				var vmin := float(s.get("ease_to", 2.0))
+				var along := 0.0
+				t = 0.0
+				for i in range(1, pts.size()):
+					var seg := pts[i].distance_to(pts[i - 1])
+					var steps := 24
+					for q in steps:
+						var mid := along + seg * (q + 0.5) / steps
+						var left := total_len - mid
+						var v := speed
+						if ease_m > 0.0 and left < ease_m:
+							v = lerpf(vmin, speed, left / ease_m)
+						if start_m > 0.0 and mid < start_m:   # starts slow and builds up to full speed
+							v = minf(v, lerpf(float(s.get("ease_from", 1.0)), speed, mid / start_m))
+						t += (seg / steps) / maxf(v, 0.1)
+					along += seg
+					ts[i] = maxf(t, ts[i - 1] + 0.02)
+		# A fixed look direction (the way the player faces, a little down): the camera never turns or tilts.
+		if s.get("look_player", false):
+			var f := -_final_xf.basis.z
+			f.y = 0.0
+			f = f.normalized()
+			for i in aims.size():
+				if aims[i] == null:
+					aims[i] = pts[i] + f * 30.0 + Vector3(0.0, -float(s.get("look_down", 2.0)), 0.0)
 		var shot := {
 			"name": s.name, "pre": float(s.get("pre", 0.0)), "fade_in": float(s.get("fade_in", 1.0)),
 			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs,
@@ -248,8 +323,9 @@ static func _hermite(vals: Array, ts: Array, t: float) -> Vector3:
 	if dt <= 0.0001:
 		return vals[i + 1]
 	var u: float = (t - float(ts[i])) / dt
-	var m0 := Vector3.ZERO
-	var m1 := Vector3.ZERO
+	# At the two ends of a shot the speed is the chord's, not zero: the camera never eases in or out.
+	var m0: Vector3 = ((vals[1] as Vector3) - (vals[0] as Vector3)) / float(ts[1] - ts[0])
+	var m1: Vector3 = ((vals[n - 1] as Vector3) - (vals[n - 2] as Vector3)) / float(ts[n - 1] - ts[n - 2])
 	if i > 0:
 		m0 = ((vals[i + 1] as Vector3) - (vals[i - 1] as Vector3)) / float(ts[i + 1] - ts[i - 1])
 	if i + 1 < n - 1:
@@ -337,10 +413,63 @@ func start() -> void:
 	_take_over_game()
 	if not RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.connect(_tune_look)
-	_start_audio()
 	time = 0.0
 	running = true
+	# Black, the camera parked on its first frame, until the Hollow Templar is in view (_process);
+	# the voice-over starts with the movement, not before. (Tests drive the clock and skip this.)
+	_holding = not preview
+	_hold_time = 0.0
+	_in_view_for = 0.0
+	if not _holding:
+		_start_audio()
 	set_process(true)
+
+
+## Is the first shot's subject (the Hollow Templar) there, awake, drawn and in clear view?
+## Returns "" when he is, else why not (for the log). `gone` is set when he will never show.
+func _subject_state() -> String:
+	var subject: Enemy = null
+	for n in get_tree().get_nodes_in_group(&"enemies"):
+		var e := n as Enemy
+		if e and e.data and e.data.id == HOLD_SUBJECT:
+			subject = e
+			break
+	if subject == null:
+		return "not spawned yet"
+	if subject.state == Enemy.State.DEAD:
+		return "dead"
+	if not subject.is_inside_tree() or not subject.is_visible_in_tree():
+		return "hidden"
+	if subject.process_mode == Node.PROCESS_MODE_DISABLED or subject.get_meta(&"asleep", false):
+		return "asleep"
+	var chest := subject.global_position + Vector3.UP * 1.3
+	if not _cam.is_position_in_frustum(chest):
+		return "out of frame"
+	if _cam.global_position.distance_to(chest) > 40.0:
+		return "too far"
+	# Nothing solid between the lens and him (a wall, a door, a loading gap).
+	var q := PhysicsRayQueryParameters3D.create(_cam.global_position, chest, 1)
+	q.exclude = [subject.get_rid()]
+	if not _cam.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		return "behind a wall"
+	return ""
+
+
+## While held: keep the camera on its first frame and look for the subject; let go when he has
+## been in clear view for HOLD_SETTLE seconds in a row (or after HOLD_TIMEOUT).
+func _hold(delta: float) -> void:
+	_hold_time += delta
+	_apply(0.0)
+	var why := _subject_state()
+	_in_view_for = _in_view_for + delta if why == "" else 0.0
+	var settled := _in_view_for >= HOLD_SETTLE and _hold_time >= 0.5
+	var gave_up := _hold_time >= HOLD_TIMEOUT or (why in ["dead"] and _hold_time >= 1.0)
+	if settled or gave_up:
+		if gave_up and not settled:
+			push_warning("IntroCinematic: starting without the Hollow Templar (%s after %.0f s)" % [why, _hold_time])
+		_holding = false
+		time = 0.0
+		_start_audio()
 
 
 ## Hide the HUD, stop the character, clear the weather, open the doors' way.
@@ -361,8 +490,20 @@ func _take_over_game() -> void:
 		_saved_time = dn.time
 		_saved_rain = DayNight.raining
 		dn.set_time(Route.LOOK_TIME)
-		if Route.CLEAR_WEATHER:
-			dn.set_rain(false)
+		dn.set_rain(Route.RAIN)
+		if Route.RAIN:
+			dn.rain_amount = 1.0   # pouring from the first frame, not fading in over 20 s
+			dn.wet_ground = 1.0    # and the ground already soaked (it takes 25 s otherwise)
+			dn.set(&"_weather_timer", 600.0)   # the random weather does not stop it for ten minutes
+
+
+## The host's weather roll can change the rain at any moment; not while the cinematic plays.
+func _hold_weather() -> void:
+	if _saved_time < 0.0 or DayNight.raining == Route.RAIN:
+		return
+	var dn := get_tree().get_first_node_in_group(&"day_night") as DayNight
+	if dn:
+		dn.set_rain(Route.RAIN)
 
 
 ## Move the clock between the cinematic's time of day and the world's own as the look eases back.
@@ -414,7 +555,8 @@ func _put_game_back() -> void:
 	var dn := get_tree().get_first_node_in_group(&"day_night") as DayNight
 	if dn and _saved_time >= 0.0:
 		dn.set_time(_saved_time)
-		dn.set_rain(_saved_rain)
+		if not Route.RAIN_STAYS:
+			dn.set_rain(_saved_rain)   # (otherwise it keeps raining as the game begins)
 	for h in _huds:
 		if is_instance_valid(h):
 			(h as CanvasLayer).visible = true
@@ -428,6 +570,11 @@ func _process(delta: float) -> void:
 		return
 	if Net.in_menu == false:
 		Net.in_menu = true
+	delta = minf(delta, MAX_STEP)  # a hitch while the world builds must not eat the start
+	_hold_weather()
+	if _holding and not _ending:
+		_hold(delta)
+		return
 	time += delta / _stretch
 	if _ending:
 		_end_time += delta
