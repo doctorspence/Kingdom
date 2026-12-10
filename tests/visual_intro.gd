@@ -194,6 +194,11 @@ func _speeds() -> void:
 			line = ""
 	print(line)
 	print("(seconds : metres per second)")
+	# The shot windows, for the narration tool (tools/narrate_intro.py): name=seconds,...
+	var parts: Array[String] = []
+	for sh: Dictionary in _cin._shots:
+		parts.append("%s=%.2f" % [sh.name, float(sh.pre) + float(sh.dur)])
+	print("windows: " + ",".join(parts))
 
 
 ## Where does the camera path go through geometry? Rays between samples, and short rays round it.

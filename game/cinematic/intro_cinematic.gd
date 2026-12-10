@@ -7,7 +7,7 @@ extends Node
 ## shows is the real one at its post. The route and timing are in intro_route.gd.
 ##
 ## Plays once per character, on the host (or alone), when a character begins at the start of the
-## open world. Any of Space / Esc / Enter / gamepad Start skips it. Start it by hand with
+## open world. `--novoice` leaves the narrator out. Any of Space / Esc / Enter / gamepad Start skips it. Start it by hand with
 ## `-- --intro` on the command line (always) or stop it with `-- --nointro`.
 
 const Route := preload("res://game/cinematic/intro_route.gd")
@@ -580,6 +580,12 @@ func _tune_look() -> void:
 
 func _put_game_back() -> void:
 	_release_zones()
+	# intro_look.gd fades the rain out near the lens; make sure that is off if the cinematic ended early.
+	var dn_rain := get_tree().get_first_node_in_group(&"day_night")
+	if dn_rain:
+		var rm := dn_rain.get(&"_rain_mat") as BaseMaterial3D
+		if rm:
+			rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED
 	EnemySleep.wake_points = []
 	if RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.disconnect(_tune_look)
@@ -752,7 +758,8 @@ func _update_ui(t: float) -> void:
 
 
 func _start_audio() -> void:
-	_voice = _load_player(Route.VOICE_FILES, Route.VOICE_DB)
+	# `-- --novoice` plays it without the narrator (the picture and the game's own sound only).
+	_voice = null if "--novoice" in OS.get_cmdline_user_args() else _load_player(Route.VOICE_FILES, Route.VOICE_DB)
 	_music = _load_player(Route.MUSIC_FILES, Route.MUSIC_DB)
 	_stretch = 1.0
 	if _voice and _voice.stream and _voice.stream.get_length() > total:
