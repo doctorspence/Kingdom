@@ -13,14 +13,14 @@ A game-start cinematic, 50-60 seconds, with a short voice-over to come later. Th
 - The last key is the player's own camera (`cam: true`): the path ends exactly on it, the sway fades out, and the game's camera takes over with no jump. The letterbox bars close at the same time. The HUD is hidden and input is held until then.
 - While it plays: time of day is set (`LOOK_TIME`), rain off, boss fog gates and shortcut gates hidden, and outdoors the fog is thinned and the exposure raised a little (`FOG_MULT`, `EXPOSURE_MULT`; set just before each frame is drawn, so the game's own look is untouched). All of it is put back afterwards.
 
-## The route (about 65 seconds; each shot is joined to the next by a dip to black)
-1. **Crypt (0-11 s):** the Reliquary in Highcrown's Forbidden Depths: the Lord Censor Aubrecht standing at his altar in green light; the camera backs out of the door and along the Processional, past two Knights on guard.
-2. **Sewers (11-20 s):** the flooded Cistern (the drowned stand in it), the culverts, the long drain toward the gorge.
-3. **Great Hall (20-27 s):** from the hall's north door with the boss at its middle, backing down the east aisle past the pillars, banners and long tables, and out of the south door toward the Rule Gate.
-4. **Approach (27-57 s), one unbroken shot:** the Gate Yard, under the Great Gate (archers on the walls), over the drawbridge, through the barbican (Knights at the bridgehead), a steady rise over the siege lines (palisades, trench works, hedgehogs, tents, engines, the castle wall behind), down the road and through the White Knights' village (its north gate with the crossbowmen's towers, market, inn, forge, patrol).
-5. **Tithelands (57-70 s):** over the open country past the barn and the road patrol, with the trees, pond and fog, then straight down the player's own line and onto the game's own camera (it faces the same way as the player, so it never turns). The 150 m of empty road between the village and here is cut (a dip to black), so the camera does not have to race.
+## The route (reshoot of 2026-12-10, 49.4 s; four shots, joined by dips to black in dark places)
+Planned by the world-designer agent (`docs/cinematic/RESHOOT_PLAN.md`: every key, why, and the pictures it was checked with), graded per shot by the lighting artist (`game/cinematic/intro_look.gd`). Speeds: 8 m/s indoors after a very slow start on the Templar, 22 m/s outdoors, slowing only over the last 85 m onto the player. Outdoors the camera's look is fixed (the way the player faces), so it never swings or tilts.
+1. **Crypt (0-7.4 s):** 3.5 m in front of the Hollow Templar, crawling back up the Crypt Hall's centre line with him always centred; it rises over the Cleanser and between the two Drowned and dips to black in the dark Crypt Stair.
+2. **Sewers (7.4-11.4 s):** one straight flooded drain from the Culvert Chamber (two Drowned), passing just over two Bleachers standing in the water; dips before the gorge daylight.
+3. **Great Hall (11.4-17.2 s):** straight down the centre aisle from Aldous at the throne, out of the south door, past the Inner Gate guards with a brazier either side; dips in the Rule Gate's passage.
+4. **Road (17.2-49.4 s), one unbroken shot:** the Outer Bailey (Rule Gate guards, bell-ringer, drill squads, ramp checkpoint), the Gate Yard past Odo Vane, under the Great Gate (archers above), the drawbridge, the barbican's bridgehead, the siege lines, the White Knights' outpost gate and village, the Knight's Gap, down off the plateau into the river valley (held high so the plateau's edge stays under the eye line, drifting east of a roadside tree), over the Knights' road patrol on the broken bridge, past the dead trees, cottages and great oak, onto the player's shoulder: the framed first view.
 
-The brief's order was crypt, sewers, keep, siege, outpost. On the map the Great Gate and drawbridge come *before* the siege camp when you travel south, and the village outpost after it, so the shots follow the map: no jumps. Every beat of the brief is in, except the skeletal Templar boss (see "Known limits"). The camera moves at 5-13 m/s: slow in the crypt and the hall, faster on the long straights (`tests/visual_intro.gd speeds` shows it per second).
+The zones the route flies through are pinned loaded for the whole cinematic (`ZONES`; the open world otherwise loads Highcrown only near a player). Rain throughout, and it keeps raining at game start.
 
 ## Playing it, skipping it, testing it
 - It plays by itself when a character starts at the open world's start (the Tithelands, near z 120) and has not seen it: **once per character** (names stored in `settings.cfg`, section `[intro]`).
@@ -33,13 +33,18 @@ The brief's order was crypt, sewers, keep, siege, outpost. On the map the Great 
   - `... -- visual_intro walls` : where the camera passes through or too near a wall
   - `... -- visual_intro spots highcrown x,y,z,yaw,pitch,name ...` : free-camera pictures at hand-picked spots
 
-## Voice-over and music (not made yet)
-Put `intro_voiceover.ogg` (or .wav / .mp3) and `intro_music.ogg` in `assets/audio/cinematic/`: they play by themselves. If the voice-over is longer than the picture, the **whole route is slowed down to fit it**, so write the voice-over first and the timing follows. Subtitles: fill `SUBTITLES` in `intro_route.gd` as `[from s, to s, "text"]`. An optional title card: `TITLE`.
+## Voice-over, subtitles and the videos
+- **Narration:** `assets/audio/cinematic/intro_voiceover.ogg`, the local Kokoro-82M voice model (Apache-2.0), take B "deep gravel", 7 short lines (world-designer, canon-checked against `WORLD_BIBLE.md`: nothing about what the crypt is for or what the green glow is). Script, timing and voice settings: `tools/narrate_intro.py`. Re-record after changing the route: get the shot windows from `visual_intro speeds` (last line, `windows: crypt=...`), then `F:\ai\kokoro\venv\Scripts\python.exe -I tools/narrate_intro.py F:\ai\kokoro\models "<windows>" <out folder>` and copy the `.ogg` here. The file must end before the picture (else the picture slows down to wait for it).
+- **Subtitles:** `SUBTITLES` in `intro_route.gd`, timed to the recorded lines; they show only when the narrator plays.
+- **No narrator:** `-- --novoice` (the picture and the game's own sound only, no subtitles).
+- **Music:** none yet; an `intro_music.ogg` in `assets/audio/cinematic/` would play by itself.
+- **Videos:** `exports/KINGDOM_intro_reshoot_voiceover.mp4` and `exports/KINGDOM_intro_reshoot_no_voiceover.mp4` (1080p, 30 fps, AAC sound, about 51 s, starting on the Templar, ending 2 s into play). Made with Godot's movie writer (`--write-movie x.avi --fixed-fps 30`, `visual_intro real --intro [--novoice]`) and an `override.cfg` in the project folder for the recording only (window override 1920x1080, borderless; without it the project's 1280x720 window wins), then cut with ffmpeg from the Templar's first full frame.
 
 ## Known limits
-- The crypt's boss is the Lord Censor Aubrecht (Highcrown's real crypt boss). If a skeletal Templar boss is added to the crypt later, point the first key's `look` at it and move the first keys near it.
-- The siege camp's fires and tents are mostly off to the sides of the road and thin in the fog; the pass shows the lines, not a crowd round a fire. A camera pass closer to a camp fire would help once the camp is dressed more.
-- The brief asked for about 50-60 s; this is about 70 s. It is the length of the real route at a calm speed. To shorten it, cut keys (fewer, or shorter `seconds`) in `intro_route.gd`; the voice-over, when it exists, sets the length anyway.
+- The siege camp's fires and tents stand 36-90 m off the road and are lost in the rain fog; the pass shows the lines, braziers and the road's guards, not soldiers round a fire. Open question for the owner: add a small soldiers' fire beside the road (about Highcrown x ±12, z 180-190), or let the camera detour (which breaks the straight-line rule).
+- Found while planning, not fixed (world bugs, not cinematic ones): the two outpost gate-tower crossbowmen (`GateTowerBowW/E`) stand about 7 m under the ground since the relief pass, so the "archers on walls" beat at the village gate rests on the gate's zealots and crossbowmen; a `bandit_sword` sits about 40 m under the Knight's Gap west hill (Tithelands -67.5, -12, -109.5).
+- The Great Hall shot fades in on a lit room (every other dip is in the dark).
+- The last 13 m tilt down 7 degrees, from the road's fixed look to the player camera's.
 - The enemies idle with the game's own idle life. They do not react to the camera.
 - A skipped or finished cinematic is remembered even if the game is closed during it.
 

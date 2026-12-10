@@ -336,7 +336,7 @@ func _hold_test() -> void:
 	print("held for %.1f s; subject: [%s]; route %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0, cin._subject_state(), cin.total])
 	for sh: Dictionary in cin._shots:
 		print("shot %s starts %.2f lasts %.2f (pre %.2f)" % [sh.name, sh.t0, sh.dur, sh.pre])
-	_check(absf(cin.total - 48.1) < 1.5, "the route is the expected length, ending on the player's camera (%.1f s, expected 48.1)" % cin.total)
+	_check(absf(cin.total - 49.4) < 1.0, "the route is the expected length, ending on the player's camera (%.1f s, expected 49.4)" % cin.total)
 	_check(not cin._holding, "the hold ended")
 	_check(not moved_early, "the camera did not move while holding")
 	_check(cin._subject_state() == "", "the Hollow Templar is in clear view when it starts")
