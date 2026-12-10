@@ -25,14 +25,14 @@ print(f"picture {TOTAL:.2f} s")
 
 # --- the script: (shot, seconds after that shot's start, [(phrase, speed, pause after s, loudness dB)]) --
 SCRIPT = [
-    ("crypt",    1.3, [("Beneath Highcrown,", 0.84, 0.45, -1.0), ("something is kept.", 0.76, 0.0, -2.0)]),
-    ("sewers",   0.7, [("Every castle has its drains.", 0.86, 0.50, -1.0), ("Not all that lies in them", 0.82, 0.35, -2.0),
-                       ("is dead.", 0.70, 0.0, -1.0)]),
-    ("keep",     0.5, [("Above, the White Knights keep their vows", 0.88, 0.15, 0.5), ("in clean ivory.", 0.78, 0.0, -0.5)]),
-    ("approach", 0.9, [("They call it order.", 0.76, 0.0, 0.0)]),
-    ("approach", 5.0, [("Order has walls.", 0.86, 0.60, 0.5), ("Order has crossbows.", 0.80, 0.0, 1.0)]),
-    ("country",  0.5, [("You never knelt.", 0.76, 0.70, 1.5), ("No banner will claim you.", 0.84, 0.0, 0.0)]),
-    ("country",  6.4, [("The road north", 0.78, 0.25, 0.0), ("is waiting.", 0.68, 0.0, -0.5)]),
+    # The reshoot of 2026-12-10 (docs/cinematic/RESHOOT_PLAN.md section 4: what was kept, trimmed and why).
+    ("crypt",   1.3, [("Beneath Highcrown,", 0.84, 0.45, -1.0), ("something is kept.", 0.76, 0.0, -2.0)]),
+    ("sewers",  0.5, [("Not all that lies below", 0.82, 0.30, -2.0), ("is dead.", 0.70, 0.0, -1.0)]),
+    ("keep",    0.5, [("Above, the White Knights keep their vows", 0.88, 0.15, 0.5), ("in clean ivory.", 0.78, 0.0, -0.5)]),
+    ("road",    1.0, [("They call it order.", 0.76, 0.0, 0.0)]),
+    ("road",    6.0, [("Order has walls.", 0.86, 0.60, 0.5), ("Order has crossbows.", 0.80, 0.0, 1.0)]),
+    ("road",   21.5, [("You never knelt.", 0.76, 0.70, 1.5), ("No banner claims you.", 0.84, 0.0, 0.0)]),
+    ("road",   27.9, [("The road north", 0.78, 0.25, 0.0), ("is waiting.", 0.68, 0.0, -0.5)]),
 ]
 LINES = [(WIN[sh][0] + off, phrases) for sh, off, phrases in SCRIPT]
 

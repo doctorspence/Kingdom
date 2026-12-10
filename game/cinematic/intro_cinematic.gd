@@ -225,6 +225,8 @@ func build() -> void:
 		var zone: String = s.zone
 		var t := 0.0
 		var fov_now := 70.0   # a key without a `fov` keeps the one before it
+		var grade_now := String(s.get("grade", s.name))   # intro_look.gd's grade: a key may switch it
+		var grades: Array[String] = []
 		for k: Array in s.keys:
 			var o: Dictionary = k[4] if k.size() > 4 else {}
 			zone = String(o.get("zone", zone))
@@ -253,6 +255,8 @@ func build() -> void:
 			lags.append(float(o.get("lag", 12.0)))
 			fov_now = float(o.get("fov", _final_fov if o.get("cam", false) else fov_now))
 			fovs.append(fov_now)
+			grade_now = String(o.get("grade", grade_now))
+			grades.append(grade_now)
 			ts.append(t)
 		# Constant speed: each key's time is the distance from the one before divided by the shot's speed.
 		var speed := float(s.get("speed", 0.0))
@@ -296,7 +300,7 @@ func build() -> void:
 					aims[i] = pts[i] + f * 30.0 + Vector3(0.0, -float(s.get("look_down", 2.0)), 0.0)
 		var shot := {
 			"name": s.name, "pre": float(s.get("pre", 0.0)), "fade_in": float(s.get("fade_in", 1.0)),
-			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs,
+			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs, "grades": grades,
 		}
 		_resolve_aims(shot, aims, lags)
 		shot["t0"] = t0
@@ -417,6 +421,19 @@ func _fov_at(s: Dictionary, lt: float) -> float:
 			var u := inverse_lerp(ts[i], ts[i + 1], lt) if ts[i + 1] > ts[i] else 1.0
 			return lerpf(f[i], f[i + 1], smoothstep(0.0, 1.0, u))
 	return f[f.size() - 1]
+
+
+## The grade (intro_look.gd) at a time: the shot's, or the one its last key passed switched to.
+func grade_at(t: float) -> String:
+	if _shots.is_empty():
+		return ""
+	var loc := _locate(t)
+	var sh: Dictionary = _shots[loc[0]]
+	var g: String = sh.name
+	for i in (sh.ts as Array).size():
+		if float(sh.ts[i]) <= float(loc[1]) + 0.001:
+			g = sh.grades[i]
+	return g
 
 
 ## Black amount at a time: 1 = black.
@@ -572,9 +589,7 @@ func _tune_look() -> void:
 			var fm := (fv as FogVolume).material as FogMaterial
 			if fm:
 				_mists.append(fm)
-	var shot := ""
-	if not _shots.is_empty():
-		shot = String(_shots[_locate(minf(time, total))[0]].name)
+	var shot := grade_at(minf(time, total))
 	Look.tune(self, dn, env, shot, out, _mists)
 
 
@@ -745,7 +760,7 @@ func _update_ui(t: float) -> void:
 	_subtitle.position = Vector2(size.x * 0.1, size.y - bar - 70)
 	_subtitle.size = Vector2(size.x * 0.8, 50)
 	_subtitle.text = ""
-	for line: Array in Route.SUBTITLES:
+	for line: Array in (Route.SUBTITLES if _voice else []):   # no narrator, no subtitles
 		if t >= float(line[0]) and t <= float(line[1]):
 			_subtitle.text = String(line[2])
 	_title.position = Vector2(0, size.y * 0.42)

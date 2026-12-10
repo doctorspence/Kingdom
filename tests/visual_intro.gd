@@ -68,6 +68,8 @@ func _run() -> void:
 			_walls()
 		"speeds":
 			_speeds()
+		"heights":
+			_heights()
 	get_tree().quit()
 
 
@@ -179,6 +181,35 @@ func _spots(args: Array) -> void:
 		await _secs(1.5)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(SHOTS + "spot_%s.png" % b[5])
+
+
+## Camera height over the ground (outdoors) every 0.25 s, flagging anything under 2 m.
+func _heights() -> void:
+	var t := 0.0
+	while t <= _cin.total:
+		var p: Vector3 = (_cin.sample(t)[0] as Transform3D).origin
+		# Down to whatever is solid under the camera (the land, or a mesh lying on it).
+		var space := get_tree().root.get_world_3d().direct_space_state
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 30.0, 1))
+		if not hit.is_empty() and t > 17.0:
+			var over: float = p.y - (hit.position as Vector3).y
+			if over < 2.4:
+				print("  low: t %.2f  world %s  %.2f m over %s" % [t, p.round(), over, (hit.collider as Node).name])
+		t += 0.25
+	# The ground profile behind the camera through a stretch (INTRO_PROFILE=from,to seconds).
+	if OS.has_environment("INTRO_PROFILE"):
+		var r := OS.get_environment("INTRO_PROFILE").split(",")
+		var tt := float(r[0])
+		while tt <= float(r[1]):
+			var p: Vector3 = (_cin.sample(tt)[0] as Transform3D).origin
+			var zt := ZoneTerrain.at(get_tree(), p)
+			var line := "  t %.2f cam %s  ground under %.1f  behind:" % [tt, p.round(), zt.ground_y(p)]
+			for back in [5.0, 10.0, 15.0, 20.0, 30.0]:
+				var q := p + Vector3(0, 0, -back)
+				line += " %.0fm %.1f" % [back, zt.ground_y(q)]
+			print(line)
+			tt += 0.25
+	print("heights done")
 
 
 ## Camera speed (m/s) and height every second, so a leg that is too fast or too slow shows up.
