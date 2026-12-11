@@ -358,7 +358,7 @@ func _apply_look() -> void:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	model.guard_style = _guard_style()
 	model.set_body(net_body == 1)
-	model.set_outfit(true, net_body == 1)
+	model.set_outfit(true, net_body == 1, preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id))
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
 		model.set_armor(pair[0], worn.model_scene if worn else null)

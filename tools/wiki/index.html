@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOM · Game wiki</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/files/icon.svg">
+<style>
+  :root {
+    --bg: #131216; --side: #18171c; --panel: #1d1c22; --panel2: #232129; --line: #2f2c35; --line2: #3b3742;
+    --text: #e6e0d2; --muted: #9b9488; --dim: #6f6a63; --gold: #c3a45b; --gold2: #e2c98a; --red: #a52f35; --ivory: #e5e0ce;
+    --green: #6f9a5b; --amber: #d39a45; --blue: #6c8fb3;
+    --display: "Cinzel", "Trajan Pro", "Palatino Linotype", Georgia, serif;
+    --read: "EB Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+    --ui: "IBM Plex Sans Condensed", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); display: grid; grid-template-columns: 220px 1fr; }
+  a { color: var(--gold2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  /* ---- sidebar ---- */
+  aside { background: var(--side); border-right: 1px solid var(--line); height: 100vh; position: sticky; top: 0; overflow-y: auto; padding: 18px 14px 24px; display: flex; flex-direction: column; }
+  .brand { text-align: center; padding: 4px 0 18px; }
+  .brand img { width: 54px; height: 54px; }
+  .brand .t { font-family: var(--display); font-size: 21px; letter-spacing: .14em; color: var(--ivory); margin-top: 6px; }
+  .brand .s { font-size: 10px; letter-spacing: .3em; color: var(--muted); text-transform: uppercase; }
+  .navh { font-size: 10px; letter-spacing: .22em; color: var(--dim); text-transform: uppercase; margin: 16px 8px 6px; }
+  nav a { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 6px; color: var(--text); font-size: 13px; border: 1px solid transparent; }
+  nav a:hover { background: var(--panel); text-decoration: none; }
+  nav a.on { background: var(--panel2); border-color: var(--line2); }
+  nav a .i { width: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+  nav a .n { margin-left: auto; font-size: 11px; color: var(--dim); }
+  .sidefoot { margin-top: auto; padding-top: 18px; font-size: 11px; color: var(--dim); }
+  /* ---- top bar ---- */
+  .wrap { min-width: 0; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 28px; background: rgba(19,18,22,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .crumbs { font-size: 12px; color: var(--muted); }
+  .crumbs a { color: var(--muted); } .crumbs b { color: var(--text); font-weight: 500; }
+  .ws { display: flex; gap: 6px; margin-left: auto; }
+  .ws a { font-size: 12px; padding: 4px 12px; border: 1px solid var(--line2); border-radius: 14px; color: var(--muted); }
+  .ws a.on { border-color: #5c5133; color: var(--gold2); background: rgba(195,164,91,.08); }
+  .search { position: relative; }
+  .search input { width: 240px; background: var(--panel); border: 1px solid var(--line2); color: var(--text); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; }
+  #results { position: absolute; right: 0; top: 34px; width: 340px; max-height: 420px; overflow-y: auto; background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; display: none; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  #results a { display: block; padding: 7px 12px; color: var(--text); border-bottom: 1px solid var(--line); font-size: 13px; }
+  #results a small { color: var(--muted); margin-left: 6px; }
+  #results a:hover, #results a.sel { background: var(--panel); text-decoration: none; }
+  main { padding: 26px 28px 60px; max-width: 1240px; margin: 0 auto; }
+  main.wide { max-width: none; }
+  /* ---- type ---- */
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; color: var(--ivory); letter-spacing: .02em; }
+  h1 { font-size: 30px; margin: 4px 0 6px; }
+  h2 { font-size: 19px; margin: 30px 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  .kicker { font-size: 10px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); }
+  .lede { font-family: var(--read); font-size: 17px; color: #cfc8b8; max-width: 760px; }
+  .read { font-family: var(--read); font-size: 16px; line-height: 1.6; color: #d8d1c2; }
+  .muted { color: var(--muted); } .dim { color: var(--dim); }
+  .rule { border: 0; border-top: 1px solid var(--line); margin: 28px 0 0; }
+  /* ---- hero ---- */
+  .hero { position: relative; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; min-height: 300px; display: flex; align-items: center; background: #0e0d11 center/cover no-repeat; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14,13,17,.96) 0%, rgba(14,13,17,.82) 42%, rgba(14,13,17,.25) 100%); }
+  .hero .in { position: relative; padding: 40px 42px; max-width: 620px; }
+  .hero h1 { font-size: 38px; line-height: 1.15; }
+  .btn { display: inline-block; padding: 7px 16px; border-radius: 5px; border: 1px solid var(--line2); color: var(--text); font-size: 12px; background: rgba(0,0,0,.25); cursor: pointer; font-family: var(--ui); }
+  .btn:hover { text-decoration: none; border-color: var(--gold); }
+  .btn.gold { background: var(--gold); color: #17161a; border-color: var(--gold); font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  /* ---- cards ---- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .cards.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1100px) { .cards.three { grid-template-columns: 1fr 1fr; } }
+  .card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; color: var(--text); }
+  a.card:hover { border-color: #5c5133; text-decoration: none; }
+  .card .img { height: 130px; background: #0e0d11 center/cover no-repeat; border-bottom: 1px solid var(--line); }
+  .card .body { padding: 12px 14px 14px; }
+  .card .ttl { font-family: var(--display); font-size: 16px; color: var(--ivory); }
+  .card .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .rowcard { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; }
+  .rowcard .ic { font-size: 16px; color: var(--gold); width: 22px; text-align: center; }
+  /* ---- monsters ---- */
+  .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+  .mcard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; color: var(--text); display: block; }
+  .mcard:hover { border-color: #5c5133; text-decoration: none; }
+  .port { aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 35%, #2a2730 0%, #121115 75%); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+  .port img { width: 100%; height: 100%; object-fit: cover; }
+  .port .ph { font-family: var(--display); font-size: 34px; color: var(--line2); }
+  .port .sw { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+  .mcard .body { padding: 9px 11px 11px; }
+  .mcard .ttl { font-family: var(--display); font-size: 13.5px; color: var(--ivory); line-height: 1.25; }
+  .mcard .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .tag { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line2); color: var(--muted); margin: 2px 3px 0 0; white-space: nowrap; }
+  .tag.boss { color: #ef8a8e; border-color: #6a2c30; }
+  .tag.named { color: var(--gold2); border-color: #5c5133; }
+  .tag.est { color: var(--green); border-color: #3c5233; }
+  .tag.prop { color: var(--amber); border-color: #5e4626; }
+  .tag.open { color: var(--blue); border-color: #36475a; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0 18px; }
+  .chip { font-size: 12px; padding: 4px 11px; border-radius: 14px; border: 1px solid var(--line2); color: var(--muted); background: transparent; cursor: pointer; font-family: var(--ui); }
+  .chip.on { border-color: var(--gold); color: var(--gold2); background: rgba(195,164,91,.08); }
+  .famhead { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 10px; }
+  .famhead h2 { margin: 0; }
+  .famdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  /* ---- detail ---- */
+  .detail { display: grid; grid-template-columns: 300px 1fr; gap: 26px; }
+  @media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+  .detail .port { border: 1px solid var(--line2); border-radius: 10px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .kv div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+  .kv b { display: block; font-size: 17px; font-weight: 600; color: var(--ivory); font-variant-numeric: tabular-nums; }
+  .kv span { font-size: 11px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .src { font-size: 11.5px; color: var(--dim); margin-top: 10px; }
+  .src a { color: var(--muted); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .gallery a { display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .gallery img { width: 100%; height: 150px; object-fit: cover; display: block; }
+  .mapimg { max-width: 100%; border: 1px solid var(--line2); border-radius: 8px; background: #0e0d11; }
+  /* ---- matrix ---- */
+  .mx-wrap { overflow: auto; border: 1px solid var(--line2); border-radius: 8px; max-height: calc(100vh - 260px); }
+  .mx { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+  .mx th, .mx td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; white-space: nowrap; }
+  .mx thead th { position: sticky; top: 0; background: var(--panel2); z-index: 2; vertical-align: bottom; padding: 8px 6px; min-width: 96px; text-align: center; }
+  .mx thead th .p { width: 56px; height: 56px; margin: 0 auto 5px; border-radius: 6px; overflow: hidden; background: #121115; border: 1px solid var(--line2); }
+  .mx thead th .p img { width: 100%; height: 100%; object-fit: cover; }
+  .mx thead th .nm { font-size: 11.5px; color: var(--ivory); white-space: normal; line-height: 1.2; max-width: 110px; margin: 0 auto; }
+  .mx thead th .fm { font-size: 10px; color: var(--dim); }
+  .mx th.rowh { position: sticky; left: 0; background: var(--panel2); z-index: 1; text-align: left; padding: 6px 12px; min-width: 150px; }
+  .mx thead th.rowh { z-index: 3; }
+  .mx th.rowh small { display: block; color: var(--dim); font-weight: 400; font-size: 10.5px; }
+  .mx td input { width: 96px; background: transparent; border: 0; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; text-align: center; padding: 8px 4px; }
+  .mx td input:focus { outline: 1px solid var(--gold); background: #141317; }
+  .mx td.chg { background: rgba(211,154,69,.16); }
+  .mx td.chg input { color: var(--amber); font-weight: 600; }
+  .mx td.dflt input { color: var(--dim); }
+  .mx tr:hover th.rowh { color: var(--gold2); }
+  .legend { display: flex; gap: 18px; font-size: 11.5px; color: var(--muted); margin: 8px 0 12px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .pending { display: flex; align-items: center; gap: 10px; }
+  .pending b { color: var(--amber); }
+  #toast { position: fixed; right: 24px; bottom: 24px; background: var(--panel2); border: 1px solid var(--gold); color: var(--text); padding: 10px 16px; border-radius: 8px; display: none; max-width: 420px; z-index: 20; }
+  /* ---- markdown ---- */
+  .md { font-family: var(--read); font-size: 16.5px; line-height: 1.6; color: #d8d1c2; max-width: 900px; }
+  .md h1, .md h2, .md h3, .md h4 { font-family: var(--display); }
+  .md h4 { font-size: 14px; color: var(--ivory); margin: 16px 0 6px; }
+  .md table { font-family: var(--ui); font-size: 13px; margin: 12px 0; display: block; overflow-x: auto; }
+  .md code { font-family: var(--mono); font-size: 12.5px; background: var(--panel2); padding: 1px 5px; border-radius: 4px; color: #d9cfae; }
+  .md pre { background: var(--panel2); padding: 12px; border-radius: 6px; overflow-x: auto; }
+  .md pre code { background: none; padding: 0; }
+  .md blockquote { border-left: 3px solid var(--gold); margin: 12px 0; padding: 2px 14px; color: var(--muted); }
+  .md hr { border: 0; border-top: 1px solid var(--line); }
+  .md img { max-width: 100%; }
+  .loading { color: var(--muted); padding: 40px 0; }
+  .err { color: #ef8a8e; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <img src="/files/icon.svg" alt="">
+    <div class="t">KINGDOM</div>
+    <div class="s">The game wiki</div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="sidefoot">Read live from the project's files. Change a <code>.tres</code> and reload to see it here.</div>
+</aside>
+<div class="wrap">
+  <div class="top">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="ws"><a href="/">Team</a><a href="/wiki" class="on">Game wiki</a></div>
+    <div class="search"><input id="q" placeholder="Search the game…  ( / )" autocomplete="off"><div id="results"></div></div>
+  </div>
+  <main id="main"><div class="loading">Reading the game files…</div></main>
+</div>
+<div id="toast"></div>
+<script>
+const TOKEN = "__TOKEN__";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const file = p => "/files/" + String(p).split("/").map(encodeURIComponent).join("/");
+let D = null;            // the wiki data from /api/wiki
+let proposals = [];      // proposed stat changes, saved in tools/wiki/proposals.json
+
+const NAV = [
+  ["Discover", [["#/", "◈", "Overview"]]],
+  ["The world", [["#/characters", "♜", "Characters", () => D && (D.classes.length + D.content.people.length)],
+                 ["#/monsters", "☠", "Monsters", () => D && D.enemies.length],
+                 ["#/locations", "⌖", "Locations", () => D && D.content.zones.length],
+                 ["#/factions", "⚑", "Factions", () => D && D.factions.length]]],
+  ["Game design", [["#/matrix", "▦", "Attribute matrix"],
+                   ["#/doc/DESIGN.md", "✎", "Design"],
+                   ["#/doc/WORLD_BIBLE.md", "❦", "World bible"],
+                   ["#/doc/LOOT_PLAN.md", "◆", "Loot"],
+                   ["#/doc/CLASS_PLAN.md", "⚔", "Class plan"]]],
+  ["Development", [["#/doc/HANDOFF.md", "◷", "Where we are"],
+                   ["#/doc/PRIORITIES.md", "☰", "Priorities"],
+                   ["#/doc/DESIGN_INBOX.md", "✉", "Design inbox"],
+                   ["#/docs", "▤", "All documents", () => D && D.docs.length]]],
+];
+
+function drawNav() {
+  const here = location.hash || "#/";
+  document.getElementById("nav").innerHTML = NAV.map(([h, items]) =>
+    `<div class="navh">${esc(h)}</div>` + items.map(([href, ic, label, n]) => {
+      const kids = { "#/monsters": ["#/monster/", "#/matrix"], "#/locations": ["#/location/"], "#/characters": ["#/class/"] }[href] || [];
+      const on = here === href || kids.some(k => here.startsWith(k) && !(k === "#/matrix" && href === "#/monsters"));
+      const count = n ? n() : null;
+      return `<a href="${href}" class="${on ? "on" : ""}"><span class="i">${ic}</span>${esc(label)}${count ? `<span class="n">${count}</span>` : ""}</a>`;
+    }).join("")).join("");
+}
+
+function crumbs(list) {
+  document.getElementById("crumbs").innerHTML = [`<a href="#/">Game wiki</a>`].concat(list.map((c, i) =>
+    i === list.length - 1 ? `<b>${esc(c[0])}</b>` : `<a href="${c[1]}">${esc(c[0])}</a>`)).join(" &nbsp;/&nbsp; ");
+}
+
+const fam = id => (D.content.families[id] || { name: id, color: "#888", text: "" });
+const zoneName = id => (D.content.zones.find(z => z.id === id) || { name: id }).name;
+const n = v => v == null ? "–" : (typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString() : (+v.toFixed(2)).toString()) : v);
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const statusTag = s => {
+  const t = String(s || "").toLowerCase();
+  const cls = t.includes("proposed") ? "prop" : t.startsWith("established") ? "est" : (t.startsWith("propos") || t === "plan") ? "prop" : "open";
+  return `<span class="tag ${cls}">${esc(s)}</span>`;
+};
+function portrait(e, big) {
+  const initials = (e.name || "?").replace(/^(The|Sir|Lord|High) /, "").split(/[ ,]/).filter(Boolean).slice(0, 2).map(w => w[0]).join("");
+  const inner = e.portrait ? `<img src="${file(e.portrait)}" alt="" loading="lazy">` : `<span class="ph">${esc(initials)}</span>`;
+  return `<div class="port">${inner}<div class="sw" style="background:${esc(fam(e.family).color)}"></div></div>`;
+}
+const srcLinks = list => list.map(s => `<a href="#/doc/${esc(s)}">${esc(s)}</a>`).join(", ");
+
+// ---------------- pages ----------------
+
+function pageOverview() {
+  crumbs([["Overview"]]);
+  const o = D.content.overview;
+  const card = (href, img, title, sub) => `<a class="card" href="${href}"><div class="img" style="background-image:url('${file(img)}')"></div><div class="body"><div class="ttl">${esc(title)}</div><div class="sub">${esc(sub)}</div></div></a>`;
+  const row = (href, ic, title, sub) => `<a class="card rowcard" href="${href}"><span class="ic">${ic}</span><div><div class="ttl" style="font-size:14px">${esc(title)}</div><div class="sub">${esc(sub)}</div></div></a>`;
+  const bosses = D.enemies.filter(e => e.boss).length, named = D.enemies.filter(e => e.named && !e.boss).length;
+  return `
+  <div class="hero" style="background-image:url('${file(o.hero_image)}')"><div class="in">
+    <div class="kicker">${esc(o.kicker)}</div>
+    <h1>${esc(o.title)}</h1>
+    <p class="lede">${esc(o.subtitle)}</p>
+    <a class="btn gold" href="#/monsters">See the bestiary →</a> &nbsp;<a class="btn" href="#/doc/HANDOFF.md">Where we are</a>
+  </div></div>
+  <div class="cards three" style="margin-top:16px">
+    ${card("#/characters", "docs/hero/hero_lineup.png", "Characters", `${D.classes.length} classes, ${D.subclasses.length} paths, the people of the world`)}
+    ${card("#/monsters", "docs/bandit/bandit_lineup.png", "Monsters", `${D.enemies.length} enemies, ${named} named, ${bosses} bosses`)}
+    ${card("#/locations", "docs/highcrown/HIGHCROWN_AS_BUILT.png", "Locations", `${D.content.zones.length} zones and dungeons`)}
+  </div>
+  <h2>The world in brief</h2>
+  <div class="panel read">${o.premise.map(p => `<p style="margin:4px 0">${esc(p)}</p>`).join("")}<div class="src">Source: ${esc(o.premise_source)}</div></div>
+  <h2>The rules behind the world</h2>
+  <div class="cards three">
+    ${row("#/matrix", "▦", "Attribute matrix", "Every enemy's numbers side by side. Edit one to propose a change.")}
+    ${row("#/factions", "⚑", "Factions", "White Knights, Dark Ages, Outcasts: what they claim and what is true.")}
+    ${row("#/doc/DESIGN.md", "✎", "Game design", "Combat, classes, stats, loot, death and art direction.")}
+  </div>
+  <h2>At the workbench</h2>
+  <div class="cards three">
+    ${row("#/doc/HANDOFF.md", "◷", "Where we are", "The latest work, newest first.")}
+    ${row("#/doc/PRIORITIES.md", "☰", "Priorities", "The one list of what comes next.")}
+    ${row("#/doc/DESIGN_INBOX.md", "✉", "Design inbox", "Decisions arriving from the ChatGPT chats.")}
+  </div>`;
+}
+
+function pageCharacters() {
+  crumbs([["Characters"]]);
+  const named = D.enemies.filter(e => e.named || e.boss);
+  return `<div class="kicker">The world</div><h1>Characters</h1>
+  <p class="lede">The Outcasts you play, the paths they can take, and the people and named foes they meet.</p>
+  <h2>Playable classes</h2>
+  <div class="cards three">${D.classes.map(c => `<a class="card" href="#/class/${esc(c.id)}"><div class="body">
+      <div class="kicker" style="color:${esc(c.color)}">${esc(c.role)}</div><div class="ttl">${esc(c.name)}</div>
+      <div class="sub">${esc(c.description)}</div></div></a>`).join("")}</div>
+  <h2>Paths (subclasses, chosen at level 10)</h2>
+  <table><thead><tr><th>Path</th><th>Class</th><th>Identity</th><th>Weapons</th><th>Faction tie</th><th>State</th></tr></thead><tbody>
+  ${D.subclasses.map(s => `<tr><td><b>${esc(s.display_name)}</b><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
+    <td>${esc((D.classes.find(c => c.id === s.primary_class) || {}).name || s.primary_class)}</td>
+    <td class="read" style="font-size:14px">${esc(s.identity)}</td><td>${esc(s.weapon_specialties)}</td>
+    <td>${esc((D.factions.find(f => f.id === s.faction) || {}).display_name || "–")}</td>
+    <td>${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</td></tr>`).join("")}
+  </tbody></table>
+  <h2>People of the world</h2>
+  <div class="cards">${D.content.people.map(p => `<div class="card"><div class="body">
+      <div class="ttl">${esc(p.name)}</div><div class="sub">${esc(p.role)} ${statusTag(p.status)}</div>
+      <p class="read" style="font-size:15px;margin:8px 0 0">${esc(p.text)}</p><div class="src">${esc(p.source)}</div></div></div>`).join("")}</div>
+  <h2>Named foes and bosses</h2>
+  <div class="mgrid">${named.map(monsterCard).join("")}</div>`;
+}
+
+function pageClass(id) {
+  const c = D.classes.find(x => x.id === id);
+  if (!c) return notFound();
+  crumbs([["Characters", "#/characters"], [c.name]]);
+  const subs = D.subclasses.filter(s => s.primary_class === c.id);
+  return `<div class="kicker" style="color:${esc(c.color)}">${esc(c.role)} class</div><h1>${esc(c.name)}</h1>
+  <p class="lede">${esc(c.description)}</p>
+  <h2>Starting attributes</h2>
+  <div class="kv">${Object.entries(c.stats).map(([k, v]) => `<div><b>${n(v)}</b><span>${esc(k)} (+${n(c.per_level[k])}/level)</span></div>`).join("")}</div>
+  <h2>Passive: ${esc(c.passive.name)}</h2><p class="read">${esc(c.passive.text)}</p>
+  <h2>Abilities</h2>
+  <table><thead><tr><th>Ability</th><th>Level</th><th>What it does</th></tr></thead><tbody>
+  ${c.abilities.map(a => `<tr><td><b>${esc(a.name)}</b></td><td class="num">${n(a.level)}</td><td class="read" style="font-size:14.5px">${esc(a.text)}</td></tr>`).join("")}</tbody></table>
+  ${c.talents.length ? `<h2>Talents</h2><table><tbody>${c.talents.map(t => `<tr><td style="width:200px"><b>${esc(t.name)}</b></td><td>${esc(t.text)}</td></tr>`).join("")}</tbody></table>` : ""}
+  <h2>Paths</h2><div class="cards">${subs.map(s => `<div class="card"><div class="body"><div class="ttl">${esc(s.display_name)}</div><div class="sub">${esc(s.tagline)}</div>
+    <p class="read" style="font-size:14.5px;margin:8px 0">${esc(s.progression_direction)}</p>
+    <div class="muted" style="font-size:12px"><b>Passive:</b> ${esc(s.passive_name)}: ${esc(s.passive_description)}</div>
+    ${s.initiation_title ? `<div class="muted" style="font-size:12px;margin-top:6px"><b>Initiation:</b> ${esc(s.initiation_title)}. ${esc(s.initiation_story)}</div>` : ""}</div></div>`).join("")}</div>
+  <div class="src">Start gear: ${esc(c.start_gear.join(", ") || "–")} · Read from <code>${esc(c.file)}</code></div>`;
+}
+
+let monsterFilter = { zone: "", q: "" };
+function monsterCard(e) {
+  const tags = (e.boss ? '<span class="tag boss">Boss</span>' : e.named ? '<span class="tag named">Named</span>' : "");
+  return `<a class="mcard" href="#/monster/${esc(e.id)}">${portrait(e)}<div class="body">
+    <div class="ttl">${esc(e.name)}</div>
+    <div class="sub">Lv ${n(e.stats.level)} · ${n(e.stats.max_health)} HP ${tags}</div></div></a>`;
+}
+function pageMonsters() {
+  crumbs([["Monsters"]]);
+  const zones = [...new Set(D.enemies.flatMap(e => e.zones))];
+  const list = D.enemies.filter(e => (!monsterFilter.zone || (monsterFilter.zone === "-" ? !e.zones.length : e.zones.includes(monsterFilter.zone))));
+  const order = ["bandits", "beasts", "white_knights", "dark_ages", "mire", "old_gullet"];
+  const byFam = order.map(f => [f, list.filter(e => e.family === f).sort((a, b) => (a.stats.level - b.stats.level) || a.name.localeCompare(b.name))]).filter(x => x[1].length);
+  return `<div class="kicker">The world</div><h1>Monsters</h1>
+  <p class="lede">Every enemy in the game, read from <code>data/enemies/</code>. Pictures come from <code>tools/wiki/portraits/</code>.</p>
+  <div class="filters"><span class="muted" style="font-size:12px;margin-right:4px">Where:</span>
+    <button class="chip ${!monsterFilter.zone ? "on" : ""}" data-zone="">All</button>
+    ${zones.map(z => `<button class="chip ${monsterFilter.zone === z ? "on" : ""}" data-zone="${esc(z)}">${esc(zoneName(z))}</button>`).join("")}
+    <button class="chip ${monsterFilter.zone === "-" ? "on" : ""}" data-zone="-">Not placed</button>
+    <a class="btn" style="margin-left:auto" href="#/matrix">Compare numbers ▦</a></div>
+  ${byFam.map(([f, es]) => `<div class="famhead"><span class="famdot" style="background:${esc(fam(f).color)}"></span><h2>${esc(fam(f).name)}</h2><span class="muted">${es.length}</span></div>
+    <div class="muted" style="margin:-4px 0 12px;font-size:13px">${esc(fam(f).text)}</div>
+    <div class="mgrid">${es.map(monsterCard).join("")}</div>`).join("")}`;
+}
+
+function pageMonster(id) {
+  const e = D.enemies.find(x => x.id === id);
+  if (!e) return notFound();
+  crumbs([["Monsters", "#/monsters"], [e.name]]);
+  const s = e.stats, L = e.loot;
+  const stat = (v, label) => `<div><b>${v}</b><span>${esc(label)}</span></div>`;
+  const pend = proposals.filter(p => p.id === e.id);
+  return `<div class="detail"><div>${portrait(e, true)}
+      <div style="margin-top:10px">${e.boss ? '<span class="tag boss">Boss</span>' : ""}${e.named ? '<span class="tag named">Named</span>' : ""}
+      <span class="tag" style="color:${esc(fam(e.family).color)}">${esc(fam(e.family).name)}</span></div>
+      <h3>Found in</h3><div>${e.zones.length ? e.zones.map(z => `<a class="tag" href="#/location/${esc(z)}">${esc(zoneName(z))}</a>`).join("") : '<span class="muted">Not placed in any zone</span>'}</div>
+      ${e.traits.length ? `<h3>Behaviour</h3><div>${e.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+      <div class="src">Data: <code>${esc(e.file)}</code>${e.scene ? `<br>Scene: <code>${esc(e.scene)}</code>` : ""}</div>
+    </div><div>
+      <div class="kicker">${esc(fam(e.family).name)}</div><h1>${esc(e.name)}</h1>
+      ${pend.length ? `<div class="panel" style="border-color:var(--amber);margin:8px 0">Proposed: ${pend.map(p => `${esc(p.field)} ${esc(p.from)} → <b style="color:var(--amber)">${esc(p.to)}</b>`).join(", ")} <a href="#/matrix">(matrix)</a></div>` : ""}
+      <div class="kv" style="margin-top:12px">
+        ${stat(n(s.level), "Level")}${stat(n(s.max_health), "Health")}${stat(n(s.armor), "Armor")}${stat(n(s.poise), "Poise")}${stat(n(s.xp), "XP")}
+        ${stat(n(s.run_speed), "Run speed m/s")}${stat(n(s.sight_range), "Sight m")}${stat(n(s.hearing_range), "Hearing m")}${stat(n(s.aggro_range), "Aggro m")}
+        ${stat(`${n(s.attack_cooldown_min)}–${n(s.attack_cooldown_max)}`, "Attack pause s")}${stat(pct(s.block_chance), "Block chance")}${stat(pct(s.combo_chance), "Combo chance")}
+        ${s.phase2_at ? stat(pct(s.phase2_at), "Phase 2 at health") : ""}
+      </div>
+      <h2>Attacks</h2>
+      <table><thead><tr><th>Attack</th><th class="num">Damage</th><th class="num">Poise dmg</th><th class="num">Reach m</th><th class="num">Warning s</th></tr></thead><tbody>
+      ${e.attacks.map(a => `<tr><td>${esc(a.name || "(unnamed)")}${a.phase2 ? ' <span class="tag boss">phase 2</span>' : ""}</td><td class="num">${n(a.damage)}</td><td class="num">${n(a.poise)}</td><td class="num">${n(a.reach)}</td><td class="num">${n(a.telegraph)}</td></tr>`).join("")}
+      </tbody></table>
+      <h2>Loot</h2>
+      ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${esc((L.coins || []).join("–") || "–")} · Souls ${esc((L.souls || []).join("–") || "–")} · Item level ${esc((L.item_level || []).join("–") || "–")}</div>
+        <table><thead><tr><th>Item</th><th>Where from</th><th class="num">Chance</th></tr></thead><tbody>
+        ${L.worn.map(w => `<tr><td>${esc(w.name)}</td><td class="muted">worn: ${esc(w.slot)}</td><td class="num muted">rule</td></tr>`).join("")}
+        ${L.drops.map(d => `<tr><td>${esc(d.name)}${d.count ? ` <span class="muted">×${esc(d.count.join("–"))}</span>` : ""}<div class="dim" style="font-size:12px;font-family:var(--read)">${esc(d.flavor)}</div></td><td class="muted">${esc(d.group)}</td><td class="num">${pct(d.chance)}</td></tr>`).join("")}
+        </tbody></table><div class="src">Worn pieces drop by the shared rule in <code>data/balance/enemy_loot_rules.tres</code>. Loot file: <code>${esc(L.file)}</code></div>`
+      : '<div class="muted">No loot file.</div>'}
+    </div></div>`;
+}
+
+const MATRIX_ROWS = [
+  ["level", "Level", ""], ["max_health", "Health", "HP"], ["armor", "Armor", ""], ["poise", "Poise", "stagger resistance"], ["xp", "XP", "on kill"],
+  ["walk_speed", "Walk speed", "m/s"], ["run_speed", "Run speed", "m/s"], ["turn_speed", "Turn speed", "°/s"],
+  ["sight_range", "Sight", "m"], ["hearing_range", "Hearing", "m"], ["aggro_range", "Aggro", "m"], ["leash_range", "Leash", "m"],
+  ["attack_range", "Attack range", "m"], ["attack_cooldown_min", "Attack pause min", "s"], ["attack_cooldown_max", "Attack pause max", "s"],
+  ["block_chance", "Block chance", "0–1"], ["counter_chance", "Counter chance", "0–1"], ["combo_chance", "Combo chance", "0–1"], ["dodge_roll_chance", "Dodge chance", "0–1"],
+];
+let matrixFilter = { fam: "", q: "", changed: false };
+function pageMatrix() {
+  crumbs([["Monsters", "#/monsters"], ["Attribute matrix"]]);
+  const fams = [...new Set(D.enemies.map(e => e.family))];
+  let cols = D.enemies.filter(e => (!matrixFilter.fam || e.family === matrixFilter.fam) &&
+    (!matrixFilter.q || (e.name + " " + e.id).toLowerCase().includes(matrixFilter.q.toLowerCase())));
+  if (matrixFilter.changed) cols = cols.filter(e => proposals.some(p => p.id === e.id));
+  cols.sort((a, b) => (a.stats.level - b.stats.level) || a.name.localeCompare(b.name));
+  const prop = (id, f) => proposals.find(p => p.id === id && p.field === f);
+  return `<div class="kicker">Monsters / balance workspace</div>
+  <div style="display:flex;align-items:flex-end;gap:16px"><div><h1>Attribute matrix</h1>
+  <div class="muted">Every enemy's numbers side by side. Type a new value to propose a change; nothing in the game changes until you send the changes to the team and they apply them.</div></div>
+  <div class="pending" style="margin-left:auto"><span><b>${proposals.length}</b> pending change${proposals.length === 1 ? "" : "s"}</span>
+    <button class="btn" id="mxClear" ${proposals.length ? "" : "disabled"}>Discard all</button>
+    <button class="btn gold" id="mxSend" ${proposals.length ? "" : "disabled"}>Send to the team →</button></div></div>
+  <div class="filters">
+    <button class="chip ${!matrixFilter.fam ? "on" : ""}" data-fam="">All (${D.enemies.length})</button>
+    ${fams.map(f => `<button class="chip ${matrixFilter.fam === f ? "on" : ""}" data-fam="${esc(f)}">${esc(fam(f).name)}</button>`).join("")}
+    <input id="mxq" placeholder="Find an enemy" value="${esc(matrixFilter.q)}" style="background:var(--panel);border:1px solid var(--line2);color:var(--text);border-radius:14px;padding:4px 12px;font:inherit;font-size:12px;width:180px">
+    <label class="muted" style="font-size:12px"><input type="checkbox" id="mxch" ${matrixFilter.changed ? "checked" : ""}> Changed only</label>
+  </div>
+  <div class="legend"><span><i style="background:var(--text)"></i>Value in the game's file</span><span><i style="background:var(--dim)"></i>Not set in the file (the enemy uses the default)</span><span><i style="background:var(--amber)"></i>Proposed change, waiting</span></div>
+  <div class="mx-wrap"><table class="mx"><thead><tr><th class="rowh">Attribute</th>
+  ${cols.map(e => `<th><a href="#/monster/${esc(e.id)}"><div class="p">${e.portrait ? `<img src="${file(e.portrait)}" alt="" loading="lazy">` : ""}</div></a><div class="nm">${esc(e.name)}</div><div class="fm">${esc(fam(e.family).name)}</div></th>`).join("")}
+  </tr></thead><tbody>
+  ${MATRIX_ROWS.map(([f, label, unit]) => `<tr><th class="rowh">${esc(label)}<small>${esc(unit)}</small></th>${cols.map(e => {
+      const p = prop(e.id, f), v = p ? p.to : e.stats[f];
+      return `<td class="${p ? "chg" : (e.set_in_file && !e.set_in_file.includes(f) ? "dflt" : "")}"><input data-id="${esc(e.id)}" data-f="${esc(f)}" value="${esc(v ?? "")}" title="${esc(e.name)}: ${esc(label)}${p ? ` (was ${p.from})` : ""}"></td>`;
+    }).join("")}</tr>`).join("")}
+  </tbody></table></div>
+  ${proposals.length ? `<h2>Waiting changes</h2><table><thead><tr><th>Enemy</th><th>Attribute</th><th class="num">Now</th><th class="num">Proposed</th><th>File</th><th></th></tr></thead><tbody>
+    ${proposals.map((p, i) => `<tr><td>${esc(p.name)}</td><td>${esc(p.field)}</td><td class="num">${esc(p.from)}</td><td class="num" style="color:var(--amber)">${esc(p.to)}</td><td><code>${esc(p.file)}</code></td><td><a href="#" data-drop="${i}">✕</a></td></tr>`).join("")}
+    </tbody></table>` : ""}`;
+}
+
+function pageLocations() {
+  crumbs([["Locations"]]);
+  return `<div class="kicker">The world</div><h1>Locations</h1>
+  <p class="lede">The zones and dungeons, from the first muddy road to the places still on the drawing board.</p>
+  <div class="cards">${D.content.zones.map(z => {
+    const img = z.gallery[0] || z.map;
+    const count = D.enemies.filter(e => e.zones.includes(z.id)).length;
+    return `<a class="card" href="#/location/${esc(z.id)}"><div class="img" style="${img ? `background-image:url('${file(img)}')` : ""}"></div><div class="body">
+      <div class="kicker">${esc(z.zone)} · levels ${esc(z.levels)}</div><div class="ttl">${esc(z.name)}</div>
+      <div class="sub">${esc(z.built)} ${statusTag(z.status)} ${count ? `· ${count} enemy types` : ""}</div></div></a>`;
+  }).join("")}</div>`;
+}
+
+function pageLocation(id) {
+  const z = D.content.zones.find(x => x.id === id);
+  if (!z) return notFound();
+  crumbs([["Locations", "#/locations"], [z.name]]);
+  const here = D.enemies.filter(e => e.zones.includes(z.id)).sort((a, b) => a.stats.level - b.stats.level);
+  const pics = z.gallery.slice(z.map ? 0 : 0);
+  return `${z.gallery[0] ? `<div class="hero" style="min-height:220px;background-image:url('${file(z.gallery[0])}')"><div class="in"><div class="kicker">${esc(z.zone)} · levels ${esc(z.levels)}</div><h1>${esc(z.name)}</h1><div>${statusTag(z.status)} <span class="tag">${esc(z.built)}</span></div></div></div>`
+    : `<div class="kicker">${esc(z.zone)} · levels ${esc(z.levels)}</div><h1>${esc(z.name)}</h1><div>${statusTag(z.status)} <span class="tag">${esc(z.built)}</span></div>`}
+  <p class="read" style="font-size:17px;margin-top:16px">${esc(z.summary)}</p>
+  ${z.lore_note ? `<div class="panel muted" style="font-size:13px">⚠ ${esc(z.lore_note)}</div>` : ""}
+  ${z.places.length ? `<h2>Places</h2><div>${z.places.map(p => `<span class="tag" style="font-size:12px;padding:3px 10px">${esc(p)}</span>`).join("")}</div>` : ""}
+  ${here.length ? `<h2>Who you meet here</h2><div class="mgrid">${here.map(monsterCard).join("")}</div>` : ""}
+  ${z.map ? `<h2>Map</h2><a href="${file(z.map)}" target="_blank"><img class="mapimg" src="${file(z.map)}" alt="Map of ${esc(z.name)}"></a>` : ""}
+  ${pics.length > 1 ? `<h2>Pictures</h2><div class="gallery">${pics.map(p => `<a href="${file(p)}" target="_blank"><img src="${file(p)}" loading="lazy" alt=""></a>`).join("")}</div>` : ""}
+  <div class="src">Sources: ${srcLinks(z.sources)}. "Who you meet here" is worked out from which level and spawn files use each enemy.</div>`;
+}
+
+function pageFactions() {
+  crumbs([["Factions"]]);
+  return `<div class="kicker">The world</div><h1>Factions</h1>
+  <p class="lede">Two hostile powers at war, and the Outcasts caught between them. Factions are lore and allegiance, never a class restriction.</p>
+  ${D.factions.map(f => {
+    const subs = D.subclasses.filter(s => (f.subclasses || []).includes(s.id)).map(s => s.display_name);
+    const famId = f.id.replace("faction_", "");
+    const foes = D.enemies.filter(e => e.family === famId);
+    return `<div class="panel" style="margin-top:16px;border-left:3px solid ${esc(f.color)}">
+      <h2 style="margin:0">${esc(f.display_name)}</h2><div class="read" style="color:var(--gold2);font-style:italic">${esc(f.tagline)}</div>
+      <p class="read">${esc(f.description)}</p>
+      <table><tbody><tr><th style="width:140px">What they claim</th><td class="read" style="font-size:15px">${esc(f.claim)}</td></tr>
+      <tr><th>The truth</th><td class="read" style="font-size:15px">${esc(f.truth)}</td></tr>
+      <tr><th>Look</th><td>${esc(f.look)}</td></tr>
+      <tr><th>Paths tied to them</th><td>${esc(subs.join(", ") || "–")}</td></tr></tbody></table>
+      ${foes.length ? `<h3>Their fighters (${foes.length})</h3><div class="mgrid">${foes.map(monsterCard).join("")}</div>` : ""}
+      <div class="src">Read from <code>${esc(f.file)}</code></div></div>`;
+  }).join("")}
+  <div class="src">Canon labels: <a href="#/doc/WORLD_BIBLE.md">WORLD_BIBLE.md</a> section 2.</div>`;
+}
+
+function pageDocs() {
+  crumbs([["All documents"]]);
+  return `<div class="kicker">Development</div><h1>All documents</h1>
+  <p class="lede">Every design and planning document in the project.</p>
+  <table><thead><tr><th>Document</th><th>File</th></tr></thead><tbody>
+  ${D.docs.map(d => `<tr><td><a href="#/doc/${esc(d.path)}">${esc(d.title)}</a></td><td class="muted"><code>${esc(d.path)}</code></td></tr>`).join("")}</tbody></table>`;
+}
+
+async function pageDoc(path) {
+  const d = D.docs.find(x => x.path === path);
+  crumbs([["Documents", "#/docs"], [d ? d.title : path]]);
+  const r = await fetch(file(path));
+  if (!r.ok) return `<h1>Not found</h1><p class="muted">${esc(path)}</p>`;
+  return `<div class="src" style="margin:0 0 10px"><code>${esc(path)}</code></div><div class="md">${md(await r.text(), path)}</div>`;
+}
+
+const notFound = () => `<h1>Not found</h1><p class="muted">That page doesn't exist (any more).</p>`;
+
+// ---------------- small markdown renderer ----------------
+function md(src, base) {
+  const dir = base.includes("/") ? base.slice(0, base.lastIndexOf("/") + 1) : "";
+  const link = (href) => {
+    if (/^(https?:)?\/\//.test(href) || href.startsWith("#")) return href;
+    const clean = (dir + href).replace(/\/\.\//g, "/");
+    return clean.endsWith(".md") ? "#/doc/" + clean : file(clean);
+  };
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g, (m, c) => `<code>${c}</code>`)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, h) => `<img alt="${a}" src="${link(h.replace(/&amp;/g, "&"))}">`)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, h) => `<a href="${link(h.replace(/&amp;/g, "&"))}">${t}</a>`)
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const lines = src.replace(/\r/g, "").split("\n");
+  let out = [], i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue; }
+    const h = l.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|\s*$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter((r, k) => !(k === 1 && /^[\s|:-]+$/.test(r)));
+      out.push("<table><thead><tr>" + cells(body[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.slice(1).map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l); const items = [];
+      while (i < lines.length && (/^\s*([-*]|\d+\.)\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+        if (/^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, "")); else items[items.length - 1] += " " + lines[i].trim();
+        i++;
+      }
+      out.push(`<${ordered ? "ol" : "ul"}>` + items.map(t => `<li>${inline(t)}</li>`).join("") + `</${ordered ? "ol" : "ul"}>`); continue;
+    }
+    if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, "")); out.push(`<blockquote>${inline(buf.join(" "))}</blockquote>`); continue; }
+    if (!l.trim()) { i++; continue; }
+    const buf = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||```|\s*([-*]|\d+\.)\s|>)/.test(lines[i])) buf.push(lines[i++]);
+    if (!buf.length) { buf.push(lines[i++]); }
+    out.push(`<p>${inline(buf.join(" "))}</p>`);
+  }
+  return out.join("\n");
+}
+
+// ---------------- search ----------------
+let hits = [], sel = 0;
+function searchIndex() {
+  return [].concat(
+    D.enemies.map(e => ({ t: e.name, s: "Monster · " + fam(e.family).name, h: "#/monster/" + e.id, k: e.name + " " + e.id + " " + e.zones.join(" ") })),
+    D.classes.map(c => ({ t: c.name, s: "Class · " + c.role, h: "#/class/" + c.id, k: c.name + " " + c.role + " " + c.abilities.map(a => a.name).join(" ") })),
+    D.subclasses.map(s => ({ t: s.display_name, s: "Path · " + s.tagline, h: "#/class/" + s.primary_class, k: s.display_name + " " + s.tagline })),
+    D.content.zones.map(z => ({ t: z.name, s: "Location · " + z.zone, h: "#/location/" + z.id, k: z.name + " " + z.places.join(" ") })),
+    D.content.people.map(p => ({ t: p.name, s: "Character · " + p.role, h: "#/characters", k: p.name + " " + p.role })),
+    D.factions.map(f => ({ t: f.display_name, s: "Faction", h: "#/factions", k: f.display_name })),
+    D.docs.map(d => ({ t: d.title, s: "Document · " + d.path, h: "#/doc/" + d.path, k: d.title + " " + d.path })));
+}
+function runSearch() {
+  const q = document.getElementById("q").value.trim().toLowerCase(), box = document.getElementById("results");
+  if (!q || !D) { box.style.display = "none"; return; }
+  hits = searchIndex().filter(x => x.k.toLowerCase().includes(q)).slice(0, 14); sel = 0;
+  box.innerHTML = hits.length ? hits.map((x, i) => `<a href="${esc(x.h)}" class="${i === sel ? "sel" : ""}">${esc(x.t)}<small>${esc(x.s)}</small></a>`).join("") : `<a class="dim">Nothing found</a>`;
+  box.style.display = "block";
+}
+
+// ---------------- proposals ----------------
+async function saveProposals() {
+  const r = await fetch("/api/wiki/proposals", { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify(proposals) });
+  if (!r.ok) toast("Couldn't save the change: " + (await r.text()));
+}
+function propose(id, field, raw) {
+  const e = D.enemies.find(x => x.id === id);
+  const now = e.stats[field];
+  const v = raw.trim() === "" ? null : Number(raw);
+  const i = proposals.findIndex(p => p.id === id && p.field === field);
+  if (v === null || Number.isNaN(v)) { toast("Numbers only, please."); render(); return; }
+  if (v === now) { if (i >= 0) proposals.splice(i, 1); }
+  else {
+    const p = { id, name: e.name, file: e.file, field, from: now, to: v, at: new Date().toISOString() };
+    if (i >= 0) proposals[i] = p; else proposals.push(p);
+  }
+  saveProposals(); render(true);
+}
+function sendProposals() {
+  const lines = proposals.map(p => `- ${p.name} (${p.file}): ${p.field} ${p.from} -> ${p.to}`);
+  const prompt = "Apply these enemy balance changes the owner proposed in the wiki's attribute matrix (tools/wiki/proposals.json):\n" + lines.join("\n") +
+    "\n\nChange only these values in the listed .tres files (add the line if the value isn't set in the file yet). Run tests/enemy_check.gd and any other check the change touches, then empty tools/wiki/proposals.json, commit and push. Tell the owner what changed and what to playtest.";
+  localStorage.setItem("kingdomTaskPrefill", JSON.stringify({ title: `Apply ${proposals.length} balance change${proposals.length === 1 ? "" : "s"} from the wiki`, prompt, agent: "gameplay-programmer" }));
+  location.href = "/";
+}
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 3500); }
+
+// ---------------- router ----------------
+async function render(keepScroll) {
+  const h = decodeURIComponent((location.hash || "#/").slice(1));
+  const main = document.getElementById("main");
+  const y = window.scrollY;
+  const mxScroll = document.querySelector(".mx-wrap") ? [document.querySelector(".mx-wrap").scrollLeft, document.querySelector(".mx-wrap").scrollTop] : null;
+  drawNav();
+  main.className = h === "/matrix" ? "wide" : "";
+  let html;
+  try {
+    if (h === "/" || h === "") html = pageOverview();
+    else if (h === "/characters") html = pageCharacters();
+    else if (h.startsWith("/class/")) html = pageClass(h.slice(7));
+    else if (h === "/monsters") html = pageMonsters();
+    else if (h.startsWith("/monster/")) html = pageMonster(h.slice(9));
+    else if (h === "/matrix") html = pageMatrix();
+    else if (h === "/locations") html = pageLocations();
+    else if (h.startsWith("/location/")) html = pageLocation(h.slice(10));
+    else if (h === "/factions") html = pageFactions();
+    else if (h === "/docs") html = pageDocs();
+    else if (h.startsWith("/doc/")) html = await pageDoc(h.slice(5));
+    else html = notFound();
+  } catch (err) { html = `<div class="err">This page broke: ${esc(err.message)}</div>`; console.error(err); }
+  main.innerHTML = html;
+  if (keepScroll) { window.scrollTo(0, y); const w = document.querySelector(".mx-wrap"); if (w && mxScroll) [w.scrollLeft, w.scrollTop] = mxScroll; }
+  else window.scrollTo(0, 0);
+}
+
+document.addEventListener("click", ev => {
+  const z = ev.target.closest("[data-zone]"); if (z) { monsterFilter.zone = z.dataset.zone; render(true); return; }
+  const f = ev.target.closest("[data-fam]"); if (f) { matrixFilter.fam = f.dataset.fam; render(true); return; }
+  const d = ev.target.closest("[data-drop]"); if (d) { ev.preventDefault(); proposals.splice(+d.dataset.drop, 1); saveProposals(); render(true); return; }
+  if (ev.target.id === "mxSend") sendProposals();
+  if (ev.target.id === "mxClear" && confirm("Discard all waiting changes?")) { proposals = []; saveProposals(); render(true); }
+  if (!ev.target.closest(".search")) document.getElementById("results").style.display = "none";
+});
+document.addEventListener("change", ev => {
+  if (ev.target.matches(".mx td input")) propose(ev.target.dataset.id, ev.target.dataset.f, ev.target.value);
+  if (ev.target.id === "mxch") { matrixFilter.changed = ev.target.checked; render(true); }
+});
+document.addEventListener("input", ev => {
+  if (ev.target.id === "mxq") { matrixFilter.q = ev.target.value; clearTimeout(render.t); render.t = setTimeout(() => { render(true); const q = document.getElementById("mxq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); }
+  if (ev.target.id === "q") runSearch();
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.matches(".mx td input")) { ev.target.blur(); return; }
+  if (ev.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { ev.preventDefault(); document.getElementById("q").focus(); }
+  if (ev.target.id === "q" && hits.length) {
+    const links = document.querySelectorAll("#results a");
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); sel = (sel + (ev.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; links.forEach((a, i) => a.classList.toggle("sel", i === sel)); }
+    if (ev.key === "Enter") { location.hash = hits[sel].h; ev.target.value = ""; document.getElementById("results").style.display = "none"; ev.target.blur(); }
+    if (ev.key === "Escape") { document.getElementById("results").style.display = "none"; ev.target.blur(); }
+  }
+});
+window.addEventListener("hashchange", () => render());
+
+(async () => {
+  try {
+    const [r, p] = await Promise.all([fetch("/api/wiki"), fetch("/api/wiki/proposals")]);
+    if (!r.ok) throw new Error(await r.text());
+    D = await r.json();
+    proposals = p.ok ? await p.json() : [];
+    if (!Array.isArray(proposals)) proposals = [];
+    render();
+  } catch (err) {
+    document.getElementById("main").innerHTML = `<h1>Couldn't read the game files</h1><pre class="err">${esc(err.message)}</pre><p class="muted">The wiki runs <code>python tools/wiki/build_wiki_data.py</code>. Is Python installed?</p>`;
+  }
+})();
+</script>
+</body>
+</html>

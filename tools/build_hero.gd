@@ -12,6 +12,9 @@ const Mesh_ := preload("res://assets/characters/bandit/bandit_mesh.gd")
 const Paint := preload("res://assets/characters/bandit/bandit_paint.gd")
 const Parts := preload("res://assets/characters/hero/hero_parts.gd")
 const RIG_SCENE := "res://assets/characters/mannequin/UAL1_Standard.glb"
+## Base looks: name -> [builder script, file name]. "-- mystic" builds the Mystic's monk robe
+## (hero_mystic.gd); with no argument it builds the Outcast and the armor weight source.
+const LOOKS := {"male": ["res://assets/characters/hero/hero_parts.gd", "hero_male"], "mystic": ["res://assets/characters/hero/hero_mystic.gd", "hero_mystic"]}
 
 ## Bigger than a bandit's 768: the player is the character seen closest, all game long.
 const ATLAS := 1024
@@ -25,11 +28,17 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute(DIR + "textures")
 	DirAccess.make_dir_recursive_absolute(DIR + "materials")
+	var args := OS.get_cmdline_user_args()
+	var look: String = args[0] if args.size() > 0 and LOOKS.has(args[0]) else "male"
+	var builder: GDScript = load(LOOKS[look][0])
+	var fname: String = LOOKS[look][1]
+	var colors: Dictionary = builder.colors() if look != "male" else Parts.COLORS
+	var pieces: Dictionary = builder.PIECES
 	var m = Mesh_.new()
-	Parts.build(m)
+	builder.build(m)
 	m.pack(ATLAS)
-	var img: Image = Paint.bake(m, ATLAS, false, Parts.COLORS, true)
-	var tex_path := DIR + "textures/hero_male.png"
+	var img: Image = Paint.bake(m, ATLAS, false, colors, true)
+	var tex_path := DIR + "textures/%s.png" % fname
 	img.save_png(tex_path)
 	print("painted in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	if not ResourceLoader.exists(tex_path):
@@ -48,15 +57,15 @@ func _run() -> void:
 	rig.free()
 
 	var mat := StandardMaterial3D.new()
-	mat.resource_name = "hero_male"
+	mat.resource_name = fname
 	mat.albedo_texture = load(tex_path)
 	mat.roughness = 0.96
 	mat.metallic = 0.0
 	mat.metallic_specular = 0.08
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # open hems, cuffs and the cloak show their inside
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	ResourceSaver.save(mat, DIR + "materials/hero_male.tres", ResourceSaver.FLAG_CHANGE_PATH)
-	mat.take_over_path(DIR + "materials/hero_male.tres")
+	ResourceSaver.save(mat, DIR + "materials/%s.tres" % fname, ResourceSaver.FLAG_CHANGE_PATH)
+	mat.take_over_path(DIR + "materials/%s.tres" % fname)
 
 	m.scale_bone("Head", Parts.Body.HEAD_PIVOT, Parts.Body.HEAD_SCALE)
 	var meshes: Dictionary = m.meshes(ATLAS, mat, bones)
@@ -64,7 +73,7 @@ func _run() -> void:
 	root.name = "HeroMale"
 	var total := 0
 	var report: Array[String] = []
-	for piece: String in Parts.PIECES:
+	for piece: String in pieces:
 		if not meshes.has(piece):
 			push_error("hero: no mesh for piece " + piece)
 			continue
@@ -80,11 +89,15 @@ func _run() -> void:
 	root.set_meta("triangles", total)
 	var ps := PackedScene.new()
 	ps.pack(root)
-	var err := ResourceSaver.save(ps, DIR + "hero_male.scn", ResourceSaver.FLAG_COMPRESS)
+	var err := ResourceSaver.save(ps, DIR + fname + ".scn", ResourceSaver.FLAG_COMPRESS)
 	if err != OK:
-		push_error("hero_male.scn: %d" % err)
+		push_error("%s.scn: %d" % [fname, err])
 	root.free()
-	print("hero_male %d triangles (%s)" % [total, ", ".join(report)])
+	print("%s %d triangles (%s)" % [fname, total, ", ".join(report)])
+	if look != "male":
+		print("done in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		quit()
+		return
 
 	# the weight source for armor
 	var src = Mesh_.new()

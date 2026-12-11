@@ -72,11 +72,46 @@ static func has_hero(female: bool) -> bool:
 	return not female and ResourceLoader.exists(HERO_SCENE)
 
 
+## Class base looks other than the Outcast (owner 2026-12-10): look -> [scene, piece map]. The broad
+## body wears them; the slender body keeps the Outcast clothes until she has her own.
+const LOOKS := {"mystic": ["res://assets/characters/hero/hero_mystic.scn", "res://assets/characters/hero/hero_mystic.gd"]}
+## Which classes start in which look (anything else: the Outcast).
+const CLASS_LOOK := {&"class_lamplighter": "mystic"}
+
+
+## The base look for a class id ("outcast" when it has none of its own).
+static func look_for(class_id: StringName) -> String:
+	return CLASS_LOOK.get(class_id, "outcast")
+
+
+## The look actually worn: a class look only when it is built and the body is the broad one.
+static func _worn_look(look: String, female: bool) -> String:
+	if LOOKS.has(look) and not female and ResourceLoader.exists(LOOKS[look][0]):
+		return look
+	return "outcast"
+
+
+## True when every worn head mesh is a hat that sits on the hair (meta "keep_hair", set by
+## tools/build_hero_armor.gd for hero_armor.gd KEEP_HAIR), so the hair stays visible under it.
+static func _keeps_hair(nodes: Variant) -> bool:
+	if not (nodes is Array) or (nodes as Array).is_empty():
+		return false
+	for n in nodes:
+		if not is_instance_valid(n):
+			return false
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null or not mi.mesh.has_meta("keep_hair"):
+			return false
+	return true
+
+
 ## Whether an outfit piece is hidden while the armor slots in `worn` are filled.
-static func is_hidden(piece: String, female: bool, worn: Dictionary) -> bool:
-	if has_hero(female):
-		for slot: String in HeroParts.PIECES.get(piece, []):
-			if worn.has(slot):
+static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "outcast") -> bool:
+	look = _worn_look(look, female)
+	if look != "outcast" or has_hero(female):
+		var map: Dictionary = HeroParts.PIECES if look == "outcast" else (load(LOOKS[look][1]) as GDScript).PIECES
+		for slot: String in map.get(piece, []):
+			if worn.has(slot) and not (piece == "hair" and _keeps_hair(worn[slot])):
 				return true
 		return false
 	var by: String = HIDDEN_BY.get(piece, "")
@@ -84,17 +119,18 @@ static func is_hidden(piece: String, female: bool, worn: Dictionary) -> bool:
 
 
 ## piece name -> Array of [ArrayMesh, Skin], built once per body type.
-static func parts(female: bool) -> Dictionary:
+static func parts(female: bool, look := "outcast") -> Dictionary:
+	look = _worn_look(look, female)
+	if look != "outcast":
+		if not _cache.has(look):
+			_cache[look] = _scene_parts(LOOKS[look][0])
+		return _cache[look]
 	if _cache.has(female):
 		return _cache[female]
 	var skin := A.make_skin()
 	var out := {}
 	if has_hero(female):
-		var inst: Node = (load(HERO_SCENE) as PackedScene).instantiate()
-		for mi in inst.get_children():
-			if mi is MeshInstance3D:
-				out[String(mi.name)] = [[(mi as MeshInstance3D).mesh, (mi as MeshInstance3D).skin]]
-		inst.free()
+		out = _scene_parts(HERO_SCENE)
 		_cache[female] = out
 		return out
 	if has_model(female):
@@ -572,3 +608,14 @@ static func fill_legs() -> ArrayMesh:
 	for s in [1.0, -1.0]:
 		A.leg(m, mat, s, 0.0, 0.96, lr[0], lr[1], lr[2], 10, false, 0.0, -0.01)
 	return m.finish()
+
+
+## piece name -> [[mesh, skin]] from a built hero scene (one MeshInstance3D per piece).
+static func _scene_parts(path: String) -> Dictionary:
+	var out := {}
+	var inst: Node = (load(path) as PackedScene).instantiate()
+	for mi in inst.get_children():
+		if mi is MeshInstance3D:
+			out[String(mi.name)] = [[(mi as MeshInstance3D).mesh, (mi as MeshInstance3D).skin]]
+	inst.free()
+	return out

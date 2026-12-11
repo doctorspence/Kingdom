@@ -1,0 +1,90 @@
+{
+  "_note": "Hand-written wiki text. Everything else in the wiki is read from the game files by build_wiki_data.py. Each entry names its source doc and keeps the WORLD_BIBLE canon label (established / proposed / open / plan). Do not promote proposals to canon here.",
+  "overview": {
+    "kicker": "A kingdom caught between two fires",
+    "title": "Between the Knights and the raiders.",
+    "subtitle": "The working encyclopedia of KINGDOM: its people, its monsters and the places they haunt, read straight from the game's own files as it takes shape.",
+    "hero_image": "docs/greenwood_after/after_08_knights_gap.jpg",
+    "premise": [
+      "KINGDOM is an original dark-fantasy co-op action RPG for 1 to 10 players.",
+      "It begins as a grounded medieval human world; the deeper you travel, the stranger and more fantastical it becomes.",
+      "Two hostile factions are at war: the White Knights and the Dark Ages. The players are Outcasts caught between them.",
+      "Bleak but heroic, mysterious, dangerous and now and then darkly funny. Stories are told through places, objects and a few cryptic people."
+    ],
+    "premise_source": "WORLD_BIBLE.md section 1 (established)"
+  },
+  "families": {
+    "white_knights": {"name": "White Knights", "color": "#e5e0ce", "text": "The zealous order that holds Highcrown. Recruits, zealots, crossbowmen and casters, with rare named knights as tier 2."},
+    "dark_ages": {"name": "Dark Ages", "color": "#a5492f", "text": "Raiders, cultists and warlords in rust, black iron and trophies. Their war band camps in the Sallow Mire."},
+    "bandits": {"name": "Bandits and outlaws", "color": "#8a6d4b", "text": "Desperate outlaws of the Tithelands and the Gullet quarry."},
+    "mire": {"name": "Creatures of the Mire", "color": "#5f8a5b", "text": "What lives, and what does not quite die, in the drowned forest of the Sallow Mire."},
+    "beasts": {"name": "Beasts", "color": "#9b9488", "text": "Hounds and other animals of the roads and woods."},
+    "old_gullet": {"name": "Old Gullet (unused)", "color": "#6c6a75", "text": "Brother Tallow and his candle acolytes from the first Gullet design, kept as hidden, unused data (GULLET_DESIGN.md, 2026-11-21)."}
+  },
+  "zones": [
+    {
+      "id": "tithelands", "name": "The Tithelands", "zone": "Zone 1", "levels": "1 to 6", "status": "established", "built": "Built",
+      "summary": "Low, wet farm valley outside Highcrown: roads, settlements, woodland, mud, rain and faction pressure. The road runs north from the Crossroads over the broken bridge, past the tithe barn, toward Highcrown's walls in the fog.",
+      "places": ["The Crossroads", "The broken bridge", "The tithe barn", "The Greenwood", "Knight's Gap", "The Sluice (drain into Highcrown)"],
+      "map": "ZONE1_TITHELANDS_MAP.png",
+      "gallery": ["docs/greenwood_after/after_02_village_green.jpg", "docs/greenwood_after/after_06_bridge.jpg", "docs/greenwood_after/after_07_tithe_barn.jpg", "docs/greenwood_after/after_10_quarry_approach.jpg"],
+      "sources": ["WORLD_BIBLE.md", "ZONES_DESIGN.md", "ZONE1_OVERHAUL.md", "GREENWOOD_OVERHAUL.md"]
+    },
+    {
+      "id": "outpost", "name": "White Knights Outpost", "zone": "Zone 1, north end", "levels": "1 to 6", "status": "established", "built": "Built",
+      "summary": "A small permanent settlement on the approach to Highcrown's moat and drawbridge: inn, civilian smith, stables and farrier, market, carpenter, cottages, a well and a White Knights checkpoint. Its Knights begin hostile; a future quest may win them over. Bandits have broken through its east palisade.",
+      "places": ["The checkpoint and drawbridge", "The market", "The inn", "The smithy", "The east palisade breach"],
+      "map": null,
+      "gallery": ["docs/outpost/cp_overview.jpg", "docs/outpost/mk_market.jpg", "docs/outpost/bs_forge.jpg"],
+      "sources": ["OUTPOST_PLAN.md", "WORLD_BIBLE.md"]
+    },
+    {
+      "id": "gullet", "name": "The Gullet", "zone": "Dungeon, Tithelands", "levels": "3 to 6", "status": "established", "built": "Built",
+      "summary": "An abandoned quarry held by desperate outlaws, who dug into a sealed passage and found a black stone. About ten minutes for a clean run, a shrine halfway, and at the bottom Harl the Delver: an ordinary man changed by the stone.",
+      "places": ["The Bandit Camp", "The rope bridge", "The Excavation", "Harl's chamber"],
+      "map": "GULLET_MAP.svg",
+      "gallery": ["docs/bandit/in_game_gullet.jpg"],
+      "sources": ["GULLET_DESIGN.md", "WORLD_BIBLE.md"]
+    },
+    {
+      "id": "highcrown", "name": "Highcrown", "zone": "Zone 2", "levels": "7 to 12", "status": "established", "built": "Built (first version)",
+      "summary": "The castle city and seat of the White Knights on a granite spur: a large, interconnected fortified complex with many elevations, hidden routes and shortcuts. Its front gate is held hard, so you come in another way. Bosses: Sir Odo Vane at the Gate Yard, High Commander Aldous Grey in the Great Hall, Lord Censor Aubrecht in the Reliquary.",
+      "places": ["The Gate Yard", "The Drill Court", "The Rule Wall", "The Great Hall", "The Reliquary", "The Hill of Tabards", "The North Postern"],
+      "map": "ZONE2_HIGHCROWN_MAP_V2.png",
+      "gallery": ["docs/highcrown/HIGHCROWN_AS_BUILT.png"],
+      "sources": ["WORLD_BIBLE.md", "CASTLE_SWAMP_PLAN.md", "docs/highcrown/AS_BUILT.md", "ZONES_DESIGN.md"],
+      "lore_note": "The city itself is established. Its levels and boss names come from Claude Code's suggestions (CASTLE_SWAMP_PLAN.md, built in the game but not owner canon), and its deeper history (the Reliquary's blackstone, the Cleansing of the lower town) is suggested lore in ZONES_DESIGN.md, not established canon."
+    },
+    {
+      "id": "sallow_mire", "name": "The Sallow Mire", "zone": "Zone 3", "levels": "12 to 15", "status": "established zone, details proposed", "built": "Built (first version)",
+      "summary": "A drowned forest in a basin behind Highcrown, reached through the North Postern: shallow pools everywhere, a raised causeway, the slow river Sallow, a drowned hamlet, a witch's hut, peat cuttings, a sunken chapel, an old barrow and a Dark Ages war camp. Greener, murkier air.",
+      "places": ["The causeway", "The drowned hamlet", "The witch's hut", "The peat cuttings", "The sunken chapel", "The Dark Ages war camp"],
+      "map": null,
+      "gallery": ["docs/concept/swamp_look/swamp_wide.png", "docs/concept/swamp_look/swamp_hero.png", "docs/concept/swamp_look/swamp_lanterns.png"],
+      "sources": ["CASTLE_SWAMP_PLAN.md"],
+      "lore_note": "The owner decided zone 3 is a swamp reached through the castle (2026-11-28). The name, levels and what is in it are Claude Code's suggestions in CASTLE_SWAMP_PLAN.md ('tell me what to change'), built but not owner canon."
+    },
+    {
+      "id": "barrow_fells", "name": "The Barrow Fells", "zone": "Zone 4 or later", "levels": "11 to 17 (old plan)", "status": "plan", "built": "Not built",
+      "summary": "A wind-scoured high moor behind the Scarp: barrows of a people older than both factions, a mountain lake, two snow peaks, and the Rive, a black chasm where the stone comes up. Moved behind the Sallow Mire on 2026-11-28; its zone number is not decided.",
+      "places": ["Weathergate Rise", "The Long Stones", "Barrowfield", "Greymere Tarn", "The Ashwood", "The Rive", "Cinderhold"],
+      "map": "ZONE3_BARROW_FELLS_MAP.png",
+      "gallery": [],
+      "sources": ["ZONES_DESIGN.md", "CASTLE_SWAMP_PLAN.md"]
+    },
+    {
+      "id": "witch_hunter", "name": "Witch-Hunter zone", "zone": "In progress", "levels": "?", "status": "open", "built": "Being built",
+      "summary": "A new zone being built in another session (not committed yet). Owner's mood, 2026-12-07: dark fantasy and nostalgic, cool and dim, violet skies, black crooked trees, small lanterns.",
+      "places": [],
+      "map": null,
+      "gallery": [],
+      "sources": []
+    }
+  ],
+  "people": [
+    {"id": "shobek", "name": "Shobek", "role": "Recurring character: legendary rogue", "status": "established concept, details open", "text": "Met first as a dangerous boss by every player, later a recurring ally at the centre of an underground network of rogues, spies and informants. Battle cry: \"BANKAI!\". Not implemented yet.", "source": "DESIGN.md section 2, WORLD_BIBLE.md section 2"},
+    {"id": "kimbah", "name": "Kimbah", "role": "Recurring character: forest guardian", "status": "established concept, details open", "text": "Protects the woodland and its creatures from armies and those who would clear the forest. Fought first in a story boss encounter, later an ally. Signature phrase: \"Do it for them\". Not implemented yet.", "source": "DESIGN.md section 2, WORLD_BIBLE.md section 2"},
+    {"id": "old_wenna", "name": "Old Wenna", "role": "Vendor", "status": "established", "text": "A deserter's widow who sells gear for coins and doesn't ask where you got yours. \"Coin first. Questions never.\"", "source": "DESIGN.md, data/vendors/vendor_old_wenna.tres"},
+    {"id": "soul_broker", "name": "The Soul Broker", "role": "Vendor", "status": "established", "text": "Trades for souls at shrines and never shows its face. Its rotating stock of rare gear changes when you rest.", "source": "DESIGN.md, data/vendors/vendor_soul_broker.tres"}
+  ]
+}

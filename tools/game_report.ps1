@@ -14,7 +14,7 @@
 # -Checks  check names for tests/run.gd (combat, zone, enemy ...). Run one at a time.
 # -NoEnv   skip the 7 standard Tithelands shots (tests/visual_env.gd).
 # -Request the inbox entry this report answers (title), shown at the top.
-# -Sender  who made this report, shown at the start of the Discord caption, e.g. claude-1 or claude-2.
+# -Sender  who made this report (kept for old commands; no longer shown: the owner wants no "Claude" in Discord posts).
 # -NoDiscord  don't post the screenshots to Discord (it is skipped on its own if the webhook isn't set up).
 param(
     [string]$Note = "",
@@ -152,7 +152,7 @@ if (-not $NoDiscord -and $shots.Count -gt 0) {
         $sender = Join-Path $env:USERPROFILE "Documents\KINGDOM-AI-BRIDGE\discord\Send-DiscordScreenshots.ps1"
         $secret = Join-Path $env:USERPROFILE "Documents\KINGDOM-AI-BRIDGE\data\discord-webhook.secret"
         if ((Test-Path $sender) -and (Test-Path $secret)) {
-            $caption = "[$Sender] Game report"
+            $caption = "Game report"
             if ($Note) { $caption += ": $Note" }
             if ($problems.Count -gt 0) { $caption += " ($($problems.Count) problem(s), see reports/LATEST.md)" }
             if ($caption.Length -gt 1800) { $caption = $caption.Substring(0, 1800) }

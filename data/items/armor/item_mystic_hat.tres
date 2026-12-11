@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Mystic/mystic_hat.scn" id="1_e60j3"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_1h4t2"]
+
+[resource]
+script = ExtResource("2_1h4t2")
+id = &"item_mystic_hat"
+display_name = "Mystic Hat"
+flavor = "Tall, soft and leaning. Nobody remembers why the point."
+slot = 1
+grid_size = Vector2i(2, 2)
+weight = 0.5
+value = 16
+icon_color = Color(0.45, 0.33, 0.22, 1)
+model_scene = ExtResource("1_e60j3")
+tier = &"cloth"
+armor = 1.0
+stats = {
+"intellect": 1
+}

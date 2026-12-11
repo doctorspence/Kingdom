@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Mystic/mystic_robe_top.scn" id="1_b4es5"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_kynb0"]
+
+[resource]
+script = ExtResource("2_kynb0")
+id = &"item_mystic_robe_top"
+display_name = "Mystic Robe Top"
+flavor = "Plain blue wool. The cuffs are the only thing it has to boast about."
+slot = 3
+grid_size = Vector2i(2, 3)
+weight = 1.8
+value = 26
+icon_color = Color(0.45, 0.33, 0.22, 1)
+model_scene = ExtResource("1_b4es5")
+tier = &"cloth"
+armor = 3.0
+stats = {
+"intellect": 2
+}

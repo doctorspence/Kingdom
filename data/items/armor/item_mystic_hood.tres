@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Mystic/mystic_hood.scn" id="1_nugik"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_cpfn6"]
+
+[resource]
+script = ExtResource("2_cpfn6")
+id = &"item_mystic_hood"
+display_name = "Mystic Hood"
+flavor = "For when the hat draws too much attention."
+slot = 1
+grid_size = Vector2i(2, 2)
+weight = 0.6
+value = 14
+icon_color = Color(0.45, 0.33, 0.22, 1)
+model_scene = ExtResource("1_nugik")
+tier = &"cloth"
+armor = 1.0
+stats = {
+"intellect": 1
+}

@@ -860,12 +860,14 @@ func armor_in(slot: String) -> bool:
 const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 var _outfit := {}  # piece ("shirt", "cloak", "hair", ...) -> Array[MeshInstance3D]
 var _outfit_female := false
+var _outfit_look := "outcast"
 
 
 ## Wear the base Outcast clothes (DESIGN.md 12.1), sized for the broad or slender body. Each piece
-## hides while armor covers that part of the body. on = false takes the outfit off.
-func set_outfit(on: bool, female := false) -> void:
-	if on and not _outfit.is_empty() and female == _outfit_female:
+## hides while armor covers that part of the body. on = false takes the outfit off. look: a class's
+## own base look (eq_outcast.gd LOOKS, e.g. "mystic"), "outcast" for the usual clothes.
+func set_outfit(on: bool, female := false, look := "outcast") -> void:
+	if on and not _outfit.is_empty() and female == _outfit_female and look == _outfit_look:
 		_refresh_outfit()
 		return
 	for piece in _outfit:
@@ -877,7 +879,8 @@ func set_outfit(on: bool, female := false) -> void:
 		_show_body()
 		return
 	_outfit_female = female
-	var parts: Dictionary = Outcast.parts(female)
+	_outfit_look = look
+	var parts: Dictionary = Outcast.parts(female, look)
 	for piece in parts:
 		var made: Array = []
 		for pair in parts[piece]:
@@ -897,7 +900,7 @@ func set_outfit(on: bool, female := false) -> void:
 
 func _refresh_outfit() -> void:
 	for piece in _outfit:
-		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor)
+		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look)
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
