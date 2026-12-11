@@ -13,10 +13,10 @@ static func groups() -> Array:
 	items.append([DEAD + "dead_tree_b.res", -7.0, 86.0, 150.0, -0.1, {"scale": 1.9, "shadow": false}])
 	items.append([DEAD + "dead_tree_a.res", 15.2, 79.0, 70.0, -0.1, {"scale": 1.75, "shadow": false}])
 	# An abandoned cart tipped on the east verge: one wheel off, a dropped sack and a spilled basket.
-	items.append(["outpost:carpenter/CR11_wooden_cart", 14.4, 83.4, 170.0, 0.0, {"tilt": Vector3(0.0, 0.0, -17.0), "scale": 1.08}])
-	items.append([P + "DT10_broken_wagon_wheel", 11.4, 86.4, 40.0, 0.0])
-	items.append([P + "DT03_empty_sack", 17.0, 82.0, 120.0, 0.0])
-	items.append(["outpost:market/MK07_vegetable_basket", 12.6, 80.4, 60.0, 0.0, {"tilt": Vector3(100.0, 0.0, 0.0)}])
+	items.append(["outpost:carpenter/CR11_wooden_cart", 14.4, 83.4, 170.0, 0.0, {"tilt": Vector3(0.0, 0.0, -17.0), "scale": 1.08, "tint": Color(0.5, 0.45, 0.38)}])
+	items.append([P + "DT10_broken_wagon_wheel", 11.4, 86.4, 40.0, 0.0, {"tint": Color(0.5, 0.45, 0.38)}])
+	items.append([P + "DT03_empty_sack", 17.0, 82.0, 120.0, 0.0, {"tint": Color(0.5, 0.45, 0.38)}])
+	items.append(["outpost:market/MK07_vegetable_basket", 12.6, 80.4, 60.0, 0.0, {"tilt": Vector3(100.0, 0.0, 0.0), "tint": Color(0.5, 0.45, 0.38)}])
 	# Fallen branches under the roadside trees.
 	items.append(["nature:dry_branches_medium_01", 14.2, 73.4, 25.0, 0.0, {"scale": 1.3}])
 	items.append(["nature:dry_branches_medium_01", -7.5, 93.0, 110.0, 0.0, {"scale": 1.1}])

@@ -570,8 +570,9 @@ func _update_ui(t: float) -> void:
 
 
 func _start_audio() -> void:
-	_voice = _load_player(Route.VOICE_FILES, Route.VOICE_DB)
-	_music = _load_player(Route.MUSIC_FILES, Route.MUSIC_DB)
+	# The voice-over is spoken story, so it follows the Interface slider; the cinematic music follows the Music slider.
+	_voice = _load_player(Route.VOICE_FILES, Route.VOICE_DB, &"Interface")
+	_music = _load_player(Route.MUSIC_FILES, Route.MUSIC_DB, &"Music")
 	_stretch = 1.0
 	if _voice and _voice.stream and _voice.stream.get_length() > total:
 		_stretch = _voice.stream.get_length() / total  # the picture waits for the voice
@@ -581,7 +582,7 @@ func _start_audio() -> void:
 		_music.play()
 
 
-func _load_player(files: Array, db: float) -> AudioStreamPlayer:
+func _load_player(files: Array, db: float, bus := &"Master") -> AudioStreamPlayer:
 	for f: String in files:
 		if ResourceLoader.exists(Route.AUDIO_DIR + f):
 			var stream := load(Route.AUDIO_DIR + f) as AudioStream
@@ -589,6 +590,7 @@ func _load_player(files: Array, db: float) -> AudioStreamPlayer:
 				var p := AudioStreamPlayer.new()
 				p.stream = stream
 				p.volume_db = db
+				p.bus = bus
 				add_child(p)
 				return p
 	return null

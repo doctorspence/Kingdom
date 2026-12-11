@@ -54,10 +54,10 @@ static func groups() -> Array:
 	items.append([CR + "CR11_wooden_cart", -16.6, 73.4, 25.0, 0.0, {"tilt": Vector3(0.0, 0.0, 14.0)}])
 	items.append([P + "DT10_broken_wagon_wheel", -14.3, 76.6, 70.0, 0.0])
 	# ---- Dead trees: tall bare silhouettes that read through the fog and break the long line of grass.
-	items.append([DEAD + "dead_tree_a.res", 11.6, 92.6, 40.0, -0.1, {"scale": 1.1}])
+	items.append([DEAD + "dead_tree_c.res", 11.6, 92.6, 118.0, -0.1, {"scale": 0.92, "tilt": Vector3(3.0, 0.0, -4.0)}])
 	items.append([DEAD + "dead_tree_b.res", -9.6, 90.4, 200.0, -0.1, {"scale": 1.15}])
 	items.append([DEAD + "dead_tree_c.res", -18.6, 113.6, 120.0, -0.1, {"scale": 1.1}])
-	items.append([DEAD + "dead_tree_a.res", 21.5, 82.0, 260.0, -0.1, {"scale": 1.2}])
+	items.append([DEAD + "dead_tree_b.res", 21.5, 82.0, 300.0, -0.1, {"scale": 1.32}])
 	items.append([DEAD + "dead_tree_c.res", -58.0, 78.0, 10.0, -0.1, {"scale": 1.0}])
 	# ---- Each house keeps its own trade.
 	# Alehouse (VillageW): barrels and crates at the side, a hanging herb bundle's worth of crates.

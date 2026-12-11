@@ -150,6 +150,12 @@ static func _build() -> void:
 
 	# --- The world ---
 	_add(&"crow", [AMB + "crow_caw.wav"], &"Ambience", -6.0, 0.85, 1.1)
+	# Tithelands round 4 (levels/tithelands/overhaul/r4_sounds.gd): all on the Ambience slider, files synthesised by tools/synth_ambience.gd.
+	_add(&"wing_flap", [AMB + "r4/wing_flap.wav"], &"Ambience", -9.0, 0.9, 1.1, [], 80.0)
+	_add(&"crow_takeoff", [AMB + "crow_caw.wav"], &"Ambience", -3.0, 0.8, 1.0, [&"wing_flap"], 80.0)
+	_add(&"bird_flutter", [AMB + "r4/bird_flutter.wav"], &"Ambience", -6.0, 0.9, 1.15, [], 50.0)
+	_add(&"owl", [AMB + "r4/owl_hoot.wav"], &"Ambience", -4.0, 0.93, 1.07, [], 90.0)
+	_add(&"rabbit_rustle", [AMB + "r4/rabbit_rustle.wav"], &"Ambience", -14.0, 0.9, 1.15, [], 25.0)
 
 	# --- Menus ---
 	_add(&"ui_click", [SFX + "kenney_rpg/metalClick.ogg"], &"Interface", -12.0, 0.95, 1.1)

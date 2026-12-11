@@ -50,6 +50,11 @@ static func groups() -> Array:
 	# (its rail fence is in fences() below)
 	# S9 West foreground: the edge of the green going wild toward VillageS.
 	items.append(["outpost:environment/ENV19_tree_stumps", -14.5, 120.5, 40.0, 0.0])
+	# R4 a few half-sunk, dark mossy stones off the axis in the bare lower third (outside the intro corridor; none where a player stands at the green)
+	items.append([P + "DT14_stone_piles", -7.0, 112.0, 20.0, -0.26, {"scale": 0.42, "tint": Color(0.40, 0.44, 0.32)}])
+	items.append([P + "DT14_stone_piles", 9.4, 115.4, 150.0, -0.26, {"scale": 0.38, "tint": Color(0.40, 0.44, 0.32)}])
+	items.append([P + "DT14_stone_piles", 4.8, 106.4, 80.0, -0.24, {"scale": 0.34, "tint": Color(0.40, 0.44, 0.32)}])
+	items.append([P + "DT14_stone_piles", -6.2, 121.8, 210.0, -0.24, {"scale": 0.36, "tint": Color(0.40, 0.44, 0.32)}])
 	return [[0.0, 0.0, 0.0, items]]
 
 
@@ -112,4 +117,12 @@ static func decals() -> Array:
 		["mud", 9.5, 123.0, 60.0, 3.0, 2.2], ["mud", -9.5, 126.5, 20.0, 3.0, 2.2],
 		# S10 mud at the lane mouths
 		["mud", -6.0, 110.0, 10.0, 3.2, 2.4], ["mud", 6.0, 113.0, 80.0, 3.2, 2.4], ["damp", 1.0, 106.0, 0.0, 3.0, 2.0],
+		# R4 the empty lower third of the first view: trodden paths (spawn to shrine, to the road, to the smithy side), cropped-turf
+		# patches, a dry hollow. Flat decals only: the intro corridor and the spawn row get nothing with height.
+		["path_wear", -5.2, 118.6, 30.0, 6.5, 2.0], ["path_wear", -7.4, 117.4, 55.0, 4.5, 2.0],
+		["path_wear", -0.6, 114.0, 95.0, 6.0, 2.2], ["path_wear", 1.2, 108.5, 90.0, 5.5, 2.0],
+		["path_wear", 4.8, 119.6, 10.0, 5.5, 2.2], ["path_wear", 8.0, 114.8, 70.0, 4.5, 2.0],
+		["moss", -7.2, 111.5, 40.0, 4.0, 2.6], ["moss", 5.6, 110.6, 110.0, 3.6, 2.4], ["moss", 2.6, 116.4, 30.0, 3.0, 2.0],
+		["mud", -5.0, 117.6, 25.0, 5.5, 1.6], ["mud", -0.8, 112.4, 92.0, 5.0, 1.5], ["mud", 5.0, 118.0, 8.0, 4.5, 1.6], ["mud", 7.4, 113.6, 75.0, 3.6, 1.4],
+		["damp", 5.2, 107.6, 20.0, 2.6, 1.8], ["damp", -3.8, 109.0, 60.0, 3.2, 2.0], ["leaf_litter", -8.6, 121.6, 60.0, 3.0, 2.2],
 	]

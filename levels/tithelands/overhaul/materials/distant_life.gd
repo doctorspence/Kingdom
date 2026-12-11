@@ -60,7 +60,7 @@ static func smoke_column() -> GPUParticles3D:
 	pm.turbulence_noise_scale = 2.5
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.15, 0.7, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0)])
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	pm.color_ramp = gt
@@ -71,10 +71,10 @@ static func smoke_column() -> GPUParticles3D:
 	mat.billboard_keep_scale = true
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = smoke_texture()
-	# Round 3: drawn past the fog so the far columns read by day (tinted by `tint_smoke`).
-	mat.albedo_color = Color(0.42, 0.43, 0.46)
-	_smoke_mats.append([mat, mat.albedo_color, 1.0])
-	mat.disable_fog = true
+	# Round 4: drawn past the fog but dark grey-brown and alpha 0.5, so they read as faint dark bands.
+	mat.albedo_color = Color(0.17, 0.16, 0.15, 0.5)
+	_smoke_mats.append([mat, Color(0.17, 0.16, 0.15), 0.5])
+	mat.disable_fog = true  # dark and half transparent: faint bands, never a glow (round 4 decision)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.disable_receive_shadows = true
 	var quad := QuadMesh.new()
@@ -172,10 +172,10 @@ static func _thin_emitter(pm: ParticleProcessMaterial, mesh: QuadMesh, amount: i
 ## Material and process material are shared by every chimney.
 static func chimney_smoke() -> GPUParticles3D:
 	if _thin_pm == null:
-		_thin_pm = _thin_process(0.95, 0.13, 0.7, 2.6)
+		_thin_pm = _thin_process(0.95, 0.13, 0.5, 2.6)
 		_thin_mesh = QuadMesh.new()
 		_thin_mesh.size = Vector2(0.65, 1.7)
-		_thin_mesh.material = _thin_material(1.0, Color(0.72, 0.7, 0.68))
+		_thin_mesh.material = _thin_material(1.0, Color(0.30, 0.29, 0.28))
 	return _thin_emitter(_thin_pm, _thin_mesh, 36, 8.0, AABB(Vector3(-3, -1, -3), Vector3(14, 14, 8)))
 
 
@@ -185,7 +185,7 @@ static func wisp() -> GPUParticles3D:
 		_wisp_pm = _thin_process(0.55, 0.09, 0.45, 2.2)
 		_wisp_mesh = QuadMesh.new()
 		_wisp_mesh.size = Vector2(0.45, 1.3)
-		_wisp_mesh.material = _thin_material(1.0, Color(0.66, 0.64, 0.62))
+		_wisp_mesh.material = _thin_material(1.0, Color(0.30, 0.29, 0.28))
 	return _thin_emitter(_wisp_pm, _wisp_mesh, 24, 8.0, AABB(Vector3(-3, -1, -3), Vector3(12, 10, 8)))
 
 

@@ -20,6 +20,8 @@ func _run() -> void:
 	var far_d := 14.0
 	var near_d := 4.5
 	var tod := 0.40
+	var perch := false
+	var kinds: Array = ["fence", "wall", "tree", "cart", "ground"]
 	for a in OS.get_cmdline_user_args().slice(1):
 		var s := String(a)
 		if s.begins_with("flock:"):
@@ -30,6 +32,10 @@ func _run() -> void:
 			tod = float(s.substr(5))
 		elif s.begins_with("near:"):
 			near_d = float(s.substr(5))
+		elif s == "perch":
+			perch = true
+		elif s.begins_with("kinds:"):
+			kinds = Array(s.substr(6).split(","))
 	scene = load("res://levels/tithelands/tithelands.tscn").instantiate()
 	var dn := scene.get_node_or_null("DayNight")
 	if dn:
@@ -53,6 +59,10 @@ func _run() -> void:
 	cam.fov = 60.0
 	scene.add_child(cam)
 	cam.make_current()
+	if perch:
+		await _perch_run(kinds, tod)
+		get_tree().quit()
+		return
 	var crows := scene.get_node("OverhaulCrows")
 	for fl in crows._flocks:
 		var nm := String(fl.info["name"])
@@ -105,3 +115,73 @@ func _shot(nm: String, n: int, what: String) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+## Round 4: the perched crows (OverhaulPerchCrows). `perch [kinds:fence,wall,tree,cart,ground] [time:0.4]`
+## Per kind: a close perched shot (the node is paused so the camera does not scare it), then the scare at 6 m
+## (lift 0.8 s, 2 s), time sped up until every bird is down, and a shot of where the group landed.
+## Also prints took_off / landed signals and the draw calls.
+func _perch_run(kinds: Array, tod: float) -> void:
+	var pc := scene.get_node("OverhaulPerchCrows")
+	pc.took_off.connect(func(where, n): print("SIGNAL took_off ", where, " birds ", n))
+	pc.landed.connect(func(where): print("SIGNAL landed ", where))
+	print("perch crows: birds ", pc.birds.size(), " sites ", pc.sites.size(), " slots ", pc.slots.size(), " violations ", pc.violations.size(), " rejected ", pc.rejected)
+	for kind in kinds:
+		var bird = null
+		for b in pc.birds:
+			if pc.slots[b.slot].kind == kind and not pc.sites[pc.slots[b.slot].site].corridor:
+				bird = b
+				break
+		if bird == null:
+			# no bird starts here: move one onto the first free slot of that kind (test only)
+			for sl in pc.slots:
+				if sl.kind == kind and sl.owner == -1:
+					bird = pc.birds[0]
+					pc.slots[bird.slot].owner = -1
+					bird.slot = pc.slots.find(sl)
+					sl.owner = bird.id
+					bird.pos = sl.pos
+					bird.dirty = true
+					pc._write(bird, 0.0, 0.0, 0.0)
+					break
+		if bird == null:
+			print("no bird of kind ", kind)
+			continue
+		var c: Vector3 = bird.pos
+		var side := Vector3(0.7, 0.0, 0.7).normalized()
+		pc.set_process(false)
+		await _place(c, side, 3.2, 0.05)
+		await _frames(3)
+		await _shot("P" + kind, 0, "perched")
+		pc.set_process(true)
+		pc._check = 1.0
+		await _place(c, side, 6.0, 0.8)
+		await _frames(20)
+		await _shot("P" + kind, 1, "lift1")
+		await _frames(50)
+		await _shot("P" + kind, 2, "lift2")
+		await _place(c, side, 24.0, 6.0)
+		await _frames(30)
+		await _shot("P" + kind, 3, "away")
+		Engine.time_scale = 8.0
+		var guard := 0
+		while guard < 4000:
+			var up := false
+			for b in pc.birds:
+				if b.state != 0:
+					up = true
+			if not up:
+				break
+			await get_tree().process_frame
+			guard += 1
+		Engine.time_scale = 1.0
+		print(kind, " all down after ", guard, " frames, bird now at ", bird.pos)
+		await _place(bird.pos, side, 5.0, 0.1)
+		pc.set_process(false)
+		await _frames(3)
+		await _shot("P" + kind, 4, "landed")
+		pc.set_process(true)
+		pc._check = 0.0
+		# step away so the next kind starts clean
+		await _place(Vector3(40, 0, 100), side, 3.0, 0.0)
+		await _frames(10)

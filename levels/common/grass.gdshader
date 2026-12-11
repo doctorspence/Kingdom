@@ -15,6 +15,8 @@ global uniform float wetness;  // 0 dry .. 1 soaked (set by DayNight)
 varying float v_patch;
 varying float v_gust;
 varying float v_hue;  // INSTANCE_CUSTOM.g: 0 yellow-olive clover, 0.5 normal, 1 deep green
+// Tithelands only (GrassField sets it when patchiness > 0): blades darken more in rain.
+uniform float rain_dark = 0.0;
 varying float v_dry;  // 0..1 extra dryness per tuft (INSTANCE_CUSTOM.r, set by GrassField.patchiness)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -65,7 +67,7 @@ void fragment() {
 	col *= mix(0.45, 1.0, smoothstep(0.0, 0.35, h));
 	// Gusts lighten the blades a touch as they turn toward the sky.
 	col *= 1.0 + 0.1 * v_gust * h;
-	ALBEDO = col * (1.0 - 0.3 * wetness);
+	ALBEDO = col * (1.0 - (0.3 + rain_dark) * wetness);
 	ROUGHNESS = mix(0.85, 0.45, wetness);
 	SPECULAR = 0.05;
 	BACKLIGHT = vec3(0.04, 0.06, 0.03) * (0.3 + 0.7 * h);

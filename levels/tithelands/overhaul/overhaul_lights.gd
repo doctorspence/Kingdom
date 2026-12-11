@@ -32,7 +32,50 @@ func _ready() -> void:
 		get_tree().create_timer(0.8).timeout.connect(_add_window_pools)
 		get_tree().create_timer(1.0).timeout.connect(_add_distant_life)
 		get_tree().create_timer(1.0).timeout.connect(_darken_farm1)
+		get_tree().create_timer(1.2).timeout.connect(_find_day_lamps)
+	process_priority = 100  # after WindowLights, so the day window glow below wins over its "off by day"
+	_add_day_fill()
 	set_process(true)
+
+
+var _fill: OmniLight3D
+var _day_lamps: Array[OmniLight3D] = []
+
+
+## Round 4: the one weak warm fill over the green and the alehouse yard (no shadow).
+func _add_day_fill() -> void:
+	var f: Array = DATA.DAY_FILL
+	_fill = OmniLight3D.new()
+	_fill.light_color = f[3]
+	_fill.light_energy = f[4]
+	_fill.omni_range = f[5]
+	_fill.omni_attenuation = 0.9
+	_fill.shadow_enabled = false
+	_fill.light_volumetric_fog_energy = 0.0
+	_fill.light_specular = 0.0
+	add_child(_fill)
+	_fill.position = Vector3(f[0], _ground(f[0], f[2]) + float(f[1]), f[2])
+
+
+## The WindowLights lamps of the occupied cottages (never freed: WindowLights loops over them).
+func _find_day_lamps() -> void:
+	var wl := get_parent().get_node_or_null("DayNight/WindowLights")
+	if wl == null:
+		return
+	var best := {}
+	for l in wl.get_children():
+		if not (l is OmniLight3D):
+			continue
+		var p := (l as Node3D).global_position
+		for i in DATA.WINDOW_HOUSES.size():
+			var h: Array = DATA.WINDOW_HOUSES[i]
+			if Vector2(p.x, p.z).distance_to(Vector2(h[0], h[1])) < 9.0:
+				# At most one lamp per cottage by day (perf): the one nearest the road (smallest |x|).
+				if not best.has(i) or absf(p.x) < absf((best[i] as Node3D).global_position.x):
+					best[i] = l
+				break
+	for i: int in best:
+		_day_lamps.append(best[i])
 
 
 ## Night pools: [Decal, kind, flicker_phase, flickers]
@@ -193,7 +236,7 @@ func _add_omni(e: Array) -> void:
 
 ## Tame every light under `root` (no shadows, capped, fading with distance) and remember it.
 func _register(root: Node, opts: Dictionary) -> void:
-	var entry := {"night": opts.get("night", false), "lights": [], "fx": []}
+	var entry := {"night": opts.get("night", false), "dusk": opts.get("dusk", false), "lights": [], "fx": []}
 	var lights: Array = root.find_children("*", "Light3D", true, false)
 	if root is Light3D:
 		lights.append(root)
@@ -226,6 +269,16 @@ func _process(_delta: float) -> void:
 	for c: Array in _clearings:
 		(c[0] as FogMaterial).density = c[1] * open
 	var on := smoothstep(0.2, 0.9, DayNight.night) * (1.0 - DayNight.cave)
+	var dusk_on := smoothstep(0.04, 0.4, DayNight.night) * (1.0 - DayNight.cave)
+	var day := (1.0 - smoothstep(0.1, 0.6, DayNight.night)) * (1.0 - DayNight.cave)
+	if _fill != null:
+		_fill.visible = day > 0.01
+		_fill.light_energy = float(DATA.DAY_FILL[4]) * day
+	for l in _day_lamps:
+		var want: float = 2.6 * DATA.WINDOW_DAY * day
+		if want > l.light_energy:
+			l.visible = true
+			l.light_energy = want
 	if _cards != null:
 		(_cards.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("night", on)
 		_cards.visible = on > 0.01
@@ -243,13 +296,14 @@ func _process(_delta: float) -> void:
 			if p[3]:
 				f = 0.86 + 0.14 * sin(t * 9.0 + p[2]) * sin(t * 5.3 + p[2] * 2.0)
 			(p[0] as Decal).emission_energy = POOLS.energy(p[1]) * on * f
+	_dusk_lamps(dusk_on)
 	if is_equal_approx(on, _on_last):
 		return
 	_on_last = on
 	for p: Array in _pools:
 		(p[0] as Decal).visible = on > 0.01
 	for entry: Dictionary in _lamps:
-		if not entry["night"]:
+		if not entry["night"] or entry["dusk"]:
 			continue
 		for pair: Array in entry["lights"]:
 			var l := pair[0] as Light3D
@@ -260,6 +314,28 @@ func _process(_delta: float) -> void:
 				l.set("base_energy", e)
 		for p in entry["fx"]:
 			p.emitting = on > 0.01
+
+
+var _dusk_last := -1.0
+
+
+## Lamps marked `dusk` (the alehouse lantern, the camp embers) come on early, from the first dusk.
+func _dusk_lamps(d: float) -> void:
+	if is_equal_approx(d, _dusk_last):
+		return
+	_dusk_last = d
+	for entry: Dictionary in _lamps:
+		if not entry["dusk"]:
+			continue
+		for pair: Array in entry["lights"]:
+			var l := pair[0] as Light3D
+			l.visible = d > 0.01
+			var e: float = pair[1] * d
+			l.light_energy = e
+			if l.get("base_energy") != null:
+				l.set("base_energy", e)
+		for p in entry["fx"]:
+			p.emitting = d > 0.01
 
 
 # ---- distant smoke and lights (round 2 item 4) ------------------------------

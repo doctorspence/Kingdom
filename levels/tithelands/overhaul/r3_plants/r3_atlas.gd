@@ -50,8 +50,8 @@ static func material() -> StandardMaterial3D:
 	m.backlight = Color(0.16, 0.2, 0.07)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	m.distance_fade_min_distance = 0.35
-	m.distance_fade_max_distance = 1.0
+	m.distance_fade_min_distance = 0.05
+	m.distance_fade_max_distance = 0.3
 	_mat = m
 	return m
 
