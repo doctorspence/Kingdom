@@ -15,6 +15,12 @@ const SETS := {
 	"wizard": ["item_wizard_hat", "item_wizard_robe_top", "item_wizard_robe_bottom", "item_wizard_cloak"],
 	"mystic_hat": ["item_mystic_hat", "item_mystic_robe_top", "item_mystic_robe_skirt", "item_mystic_gloves", "item_mystic_shoes"],
 	"mystic_hood": ["item_mystic_hood", "item_mystic_robe_top", "item_mystic_robe_skirt", "item_mystic_gloves", "item_mystic_shoes"],
+	# sets named "monk..." are worn over the Mystic's base look (brown robe, bare body under it)
+	"monk": [],
+	"monk_chest": ["item_leather_body"],
+	"monk_legs": ["item_leather_breeches"],
+	"monk_leather": ["item_leather_body", "item_leather_breeches", "item_leather_gloves", "item_leather_boots"],
+	"monk_plate": ["item_platebody"],
 }
 const SLOT := {1: "head", 3: "chest", 5: "legs", 4: "hands", 6: "feet", 7: "cloak"}
 
@@ -52,7 +58,7 @@ func _run() -> void:
 		cm.add_child((load("res://assets/characters/mannequin/UAL1_Standard.glb") as PackedScene).instantiate())
 		world.add_child(cm)
 		cm.set_body(false)
-		cm.set_outfit(true, false)
+		cm.set_outfit(true, false, "mystic" if set_name.begins_with("monk") else "outcast")
 		for id in SETS[set_name]:
 			var item: ItemData = load("res://data/items/armor/%s.tres" % id)
 			var scene: PackedScene = load(Catalog_path(id))

@@ -237,3 +237,26 @@ The classic set is now real armor, built with the character kit (`assets/charact
 - **Not done yet:**
   - None of these items drop, sell or start on a character yet.
   - The set has not been checked while running.
+
+## 6d. The Mystic's base look: the monk robe (2026-12-10)
+
+New Mystic characters (class id `class_lamplighter`) no longer wear the Outcast clothes as their base look. Instead they wear a plain 12th-century monk's robe:
+- undyed brown wool, ankle length, with full sleeves to the wrist and a round neck
+- a hemp rope tied at the left hip
+- brown shoes
+- no hood or hat
+
+Pictures are in `ingame/base_*.png`.
+
+- **Bare body under the robe:** skin torso and shoulders, bare legs, and short linen braies.
+  - The robe hides as soon as chest or leg armor is worn, so armor covers the body instead of sitting over the robe.
+  - The torso hides under chest armor, and the legs and braies hide under leg armor. The shoes hide under boots, and the hair hides under head armor (hats excepted).
+- **Code:**
+  - `assets/characters/hero/hero_mystic.gd` builds the look.
+  - `Godot_console --headless --path . --script res://tools/build_hero.gd -- mystic` writes `hero_mystic.scn`. The first run needs an `--import` between two runs.
+  - `eq_outcast.gd LOOKS` and `CLASS_LOOK` choose the look per class. `CharacterModel.set_outfit(on, female, look)` wears it.
+- **Pictures:** `tests/run.gd -- visual_armor_fit <tag> monk` (also `monk_chest`, `monk_legs`, `monk_leather`, `monk_plate`).
+- **Not done:**
+  - The female body still wears the Outcast clothes as a Mystic.
+  - The bare torso's paint is rough: it shows painted stripes.
+  - The robe has not been checked while running.

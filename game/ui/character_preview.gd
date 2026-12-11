@@ -209,7 +209,7 @@ func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> Standa
 func show_player(player: Player) -> void:
 	if player == null or player.inventory == null:
 		return
-	_dress(player.inventory, player.net_body, player.net_color)
+	_dress(player.inventory, player.net_body, player.net_color, player.stats.class_data.id if player.stats and player.stats.class_data else &"")
 
 
 ## Dress the model from saved data, no live player needed (the main menu).
@@ -224,7 +224,7 @@ func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dict
 			inv.equip(it.uid)
 	else:
 		inv.load_dict(inventory_dict)
-	_dress(inv, body, color)
+	_dress(inv, body, color, class_id)
 
 
 ## The whole screen is the hall (main menu): the camera stands back so the hero
@@ -266,7 +266,8 @@ func use_hall_framing() -> void:
 		_vp.add_child(sconce)
 
 
-func _dress(inv: Inventory, net_body: int, net_color: int) -> void:
+func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"") -> void:
+	var look: String = preload("res://assets/equipment/eq_outcast.gd").look_for(class_id)
 	var main := inv.main_hand()
 	var off := inv.off_hand()
 	var weapon: WeaponData = main.base.weapon if main and main.base.weapon else null
@@ -275,7 +276,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int) -> void:
 	for s in ["head", "shoulders", "chest", "legs", "hands", "feet", "cloak"]:
 		var it: ItemInstance = inv.equipped.get(s)
 		armor[s] = it.base.model_scene if it and it.base.model_scene else null
-	var key := "%d/%d/%s/%s/%s" % [net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
+	var key := "%s/%d/%d/%s/%s/%s" % [look, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
 	if key == _look_key and _model:
 		return
 	_look_key = key
@@ -293,7 +294,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int) -> void:
 	if shield and shield.visual_scene:
 		_model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	_model.set_body(net_body == 1)
-	_model.set_outfit(true, net_body == 1)
+	_model.set_outfit(true, net_body == 1, look)
 	for s in armor:
 		_model.set_armor(s, armor[s])
 	_model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
