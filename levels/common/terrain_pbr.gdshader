@@ -51,6 +51,9 @@ uniform float strata_height = 0.85;  // meters per bed
 uniform float normal_strength = 1.0;
 global uniform float wetness;  // 0 dry .. 1 soaked (set by DayNight)
 uniform float blend_sharpness = 3.0;
+// Tithelands only (set on a duplicate of the material by tithelands_land.gd; 0 = the old look everywhere else):
+// the road layer is browned and darkened so it melts into the ruts ribbon's rim, and the ground drinks more rain.
+uniform float tithe_mode = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -124,6 +127,7 @@ void fragment() {
 	float rd = lane ? UV2.y - 100.0 : UV2.y;
 	float rut = (1.0 - smoothstep(0.12, 0.3, abs(rd - 0.8))) * (0.75 + 0.25 * n3);
 	path = mix(path, mud * 0.75, rut * 0.65);
+	path = mix(path, mix(path, mud * 0.85, 0.6) * vec3(0.8, 0.74, 0.68), tithe_mode);
 	if (lane) {
 		path = mix(path, grass * 0.85, (1.0 - smoothstep(0.2, 0.45, rd)) * 0.6 * smoothstep(0.35, 0.7, n2 + 0.3));
 	}
@@ -177,7 +181,7 @@ void fragment() {
 	// Rock takes over the more it is a rock vertex (steep ground or pits).
 	vec3 n_world = normalize(mix(ground_n, rock_normal, w.w));
 
-	ALBEDO = (grass * w.x + mud * w.y + path * w.z + rock * w.w) * (1.0 - 0.35 * wetness);
+	ALBEDO = (grass * w.x + mud * w.y + path * w.z + rock * w.w) * (1.0 - (0.35 + 0.22 * tithe_mode) * wetness * (1.0 - 0.6 * w.w * tithe_mode));
 	ROUGHNESS = clamp(texture(grass_r, uv * grass_scale).r * w.x + texture(mud_r, uv * mud_scale).r * w.y
 			+ texture(path_r, uv * path_scale).r * w.z + rock_rough * w.w, 0.55, 1.0);
 	// Wet ground shines, most on mud and roads.

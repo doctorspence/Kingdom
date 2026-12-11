@@ -24,6 +24,7 @@ uniform float road_half = 2.75;
 uniform float span = 4.2;
 uniform float ditch = 0.0;
 uniform float strength = 1.0;
+global uniform float wetness;  // 0 dry .. 1 soaked (DayNight)
 
 varying vec3 wpos;
 
@@ -66,10 +67,10 @@ void fragment() {
 		float rd = abs(a - (0.85 + wob));
 		float rut = (1.0 - smoothstep(0.14, 0.42, rd)) * smoothstep(0.28, 0.5, n1 * 0.6 + n2 * 0.55);
 		float wet = rut * smoothstep(0.52, 0.8, n2);
-		col = mix(col, vec3(0.028, 0.02, 0.014), rut);
-		col = mix(col, vec3(0.04, 0.045, 0.05), rut * smoothstep(0.55, 0.75, n2) * smoothstep(0.45, 0.6, n3));
+		col = mix(col, mix(vec3(0.085, 0.06, 0.04), vec3(0.028, 0.02, 0.014), wetness), rut);
+		col = mix(col, vec3(0.04, 0.045, 0.05), rut * smoothstep(0.55, 0.75, n2) * smoothstep(0.45, 0.6, n3) * wetness);
 		alpha = max(alpha, rut);
-		rough = mix(0.92, 0.08, wet);
+		rough = mix(0.92, 0.08, wet * wetness);
 		// a lip of dry earth on the outer edge of each rut
 		float lip = (1.0 - smoothstep(0.0, 0.16, abs(rd - 0.3))) * smoothstep(0.3, 0.55, n1 + n3 * 0.3) * (1.0 - rut);
 		col = mix(col, vec3(0.2, 0.15, 0.09), lip);
@@ -109,7 +110,7 @@ void fragment() {
 
 const ROAD_SHADER := """
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
 
 global uniform float wetness;  // 0 dry .. 1 soaked (DayNight)
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
@@ -167,9 +168,9 @@ void fragment() {
 	float gm = groove + (n4 - 0.5) * 0.4 + (n3 - 0.5) * 0.25 * (0.4 + groove);
 	float cut = smoothstep(0.3, 0.55, gm);
 	float deep = smoothstep(0.55, 1.0, groove + (n3 - 0.5) * 0.3);
-	vec3 floor_c = mud_c * vec3(0.55, 0.44, 0.36);
+	vec3 floor_c = mud_c * mix(vec3(0.74, 0.58, 0.44), vec3(0.5, 0.4, 0.32), wetness);
 	col = mix(col, floor_c, cut * 0.9);
-	col = mix(col, floor_c * 0.62, cut * deep * 0.7);
+	col = mix(col, floor_c * mix(0.84, 0.62, wetness), cut * deep * 0.7);
 	float lipm = smoothstep(0.1, 0.28, gm) * (1.0 - smoothstep(0.28, 0.48, gm));
 	col += dirt_c * vec3(0.3, 0.25, 0.2) * lipm * (0.5 + 0.7 * smoothstep(0.3, 0.7, n2)) * (1.0 - 0.5 * wetness);
 	// grass creeping onto the edges: tongues and tufts, strongest at the rim
@@ -195,8 +196,8 @@ void fragment() {
 		float r1 = texture(noise_tex, w * 0.9 + t).r;
 		float r2 = texture(noise_tex, w * 0.9 + vec2(0.37, 0.11) - t).r;
 		nmap = vec3(0.5 + (r1 - 0.5) * 0.5 * wet, 0.5 + (r2 - 0.5) * 0.5 * wet, 1.0);
-		col = mix(col, vec3(0.085, 0.07, 0.058), water * 0.9);
-		rough = mix(rough, 0.07, water);
+		col = mix(col, mix(vec3(0.16, 0.115, 0.08), vec3(0.075, 0.062, 0.052), wet), water * 0.9);
+		rough = mix(rough, mix(0.55, 0.07, wet), water);
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
@@ -204,7 +205,6 @@ void fragment() {
 	NORMAL_MAP = nmap;
 	NORMAL_MAP_DEPTH = 1.0;
 	ALPHA = COLOR.a * (1.0 - 0.55 * tongue);
-	ALPHA_HASH_SCALE = 1.0;
 }
 """
 

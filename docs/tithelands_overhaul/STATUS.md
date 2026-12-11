@@ -53,3 +53,15 @@ Owner: "keep improving detail and everything". Built in its own worktree (branch
 - **Merged with main (2026-12-09):** main had moved the towpath under the lantern near the bridge; that lantern and its light pool moved to (-10.5, 16.7). After the merge: `tithe_overhaul_check`, `zone_check`, `qa_tithe_r3` (cached load 12 s) and the 3-player net check pass. The first load after the merge rebuilds the caches (about 23 s once).
 - **Nits left:** verges dock leaves a little dithered up close; the verges cache ignores the tree layout in `tithelands.tscn` (clear it by hand if the trees are re-scattered); pale road-edge strip and grass darkening in rain not built (needs the terrain shader); the great-oak stone piles live in `outpost_layout.gd`. Not tested on two real PCs.
 - **Agents launched (models set explicitly):** technical-director (opus, team lead), world-designer (opus, audit), environment-artist ×3 (sonnet: env-A terrain/road, env-B grass/verges, env-C spawn dressing), lighting-atmosphere-artist (sonnet), architecture-artist (sonnet), creature-enemy-artist (sonnet, crows), qa-engineer (opus, review and recheck). The orchestrator found and fixed the road-edge patches.
+
+## Round 4 (2026-12-10)
+Plan: `ROUND4_PLAN.md`; canon audit: `ROUND4_AUDIT.md`; QA: `QA_REPORT.md` "Round 4" + "Recheck" (APPROVED).
+- **Perched crows** (`overhaul/r4_crows.gd`, `r4_crows/crow_kit.gd`): 37 crows on fence posts, wall tops, dead trees, cart and wall feet; lift within 9 m, migrate or circle back; roost at night; off in the Gullet. Signals `took_off` / `landed` (group `ambient_crows`).
+- **Small life** (`overhaul/r4_life.gd`): ground birds that flush at 6 m, brown hares that bolt at 10 m, moths at lanterns at night, flies at the camp yard and scorch, falling leaves.
+- **Ambient sound** (`overhaul/r4_sounds.gd`, `assets/audio/ambience/r4/`, synthesised CC0): crickets and an owl at night, birdsong and a dawn chorus by day, leaf rustle, crow caws/wing flaps and bird/hare rustles on events. All on the Ambience bus, separate from Music (separate sliders, saved on change).
+- **Ground/road** (env-D): feathered road rims, brown dry ruts (glossy only when wet), rain darkening of grass and earth, smaller spawn-view clumps.
+- **Dressing** (env-C): path wear, mossy stone piles, camp linen, tinted carts, varied dead trees.
+- **Lighting**: one warm window per cottage by day, alehouse lantern from dusk, a warm village fill, stronger camp embers, fog-tinted chimney smoke, faint dark far smoke.
+- Perf: spawn_north 90.8 % mean, camp_hearth 92-96 % of no-overhaul. Net check 68/21 PASS.
+- Known: the DT14 stone piles may be buried too deep to see; pale stone blocks by the oak bench at night (older dressing); sound quality needs an ear test; belt lantern brightness is an open owner question.
+- Agents: technical-director (opus), world-designer (opus), creature-enemy-artist (sonnet), environment-artist x3 (sonnet), gameplay-programmer (sonnet), lighting-atmosphere-artist (sonnet), qa-engineer (opus).

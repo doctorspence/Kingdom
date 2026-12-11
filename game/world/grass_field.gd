@@ -200,6 +200,17 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 				size_mult *= lerpf(1.0, 0.4, tramp)
 				cap = minf(cap, lerpf(3.0, 0.55, camp))
 				trample = tramp
+			# Round 4 (Tithelands only): the bare ground at the foot of the spawn view gets clumps of cropped turf
+			# and a few grass tufts, kept low inside the intro corridor (x -3..3, z -41..85 and x -3..1, z 103..121).
+			var sv_d := Vector2(x, z).distance_to(Vector2(-2.8, 110.0))
+			var sv := smoothstep(15.0, 7.0, sv_d) * smoothstep(1.8, 3.0, road_d)
+			if sv > 0.0:
+				var sclump := smoothstep(0.34, 0.6, _n_clump.get_noise_2d(x + 40.0, z - 25.0) * 1.8 + 0.5)
+				keep = maxf(keep, 0.95 * sv * sclump * patchiness)
+				var in_corridor := (absf(x) < 3.0 and z > -41.0 and z < 85.0) or (x > -3.0 and x < 1.0 and z > 103.0 and z < 121.0)
+				cap = minf(cap, 0.45 if in_corridor else 0.9)
+				if sclump > 0.0:
+					size_mult *= lerpf(1.0, 0.6, sv * sclump)
 		if rng.randf() > keep:
 			continue
 		# Under the trees the turf gives way to leaf litter: fewer, shorter tufts.
@@ -227,7 +238,7 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 			mm.set_instance_custom_data(i, Color(dryness[i], hue[i] * 0.5 + 0.5, 1.0, 0.0))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = material
+	mmi.material_override = _rain_material() if patchiness > 0.0 else material
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.visibility_range_end = (view_chunks + 0.5) * chunk_size
 	mmi.visibility_range_end_margin = chunk_size
@@ -300,3 +311,18 @@ func _vert(st: SurfaceTool, v: Vector3, height_factor: float, shade: float) -> v
 	st.set_color(Color(height_factor, shade, 0.0))
 	st.set_normal(Vector3.UP)
 	st.add_vertex(v)
+
+
+static var _rain_mat: Material
+static var _rain_src: Material
+
+
+## Tithelands only (patchiness > 0): a copy of the grass material whose blades darken more in rain.
+func _rain_material() -> Material:
+	if not (material is ShaderMaterial):
+		return material
+	if _rain_mat == null or _rain_src != material:
+		_rain_src = material
+		_rain_mat = material.duplicate()
+		(_rain_mat as ShaderMaterial).set_shader_parameter("rain_dark", 0.22)
+	return _rain_mat

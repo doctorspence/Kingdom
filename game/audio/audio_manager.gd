@@ -16,6 +16,8 @@ const DEFAULTS := {&"Master": 0.8, &"Music": 0.6, &"Effects": 0.9, &"Ambience": 
 signal volume_changed(group: StringName, value: float)
 
 var volumes := DEFAULTS.duplicate()
+## Where the volumes are saved (the checks point this at a throw-away file so your real settings.cfg is never touched).
+var settings_path: String = Net.SETTINGS_PATH
 
 
 func _init() -> void:
@@ -29,16 +31,20 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(Net.SETTINGS_PATH) == OK:
-		for g in GROUPS:
-			volumes[g] = clampf(float(cfg.get_value("audio", String(g), DEFAULTS[g])), 0.0, 1.0)
-	for g in GROUPS:
-		_apply(g)
+	load_saved()
 	# Every button in every menu clicks.
 	get_tree().node_added.connect(func(n: Node) -> void:
 		if n is BaseButton:
 			(n as BaseButton).pressed.connect(func() -> void: sfx(&"ui_click")))
+
+
+## Read the saved volumes from settings.cfg (the defaults for any not saved) and apply them. Runs at start.
+func load_saved() -> void:
+	var cfg := ConfigFile.new()
+	var found := cfg.load(settings_path) == OK
+	for g in GROUPS:
+		volumes[g] = clampf(float(cfg.get_value("audio", String(g), DEFAULTS[g])), 0.0, 1.0) if found else float(DEFAULTS[g])
+		_apply(g)
 
 
 # --- Playing sound effects ---------------------------------------------------------
@@ -153,10 +159,10 @@ func save() -> void:
 	if not Net.save_settings_enabled:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(Net.SETTINGS_PATH)
+	cfg.load(settings_path)
 	for g in GROUPS:
 		cfg.set_value("audio", String(g), volumes[g])
-	cfg.save(Net.SETTINGS_PATH)
+	cfg.save(settings_path)
 
 
 func _apply(group: StringName) -> void:

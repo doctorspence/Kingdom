@@ -174,6 +174,51 @@ var view_wedges := [
 
 func setup(n: FastNoiseLite) -> void:
 	noise = n
+	_tithe_ground_material()
+
+
+## Round 4 (env-D): the Tithelands terrain gets its own copy of the shared terrain material with `tithe_mode` on
+## (browner road layer, more rain darkening). The shared resource, used by Highcrown and the Mire, is never touched.
+## Setting `SculptedTerrain.material` would queue a rebuild (and loop), so one frame after each bake the built
+## mesh instances that use the shared material are switched to the copy.
+static var _tithe_mat: Material
+static var _tithe_src: Material
+static var _tithe_pending := false
+
+
+func _tithe_ground_material() -> void:
+	var loop := Engine.get_main_loop()
+	if not (loop is SceneTree) or _tithe_pending:
+		return
+	_tithe_pending = true
+	(loop as SceneTree).process_frame.connect(_tithe_apply.bind(loop as SceneTree), CONNECT_ONE_SHOT)
+
+
+func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
+	_tithe_pending = false
+	var swapped := false
+	var seen := false
+	for t in tree.get_nodes_in_group(&"zone_terrain"):
+		if t.get("land") != self:
+			continue
+		var src: Material = t.get("material")
+		if not (src is ShaderMaterial):
+			continue
+		if _tithe_mat == null or _tithe_src != src:
+			_tithe_src = src
+			_tithe_mat = src.duplicate()
+			(_tithe_mat as ShaderMaterial).set_shader_parameter("tithe_mode", 1.0)
+		seen = true
+		for mi in t.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.material_override == src:
+				m.material_override = _tithe_mat
+				swapped = true
+			elif m.material_override == _tithe_mat:
+				swapped = true
+	if seen and not swapped and tries < 300:
+		_tithe_pending = true
+		tree.process_frame.connect(_tithe_apply.bind(tree, tries + 1), CONNECT_ONE_SHOT)
 
 
 ## Where the valley floor runs: the river's z at a given x.
