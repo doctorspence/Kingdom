@@ -378,6 +378,63 @@ function Send-Response($ctx, [int]$status, [string]$type, [string]$text) {
     $ctx.Response.OutputStream.Close()
 }
 
+# ---- Game wiki (tools/wiki) ----
+# The wiki page is tools/wiki/index.html. Its data comes from tools/wiki/build_wiki_data.py, which reads
+# the game's own files (data/enemies, data/classes...) each time, so the wiki is never out of date.
+$wikiDir = Join-Path $root "tools\wiki"
+$wikiPage = Join-Path $wikiDir "index.html"
+$wikiProposals = Join-Path $wikiDir "proposals.json"
+$script:wikiCache = $null
+$script:wikiCacheAt = [datetime]::MinValue
+
+function Get-WikiData {
+    if ($script:wikiCache -and ((Get-Date) - $script:wikiCacheAt).TotalSeconds -lt 5) { return @{ ok = $true; json = $script:wikiCache } }
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $py) { $py = Get-Command py -ErrorAction SilentlyContinue }
+    if (-not $py) { return @{ ok = $false; error = "Python isn't installed (or not on PATH), and the wiki needs it to read the game files." } }
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $py.Source
+    $psi.Arguments = "-I `"$(Join-Path $wikiDir 'build_wiki_data.py')`""
+    $psi.WorkingDirectory = $root
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $psi.CreateNoWindow = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    $errTask = $p.StandardError.ReadToEndAsync()
+    $outTask = $p.StandardOutput.ReadToEndAsync()
+    # The server answers one request at a time, so never wait on Python for more than 30 s.
+    if (-not $p.WaitForExit(30000)) { try { $p.Kill() } catch {}; return @{ ok = $false; error = "build_wiki_data.py took over 30 s and was stopped." } }
+    $out = $outTask.Result
+    if ($p.ExitCode -ne 0) { return @{ ok = $false; error = "build_wiki_data.py failed:`n$($errTask.Result)" } }
+    $script:wikiCache = $out
+    $script:wikiCacheAt = Get-Date
+    return @{ ok = $true; json = $out }
+}
+
+$fileTypes = @{ ".png" = "image/png"; ".jpg" = "image/jpeg"; ".jpeg" = "image/jpeg"; ".webp" = "image/webp"; ".svg" = "image/svg+xml"; ".md" = "text/plain; charset=utf-8" }
+
+function Send-ProjectFile($ctx, [string]$relPath) {
+    # Pictures and .md documents from the project folder, read-only. Nothing outside the project,
+    # nothing hidden (.git, .claude), and only the file types above.
+    $ext = [IO.Path]::GetExtension($relPath).ToLowerInvariant()
+    if (-not $fileTypes.ContainsKey($ext) -or $relPath -match '(^|[\\/])\.' ) { Send-Response $ctx 404 "text/plain" "Not found"; return }
+    try { $full = [IO.Path]::GetFullPath((Join-Path $root $relPath)) } catch { Send-Response $ctx 404 "text/plain" "Not found"; return }
+    if (-not $full.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        Send-Response $ctx 404 "text/plain" "Not found"; return
+    }
+    $bytes = [IO.File]::ReadAllBytes($full)
+    $ctx.Response.StatusCode = 200
+    $ctx.Response.ContentType = $fileTypes[$ext]
+    $ctx.Response.Headers["Cache-Control"] = if ($ext -eq ".md") { "no-store" } else { "max-age=60" }
+    $ctx.Response.Headers["X-Content-Type-Options"] = "nosniff"
+    if ($ext -eq ".svg") { $ctx.Response.Headers["Content-Security-Policy"] = "script-src 'none'" }
+    $ctx.Response.ContentLength64 = $bytes.Length
+    $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+    $ctx.Response.OutputStream.Close()
+}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Prefixes.Add("http://127.0.0.1:$Port/")
@@ -412,6 +469,32 @@ while ($listener.IsListening) {
                 $script:stateCacheAt = Get-Date
             }
             Send-Response $ctx 200 "application/json" $script:stateCache
+        } elseif ($req.HttpMethod -eq "GET" -and ($path -eq "/wiki" -or $path -eq "/wiki/")) {
+            $html = [IO.File]::ReadAllText($wikiPage).Replace("__TOKEN__", $token)
+            Send-Response $ctx 200 "text/html; charset=utf-8" $html
+        } elseif ($req.HttpMethod -eq "GET" -and $path -eq "/api/wiki") {
+            $w = Get-WikiData
+            if ($w.ok) { Send-Response $ctx 200 "application/json; charset=utf-8" $w.json } else { Send-Response $ctx 500 "text/plain; charset=utf-8" $w.error }
+        } elseif ($req.HttpMethod -eq "GET" -and $path -eq "/api/wiki/proposals") {
+            $json = if (Test-Path $wikiProposals) { [IO.File]::ReadAllText($wikiProposals) } else { "[]" }
+            Send-Response $ctx 200 "application/json; charset=utf-8" $json
+        } elseif ($req.HttpMethod -eq "GET" -and $path.StartsWith("/files/")) {
+            Send-ProjectFile $ctx ([Uri]::UnescapeDataString($path.Substring(7)))
+        } elseif ($req.HttpMethod -eq "POST" -and $path -eq "/api/wiki/proposals") {
+            $origin = $req.Headers["Origin"]
+            if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {
+                Send-Response $ctx 403 "text/plain" "Not allowed. Reload the wiki page."; continue
+            }
+            $reader = New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)
+            $text = $reader.ReadToEnd()
+            # Only a list of {id, field, from, to...} changes, kept small.
+            $parsed = $null
+            try { $parsed = ConvertFrom-Json $text } catch {}
+            if ($text.Length -gt 200000 -or -not $text.TrimStart().StartsWith("[") -or ($null -eq $parsed -and $text.Trim() -ne "[]")) {
+                Send-Response $ctx 400 "text/plain" "Not a list of changes."; continue
+            }
+            [IO.File]::WriteAllText($wikiProposals, $text, (New-Object Text.UTF8Encoding $false))
+            Send-Response $ctx 200 "application/json" '{"ok":true}'
         } elseif ($req.HttpMethod -eq "POST" -and ($path -in @("/api/task", "/api/retry", "/api/open", "/api/login"))) {
             $origin = $req.Headers["Origin"]
             if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {

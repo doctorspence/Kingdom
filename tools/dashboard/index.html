@@ -61,12 +61,18 @@
   .acct button { width: auto; margin: 0; padding: 3px 12px; font-size: 12px; }
   .acct-tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid #36475a; color: var(--blue); white-space: nowrap; }
   #acctHint.warn { color: var(--amber); }
+  .ws { display: flex; gap: 6px; }
+  .ws a { font-size: 12px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); text-decoration: none; }
+  .ws a.on { border-color: #5c5133; color: var(--accent); background: rgba(195,164,91,.08); }
+  .ws a:hover { border-color: var(--accent); }
+  #prefillNote { display: none; margin-top: 8px; font-size: 12px; color: var(--amber); }
 </style>
 </head>
 <body>
 <header>
   <h1>KINGDOM · TEAM</h1>
   <span class="sub">Agents, what they're doing, and new tasks</span>
+  <nav class="ws"><a href="/" class="on">Team</a><a href="/wiki">Game wiki</a></nav>
   <span id="updated">loading…</span>
 </header>
 <div id="accounts"></div>
@@ -97,6 +103,7 @@
           <option value="manual">Ask me: asks before every action</option>
         </select>
         <div class="hint">It starts as a new background Claude Code session (not in the Claude app's sidebar). When it needs your approval it turns red here with an <b>Open</b> button that opens it in a terminal window.</div>
+        <div id="prefillNote">Filled in from the game wiki. Check it, then press Start task.</div>
         <button id="go" type="submit">Start task</button>
         <div id="result"></div>
       </form>
@@ -137,6 +144,18 @@ function ago(iso) {
 }
 const modelBadge = m => `<span class="badge ${esc((m||"").includes("opus")?"opus":(m||"").includes("sonnet")?"sonnet":"")}">${esc(m || "?")}</span>`;
 let agentsLoaded = false;
+// A task handed over from the game wiki (e.g. "apply these balance changes"): fill the form, never start it by itself.
+let prefillAgent = "";
+try {
+  const pre = JSON.parse(localStorage.getItem("kingdomTaskPrefill") || "null");
+  if (pre) {
+    localStorage.removeItem("kingdomTaskPrefill");
+    document.getElementById("title").value = (pre.title || "").slice(0, 80);
+    document.getElementById("prompt").value = pre.prompt || "";
+    prefillAgent = pre.agent || "";
+    document.getElementById("prefillNote").style.display = "block";
+  }
+} catch (e) {}
 const dotClass = s => s === "working" ? "working" : s === "finished" ? "finished" : String(s).startsWith("needs you") ? "needs" : "stalled";
 // An Open button: a terminal window attached to the task, to answer it or talk to it.
 const openBit = (r, quiet) => r.canOpen || (r.kind === "background" && r.id)
@@ -265,7 +284,7 @@ async function refresh() {
       sel.innerHTML = `<optgroup label="Team">` + team.map(a => `<option value="${esc(a.name)}">${esc(a.name)} (${esc(a.model)})</option>`).join("") + `</optgroup>` +
         `<option value="">No agent: a normal Claude Code session</option>` +
         `<optgroup label="Older studio">` + older.map(a => `<option value="${esc(a.name)}">${esc(a.name)} (${esc(a.model)})</option>`).join("") + `</optgroup>`;
-      sel.value = "technical-director";
+      sel.value = prefillAgent || "technical-director";
       agentsLoaded = true;
     }
     const waitingNow = sessions.filter(s => s.status === "waiting");

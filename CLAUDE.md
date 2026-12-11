@@ -27,6 +27,7 @@ Before working on an area, read its doc:
 | Art and audio shopping list | `ART_NEEDS.md` |
 | Checklist by phase, playtest (🧪) items | `TODO.md` |
 | The development team: 12 agents in `.claude/agents/` (see "Agent team" below) | `KINGDOM_AGENT_WORKFLOW.md` |
+| The game wiki in the team dashboard (characters, monsters, locations, attribute matrix; `tools/wiki/`, portraits by `tests/visual_wiki_portraits.gd`) | `KINGDOM_AGENT_WORKFLOW.md` section K |
 | The older AI studio (`kingdom-*` agents) and its board | `AGENT_STUDIO.md` + `AGENT_BOARD.md` |
 | ChatGPT ⇄ Claude bridge: inbox entry types, approval rule, outbox, game reports with screenshots, the scheduled check | `CHATGPT_BRIDGE.md` + `CLAUDE_OUTBOX.md` + `reports/LATEST.md` |
 | The opening cinematic (camera flight from the crypt to the player's shoulder; route, timing, voice-over) | `docs/INTRO_CINEMATIC.md` + `game/cinematic/intro_route.gd` |
