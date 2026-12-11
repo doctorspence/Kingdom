@@ -82,6 +82,14 @@ func _load() -> void:
 
 # --- Display ---------------------------------------------------------------------------
 
+## F11 flips fullscreen anywhere in the game (menus included), and remembers it.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and (event.physical_keycode == KEY_F11 or event.keycode == KEY_F11):
+		set_fullscreen(not fullscreen)
+		get_viewport().set_input_as_handled()
+
+
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	_apply_display()
