@@ -27,7 +27,7 @@ var river := {
 	"half_widths": PackedFloat32Array([5.0, 5.0, 5.5, 6.5, 6.0, 5.5, 5.0, 5.0, 5.0, 5.0, 5.0, 6.0, 8.5, 5.5, 5.0, 4.0, 3.8, 4.5, 5.0]),
 	"depths": PackedFloat32Array([1.3, 1.3, 1.2, 1.1, 0.6, 0.5, 0.9, 1.2, 1.3, 1.2, 1.1, 0.9, 0.45, 1.1, 1.3, 1.6, 1.7, 1.5, 1.4]),
 	"levels": PackedFloat32Array([6.9, 6.85, 6.8, 6.75, 6.72, 6.0, 5.92, 5.85, 5.75, 5.65, 5.6, 5.5, 5.4, 5.3, 5.2, 5.0, 4.7, 4.4, 4.2]),
-	"banks": PackedFloat32Array([5.0, 5.0, 5.0, 4.0, 4.0, 4.0, 4.0, 5.0, 6.0, 6.0, 5.0, 6.0, 9.0, 5.0, 4.0, 2.5, 2.0, 3.0, 5.0]),
+	"banks": PackedFloat32Array([3.0, 3.0, 3.5, 4.0, 4.0, 4.0, 4.0, 3.0, 3.0, 4.0, 5.0, 6.0, 9.0, 3.5, 3.0, 2.5, 2.0, 3.0, 3.5]),   # small = the land breaks off in a low cliff (see _relief)
 }
 
 # ---- roads: control points (curved through), width, shoulder (how far the
@@ -56,7 +56,7 @@ var roads := [
 
 # ---- narrow tracks (painted, they follow the ground).
 var tracks := [
-	{"points": PackedVector2Array([Vector2(-86, 8), Vector2(-66, -2), Vector2(-44, 8), Vector2(-22, 16), Vector2(-6, 14)])},       # towpath, mill to bridge
+	{"points": PackedVector2Array([Vector2(-86, 8), Vector2(-77, 9), Vector2(-66, 7), Vector2(-44, 10), Vector2(-24, 22), Vector2(-13, 23), Vector2(-6, 18)])},       # towpath, mill to bridge (along the top of the river cliff)
 	{"points": PackedVector2Array([Vector2(6, 12), Vector2(24, 4), Vector2(38, -4), Vector2(42, -16), Vector2(44, -26),
 		Vector2(56, -40), Vector2(72, -48), Vector2(90, -58), Vector2(108, -72), Vector2(118, -80)])},                             # over the ford to the raiders
 	{"points": PackedVector2Array([Vector2(-80, 42), Vector2(-92, 38), Vector2(-102, 34), Vector2(-108, 32)])},                    # to Hobb's hollow
@@ -65,6 +65,9 @@ var tracks := [
 	{"points": PackedVector2Array([Vector2(-150, -78), Vector2(-157, -56), Vector2(-160, -30), Vector2(-158, -4), Vector2(-152, 16)])}, # cliff-top path to the overlook
 	{"points": PackedVector2Array([Vector2(8, -50), Vector2(16, -50)])},                                                           # into the tithe yard
 	{"points": PackedVector2Array([Vector2(-45, 131), Vector2(-42, 138), Vector2(-41, 145), Vector2(-45, 151), Vector2(-49, 156)])},           # the sunken lane up to the chapel
+	{"points": PackedVector2Array([Vector2(-7, -121), Vector2(-11, -135), Vector2(-16, -140), Vector2(-22, -144), Vector2(-29, -146),
+		Vector2(-38, -150), Vector2(-48, -150), Vector2(-53, -150), Vector2(-60, -145), Vector2(-68, -140), Vector2(-75, -134), Vector2(-70, -128),
+		Vector2(-62, -125), Vector2(-57, -125), Vector2(-49, -124), Vector2(-42, -119), Vector2(-40, -118)])},   # a goat path round the back of the Knight's Gap west hill to its crown (an overlook)
 ]
 
 # ---- cuts: the quarry floor carved into the scarp, a bench along its north
@@ -116,17 +119,17 @@ var walls := [
 
 # ---- level spots: (x, z, radius, blend). Camps, the crag summit, the checkpoint
 # yard, the village green, and the two reserved sites.
-var flats := PackedVector4Array([
-	Vector4(-4, 111, 13, 6),      # village green
+var flats := PackedVector4Array([   # blends widened in the relief pass, so they sit into steeper ground
+	Vector4(-4, 111, 13, 12),      # village green
 	Vector4(105, 26, 19, 5),      # Watchtower Crag summit
-	Vector4(0, -108, 17, 6),      # Knights' checkpoint yard in the gap
+	Vector4(0, -108, 17, 12),      # Knights' checkpoint yard in the gap
 	Vector4(-112, 32, 9, 3),      # Hobb's hollow floor
-	Vector4(29, -33, 7, 4),       # ford camp
-	Vector4(122, -84, 13, 5),     # raiders' farmstead
-	Vector4(94, 86, 6, 4),        # woods camp south
-	Vector4(64, -55, 6, 4),       # woods camp middle
-	Vector4(102, -51, 6, 4),      # woods camp north
-	Vector4(40, 127, 7, 4),       # the camp hearth's yard
+	Vector4(29, -33, 7, 10),       # ford camp
+	Vector4(122, -84, 13, 12),     # raiders' farmstead
+	Vector4(94, 86, 6, 10),        # woods camp south
+	Vector4(64, -55, 6, 10),       # woods camp middle
+	Vector4(102, -51, 6, 10),      # woods camp north
+	Vector4(40, 127, 7, 10),       # the camp hearth's yard
 	Vector4(-152, 16, 5, 3),      # the overlook on the cliff top
 	Vector4(-48, 160, 11, 18),    # ruined chapel (built: props/chapel.tscn)
 	Vector4(150, -140, 9, 12),    # old barrow (built: props/barrow.tscn)
@@ -137,9 +140,18 @@ var clearings := PackedVector3Array([
 	Vector3(-112, 32, 12), Vector3(29, -33, 9), Vector3(122, -84, 15), Vector3(94, 86, 8), Vector3(64, -55, 8),
 	Vector3(102, -51, 8), Vector3(0, -108, 14), Vector3(12, -50, 8), Vector3(-92, 8, 7), Vector3(40, 127, 8),
 	Vector3(105, 26, 13), Vector3(-46, 90, 6), Vector3(-36, 114, 5), Vector3(-150, -98, 14),
+	# The felled clearing and the felling's trampled edges along Mill Lane (Gullet overhaul, area 0).
+	Vector3(-124, -78, 15), Vector3(-116, -64, 8), Vector3(-111, -54, 6),
 ])
 
 # Places kept clear of trees and rocks: (x, z, radius).
+# The felled clearing the quarry camp cut for timber (centre, radius), and the Mill Lane stretch
+# that is walled in by woods (weir to the clearing); see forest() and lane_woods().
+const FELLED := Vector2(-124.0, -78.0)
+const FELLED_R := 25.0
+var LANE_WOOD := PackedVector2Array([Vector2(-94, -20), Vector2(-100, -34), Vector2(-110, -52), Vector2(-118, -70), Vector2(-124, -86)])
+const LANE_WOOD_LEN := 72.6
+
 var keep_clear := PackedVector3Array([
 	Vector3(-49, 160, 15), Vector3(150, -140, 17), Vector3(-152, 16, 7), Vector3(-4, 111, 18),
 	Vector3(105, 26, 21), Vector3(0, -108, 19), Vector3(122, -84, 16), Vector3(-112, 32, 14),
@@ -147,9 +159,66 @@ var keep_clear := PackedVector3Array([
 	Vector3(94, 86, 11), Vector3(64, -55, 11), Vector3(102, -49, 14), Vector3(15, 64, 4),
 ])
 
+## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length,
+## eye above the ground]. Trees and tall plants in front of each are left out so it sees out.
+var view_wedges := [
+	[-152.0, 16.0, -60.0, 55.0, 70.0, 1.8],    # the scarp overlook: east over the mill, bridge and green, north-east to the castle
+	[105.0, 26.0, 45.0, 75.0, 70.0, 11.7],    # the watchtower's top (ladder 9.9 m): north and west over the valley
+	[-40.0, -118.0, 180.0, 40.0, 60.0, 1.8],  # Knight's Gap west hill: back south down the valley
+	[-40.0, -118.0, 0.0, 40.0, 60.0, 1.8],    # ...and north over the outpost to the castle
+	[-48.0, 148.0, 0.0, 50.0, 90.0, 1.8],     # in front of the ruined chapel: the whole valley and the castle
+	[-150.0, -121.0, 180.0, 55.0, 40.0, 1.8], # the quarry's north rim: down into the quarry
+	[-150.0, -121.0, -110.0, 35.0, 70.0, 1.8], # ...and east over the felling to the valley
+]
+
 
 func setup(n: FastNoiseLite) -> void:
 	noise = n
+	_tithe_ground_material()
+
+
+## Round 4 (env-D): the Tithelands terrain gets its own copy of the shared terrain material with `tithe_mode` on
+## (browner road layer, more rain darkening). The shared resource, used by Highcrown and the Mire, is never touched.
+## Setting `SculptedTerrain.material` would queue a rebuild (and loop), so one frame after each bake the built
+## mesh instances that use the shared material are switched to the copy.
+static var _tithe_mat: Material
+static var _tithe_src: Material
+static var _tithe_pending := false
+
+
+func _tithe_ground_material() -> void:
+	var loop := Engine.get_main_loop()
+	if not (loop is SceneTree) or _tithe_pending:
+		return
+	_tithe_pending = true
+	(loop as SceneTree).process_frame.connect(_tithe_apply.bind(loop as SceneTree), CONNECT_ONE_SHOT)
+
+
+func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
+	_tithe_pending = false
+	var swapped := false
+	var seen := false
+	for t in tree.get_nodes_in_group(&"zone_terrain"):
+		if t.get("land") != self:
+			continue
+		var src: Material = t.get("material")
+		if not (src is ShaderMaterial):
+			continue
+		if _tithe_mat == null or _tithe_src != src:
+			_tithe_src = src
+			_tithe_mat = src.duplicate()
+			(_tithe_mat as ShaderMaterial).set_shader_parameter("tithe_mode", 1.0)
+		seen = true
+		for mi in t.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.material_override == src:
+				m.material_override = _tithe_mat
+				swapped = true
+			elif m.material_override == _tithe_mat:
+				swapped = true
+	if seen and not swapped and tries < 300:
+		_tithe_pending = true
+		tree.process_frame.connect(_tithe_apply.bind(tree, tries + 1), CONNECT_ONE_SHOT)
 
 
 ## Where the valley floor runs: the river's z at a given x.
@@ -233,6 +302,7 @@ func natural(x: float, z: float) -> float:
 	# The west scarp: a cliff band, highest in the north, softening into a wooded slope in the south.
 	var sx := scarp_x(z)
 	var tall := lerpf(13.5, 4.0, smoothstep(40.0, 120.0, z))
+	tall = lerpf(tall, lerpf(19.0, 8.0, smoothstep(40.0, 120.0, z)), _quarry_free(x, z))   # relief pass: a higher scarp, the quarry as it was
 	# Where the quarry's side walls cut through the scarp, the noses are worn down into shoulders.
 	for nose: Vector2 in [Vector2(-133, -84), Vector2(-133, -116)]:
 		tall *= 1.0 - 0.55 * exp(-Vector2(x, z).distance_squared_to(nose) / 70.0)
@@ -254,7 +324,7 @@ func natural(x: float, z: float) -> float:
 	# Its north-east face over the river breaks into rock terraces (layered outcrops).
 	var steps := floorf(cs * 4.0) / 4.0 + smoothstep(0.72, 1.0, fposmod(cs * 4.0, 1.0)) / 4.0
 	cs = lerpf(cs, steps, 0.85 * smoothstep(106.0, 114.0, x) * (1.0 - smoothstep(14.0, 24.0, z)))
-	h += 13.0 * cs
+	h += 13.0 * cs + 5.0 * cs * (1.0 - smoothstep(20.0, 34.0, z)) * smoothstep(88.0, 100.0, x)   # relief pass: 5 m higher over the river; the south and west slopes (East Lane, the long way up) as they were
 	# Hobb's hollow: a sunken bowl by the river.
 	var hd := Vector2(x + 112.0, z - 32.0).length() / 16.0
 	h -= 3.5 * (1.0 - smoothstep(0.5, 1.0, hd))
@@ -280,6 +350,7 @@ func natural(x: float, z: float) -> float:
 	# The sunken lane to the chapel, worn deep into the ridge (deepest halfway up).
 	var hl := _line_dist(Vector2(x, z), holloway)
 	h -= 1.3 * sin(PI * clampf(hl.y, 0.0, 1.0)) * (1.0 - smoothstep(2.2, 6.0, hl.x))
+	h += _relief(x, z, dz)
 	# Beyond the playable square: hills close the horizon (but not across the north road,
 	# where Highcrown stands, nor where the river leaves).
 	var out := maxf(absf(x), absf(z)) - 182.0
@@ -287,6 +358,55 @@ func natural(x: float, z: float) -> float:
 		var open_north := exp(-pow(x / 70.0, 2.0)) * (1.0 if z < 0.0 else 0.0)
 		h += (10.0 * smoothstep(0.0, 90.0, out) + 0.05 * out) * (1.0 - open_north) + noise.get_noise_2d(x * 0.7, z * 0.7) * 4.0 * smoothstep(0.0, 40.0, out)
 	return h
+
+
+## Kept as it was round the quarry (its floors, ladder and the Gullet door are at fixed heights): 0 there, 1 away from it.
+func _quarry_free(x: float, z: float) -> float:
+	return smoothstep(45.0, 75.0, Vector2(x, z).distance_to(Vector2(-150.0, -100.0)))
+
+
+## Relief pass (TERRAIN_IMPROVEMENT_PLAN.md P4, owner 2026-12-06: "the land should change, not just a corner";
+## "a small cliff on each side of the river"). Added on top of the land above; only ever raises the ground.
+##  - The river runs in a trench: the valley floor stands about 5 m above the water and breaks off in a low
+##    cliff at the banks. At the bridge, the ford and the weir the floor ramps down instead, so they stay crossable.
+##  - The valley sides climb much higher: the village on a rise, the south ridge and chapel above it, the
+##    Knight's Gap hills as real hills with the road in a defile between, the East Woods ridge.
+func _relief(x: float, z: float, dz: float) -> float:
+	var d := absf(dz)
+	var p := Vector2(x, z)
+	# The river trench. Crossings: (centre, full radius, fade radius).
+	var cross := 0.0
+	for c: Vector4 in [Vector4(0, 2, 14, 34), Vector4(40, -14, 16, 36), Vector4(-96, -6, 18, 36)]:
+		cross = maxf(cross, 1.0 - smoothstep(c.z, c.w, p.distance_to(Vector2(c.x, c.y))))
+	var ramp := lerpf(1.2, 30.0, cross)
+	# Measured straight out from the river (not north-south), so the cliff follows the banks where it bends.
+	var dr := _line_dist(p, river.points).x
+	var lift := 5.0 * smoothstep(0.0, ramp, dr - 6.0)
+	# Valley sides: south up to the village and the ridge, north up to the gap.
+	if dz > 0.0:
+		lift += 9.0 * smoothstep(25.0, 150.0, d)
+	else:
+		lift += 7.0 * smoothstep(25.0, 110.0, d)
+	# The south ridge with the chapel, higher, the road keeping its saddle.
+	lift += 10.0 * exp(-pow((z - 162.0) / 18.0, 2.0)) * (1.0 - 0.75 * exp(-pow((x - 4.0) / 24.0, 2.0))) * (1.0 - 0.85 * exp(-pow((x + 44.0) / 20.0, 2.0)))   # a second, gentler saddle where the sunken lane climbs to the chapel
+	# Knight's Gap: the ridge higher, the hills either side much higher, the road in a defile.
+	var fade := 1.0 - smoothstep(110.0, 150.0, absf(x))
+	lift += 6.0 * exp(-pow((z + 120.0) / 18.0, 2.0)) * fade * (1.0 - 0.85 * exp(-pow(x / 18.0, 2.0)))
+	# The hills: broad and long east to west, their shoulders lumpy, so they stay green and wooded.
+	var lump := 1.0 + 0.3 * noise.get_noise_2d(x * 1.7 + 2100.0, z * 1.7)
+	lift += (6.0 * _ge(x, z, -50.0, -126.0, 58.0, 46.0) + 7.0 * _ge(x, z, 52.0, -122.0, 60.0, 46.0)) * lump
+	# The East Woods ridge.
+	lift += 9.0 * smoothstep(120.0, 190.0, x)
+	# Broad swells over open ground, not at the river.
+	lift += noise.get_noise_2d(x * 0.45 + 1200.0, z * 0.45) * 3.0 * smoothstep(15.0, 40.0, d)
+	return lift * _quarry_free(x, z)
+
+
+## A soft elliptical hump: 1 at the centre, falling off over rx (east-west) and rz (north-south).
+func _ge(x: float, z: float, cx: float, cz: float, rx: float, rz: float) -> float:
+	var dx := (x - cx) / rx
+	var dz := (z - cz) / rz
+	return exp(-(dx * dx + dz * dz) * 2.0)
 
 
 ## How thick the forest is (0..1) at a point.
@@ -307,7 +427,36 @@ func forest(x: float, z: float) -> float:
 	var dr := absf(z - river_z(x))
 	f = maxf(f, (0.28 + 0.2 * smoothstep(0.0, 120.0, x)) * (smoothstep(7.0, 10.0, dr) - smoothstep(13.0, 20.0, dr)))
 	# Thin the woods around the camps' approaches a little.
+	# Mill Lane's last stretch: dense enclosed woods from the weir, thinning, then the felled clearing
+	# the quarry camp has cut for its timber (Gullet overhaul, area 0).
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		f = maxf(f, 0.85 * lane_woods(x, z))
+		# A ragged edge: the woods run on toward the clearing, with tongues of trees reaching in and holes
+		# cut out, before the felling takes everything.
+		var cd := Vector2(x, z).distance_to(FELLED) + 7.0 * noise.get_noise_2d(x * 0.08 - 40.0, z * 0.08 + 70.0)
+		# Trees along the lane's verges survive deeper into the felling (the wood closes in on the lane
+		# longest), so the clearing is a reveal at the end of a tree-lined stretch, not heath from afar.
+		var lat := _line_dist(Vector2(x, z), LANE_WOOD).x
+		cd += 8.0 * smoothstep(4.0, 8.0, lat) * (1.0 - smoothstep(14.0, 22.0, lat))
+		f = minf(f, lerpf(0.03, 1.0, smoothstep(FELLED_R - 3.0, FELLED_R + 5.0, cd)))
 	return f
+
+
+## Mill Lane's woodland band (0..1): full from the weir to about (-112, -56), then receding as the
+## felling begins. Depth each side shrinks from about 36 m to 22 m. Not on the mill, the river or the quarry floor.
+func lane_woods(x: float, z: float) -> float:
+	var l := _line_dist(Vector2(x, z), LANE_WOOD)
+	var s := l.y * LANE_WOOD_LEN
+	var depth := lerpf(36.0, 22.0, smoothstep(30.0, 58.0, s))
+	var side := 1.0 - smoothstep(depth - 10.0, depth, l.x)
+	# Thinning: full woods carry on to about s=44, then a ragged band of half-cleared gaps (patches of
+	# standing trees between cut-over ground) before the felling takes everything.
+	var thin := smoothstep(40.0, 66.0, s)
+	var along := lerpf(1.0, 0.3, smoothstep(46.0, 70.0, s))
+	var patch := smoothstep(-0.25, 0.2, noise.get_noise_2d(x * 0.09 + 300.0, z * 0.09 - 120.0))
+	along *= lerpf(1.0, 0.3 + 0.7 * patch, thin)
+	var start := 1.0 - smoothstep(-24.0, -17.0, z)            # leaves the mill and the weir's banks alone
+	return side * along * start
 
 
 ## Extra ground data for the terrain shader: (leaf litter under the broadleaf
@@ -315,6 +464,9 @@ func forest(x: float, z: float) -> float:
 func ground_extra(x: float, z: float) -> Vector3:
 	var f := forest(x, z)
 	var litter := smoothstep(0.2, 0.65, f) * (0.75 + 0.25 * noise.get_noise_2d(x * 2.0 + 40.0, z * 2.0))
+	# The felled clearing: trampled dark earth under a mat of leaf litter, bark and chips, not bare pale ground.
+	var fd := Vector2(x, z).distance_to(FELLED)
+	litter = maxf(litter, (1.0 - smoothstep(FELLED_R - 9.0, FELLED_R + 2.0, fd)) * (0.7 + 0.3 * noise.get_noise_2d(x * 2.0 + 40.0, z * 2.0)))
 	# Warm sandstone: low down in the south of the scarp, the crag's skirt, the gorge banks.
 	var sand := 0.0
 	sand = maxf(sand, smoothstep(10.0, 60.0, z) * (1.0 - smoothstep(scarp_x(z) + 2.0, scarp_x(z) + 14.0, x)))
@@ -326,6 +478,8 @@ func ground_extra(x: float, z: float) -> Vector3:
 	# Worked stone: the quarry's cut faces and floor (block scars, pick marks, fresh pale stone).
 	var qd := maxf(absf(x + 150.0) - 21.0, absf(z + 100.0) - 16.0)
 	var worked := 1.0 - smoothstep(1.0, 5.0, qd)
+	# The quarry's dusty pale floor ends at the felled clearing: there the ground is trampled dark earth.
+	worked *= smoothstep(12.0, 24.0, fd)
 	return Vector3(clampf(litter, 0.0, 1.0), clampf(sand * (1.0 - worked), 0.0, 1.0), worked)
 
 
@@ -424,7 +578,11 @@ func bluebell(x: float, z: float) -> float:
 
 ## Foxglove: sparse spikes at wood edges, in clearings and on disturbed ground.
 func foxglove(x: float, z: float) -> float:
-	return (0.1 * _edge(forest(x, z)) + 0.18 * _disturbed(x, z)) * _patch(x, z, 77.0, -0.15)
+	var f := (0.1 * _edge(forest(x, z)) + 0.18 * _disturbed(x, z)) * _patch(x, z, 77.0, -0.15)
+	# Not on Mill Lane's verges (weir to quarry): a lone spike there read as a striped post (Gullet overhaul).
+	if x < -85.0 and x > -140.0 and z < -14.0 and z > -95.0:
+		f *= smoothstep(8.0, 12.0, _line_dist(Vector2(x, z), LANE_WOOD).x)
+	return f
 
 
 ## Wild garlic: damp shade by the brook and river.
@@ -443,7 +601,11 @@ func ivy(x: float, z: float) -> float:
 	var r := 0.0
 	for site: Vector2 in [Vector2(-50, 160), Vector2(150, -140), Vector2(-72, 58), Vector2(122, -84), Vector2(105, 26)]:
 		r = maxf(r, 0.5 * (1.0 - smoothstep(8.0, 20.0, p.distance_to(site))))
-	return maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	var iv := maxf(r, 0.12 * smoothstep(0.6, 0.85, forest(x, z)) * _patch(x, z, 140.0, 0.1))
+	# Old woodland along Mill Lane: more ivy on the floor under the trunks.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		iv = maxf(iv, 0.3 * smoothstep(0.35, 0.8, forest(x, z)) * _patch(x, z, 140.0, -0.1))
+	return iv
 
 
 ## Mushrooms and bracket fungus: shaded, damp corners where dead wood lies.
@@ -475,7 +637,11 @@ func cliffs(x: float, z: float) -> float:
 
 ## Fallen wood: in the woods.
 func deadwood(x: float, z: float) -> float:
-	return 0.04 + 0.35 * forest(x, z)
+	var d := 0.04 + 0.35 * forest(x, z)
+	# Mill Lane's old woodland: more fallen limbs and rotting trunks on the floor.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0:
+		d += 0.22 * smoothstep(0.3, 0.8, forest(x, z))
+	return d
 
 
 # ---- The Greenwood's trees (see GREENWOOD_OVERHAUL.md 7.1) ---------------------------
@@ -524,6 +690,23 @@ func tree_kind(x: float, z: float, roll: float) -> String:
 	var f := forest(x, z)
 	var dr := absf(z - river_z(x))
 	var p := Vector2(x, z)
+	# Mill Lane's old woodland: a mixed stand (not all broad oaks), in patches of birch and beech, with
+	# a few yews and dead snags (Gullet overhaul, area 0). Same band as lane_woods(); not the quarry brow.
+	if x < -52.0 and x > -175.0 and z < -14.0 and z > -110.0 and p.distance_to(Vector2(-150.0, -98.0)) > 32.0:
+		var n1 := noise.get_noise_2d(x * 0.06 + 500.0, z * 0.06 + 90.0)
+		var n2 := noise.get_noise_2d(x * 0.07 - 250.0, z * 0.07 + 640.0)
+		var thin := smoothstep(40.0, 66.0, _line_dist(p, LANE_WOOD).y * LANE_WOOD_LEN)
+		var lw: Array = [["yew", 0.05], ["birch", 0.12 + 0.2 * smoothstep(-0.1, 0.4, n1) + 0.08 * thin],
+				["beech", 0.1 + 0.2 * smoothstep(-0.1, 0.4, n2)], ["ash", 0.22], ["oak_dead", 0.06 + 0.06 * thin]]
+		var tot := 0.34
+		for e: Array in lw:
+			tot += float(e[1])
+		var rr := roll * tot
+		for e: Array in lw:
+			if rr < float(e[1]):
+				return e[0]
+			rr -= float(e[1])
+		return "oak"
 	# Ominous places: churchyard, barrow, quarry brow, a dark pocket deep in the East Woods.
 	var yew := 0.0
 	yew = maxf(yew, 0.9 * (1.0 - smoothstep(18.0, 34.0, p.distance_to(Vector2(-50, 160)))))
@@ -582,7 +765,7 @@ const SPAWN_CLEAR := [
 
 func _init() -> void:
 	for f: Vector4 in OL.PADS:
-		flats.append(f)
+		flats.append(Vector4(f.x, f.y, f.z, maxf(f.w, 10.0)))   # relief pass: wider blends into the steeper ground
 	for c: Vector3 in OL.YARDS:
 		clearings.append(c)
 	for c: Vector3 in OL.KEEP:
@@ -591,10 +774,30 @@ func _init() -> void:
 	roads.append(OL.road())
 	for s: Vector2 in SPAWN_CLEAR:
 		keep_clear.append(Vector3(s.x, s.y, 5.0))
+	keep_clear.append(Vector3(-131.0, -76.0, 7.0))  # woodcutters' work site A (architecture-artist: lean-to, sawpit, log sled)
+	keep_clear.append(Vector3(-106.0, -60.0, 3.5))  # woodcutters' work site B
 	keep_clear.append(Vector3(-166.5, -98.0, 7.0))  # the Gullet door
 	keep_clear.append(Vector3(-150.0, -86.0, 4.0))  # the quarry ladder
 	for lt: Array in landmark_trees:
 		keep_clear.append(Vector3(lt[1], lt[2], 6.0 if String(lt[0]).begins_with("oak_anc") else 3.5))
+
+
+## Round 3 T1 (env-A): low relief on the green, verges and field edges, baked into the height grid by
+## SculptedTerrain after roads, pads and cuts (see overhaul/r3_ground/relief.gd). Set false to bake the old ground.
+const RELIEF: GDScript = preload("res://levels/tithelands/overhaul/r3_ground/relief.gd")
+var tithe_relief := true
+
+
+func relief_apply(h: PackedFloat32Array, rd: PackedFloat32Array, rw: PackedFloat32Array, td: PackedFloat32Array,
+		pm: PackedFloat32Array, fp: PackedFloat32Array, n: int, half: float, cell: float, places: Array) -> PackedFloat32Array:
+	if not tithe_relief:
+		return h
+	return RELIEF.apply(self, h, rd, rw, td, pm, fp, n, half, cell, places)
+
+
+## Part of the terrain bake-cache key: the relief code lives in its own file.
+func cache_extra() -> String:
+	return RELIEF.source_code if tithe_relief else "norelief"
 
 
 ## How much of the woods here is fir rather than broadleaf (0..1).

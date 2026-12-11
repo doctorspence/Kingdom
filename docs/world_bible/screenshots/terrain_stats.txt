@@ -1,0 +1,16 @@
+Terrain survey, 2026-12-06T02:19:34, every 2 m. Slope bands by share of the zone's square.
+
+tithelands (364 m square, world origin y 0.0): ground 2.8 .. 32.7 m (range 29.9 m)
+  slope <5: 41%  5-15: 34%  15-30: 17%  30-45: 4%  >45: 3%
+  relief in 40 m <3 m: 10%  3-8 m: 42%  8-20 m: 47%  >20 m: 1%
+  playable inner square: 9% has under 3 m of relief within 40 m
+
+highcrown (460 m square, world origin y 5.0): ground 4.3 .. 50.8 m (range 46.5 m)
+  slope <5: 74%  5-15: 5%  15-30: 7%  30-45: 6%  >45: 8%
+  relief in 40 m <3 m: 44%  3-8 m: 15%  8-20 m: 27%  >20 m: 15%
+  playable inner square: 39% has under 3 m of relief within 40 m
+
+sallow_mire (400 m square, world origin y -7.5): ground -7.1 .. 33.3 m (range 40.4 m)
+  slope <5: 64%  5-15: 17%  15-30: 12%  30-45: 3%  >45: 4%
+  relief in 40 m <3 m: 58%  3-8 m: 9%  8-20 m: 26%  >20 m: 8%
+  playable inner square: 82% has under 3 m of relief within 40 m

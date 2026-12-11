@@ -1,13 +1,13 @@
 extends Node
 ## The open world (levels/realm/realm.gd, docs/approach/approach_plan.png), playing alone as the
-## host: the Tithelands, Highcrown and the Sallow Mire load side by side, with one player,
-## session, HUD and sky; you also walk out of the North Postern down the Postern Stair into the
-## Mire (no loading; the stretch by Highcrown's gorge stays walled so the castle can't be gone
-## round);
-## nothing walls the road where they meet and the ground meets without a step; you walk out of
-## the village's north gate over the border into the war camp with no loading (the same scene
-## all the way), and the map and exploration switch to Highcrown as you cross; Highcrown's
-## enemies are there; fast travel between the two zones' shrines doesn't load either.
+## host. Zones are streamed: only the zone you start in is loaded at first, with one player,
+## session, HUD and sky; Highcrown loads as you come near the village's north gate (the painted
+## castle on the skyline gives way to it); nothing walls the road where they meet and the ground
+## meets without a step; you walk out of the gate into the war camp with no loading, and the map
+## and exploration switch to Highcrown as you cross. The Mire loads as you come out of the North
+## Postern, and you walk down the Postern Stair into it (the stretch by Highcrown's gorge stays
+## walled); far behind you, the Tithelands is let go. Fast travel back to the Crossroads loads it
+## again and puts you there; Highcrown's underground is drawn where you can see it.
 ##   Godot_console --headless --path . --script res://tests/run.gd -- realm_check
 
 var _fails := 0
@@ -33,22 +33,36 @@ func _run() -> void:
 		return _end()
 	await _secs(2.0)
 	var realm := get_tree().current_scene
-	var tl := realm.get_node_or_null(^"Tithelands") as Node3D
-	var hc := realm.get_node_or_null(^"Highcrown") as Node3D
-	var mire := realm.get_node_or_null(^"SallowMire") as Node3D
-	_ok(tl != null and hc != null and mire != null, "the Tithelands, Highcrown and the Sallow Mire are all loaded")
-	if tl == null or hc == null or mire == null:
-		return _end()
-	_ok(mire.global_position.is_equal_approx(Net.ZONE_ORIGINS["sallow_mire"]), "the Mire lies at its place under the castle's north side %s" % mire.global_position)
-	_ok(hc.global_position.is_equal_approx(Net.ZONE_ORIGINS["highcrown"]), "Highcrown stands at its place in the world %s" % hc.global_position)
+	_ok(realm.call(&"is_loaded", "tithelands") and not realm.call(&"is_loaded", "highcrown") and not realm.call(&"is_loaded", "sallow_mire"),
+			"only the zone you start in is loaded at first (%s)" % [realm.get(&"zones").keys()])
 	for g in [&"game_session", &"day_night", &"player"]:
 		_ok(get_tree().get_nodes_in_group(g).size() == 1, "one %s (%d)" % [g, get_tree().get_nodes_in_group(g).size()])
 	_ok(realm.find_children("Hud", "", true, false).size() == 1, "one HUD")
-	_ok(tl.get_node_or_null(^"Highcrown") == null, "the stand-in castle on the Tithelands' skyline is gone (the real one is there)")
+	var tl: Node3D = realm.get(&"zones")["tithelands"]
+	var stand_in := tl.get_node_or_null(^"Highcrown") as Node3D
+	_ok(stand_in != null and stand_in.visible, "the painted castle stands on the skyline while Highcrown isn't loaded")
+
+	# Come to the village's north gate: Highcrown loads (you stay on your feet meanwhile).
+	var tt := tl.get_node(^"Terrain") as ZoneTerrain
+	_clear_enemies()
+	p.global_position = Vector3(0, tt.ground_y(Vector3(0, 0, -165)) + 0.3, -165)
+	p.velocity = Vector3.ZERO
+	var waited := await _until_loaded(realm, "highcrown", 60.0)
+	_ok(waited >= 0.0, "Highcrown loads as you come to the gate (%.1f s)" % waited)
+	if waited < 0.0:
+		return _end()
+	var hc: Node3D = realm.get(&"zones")["highcrown"]
+	_ok(hc.global_position.is_equal_approx(Net.ZONE_ORIGINS["highcrown"]), "Highcrown stands at its place in the world %s" % hc.global_position)
+	_ok(not stand_in.visible, "the painted castle gives way to the real one")
+	_ok(absf(p.global_position.y - tt.ground_y(p.global_position)) < 1.0, "you stayed on your feet while it loaded")
+	var pad_low := 1.0
+	for c: Node3D in hc.get_node(^"Places").get_children():
+		if c.has_meta(&"pad"):
+			pad_low = minf(pad_low, float(hc.get_node(^"Terrain").call(&"in_pad", c.position.x, c.position.z)))
+	_ok(pad_low > 0.9, "the ground is levelled under its shrines, as when it loads whole (%.2f)" % pad_low)
 
 	# The border on the road: no wall, and the ground meets without a step.
 	var space := p.get_world_3d().direct_space_state
-	var tt := tl.get_node(^"Terrain") as ZoneTerrain
 	var road_y := tt.ground_y(Vector3(0, 0, -176))
 	var q := PhysicsRayQueryParameters3D.create(Vector3(0, road_y + 1.2, -170), Vector3(0, road_y + 1.2, -200), 1)
 	q.exclude = [p.get_rid()]
@@ -65,10 +79,11 @@ func _run() -> void:
 			worst_x = x
 		x += 5.0
 	_ok(worst < 0.5, "the ground meets at the border without a step (worst %.2f m at x %.0f)" % [worst, worst_x])
-
+	await _secs(1.0)
 	var hc_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return hc.is_ancestor_of(e))
 	_ok(hc_enemies.size() > 20, "Highcrown's enemies are there (%d)" % hc_enemies.size())
-	# Walk north from inside the village, out of the gate, over the border, into the camp.
+
+	# Walk north out of the gate, over the border, into the camp.
 	_clear_enemies()
 	p.global_position = Vector3(0, tt.ground_y(Vector3(0, 0, -165)) + 0.3, -165)
 	p.velocity = Vector3.ZERO
@@ -96,11 +111,20 @@ func _run() -> void:
 	_ok(zones_seen == ["tithelands", "highcrown"], "the zone you're in changed as you crossed (%s)" % [zones_seen])
 	_ok(p.world_key().ends_with("/highcrown"), "exploration is filed under Highcrown now")
 	await _secs(1.0)
-	var hc_key := p.world_key()
-	_ok(p.exploration.revealed_fraction(hc_key) > 0.0, "the map uncovers Highcrown as you walk in")
+	_ok(p.exploration.revealed_fraction(p.world_key()) > 0.0, "the map uncovers Highcrown as you walk in")
 
-	# Out of the North Postern, down the Postern Stair, into the Mire.
+	# Out of the North Postern: the Mire loads; down the Postern Stair into it.
 	var ht := hc.get_node(^"Terrain") as ZoneTerrain
+	_clear_enemies()
+	var start := hc.to_global(Vector3(36, 0, -125))
+	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
+	p.velocity = Vector3.ZERO
+	waited = await _until_loaded(realm, "sallow_mire", 60.0)
+	_ok(waited >= 0.0, "the Sallow Mire loads as you come out of the North Postern (%.1f s)" % waited)
+	if waited < 0.0:
+		return _end()
+	var mire: Node3D = realm.get(&"zones")["sallow_mire"]
+	_ok(mire.global_position.is_equal_approx(Net.ZONE_ORIGINS["sallow_mire"]), "the Mire lies at its place under the castle's north side %s" % mire.global_position)
 	var mt := mire.get_node(^"Terrain") as ZoneTerrain
 	var worst_m := 0.0
 	var worst_mx := 0.0
@@ -118,7 +142,6 @@ func _run() -> void:
 	gq.exclude = [p.get_rid()]
 	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
 	_clear_enemies()
-	var start := hc.to_global(Vector3(36, 0, -125))
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
 	var foot := mire.to_global(Vector3(0, 0, 112))
@@ -143,25 +166,29 @@ func _run() -> void:
 	_ok(not fell, "never fell through the ground on the way")
 	_ok(zones_m == ["highcrown", "sallow_mire"], "the zone you're in changed as you went down (%s)" % [zones_m])
 	_ok(p.world_key().ends_with("/sallow_mire"), "exploration is filed under the Sallow Mire now")
+	await _secs(1.5)
+	_ok(not realm.call(&"is_loaded", "tithelands"), "the Tithelands, far behind you, is let go (%s)" % [realm.get(&"zones").keys()])
 	_clear_enemies()
 
-	# Fast travel between the two zones' shrines: no loading either.
-	var t_shrine := Shrine.by_id(get_tree(), &"crossroads")
-	var h_shrine := Shrine.by_id(get_tree(), &"hc_siege")
-	_ok(t_shrine != null and h_shrine != null, "both zones' shrines are loaded")
-	if t_shrine and h_shrine:
-		for s: Shrine in [t_shrine, h_shrine]:
-			var sz := ZoneTerrain.at(get_tree(), s.global_position)
-			p.exploration.discover_shrine("%s/%s" % [Net.world_name, sz.zone_id], s.shrine_id)
-		_clear_enemies()
-		await _secs(0.3)
-		var why := p.travel_to_zone_shrine("tithelands", "crossroads")
-		await _secs(0.5)
-		_ok(why == "" and p.global_position.distance_to(t_shrine.spawn_transform().origin) < 2.0 and get_tree().current_scene == scene_before,
-				"fast travel from Highcrown to the Crossroads, no loading (%s)" % (why if why != "" else "ok"))
+	# Fast travel to the Crossroads (the Tithelands isn't loaded): it loads, then you're there.
+	for s: Array in [["tithelands", &"crossroads"], ["highcrown", &"hc_siege"]]:
+		p.exploration.discover_shrine("%s/%s" % [Net.world_name, s[0]], s[1])
+	var why := p.travel_to_zone_shrine("tithelands", "crossroads")
+	var t_shrine: Shrine = null
+	for i in 600:
+		await _secs(0.1)
+		t_shrine = Shrine.by_id(get_tree(), &"crossroads")
+		if t_shrine and p.global_position.distance_to(t_shrine.spawn_transform().origin) < 2.0:
+			break
+	_ok(why == "" and t_shrine != null and p.global_position.distance_to(t_shrine.spawn_transform().origin) < 2.0 and get_tree().current_scene == scene_before,
+			"fast travel from the Mire to the Crossroads loads the Tithelands and puts you there (%s)" % (why if why != "" else str(p.global_position.round())))
 
 	# Highcrown's underground is drawn where you can see it, with the zone away from the origin.
 	_clear_enemies()
+	if not realm.call(&"is_loaded", "highcrown"):
+		realm.call(&"ensure", "highcrown")
+		await _until_loaded(realm, "highcrown", 60.0)
+	hc = realm.get(&"zones")["highcrown"]
 	for spot: Array in [["by the Midden drain", Vector3(-125.0, 8.3, -27.0)], ["in the Crypt Hall", Vector3(-68.4, -5.7, -16.0)]]:
 		p.global_position = hc.to_global(spot[1])
 		p.velocity = Vector3.ZERO
@@ -173,6 +200,17 @@ func _run() -> void:
 	_ok(DayNight.indoor_boxes.any(func(b: Array) -> bool: return (b[0] as AABB).has_point(cam.global_position)),
 			"the Crypt Hall counts as indoors for the light")
 	_end()
+
+
+## Seconds until the open world has that zone loaded, or -1 after `limit`.
+func _until_loaded(realm: Node, id: String, limit: float) -> float:
+	var t := 0.0
+	while t < limit:
+		if realm.call(&"is_loaded", id):
+			return t
+		await _secs(0.1)
+		t += 0.1
+	return -1.0
 
 
 func _ground(space: PhysicsDirectSpaceState3D, at: Vector3) -> float:

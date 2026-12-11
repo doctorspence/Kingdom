@@ -8,6 +8,9 @@ extends Node3D
 ## ground, turned to face down the slope and pushed into it: rock faces that
 ## break up smooth cliffs.
 
+## Overlooks: plants that would block a view from one are left out (see the land script's view_wedges).
+const OverlookViews := preload("res://game/world/overlook_views.gd")
+
 @export var terrain: SculptedTerrain
 ## Model ids in assets/nature (each id/id.gltf).
 @export var models: PackedStringArray = []
@@ -57,6 +60,14 @@ func _build() -> void:
 	var land: Object = terrain.land
 	if land == null or not land.has_method(layer):
 		return
+	# Built before with the same land, models and settings: load that (BakeScene).
+	var skey := scene_key()
+	if skey != "":
+		var held := BakeScene.load_holder(scene_kind(), skey)
+		if held:
+			placed = int(held.get_meta(&"placed", 0))
+			add_child(held)
+			return
 	_load_parts()
 	if _parts.is_empty():
 		return
@@ -100,6 +111,41 @@ func _build() -> void:
 		mmi.visibility_range_end_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mmi)
+	if skey != "":
+		var holder := Node3D.new()
+		holder.name = "BakedPlants"
+		holder.set_meta(&"placed", placed)
+		for c in get_children():
+			remove_child(c)
+			holder.add_child(c)
+		BakeScene.save(holder, scene_kind(), skey)
+		add_child(holder)
+
+
+# ---- the saved plants (BakeScene) ---------------------------------------------------------
+
+func scene_kind() -> String:
+	return "plants_%s_%s" % [terrain.zone_id if terrain else "", name]
+
+
+## Everything the built plants depend on, without loading the models (the streamer asks this
+## before the zone is added): the models by path and file date, the land and these settings.
+func scene_key() -> String:
+	if terrain == null:
+		return ""
+	if not collide and DisplayServer.get_name() == "headless":
+		return ""
+	if terrain.land == null:
+		terrain.height_at(0, 0)
+	var tk := terrain._cache_key()
+	if tk == "":
+		return ""
+	var dates: Array = []
+	for mp: String in models:
+		dates.append([mp, FileAccess.get_modified_time(mp) if mp.begins_with("res://") and FileAccess.file_exists(mp) else 0])
+	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/bake_scene.gd"], [tk, dates, layer, spacing,
+		density, scatter_seed, target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max,
+		road_band, collide, patch_size, tint, shadows, seen_from, position])
 
 
 func _cache_name() -> String:
@@ -114,9 +160,9 @@ func _placement_key() -> String:
 	var part_info: Array = []
 	for pt: Array in _parts:
 		part_info.append([pt[1], pt[2]])
-	return BakeCache.key(["res://game/world/plant_scatter.gd"], [tk, models, layer, spacing, density, scatter_seed,
+	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/overlook_views.gd"], [tk, models, layer, spacing, density, scatter_seed,
 		target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max, road_band,
-		collide, patch_size, part_info, global_position, bed_low])
+		collide, patch_size, part_info, _in_zone(), bed_low])
 
 
 ## Works out where every plant stands: {groups: {"part|patch x|patch z": multimesh
@@ -126,6 +172,7 @@ func _place(land: Object) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var half := terrain.size * 0.5 - 2.0
+	var views: Array = land.get("view_wedges") if land.get("view_wedges") != null else []
 	var patch := patch_size
 	var groups := {}
 	var dens_cache := {}
@@ -181,6 +228,8 @@ func _place(land: Object) -> Dictionary:
 			if target_size > 0.0:
 				var sz: Vector3 = part[2]
 				s *= target_size / maxf(sz.x, maxf(sz.y, sz.z))
+			if not views.is_empty() and cliff <= 0.0 and OverlookViews.blocks(terrain, views, p, h + (part[2] as Vector3).y * s):
+				continue
 			var base := h - sink * s
 			if bed_low and cliff <= 0.0:
 				var fr: float = maxf((part[2] as Vector3).x, (part[2] as Vector3).z) * s * 0.5

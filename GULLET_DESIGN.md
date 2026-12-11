@@ -239,3 +239,11 @@ Built as a gray-block pass (all art is placeholder), in these commits ("Gullet s
 - **Checks**: `gullet_check` (items, drop rates, eating, enemies, barrels, level, chest) and the rewritten `boss_check`.
 
 Not built yet, by choice: boss music and cave sounds specific to the quarry (the existing cave bed and boss track play), the named rare's final name and drops, souls/XP tuning, and everything in the numbers that needs a playtest.
+
+---
+
+## Overhaul (2026-12-01 brief)
+
+The owner approved a full entrance-to-boss **look-only** overhaul of the Gullet (`DESIGN_INBOX.md`, "2026-12-01: Gullet full environmental art overhaul plan"), from the forest road outside to Harl's chamber. It changes how things look (rock, timber, props, light, water), not the layout or the gameplay: everything in the sections above (areas, routes, encounters, loot, barrels, shortcuts, hidden chest, shrine, river slow, fog gate, boss) stays as it is.
+
+Stage 1 (the audit, viewpoints with before pictures, asset inventory and the plan for each area): `docs/gullet_overhaul/AUDIT.md`, `docs/gullet_overhaul/contact_sheet_before.jpg`. Viewpoints are shot with `tests/visual_gullet_overhaul.gd`.

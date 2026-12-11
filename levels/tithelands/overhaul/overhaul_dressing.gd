@@ -41,6 +41,8 @@ const DATA := [
 	preload("res://levels/tithelands/overhaul/dressing_r2_fields.gd"),
 	preload("res://levels/tithelands/overhaul/dressing_r2_walls.gd"),
 	preload("res://levels/tithelands/overhaul/dressing_r2_cottages.gd"),
+	# Round 3
+	preload("res://levels/tithelands/overhaul/dressing_r3_roadside.gd"),
 ]
 
 @export var terrain: ZoneTerrain
@@ -184,6 +186,8 @@ func _place_group(g: Array) -> void:
 		if n == null:
 			continue
 		var solid: bool = opts.get("solid", false)
+		if opts.has("tint"):
+			_tint(n, opts["tint"])
 		if not solid:
 			for b in n.find_children("*", "CollisionObject3D", true, false):
 				b.free()
@@ -216,6 +220,20 @@ func _place_group(g: Array) -> void:
 		instance_count += 1
 		if solid:
 			solid_count += 1
+
+
+## opts.tint: multiplies every surface's albedo (darker, mossier stones); materials are copied, never edited.
+func _tint(n: Node, tint: Color) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var mat := m.get_active_material(si)
+			if mat is BaseMaterial3D:
+				var c := (mat.duplicate() as BaseMaterial3D)
+				c.albedo_color = c.albedo_color * tint
+				m.set_surface_override_material(si, c)
 
 
 # ---- merging (draw calls) -------------------------------------------------------

@@ -76,6 +76,10 @@
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_cottages.gd" id="ov_r2_cottages"]
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_crows.gd" id="ov_r2_crows"]
 [ext_resource type="Script" path="res://levels/tithelands/overhaul/r2_bushes.gd" id="ov_r2_bushes"]
+[ext_resource type="Script" path="res://levels/tithelands/overhaul/r3_verges.gd" id="ov_r3_verges"]
+[ext_resource type="Script" path="res://levels/tithelands/overhaul/r4_crows.gd" id="ov_r4_crows"]
+[ext_resource type="Script" path="res://levels/tithelands/overhaul/r4_life.gd" id="ov_r4_life"]
+[ext_resource type="Script" path="res://levels/tithelands/overhaul/r4_sounds.gd" id="ov_r4_sounds"]
 [ext_resource type="Script" path="res://game/world/mist.gd" id="mist"]
 [ext_resource type="Script" path="res://game/world/enemy_sleep.gd" id="enemy_sleep"]
 [ext_resource type="Script" path="res://game/world/distance_cull.gd" id="dcull"]
@@ -90,6 +94,9 @@
 [ext_resource type="Resource" path="res://data/spawns/spawn_g_sword.tres" id="spawn_g_sword"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_g_pick.tres" id="spawn_g_pick"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_g_lookout.tres" id="spawn_g_lookout"]
+[ext_resource type="Script" path="res://game/world/forest_felling.gd" id="felling"]
+[ext_resource type="Script" path="res://game/world/logging_camp.gd" id="logcamp"]
+[ext_resource type="Script" path="res://game/world/felling_atmosphere.gd" id="felling_atmo"]
 
 [sub_resource type="BoxShape3D" id="edge_N"]
 size = Vector3(364, 80, 0.7)
@@ -1087,11 +1094,11 @@ code_ferns = false
 [node name="UndergroundCull" type="Node" parent="." unique_id=1034587490]
 script = ExtResource("ucull")
 underground = Array[NodePath]([NodePath("../Gullet")])
-surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood")])
+surface = Array[NodePath]([NodePath("../Mist"), NodePath("../StoryProps"), NodePath("../Bracken"), NodePath("../Brambles"), NodePath("../Holly"), NodePath("../Bluebells"), NodePath("../Foxgloves"), NodePath("../WildGarlic"), NodePath("../Sorrel"), NodePath("../Ivy"), NodePath("../Fungi"), NodePath("../Scree"), NodePath("../QuarryWorks"), NodePath("../Woods"), NodePath("../Oaks"), NodePath("../Grass"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Highcrown"), NodePath("../StoneWalls"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulCrows"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../OverhaulPerchCrows"), NodePath("../OverhaulLife"), NodePath("../OverhaulSounds"), NodePath("../Shrubs"), NodePath("../Ferns"), NodePath("../Weeds"), NodePath("../Boulders"), NodePath("../Deadwood"), NodePath("../ForestFelling"), NodePath("../LoggingCamp"), NodePath("../FellingAtmosphere")])
 
 [node name="DistanceCull" type="Node" parent="."]
 script = ExtResource("dcull")
-roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost")])
+roots = Array[NodePath]([NodePath("../Places"), NodePath("../StoryProps"), NodePath("../QuarryWorks"), NodePath("../Dressing"), NodePath("../OverhaulDressing"), NodePath("../OverhaulLights"), NodePath("../OverhaulFields"), NodePath("../OverhaulWalls"), NodePath("../OverhaulCottages"), NodePath("../OverhaulBushes"), NodePath("../OverhaulVerges"), NodePath("../TitheExtras"), NodePath("../StoneWalls"), NodePath("../Clutter"), NodePath("../Rocks"), NodePath("../Outpost"), NodePath("../LoggingCamp")])
 
 [node name="ShadowBudget" type="Node" parent="."]
 script = ExtResource("sbudget")
@@ -1183,6 +1190,18 @@ species_from_land = true
 
 [node name="QuarryWorks" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("qworks")
+terrain = NodePath("../Terrain")
+
+[node name="ForestFelling" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("felling")
+terrain = NodePath("../Terrain")
+
+[node name="LoggingCamp" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("logcamp")
+terrain = NodePath("../Terrain")
+
+[node name="FellingAtmosphere" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("felling_atmo")
 terrain = NodePath("../Terrain")
 
 [node name="Scree" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
@@ -1357,6 +1376,22 @@ terrain = NodePath("../Terrain")
 
 [node name="OverhaulBushes" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("ov_r2_bushes")
+terrain = NodePath("../Terrain")
+
+[node name="OverhaulVerges" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("ov_r3_verges")
+terrain = NodePath("../Terrain")
+
+[node name="OverhaulPerchCrows" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("ov_r4_crows")
+terrain = NodePath("../Terrain")
+
+[node name="OverhaulLife" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("ov_r4_life")
+terrain = NodePath("../Terrain")
+
+[node name="OverhaulSounds" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("ov_r4_sounds")
 terrain = NodePath("../Terrain")
 
 [node name="Mist" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]

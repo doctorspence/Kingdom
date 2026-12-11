@@ -40,7 +40,7 @@ static func groups() -> Array:
 	items.append(["hideout:Camp_Equipment/tent_small", 40.0, 135.0, 70.0, -0.35, {"scale": 0.85}])
 	items.append([P + "DT03_empty_sack", 45.6, 130.2, 100.0, 0.0])
 	items.append([P + "DT03_empty_sack", 44.3, 135.0, 10.0, 0.0])
-	items.append([P + "DT02_broken_crate", 44.5, 133.0, 60.0, 0.0, {"scale": 0.8}])
+	items.append([P + "DT02_broken_crate", 44.5, 133.0, 60.0, 0.0, {"scale": 0.8, "tint": Color(0.55, 0.5, 0.42)}])
 	# C4 S woodpile: gathered for the fire, never burned (solid, 2 of 3).
 	items.append(["outpost:blacksmith/BS13_firewood_stack", 36.0, 133.7, 40.0, 0.0])
 	items.append([P + "DT12_scattered_firewood", 37.6, 135.0, 70.0, 0.0])
@@ -49,6 +49,8 @@ static func groups() -> Array:
 	items.append([P + "DT20_abandoned_spear", 42.5, 121.8, 110.0, 0.0])
 	# C6 N hanging gear: a line of washing and torn cloth (north of the lane to the East Lane).
 	items.append(["outpost:cottages/CO08_clothesline", 38.6, 121.6, 0.0, 0.0])
+	# R4: the two bare posts get their washing back: cloths hung on the line, one torn rag fallen below (reads as a camp from the road).
+	items.append(["outpost:cottages/CO09_hanging_linen", 38.6, 121.6, 0.0, 0.0, {"tint": Color(0.62, 0.58, 0.5)}])
 	# C7 Barricade remnants: a hasty barricade, overturned, east and south.
 	items.append(["outpost:castle_approach/CP07_movable_timber_barricade", 51.9, 128.0, 90.0, 0.0, {"tilt": Vector3(70.0, 0.0, 0.0), "scale": 0.75}])
 	items.append(["outpost:castle_approach/CP07_movable_timber_barricade", 40.0, 139.9, 0.0, 0.0, {"tilt": Vector3(70.0, 0.0, 0.0), "scale": 0.75}])
@@ -88,4 +90,8 @@ static func decals() -> Array:
 		["damp", 36.0, 134.0, 0.0, 4.0, 3.0], ["damp", 44.0, 136.5, 30.0, 4.0, 3.0], ["damp", 48.0, 121.0, 80.0, 3.5, 3.0], ["damp", 33.0, 122.0, 40.0, 3.5, 3.0],
 		# the dragged trail toward the woods
 		["path_wear", 59.0, 124.5, 25.0, 6.0, 1.6], ["mud", 61.5, 123.0, 25.0, 2.4, 2.0],
+		# R4: a trampled path of short grass and bare earth from the road (24,120) to the camp ring (36,126)
+		["path_wear", 25.5, 120.8, 15.0, 4.5, 2.4], ["path_wear", 29.5, 122.4, 20.0, 4.5, 2.4],
+		["path_wear", 33.5, 124.2, 25.0, 4.5, 2.6], ["moss", 31.0, 119.8, 80.0, 3.0, 2.0],
 	]
+

@@ -287,6 +287,7 @@ func _build() -> void:
 				_hamlet(b, variant)
 		# Foundation moss: back on 2026-12-03 in a cheap form (own faceted domes, no Kit.MB.blob, so no
 		# non-finite normals; about 60-120 six-sided domes per cottage).
+		_weather(b, nm, variant)  # round 3 (T7): ivy, north-slope roof moss, sagging patched roofs
 		_foundation_moss(b, variant, MOSS_AMOUNT.get(nm, 0.6), nm)
 		var root := Node3D.new()
 		root.name = "R2_" + nm
@@ -362,6 +363,245 @@ func _cold_chimney(pl: Node3D) -> void:
 			(s as GPUParticles3D).emitting = false
 		if s is Node3D:
 			(s as Node3D).visible = false
+
+
+# ---- round 3: weathering (ivy, roof moss, sag and patches) -----------------------------------------------
+
+const SEEDS := [11, 23, 37, 41]
+const WALL_N := {"front": Vector3(0, 0, 1), "back": Vector3(0, 0, -1), "right": Vector3(1, 0, 0), "left": Vector3(-1, 0, 0)}
+
+
+## Roof numbers of a variant, replaying the kit's seeded draws (hx, hz, pitch): ridge height, slope length, pitch.
+func _roof(p: Dictionary, variant: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(SEEDS[variant]) * 7919 + 13
+	var hx := rng.randf_range(2.85, 3.2)
+	var hz := rng.randf_range(2.2, 2.45)
+	var pitch := deg_to_rad(rng.randf_range(48.0, 54.0))
+	if absf(hx - float(p.hx)) > 0.01 or absf(hz - float(p.hz)) > 0.01:
+		push_warning("OverhaulCottages: roof replay does not match PARAMS for variant %d" % variant)
+	return {"p": pitch, "yr": float(p.plate) + hz * tan(pitch), "S": (hz + 0.6) / cos(pitch)}
+
+
+## The wall (name) whose outward normal points most toward `dir` (world x/z), skipping `skip`.
+func _wall_toward(xf: Transform3D, dir: Vector3, skip := "") -> String:
+	var best := ""
+	var bd := -2.0
+	for w in WALL_N:
+		if w == skip:
+			continue
+		var n: Vector3 = xf.basis * (WALL_N[w] as Vector3)
+		var d := Vector3(n.x, 0, n.z).normalized().dot(dir.normalized())
+		if d > bd:
+			bd = d
+			best = w
+	return best
+
+
+## The gable (left/right wall) facing most toward `dir`.
+func _gable_toward(xf: Transform3D, dir: Vector3) -> String:
+	var dl := Vector3(xf.basis * (WALL_N["left"] as Vector3)).dot(dir)
+	var dr := Vector3(xf.basis * (WALL_N["right"] as Vector3)).dot(dir)
+	return "left" if dl > dr else "right"
+
+
+func _weather(b: Bld, nm: String, variant: int) -> void:
+	var r := _roof(b.p, variant)
+	# which roof slope faces north (world -z)
+	var pitch: float = r.p
+	var north := 1.0
+	var zn1: float = (b.xf.basis * Vector3(0, cos(pitch), sin(pitch))).z
+	var zn2: float = (b.xf.basis * Vector3(0, cos(pitch), -sin(pitch))).z
+	if zn2 < zn1:
+		north = -1.0
+	var moss_n := {"VillageW": 20, "VillageE": 12, "VillageS": 22, "Farm1": 28, "Farm2": 24, "HamletCottage": 36}
+	_roof_moss(b, r, north, int(moss_n.get(nm, 10)), true)
+	if nm == "HamletCottage" or nm == "Farm1" or nm == "Farm2":
+		_roof_moss(b, r, -north, 5 if nm != "Farm2" else 3, false)
+	match nm:
+		"VillageW":
+			_ivy(b, _gable_toward(b.xf, Vector3(-1, 0, 0)), variant, 1.0, [])
+		"Farm2":
+			var w := _gable_toward(b.xf, Vector3(-1, 0, 0))
+			# the round 2 tool shed on the right wall covers u 0.35..2.25 below 2.4
+			_ivy(b, w, variant, 0.95, [Rect2(0.35, 0.0, 1.9, 2.4)] if w == "right" else [])
+		"HamletCottage":
+			var w1 := _wall_toward(b.xf, Vector3(-1, 0, -1))
+			_ivy(b, w1, variant, 1.25, [])
+			_ivy(b, _wall_toward(b.xf, Vector3(-1, 0, -1), w1), variant, 0.4, [])
+		"VillageS":
+			_ivy(b, "back", variant, 0.4, [])
+	if nm == "Farm1":
+		_roof_patch(b, r, north, -1.2, 0.9, 1.0, 1.9, true)
+		_roof_patch(b, r, -north, 0.4, 0.8, 0.9, 1.7, false)
+		_roof_tufts(b, r, -north, 7)
+		_eave_prop(b, r, variant)
+	elif nm == "HamletCottage":
+		_roof_patch(b, r, north, 0.6, 1.0, 1.2, 2.2, false)
+		_roof_patch(b, r, -north, -1.6, 0.9, 1.1, 1.9, true)
+		_roof_tufts(b, r, north, 8)
+		_roof_tufts(b, r, -north, 5)
+
+
+func _roof_frame(r: Dictionary, sgn: float) -> Transform3D:
+	var pitch: float = r.p
+	var n := Vector3(0, cos(pitch), sgn * sin(pitch))
+	var down := Vector3(0, -sin(pitch), sgn * cos(pitch))
+	return Transform3D(Basis(n.cross(down), n, down), Vector3(0, float(r.yr), 0))
+
+
+## Moss clumps on a roof slope, thicker toward the eave and in the middle of the run.
+func _roof_moss(b: Bld, r: Dictionary, sgn: float, count: int, heavy: bool) -> void:
+	var f := _roof_frame(r, sgn)
+	var kx := f.basis.x.x
+	b.mb.push(f)
+	var S: float = r.S
+	for k in count:
+		var s := lerpf(0.7, S - 0.55, pow(b.mb.rng.randf(), 0.75))
+		var x := b.mb.rng.randf_range(-b.hx + 0.5, b.hx - 0.5)
+		var big := heavy and b.mb.rng.randf() < 0.45
+		var rx := b.mb.rng.randf_range(0.22, 0.42) * (1.5 if big else 1.0)
+		var rs := b.mb.rng.randf_range(0.15, 0.3) * (1.4 if big else 1.0)
+		Arch.dome(b.mb, Arch.roof_moss(), Vector3(x * kx, 0.45, s), Vector3(rx, b.mb.rng.randf_range(0.05, 0.09), rs), b.mb.rng.randf() * PI, 7)
+		if big:
+			for j in 2:
+				Arch.dome(b.mb, Arch.roof_moss(), Vector3((x + b.mb.rng.randf_range(-0.5, 0.5)) * kx, 0.45, s + b.mb.rng.randf_range(-0.3, 0.3)), Vector3(rx * 0.5, 0.06, rs * 0.6), b.mb.rng.randf() * PI, 6)
+	b.mb.pop()
+
+
+## A rectangle of fresher thatch laid over the old (ragged ends, lath ties); `hole` also leaves a torn gap showing rafters.
+func _roof_patch(b: Bld, r: Dictionary, sgn: float, x_c: float, w: float, s0: float, s1: float, hole: bool) -> void:
+	var f := _roof_frame(r, sgn)
+	var kx := f.basis.x.x
+	var mat: Material = Arch.fresh_thatch()
+	b.mb.push(f)
+	var n := maxi(3, int(w / 0.2))
+	for i in n:
+		var lx := (x_c + (i + 0.5) / n * w - w * 0.5) * kx
+		var a := s0 + b.mb.rng.randf_range(-0.12, 0.15)
+		var c := s1 + b.mb.rng.randf_range(-0.2, 0.12)
+		b.mb.box(mat, Vector3(lx, 0.5, (a + c) * 0.5), Vector3(w / n - 0.012, 0.07, c - a), Basis(Vector3.UP, b.mb.rng.randf_range(-0.03, 0.03)), 0.006)
+	for sl in [s0 + 0.15, s1 - 0.15]:
+		b.mb.box(b.wood, Vector3(x_c * kx, 0.56, sl), Vector3(w + 0.08, 0.04, 0.06), Basis(), 0.004)
+	if hole:
+		var hs := (s0 + s1) * 0.5 + 1.25
+		var hx := (x_c + w * 0.2) * kx
+		b.mb.box(b.soot, Vector3(hx, 0.46, hs), Vector3(0.75, 0.05, 0.55), Basis(Vector3.UP, 0.2), 0.01)
+		for k in 3:
+			b.mb.box(b.wood, Vector3(hx + (k - 1) * 0.22, 0.53, hs), Vector3(0.07, 0.07, 0.8), Basis(Vector3.UP, 0.04 * (k - 1)), 0.004)
+		var old: Material = Arch.building_mat("thatch_old")
+		for k in 9:
+			var a := TAU * k / 9.0 + b.mb.rng.randf_range(-0.2, 0.2)
+			var rr := b.mb.rng.randf_range(0.42, 0.58)
+			var p0 := Vector3(hx + cos(a) * 0.3, 0.6, hs + sin(a) * 0.24)
+			var p1 := Vector3(hx + cos(a) * rr, 0.74, hs + sin(a) * rr * 0.8)
+			Arch.bar(b.mb, old, p0, p1, 0.1, 0.06, Vector3.UP, 0.01)
+	b.mb.pop()
+
+
+## Straggling thatch hanging off the eave of a slope (a sagging, unkempt edge).
+func _roof_tufts(b: Bld, r: Dictionary, sgn: float, count: int) -> void:
+	var f := _roof_frame(r, sgn)
+	var kx := f.basis.x.x
+	var old: Material = Arch.building_mat("thatch_old")
+	b.mb.push(f)
+	var S: float = r.S
+	for k in count:
+		var x := b.mb.rng.randf_range(-b.hx + 0.4, b.hx - 0.4)
+		var a := Vector3(x * kx, 0.3, S - 0.25)
+		var c := Vector3((x + b.mb.rng.randf_range(-0.1, 0.1)) * kx, -0.3, S + b.mb.rng.randf_range(0.0, 0.22))
+		Arch.bar(b.mb, old, a, c, b.mb.rng.randf_range(0.08, 0.15), 0.06, Vector3.UP, 0.01)
+	b.mb.pop()
+
+
+## A prop pole under the sagging eave, leaning in from the grass.
+func _eave_prop(b: Bld, r: Dictionary, variant: int) -> void:
+	var fw: Array = (WINDOWS[variant] as Array)[0]
+	var wu := (float(fw[1]) + float(fw[2])) * 0.5
+	var x := -signf(wu) * (b.hx - 0.45)
+	var pitch: float = r.p
+	var eave_z: float = float(r.S) * cos(pitch)
+	var eave_y: float = float(r.yr) - float(r.S) * sin(pitch) + 0.02
+	var gz := eave_z + 0.55
+	var g := b.gnd_local(Vector3(x, 0, gz))
+	Arch.pole(b.mb, b.wood, Vector3(x, g - 0.05, gz), Vector3(x, eave_y, eave_z - 0.12), 0.06, 0.05, 6)
+
+
+## Ivy up a wall: stems from the ground and a mass of dark leaf clumps thinning with height, clear of windows, the door,
+## the chimney and `extra` (Rect2 in wall frame u/y). Wall names are the cottage's own (front/back/left/right).
+func _ivy(b: Bld, wall: String, variant: int, amount: float, extra: Array) -> void:
+	var p: Dictionary = b.p
+	var r := _roof(p, variant)
+	var pitch: float = r.p
+	var gable := wall == "left" or wall == "right"
+	var half: float = b.hz if gable else b.hx
+	var excl: Array = []
+	for w in (WINDOWS[variant] as Array):
+		if w[0] == wall:
+			excl.append(Rect2(float(w[1]) - 0.28, float(w[3]) - 0.25, float(w[2]) - float(w[1]) + 0.56, float(w[4]) - float(w[3]) + 0.5))
+	if wall == "front":
+		excl.append(Rect2(float(p.door) - 0.8, -1.0, 1.6, 3.5))
+	excl.append_array(extra)
+	var ch: Vector2 = p.chim
+	var cl := b.wall_t(wall).affine_inverse() * Vector3(ch.x, 0, ch.y)
+	if cl.z > -0.3 and cl.z < 1.7:
+		excl.append(Rect2(cl.x - 0.78, -1.0, 1.56, 9.0))
+	b.enter(wall)
+	var roots := 2 + int(amount * 1.6)
+	var ru: Array = []
+	var rh: Array = []
+	for k in roots:
+		ru.append(lerpf(-half + 0.5, half - 0.5, (k + b.mb.rng.randf_range(0.2, 0.8)) / roots))
+		rh.append(b.mb.rng.randf_range(2.0, 3.0) * minf(amount, 1.3) + 0.5)
+	# stems
+	for k in roots:
+		var u0: float = ru[k]
+		if _blocked(excl, u0, 0.6):
+			continue
+		var g := b.gnd(u0, 0.22)
+		var prev := Vector3(u0, g - 0.05, 0.215)
+		for j in 3:
+			var nxt := Vector3(u0 + b.mb.rng.randf_range(-0.12, 0.12), g + (float(rh[k]) * 0.6) * (j + 1) / 3.0, 0.215)
+			if _blocked(excl, nxt.x, nxt.y):
+				break
+			Arch.pole(b.mb, b.wood, prev, nxt, 0.035, 0.028, 5)
+			prev = nxt
+	b.mb.push(Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN), Vector3.ZERO))
+	var leaf: Material = Arch.ivy()
+	var count := int(170.0 * amount)
+	var placed := 0
+	for k in count * 2:
+		if placed >= count:
+			break
+		var ri := b.mb.rng.randi() % roots
+		var h: float = rh[ri]
+		var yy := pow(b.mb.rng.randf(), 1.25) * h
+		var spread := 0.22 + 0.16 * yy
+		var u: float = float(ru[ri]) + (b.mb.rng.randf() + b.mb.rng.randf() - 1.0) * spread * 1.5
+		if absf(u) > half - 0.12:
+			continue
+		var g := b.gnd(u, 0.22)
+		var y := g + 0.1 + yy
+		if gable:
+			var top := float(p.plate) + (b.hz - absf(u)) * tan(pitch) - 0.3
+			if y > top:
+				continue
+		elif y > float(p.plate) - 0.15:
+			continue
+		if _blocked(excl, u, y):
+			continue
+		var rr := b.mb.rng.randf_range(0.13, 0.27)
+		Arch.dome(b.mb, leaf, Vector3(u, 0.215 + b.mb.rng.randf() * 0.04, -y), Vector3(rr * 1.15, b.mb.rng.randf_range(0.05, 0.09), rr * 0.9), b.mb.rng.randf() * PI, 6)
+		placed += 1
+	b.mb.pop()
+	b.leave()
+
+
+func _blocked(excl: Array, u: float, y: float) -> bool:
+	for e in excl:
+		if (e as Rect2).has_point(Vector2(u, y)):
+			return true
+	return false
 
 
 # ---- foundations -----------------------------------------------------------------------------------

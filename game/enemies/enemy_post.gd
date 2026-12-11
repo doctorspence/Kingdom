@@ -202,7 +202,8 @@ func _night_tick(delta: float) -> bool:
 		_anim = &""
 		if not _player_within(30.0):
 			_rest_phase = 2  # nobody near: simply asleep already
-			enemy.global_position = _rest_spot()
+			var rest := _rest_spot()
+			enemy.global_position = Vector3(rest.x, _ground_y(rest), rest.z)
 			_lie(0.0)
 		return true
 	if DayNight.night < WAKE_AT:
@@ -556,7 +557,9 @@ func _claim_spot() -> bool:
 	enemy._spawn.origin = Vector3(home.x, enemy.global_position.y, home.z)
 	# Nobody close enough to see it: just be there already.
 	if not _player_within(30.0):
-		enemy.global_position = Vector3(_spot_pos.x, enemy.global_position.y, _spot_pos.z)
+		# (on the ground there: the spot can be well above or below where it spawned on a slope)
+		var at := Vector3(_spot_pos.x, enemy.global_position.y, _spot_pos.z)
+		enemy.global_position = Vector3(at.x, _ground_y(at), at.z)
 		enemy.model.face_instantly(_spot_face)
 		enemy.reset_physics_interpolation()
 	return true
@@ -723,11 +726,15 @@ func _take_lock() -> void:
 	_lock = lock
 
 
-## The ground height under a seat or job, ignoring the prop's own collision.
+## The ground height under a seat or job, ignoring the prop's own collision. Looks from 1.5 m
+## above the higher of the body and the spot down to 3.5 m below the lower, so it also finds
+## the ground for a spot up or down a slope from where the body stands.
 func _ground_y(at: Vector3) -> float:
 	var space := enemy.get_world_3d().direct_space_state
-	var from := Vector3(at.x, enemy.global_position.y + 1.5, at.z)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, enemy.collision_mask)
+	var top := maxf(enemy.global_position.y, at.y) + 1.5
+	var bottom := minf(enemy.global_position.y, at.y) - 3.5
+	var from := Vector3(at.x, top, at.z)
+	var q := PhysicsRayQueryParameters3D.create(from, Vector3(at.x, bottom, at.z), enemy.collision_mask)
 	var skip: Array[RID] = [enemy.get_rid()]
 	for i in 6:
 		q.exclude = skip

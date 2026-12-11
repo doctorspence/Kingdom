@@ -33,5 +33,35 @@ Owner asked for all six improvements plus fence corners and smaller, varied bush
 - **Light pools** (`materials/light_pools.gd`): night glows on ground and walls by windows and lanterns; still 0 shadowed overhaul lights.
 - **Polish:** ruts read better from the gameplay camera; fences share one post per corner (`fence_run.gd`); dressing merged to fewer draw calls.
 - **Not built:** carving uneven ground into the terrain: `tithelands_land.gd` still has the other session's uncommitted edits.
+- **Merged with main (2026-12-09):** main had moved the towpath under the lantern near the bridge; that lantern and its light pool moved to (-10.5, 16.7). After the merge: `tithe_overhaul_check`, `zone_check`, `qa_tithe_r3` (cached load 12 s) and the 3-player net check pass. The first load after the merge rebuilds the caches (about 23 s once).
 - **Nits left:** crows faint at night from a distance; distant smoke and lights are subtle in the fog; field C's gate is wider (4.75 m); RW2 extra piers. Not tested on two real PCs.
 - **Agents launched (models set explicitly):** technical-director (opus, team lead), world-designer (opus, canon/placement review), environment-artist (sonnet, ruts/fences/perf; a second run for fields/hedges/bushes), architecture-artist (sonnet, cottages/walls/cloth), lighting-atmosphere-artist (sonnet, light pools, distant life, Farm1), creature-enemy-artist (sonnet, crows), qa-engineer (opus, review and recheck). The orchestrator made the final Farm1 lamp fix.
+
+## Round 3 (2026-12-04 to 2026-12-09)
+Owner: "keep improving detail and everything". Built in its own worktree (branch `claude/tithelands-r3`). Plan and file owners: `ROUND3_PLAN.md`; audit: `ROUND3_AUDIT.md`; QA: `QA_REPORT.md` "Round 3" and "Round 3 recheck" (approved).
+- **Ground relief** (`r3_ground/relief.gd`, hooked through `tithelands_land.gd` `relief_apply`, `game/world/sculpted_terrain.gd`): gentle bumps (±0.3 m), 7 rain hollows, 2 stump mounds, baked into the height grid (0 draw calls). Exactly flat on roads, building pads, the spawn row, shrine, camp, enemy spawn markers and wall lines. `tithe_relief = false` turns it off.
+- **Road** (`ground_ribbons.gd`, `r3_ground/r3_puddles.gd`): ruts broken up and brown, not black rails; earthen texture; damp shoulders; 7 rain pools in the hollows (global `wetness`). The road surface now sits on the highest ground within 0.5 m, which removed flat green patches of terrain poking through its edges.
+- **Grass** (`game/world/grass_field.gd`, Tithelands only): clumps, cropped patches, no tall grass at the road edge or in the first view, a trampled camp.
+- **Verges** (`r3_verges.gd`, `r3_plants/`): bracken, dock, nettle, foxglove, cow parsley and wildflowers along the road, wall feet and hedge gaps; tree roots and leaf litter. Cached after the first load.
+- **Spawn view** (`dressing_r3_roadside.gd`, `dressing_spawn.gd`): two dark framing dead trees (no shadows), a tipped cart with a wheel off, sack and basket, fallen branches, wall-foot stone spills, a darker sunk cairn.
+- **Smoke and lights** (`materials/distant_life.gd`, `overhaul_lights.gd`, `lights_data.gd`): thin leaning chimney smoke on 4 cottages, distant columns through the fog, a camp smoke wisp and stronger embers, one more lantern. Still 0 shadowed overhaul lights.
+- **Cottages** (`r2_cottages.gd`, `r2_arch/arch_kit.gd`): ivy, moss on north roof slopes, patched and torn thatch on Farm1 and the hamlet cottage.
+- **Crows** (`r2_crows.gd`): darker and a little larger at night.
+- **Fixes:** round-2 shrub thinning works again (it missed shrubs loaded from the plant cache); round-1 dock and foxglove rows on the Tithe Road removed (the verges replace them).
+- **Checks (QA recheck):** `tithe_overhaul_check`, `zone_check`, `qa_tithe_r2`, `qa_tithe_r3`, `qa_tithe_audit/props/walls`, camp/posts/death/realm/outpost/sleep checks and the 3-player net check all pass; 0 script errors. Raid march identical to the no-relief baseline.
+- **Perf:** spawn_north 95.5 % and camp_hearth 99 % of no-overhaul FPS (budget 90 %). Load about 14 s; about 20 s once after the plant scripts change.
+- **Merged with main (2026-12-09):** main had moved the towpath under the lantern near the bridge; that lantern and its light pool moved to (-10.5, 16.7). After the merge: `tithe_overhaul_check`, `zone_check`, `qa_tithe_r3` (cached load 12 s) and the 3-player net check pass. The first load after the merge rebuilds the caches (about 23 s once).
+- **Nits left:** verges dock leaves a little dithered up close; the verges cache ignores the tree layout in `tithelands.tscn` (clear it by hand if the trees are re-scattered); pale road-edge strip and grass darkening in rain not built (needs the terrain shader); the great-oak stone piles live in `outpost_layout.gd`. Not tested on two real PCs.
+- **Agents launched (models set explicitly):** technical-director (opus, team lead), world-designer (opus, audit), environment-artist ×3 (sonnet: env-A terrain/road, env-B grass/verges, env-C spawn dressing), lighting-atmosphere-artist (sonnet), architecture-artist (sonnet), creature-enemy-artist (sonnet, crows), qa-engineer (opus, review and recheck). The orchestrator found and fixed the road-edge patches.
+
+## Round 4 (2026-12-10)
+Plan: `ROUND4_PLAN.md`; canon audit: `ROUND4_AUDIT.md`; QA: `QA_REPORT.md` "Round 4" + "Recheck" (APPROVED).
+- **Perched crows** (`overhaul/r4_crows.gd`, `r4_crows/crow_kit.gd`): 37 crows on fence posts, wall tops, dead trees, cart and wall feet; lift within 9 m, migrate or circle back; roost at night; off in the Gullet. Signals `took_off` / `landed` (group `ambient_crows`).
+- **Small life** (`overhaul/r4_life.gd`): ground birds that flush at 6 m, brown hares that bolt at 10 m, moths at lanterns at night, flies at the camp yard and scorch, falling leaves.
+- **Ambient sound** (`overhaul/r4_sounds.gd`, `assets/audio/ambience/r4/`, synthesised CC0): crickets and an owl at night, birdsong and a dawn chorus by day, leaf rustle, crow caws/wing flaps and bird/hare rustles on events. All on the Ambience bus, separate from Music (separate sliders, saved on change).
+- **Ground/road** (env-D): feathered road rims, brown dry ruts (glossy only when wet), rain darkening of grass and earth, smaller spawn-view clumps.
+- **Dressing** (env-C): path wear, mossy stone piles, camp linen, tinted carts, varied dead trees.
+- **Lighting**: one warm window per cottage by day, alehouse lantern from dusk, a warm village fill, stronger camp embers, fog-tinted chimney smoke, faint dark far smoke.
+- Perf: spawn_north 90.8 % mean, camp_hearth 92-96 % of no-overhaul. Net check 68/21 PASS.
+- Known: the DT14 stone piles may be buried too deep to see; pale stone blocks by the oak bench at night (older dressing); sound quality needs an ear test; belt lantern brightness is an open owner question.
+- Agents: technical-director (opus), world-designer (opus), creature-enemy-artist (sonnet), environment-artist x3 (sonnet), gameplay-programmer (sonnet), lighting-atmosphere-artist (sonnet), qa-engineer (opus).

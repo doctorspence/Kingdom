@@ -16,12 +16,16 @@ const LIGHTS := [
 	# L3: shrine candles on the ring NE of the shrine (4.4 m out, K4 needs 3), seen from the spawn; burn day and night.
 	["props:lighting/LT07_shrine_candles", -12.4, 116.6, 0.0, 0.0, {"energy": 0.6, "range": 4.0}],
 	# L4: alehouse wall lantern, NE face of VillageW (-24, 96), outward normal toward (0.78, 0.63).
-	["outpost:vfx/FX04_wall_mounted_lantern", -21.5, 98.5, 51.0, 2.1, {"night": true, "energy": 1.0, "range": 6.0}],
+	["outpost:vfx/FX04_wall_mounted_lantern", -21.5, 98.5, 51.0, 2.1, {"night": true, "dusk": true, "energy": 1.0, "range": 6.0}],
 	# L5: the alehouse cooking fire in the side yard; burns always.
 	["outpost:vfx/FX09_campfire", -30.0, 99.0, 0.0, 0.0, {"energy": 1.5, "range": 6.0}],
 	# L7: breadcrumb lantern posts up the road north.
 	["props:lighting/LT04_lantern_post", 13.4, 86.0, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
-	["props:lighting/LT04_lantern_post", -8.8, 19.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	["props:lighting/LT04_lantern_post", -10.5, 16.7, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
+	# L9 (round 3): one more post on the west verge, 9+ m from the road centre line (KeepOut K2/K3 pass, the east
+	# side is the road itself) and outside the intro corridor (x -3..+3); arm toward the road, lantern at about x -3.5.
+	# At z 85-90 a bush row hides it, so it stands at z 80. Not solid, unshadowed.
+	["props:lighting/LT04_lantern_post", -4.6, 80.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0}],
 ]
 
 # ["omni", x, y_above_ground, z, color, energy, range, opts]; opts.flicker adds the fire flicker.
@@ -30,6 +34,8 @@ const OMNIS := [
 	["omni", 23.7, 0.45, 98.8, Color(1.0, 0.4, 0.15), 0.6, 3.0, {"flicker": true}],
 	# L8: embers in the scorch at the raiders' camp edge.
 	["omni", 54.0, 0.4, 136.0, Color(1.0, 0.3, 0.1), 0.4, 2.5, {"flicker": true}],
+	# L10 (round 3): the cold Camp Hearth's embers, a little stronger than the shrine's own 0.25.
+	["omni", 40.0, 0.55, 128.0, Color(1.0, 0.32, 0.1), 1.1, 4.2, {"flicker": true, "night": true, "dusk": true}],
 ]
 
 ## Subtractive fog "clearings": [cx, cz, size_x, height, size_z, density(negative), albedo].
@@ -48,12 +54,14 @@ const POOLS := [
 	["ground", -8.0, 106.5, 6.5, "lamp"],    # L1 lantern post, Mill Lane mouth
 	["ground", 9.0, 110.5, 6.5, "lamp"],     # L2 lantern post, East Lane mouth
 	["ground", 13.4, 86.0, 6.5, "lamp"],     # L7 lantern post, road north
-	["ground", -8.8, 19.0, 6.5, "lamp"],     # L7 second post
+	["ground", -10.5, 16.7, 6.5, "lamp"],     # L7 second post
 	["ground", -20.6, 99.7, 5.0, "lamp"],    # L4 alehouse lantern, ground below it
 	["wall", -21.6, 1.9, 98.6, 51.0, 3.6, 3.0, "lamp"],  # L4 on the alehouse wall
 	["ground", -30.0, 99.0, 6.0, "fire"],    # L5 cooking fire
 	["ground", 23.7, 98.8, 4.5, "fire"],     # L6 smithy coal glow
 	["ground", 46.0, 125.4, 5.5, "lamp"],    # camp lean-to lantern
+	["ground", -3.7, 80.0, 6.5, "lamp"],     # L9 lantern post, road verge
+	["ground", 40.0, 128.0, 4.4, "fire"],    # L10 camp hearth embers
 ]
 
 ## Cottages whose lit windows get a pool on the ground outside: [x, z]. At most WINDOW_MAX each.
@@ -86,3 +94,17 @@ const DISTANT_LIGHTS := [
 ]
 const DISTANT_WINDOW_COLOR := Color(0.55, 0.26, 0.09)
 const DISTANT_FIRE_COLOR := Color(0.6, 0.18, 0.05)
+
+## Round 3 (T6): lived-in cottages whose baked chimney `Smoke` is hidden and replaced by thin smoke.
+## Names are children of Places. Farm1 is fled (cold), HamletCottage has none.
+const CHIMNEY_HOUSES := ["VillageW", "VillageE", "VillageS", "Farm2"]
+## The cold Camp Hearth wisp, world x, z (y is read from the ground).
+const CAMP_WISP := Vector2(40.0, 128.0)
+
+## Round 4 (audit item 2): by day the village is black silhouettes. Two small, shadowless, warm helps:
+## 1. WINDOW_DAY: the existing WindowLights lamps within 9 m of an occupied cottage (WINDOW_HOUSES; Farm1 is
+##    not in it) glow at this fraction of their night energy by day (no new lights).
+const WINDOW_DAY := 0.3
+## 2. DAY_FILL: [x, y_above_ground, z, color, energy, range]: ONE low omni over the green and the alehouse yard,
+##    no shadow, fades out with the night. Range 34 reaches the alehouse (-24, 96) and VillageS (-20, 124).
+const DAY_FILL := [-14.0, 9.0, 110.0, Color(1.0, 0.78, 0.55), 0.45, 26.0]

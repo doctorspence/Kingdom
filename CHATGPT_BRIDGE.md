@@ -66,4 +66,4 @@ A scheduled task in the Claude desktop app on the owner's PC runs every hour. It
 - otherwise **once a day**;
 - and whenever the owner asks in a Claude session ("check the inbox").
 
-It runs only while the PC is on and the Claude app is open; a missed run happens the next time the app starts. The last check's time is kept in `.claude/bridge_last_check.txt` (local only, not on GitHub).
+It runs only while the PC is on and the Claude app is open; a missed run happens the next time the app starts. Each run appears in the Claude app sidebar under **Scheduled**, where the owner can open it, watch it and talk to it. It works in its own folder, `C:\Users\reals\Documents\Kingdom-bridge` (a git worktree kept at GitHub's main), never in the owner's main project folder, so other sessions' branches and unfinished edits never get in its way. The last check's time is kept there in `.claude/bridge_last_check.txt` (local only, not on GitHub).

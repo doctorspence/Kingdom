@@ -108,7 +108,8 @@ foreach ($c in $Checks) {
 
 # 4. Write reports/LATEST.md
 $head = (& $git log -1 --format="%h %s").Trim()
-$branch = (& $git branch --show-current).Trim()
+$branch = "$(& $git branch --show-current)".Trim()
+if ($branch -eq "") { $branch = "detached (bridge folder at GitHub main)" }
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("# KINGDOM game report (latest)")
 [void]$sb.AppendLine("")

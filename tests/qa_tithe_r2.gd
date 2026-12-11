@@ -96,7 +96,7 @@ func _shrubs(scene: Node3D, terrain: ZoneTerrain) -> void:
 	var sunk := 0
 	var worst_float := 0.0
 	var ex: Array = []
-	for c in node.get_children():
+	for c in node.find_children("*", "MultiMeshInstance3D", true, false):  # the build may sit under the BakeScene holder
 		var mmi := c as MultiMeshInstance3D
 		if mmi == null:
 			continue
