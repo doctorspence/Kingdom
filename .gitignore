@@ -25,3 +25,4 @@ tools/dashboard/tasks/
 
 # Game wiki: stat changes proposed in the matrix, waiting to be applied (local only)
 tools/wiki/proposals.json
+__pycache__/
