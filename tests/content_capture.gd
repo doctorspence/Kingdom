@@ -58,12 +58,17 @@ func _intro() -> void:
 	cin.preview = true
 	get_tree().current_scene.add_child(cin)
 	await _secs(1.0)
+	if cin.has_method(&"load_zones"):  # Highcrown streams in only near a player: load every zone the route crosses
+		await cin.load_zones()
+		await _secs(2.0)  # enemies near the route spawn and settle
 	cin.build()
 	cin.start()
 	_mark("START")
 	while is_instance_valid(cin) and cin.running:
+		var hint := cin.get(&"_hint") as Label
+		if hint:
+			hint.visible = false  # no "Space skip" in a video
 		await get_tree().process_frame
-	await _secs(1.5)  # a moment of the game's own camera after the hand-over
 	_mark("END")
 
 

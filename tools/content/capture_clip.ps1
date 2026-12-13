@@ -19,11 +19,18 @@ param(
     [string]$Keys = "",
     [double]$Time = -1,
     [int]$Fps = 30,
-    [string]$OutDir = (Join-Path ([Environment]::GetFolderPath("MyVideos")) "Kingdom content")
+    [string]$OutDir = (Join-Path ([Environment]::GetFolderPath("MyVideos")) "Kingdom content"),
+    [string]$Project = ""
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# -Project records another checkout of the game (for example one on the main branch) with this recorder.
+if ($Project -ne "") {
+    $test = Join-Path $Project "tests\content_capture.gd"
+    if (-not (Test-Path $test)) { Copy-Item (Join-Path $root "tests\content_capture.gd") $test; $copiedTest = $test }
+    $root = $Project
+}
 Set-Location $root
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $ffmpeg = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages") -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
@@ -51,6 +58,7 @@ $start = ($lines | Select-String "^CAPTURE_START (\d+)" | Select-Object -Last 1)
 $end = ($lines | Select-String "^CAPTURE_END (\d+)" | Select-Object -Last 1)
 if (-not $start -or -not $end -or -not (Test-Path $raw)) {
     $lines | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
+    if ($copiedTest) { Remove-Item "$copiedTest*" -Force -ErrorAction SilentlyContinue }
     throw "The recording didn't finish (see the lines above)."
 }
 $from = [double]$start.Matches[0].Groups[1].Value / $Fps
@@ -71,6 +79,7 @@ $ErrorActionPreference = "Continue"
 & $ffmpeg -y -loglevel error -ss $mid -i $raw -frames:v 1 -q:v 2 $thumb
 $ErrorActionPreference = $old
 Remove-Item $raw -Force -ErrorAction SilentlyContinue
+if ($copiedTest) { Remove-Item "$copiedTest*" -Force -ErrorAction SilentlyContinue }  # the test and its .uid
 
 foreach ($f in @($wide, $tall, $thumb)) {
     if (Test-Path $f) { Write-Host ("  {0}  ({1:N1} MB)" -f $f, ((Get-Item $f).Length / 1MB)) } else { Write-Host "  MISSING: $f" }
