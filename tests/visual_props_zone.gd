@@ -1,6 +1,7 @@
 extends Node
 ## Free-camera screenshots of placed props in the Tithelands (not pass/fail). Windowed. Saves user://shots/pz_*.png.
-##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_props_zone  tx,tz,side_deg,dist,name ...
+##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_props_zone  tx,tz,side_deg,dist,name[,height] ...
+## With a sixth number the camera hangs that many metres above the ground at the target's side, looking down at it.
 ## The camera sits `dist` m from (tx, tz) on the side `side_deg` (0 = south of it, 90 = west of it), looking at it.
 
 
@@ -40,7 +41,12 @@ func _run() -> void:
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
 		player.visible = false
-		cam.global_position = Vector3(cx, maxf(gy, terrain.height_at(cx, cz)) + 1.7 + dist * 0.12, cz)
+		var cam_h := 1.7 + dist * 0.12
+		if b.size() > 5:
+			cam_h = float(b[5])
+		cam.global_position = Vector3(cx, maxf(gy, terrain.height_at(cx, cz)) + cam_h, cz)
+		lamp.omni_range = maxf(25.0, cam_h * 2.2)
+		lamp.light_energy = 2.5 + (cam_h * 0.35 if b.size() > 5 else 0.0)
 		cam.look_at(Vector3(tx, gy + 0.7, tz))
 		cam.current = true
 		await _frames(50)

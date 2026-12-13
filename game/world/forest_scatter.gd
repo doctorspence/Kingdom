@@ -44,6 +44,9 @@ extends Node3D
 ## half the leaf cards, at full size so the sun still comes through the same gaps).
 ## Always on with per_tree_lod.
 @export var shadow_proxy := false
+## How far the cheap far trees are drawn (patch distance, metres). 0 = the default: SEEN_FROM + 120 everywhere, except
+## the Tithelands (FAR_END_TITHELANDS), whose fog has swallowed everything by then.
+@export var far_until := 0.0
 @export var rebuild := false:
 	set(v):
 		_scatter()
@@ -54,6 +57,27 @@ var _kinds: PackedStringArray = []
 ## Per-tree LOD groups: {center: Vector2, pos: PackedVector2Array, chunks: Array of
 ## PackedFloat32Array (12 floats each), near: [MultiMeshInstance3D], far, mask: PackedByteArray}.
 var _lod: Array = []
+## Round 5 (veg): in the Tithelands' fog nothing is visible past about 200 m (shots at 295 m and 200 m are the same
+## picture), yet far trees out to 295 m cost 10 to 30 percent of the primitives.
+const FAR_END_TITHELANDS := 220.0
+
+
+## Round 5 (audit item 8, Tithelands only): no trees on East Lane's last 20 m and the Watchtower Crag south-gate apron
+## (lane points (96,58) (103,49) (105,44), gate (105,41)), so the gameplay camera is not inside a canopy there.
+## [x, z, radius]; crowns here reach 6-8 m past the trunk (trees 7-10 m off the lane still filled the camera), hence 10 m.
+const TITHE_LANE_END_CLEAR: PackedVector3Array = [
+	Vector3(96.0, 58.0, 10.0), Vector3(99.5, 53.5, 10.0), Vector3(103.0, 49.0, 10.0), Vector3(104.5, 45.0, 10.0), Vector3(105.0, 41.0, 8.0),
+]
+
+
+func _far_end() -> float:
+	if far_until > 0.0:
+		return far_until
+	if terrain != null and terrain.zone_id == "tithelands":
+		return FAR_END_TITHELANDS
+	return GeneratedTree.SEEN_FROM + 120.0
+
+
 ## Work done in one go before waiting a frame (microseconds; see _scatter).
 const SLICE_US := 4000
 ## Overlooks: trees that would block a view from one are left out (see the land script's view_wedges).
@@ -77,6 +101,9 @@ func _scatter() -> void:
 	if land == null or not land.has_method(layer):
 		return
 	var keep: PackedVector3Array = land.get("keep_clear") if land.get("keep_clear") != null else PackedVector3Array()
+	if terrain != null and terrain.zone_id == &"tithelands":
+		keep = keep.duplicate()
+		keep.append_array(TITHE_LANE_END_CLEAR)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var half := terrain.size * 0.5 + beyond_edge
@@ -212,7 +239,7 @@ func _scene_key(ck: String) -> String:
 	if ck == "":
 		return ""
 	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/bake_scene.gd"],
-			[ck, per_tree_lod, near_until, shadow_proxy, leaf_shadows, DisplayServer.get_name() == "headless"])
+			[ck, per_tree_lod, near_until, shadow_proxy, leaf_shadows, DisplayServer.get_name() == "headless", _far_end()])
 
 
 ## The streamer's question (realm.gd): the key of the saved trees, if they can be known now.
@@ -354,7 +381,7 @@ func _build_trees() -> void:
 				sh.visibility_range_end_margin = 8.0
 				sh.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			var far := _batch(d.far, xfs, false)
-			far.visibility_range_end = GeneratedTree.SEEN_FROM + 120.0
+			far.visibility_range_end = _far_end()
 			if per_tree_lod:
 				_add_lod_group(xfs, near_mmis, far)
 				# Noted for the saved copy, which rebuilds the group from these (_load_baked).

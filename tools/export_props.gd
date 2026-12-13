@@ -3,6 +3,8 @@ extends SceneTree
 ## assets/props/<folder>/<ID_name>.scn:
 ##   Godot_console --headless --path . --script res://tools/export_props.gd
 ## Materials are the outpost kit's (hand-painted), embedded in each scene.
+## Optional: name folders after `--` to bake only those (a plain re-bake rewrites every .scn with
+## new internal ids, so bake just the folder you changed):  ... --script res://tools/export_props.gd -- farm tools
 
 const Kit := preload("res://assets/outpost/materials/outpost_kit.gd")
 const Catalog := preload("res://assets/props/catalog.gd")
@@ -29,7 +31,11 @@ func _save_scene(root: Node, path: String) -> int:
 
 
 func _bake() -> void:
-	var entries := Catalog.entries()
+	var only := OS.get_cmdline_user_args()
+	var entries: Array = []
+	for e in Catalog.entries():
+		if only.is_empty() or only.has(e[0]):
+			entries.append(e)
 	# 1. Build everything once so shared materials exist.
 	var built: Array = []
 	for e in entries:

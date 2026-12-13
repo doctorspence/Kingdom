@@ -65,3 +65,14 @@ Plan: `ROUND4_PLAN.md`; canon audit: `ROUND4_AUDIT.md`; QA: `QA_REPORT.md` "Roun
 - Perf: spawn_north 90.8 % mean, camp_hearth 92-96 % of no-overhaul. Net check 68/21 PASS.
 - Known: the DT14 stone piles may be buried too deep to see; pale stone blocks by the oak bench at night (older dressing); sound quality needs an ear test; belt lantern brightness is an open owner question.
 - Agents: technical-director (opus), world-designer (opus), creature-enemy-artist (sonnet), environment-artist x3 (sonnet), gameplay-programmer (sonnet), lighting-atmosphere-artist (sonnet), qa-engineer (opus).
+
+## Round 5 (2026-12-12): the rest of zone 1
+Plan `ROUND5_PLAN.md`, audit `ROUND5_AUDIT.md` (12 owner proposals, 3 doc contradictions), QA `QA_REPORT.md` "Round 5" (APPROVED). Shots `shots/round5_*`.
+- **Mill and race**: wheel dips into the pit, tailrace to the river through a culvert, foam, raised sluice, millstones, mounting block, hoist sack.
+- **Weir crossing**: ramps, stepping stones just under the water, guide posts with rope. Visual only (no collision, wading unchanged).
+- **Props**: 19 new (farm, tools, table, nature groups of the props sheet), 42 placements at farmsteads A/B, burned hamlet, mill yard, ford camp, tithe barn, Mill Lane woodyard.
+- **Vegetation**: fern/dock checkerboard fixed, plants by roads capped at 1.1 m, Watchtower Crag gate cleared, far trees end at 220 m (deep_woods GPU 9.7 -> 7.3 ms, 7-15 % fewer primitives everywhere).
+- **Lighting and mist**: night lamps at the weir and broken bridge, mill doorway and ford ground glow (unshadowed), grey far smoke, five river mist banks; campfire smoke uses the wispy Gullet smoke; rubble fade off.
+- Checks: import, tithe_overhaul_check (raid march identical), zone/realm/camp/posts, qa_tithe_r3/r4, new qa_tithe_r5 and qa_tithe_r5_race, 3-player net (21 PASS), Highcrown/Mire pixel compare: all pass. FPS same or better at all 17 spots.
+- Known: blocky weir foam (water shader), pale river banks, no collision on stepping stones, race trench ~1 m from the lane (no kerb), mill sacks are solid, tall dark grass at the bridge bank at night, 4 outpost boulders overhang drops, Knight's Gap rampart, Witch Hunter plants not checked (plant_kit is shared).
+- Agents: technical-director (opus, verified), world-designer, architecture-artist, environment-artist x2, lighting-atmosphere-artist, qa-engineer (models by their model: lines, not verified).

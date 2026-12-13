@@ -72,18 +72,19 @@ static func smoke_column() -> GPUParticles3D:
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = smoke_texture()
 	# Round 4: drawn past the fog but dark grey-brown and alpha 0.5, so they read as faint dark bands.
-	mat.albedo_color = Color(0.17, 0.16, 0.15, 0.5)
-	_smoke_mats.append([mat, Color(0.17, 0.16, 0.15), 0.5])
+	# Round 5: wider quads and 32 puffs so the columns read in day fog; cool grey at alpha 0.45 (brown at 0.62 read as ink stains).
+	mat.albedo_color = Color(0.22, 0.22, 0.23, 0.45)
+	_smoke_mats.append([mat, Color(0.22, 0.22, 0.23), 0.45])
 	mat.disable_fog = true  # dark and half transparent: faint bands, never a glow (round 4 decision)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.disable_receive_shadows = true
 	var quad := QuadMesh.new()
-	quad.size = Vector2(7.0, 11.0)
+	quad.size = Vector2(8.5, 12.0)
 	quad.material = mat
 	var p := GPUParticles3D.new()
 	p.process_material = pm
 	p.draw_pass_1 = quad
-	p.amount = 26
+	p.amount = 32
 	p.lifetime = 20.0
 	p.preprocess = 20.0
 	p.local_coords = false

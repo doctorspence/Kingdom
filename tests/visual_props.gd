@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots of the starting-zone props (not pass/fail). Windowed.
 ##   Godot_console.exe --path . --resolution 1600x900 --script res://tests/visual_props.gd -- <out dir> [group...]
-## Groups: lighting camp bones (each lays the group's baked scenes in a row on dark ground).
+## Groups: lighting camp bones farm tools table nature (each lays the group's baked scenes in a row on dark ground).
 
 const Catalog := preload("res://assets/props/catalog.gd")
 
@@ -54,9 +54,15 @@ func _run() -> void:
 				items.append(e)
 		# A grid of cells, seen from above and in front.
 		var cols := 4 if not close else items.size()
-		var cell := 2.4 if g != "camp" else 4.6
+		var cell: float = {"camp": 4.6, "farm": 5.2, "nature": 3.4, "tools": 2.8}.get(g, 2.4)
 		if close:
 			cell = 1.5
+			# Big props (a wain, a rick) need a wider cell and a camera further back.
+			for e in items:
+				var mn := ((load("res://assets/props/%s/%s.scn" % [e[0], e[1]]) as PackedScene).instantiate() as Node3D).get_node("Mesh") as MeshInstance3D
+				var sz := mn.mesh.get_aabb().size
+				cell = maxf(cell, maxf(sz.x, sz.z) * 1.15)
+				mn.get_parent().free()
 		var rows := int(ceil(items.size() / float(cols)))
 		for i in items.size():
 			var e = items[i]
@@ -73,7 +79,7 @@ func _run() -> void:
 		cam.look_at(Vector3(0, 0.2, 0))
 		if close:
 			cam.position = Vector3(0, 1.1 + cell * 0.3, 0.6 * cell * items.size() + 0.8)
-			cam.look_at(Vector3(0, 0.35, 0))
+			cam.look_at(Vector3(0, cell * 0.18, 0))
 		cam.current = true
 		for i in 120:
 			await process_frame

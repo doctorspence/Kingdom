@@ -93,7 +93,7 @@ static func mesh(name: String, variant: int) -> ArrayMesh:
 			# A low rosette of broad leaves and one rusty seed spike.
 			for i in 5:
 				_card(st, Vector3(rng.randf_range(-0.25, 0.25), 0.1 + i * 0.015, rng.randf_range(-0.25, 0.25)), rng.randf_range(0.6, 0.85), rng, Vector3(rng.randf_range(-0.45, 0.45), 1.0, rng.randf_range(-0.45, 0.45)).normalized(), Rect2(0.5, 0.5, 0.5, 0.5))
-			_upright(st, Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1)), rng.randf() * PI, 0.36, rng.randf_range(0.8, 1.2), Rect2(0.0, 0.0, 0.5, 1.0))
+			_upright(st, Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1)), rng.randf() * PI, 0.36, rng.randf_range(0.5, 0.75), Rect2(0.0, 0.0, 0.5, 1.0))
 		"cow_parsley":
 			# Tall thin stems topped with flat white umbels.
 			for i in rng.randi_range(2, 3):
@@ -218,8 +218,10 @@ static func _material(name: String) -> StandardMaterial3D:
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	# Big fronds and shrubs fade out well before they fill the camera; small plants only very close.
 	var big := name in ["bracken", "bramble", "holly", "foxglove", "tussock", "thistle", "cow_parsley", "rush"]
-	m.distance_fade_min_distance = 1.6 if big else 0.4
-	m.distance_fade_max_distance = 3.4 if big else 1.2
+	# Round 5: the old 1.6..3.4 m band put a visible checker on every frond next to the hero (the
+	# gameplay camera sits 2-4 m back). Now only what is nearly inside the lens dissolves.
+	m.distance_fade_min_distance = 0.7 if big else 0.3
+	m.distance_fade_max_distance = 1.5 if big else 0.9
 	_mats[name] = m
 	return m
 
@@ -317,12 +319,13 @@ static func _image(name: String) -> Image:
 			for k in 11:
 				_blob(img, Vector2(128 + rng.randf_range(-14, 14), 36 + rng.randf_range(-8, 4)), 6.0, 9.0, rng.randf_range(-0.6, 0.6), Color(0.55, 0.3, 0.6).lerp(Color(0.7, 0.45, 0.72), rng.randf()), 0.1)
 		"dock":
-			# Left half: a rusty seed spike. Bottom-right quarter: a broad rounded leaf with a pale midrib.
-			_line(img, Vector2(64, 255), Vector2(64, 6), 2.5, Color(0.4, 0.28, 0.14))
-			for k in 20:
-				var y := 20.0 + k * 11.0
+			# Left half: a seed spike (round 5: duller olive-brown, finer and no longer a bright orange-banded pole).
+			# Bottom-right quarter: a broad rounded leaf with a pale midrib.
+			_line(img, Vector2(64, 255), Vector2(64, 6), 2.0, Color(0.28, 0.26, 0.14))
+			for k in 24:
+				var y := 20.0 + k * 9.0
 				var sgn := 1.0 if k % 2 == 0 else -1.0
-				_blob(img, Vector2(64 + sgn * 7, y), 8.0, 6.0, sgn * 0.6, Color(0.5, 0.3, 0.14).lerp(Color(0.62, 0.4, 0.2), rng.randf()), 0.15)
+				_blob(img, Vector2(64 + sgn * 5, y), 6.0, 4.0, sgn * 0.6, Color(0.3, 0.26, 0.13).lerp(Color(0.38, 0.32, 0.16), rng.randf()), 0.2)
 			_blob(img, Vector2(192, 192), 58.0, 34.0, -0.75, Color(0.3, 0.42, 0.18), 0.15)
 			_line(img, Vector2(150, 232), Vector2(232, 150), 1.5, Color(0.55, 0.62, 0.38))
 		"cow_parsley":
@@ -375,8 +378,10 @@ static func _blob(img: Image, c: Vector2, length: float, width: float, rot: floa
 
 
 ## A tapering frond: midrib from a to b with paired pinnae, longest near the base.
+## Round 5: the pinnae used to be rows of tiny separate lobes, so up close the card read as a checkerboard of dots
+## (and the stalk, which samples the midrib column, as a dotted line). Now every pinna is one overlapping leaflet,
+## so the blade is solid with a serrated, lacy edge, and the midrib is drawn last as a solid stalk strip.
 static func _frond(img: Image, a: Vector2, b: Vector2, spread: float, dark: Color, light: Color, rng: RandomNumberGenerator, brown: float) -> void:
-	_line(img, a, b, 1.5, dark.darkened(0.3))
 	var length := a.distance_to(b)
 	var dir := (b - a).normalized()
 	var k := 0.0
@@ -384,17 +389,14 @@ static func _frond(img: Image, a: Vector2, b: Vector2, spread: float, dark: Colo
 		var t := k / length
 		var base := a + dir * k
 		var pl := spread * (1.0 - t) * (0.6 + 0.4 * sin(t * PI * 0.9 + 0.3))
-		var col := dark.lerp(light, rng.randf())
-		if rng.randf() < brown:
-			col = col.lerp(Color(0.5, 0.35, 0.16), 0.6)  # a browning pinna
 		for sgn: float in [-1.0, 1.0]:
+			var col := dark.lerp(light, rng.randf() * 0.8 + 0.1)
+			if rng.randf() < brown * 0.6:
+				col = col.lerp(Color(0.5, 0.35, 0.16), 0.6)  # a browning pinna
 			var pd := (dir.orthogonal() * sgn + dir * 0.25).normalized()
-			# Each pinna is a row of small lobes with gaps, so the frond reads lacy, not solid.
-			var lobes := maxi(2, int(pl / 7.0))
-			for j in lobes:
-				var q := base + pd * pl * (float(j) + 0.5) / lobes
-				_blob(img, q, maxf(2.5, pl * 0.44 / lobes), maxf(2.0, pl * 0.055), pd.angle() + 0.6 * sgn, col, 0.15)
-		k += 9.0
+			_blob(img, base + pd * pl * 0.5, maxf(3.0, pl * 0.5), maxf(3.2, pl * 0.065), pd.angle(), col, 0.25)
+		k += 5.0
+	_line(img, a, b, 2.0, dark.darkened(0.3))
 
 
 static func _holly_leaf(img: Image, c: Vector2, rot: float, length: float, col: Color) -> void:

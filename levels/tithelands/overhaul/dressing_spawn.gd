@@ -11,10 +11,13 @@ static func groups() -> Array:
 	var items: Array = []
 	# S1 Shrine precinct: the oldest thing at the crossroads. Travellers leave small offerings (as at the
 	# wayside shrines); worn flags break the perfect circle of the cobble disc on the W, S and N sides.
-	items.append([P + "DT14_stone_piles", -12.8, 119.8, 40.0, -0.22, {"scale": 0.7, "tint": Color(0.5, 0.52, 0.4)}])      # a cairn of offerings, W side
+	items.append([P + "DT14_stone_piles", -12.8, 119.8, 40.0, -0.04, {"scale": 0.7, "tint": Color(0.34, 0.38, 0.27)}])      # a cairn of offerings, W side (round 5: no longer sunk out of sight, darker and mossy)
 	items.append([P + "DT05_clay_plate", -9.4, 119.6, 20.0, 0.0])                         # left at the base, S side
 	items.append(["outpost:market/MK14_clay_pots", -7.9, 119.4, 200.0, 0.0, {"scale": 0.8}])
 	# S2 The great oak: its shade is where people sit on the green.
+	# (round 5: the round-2 "rubble among the oak's roots" debris line is replaced by these two dark mossy piles; see debris())
+	items.append([P + "DT14_stone_piles", -5.4, 99.0, 70.0, -0.04, {"scale": 0.8, "tint": Color(0.3, 0.35, 0.25)}])
+	items.append([P + "DT14_stone_piles", -7.6, 103.8, 160.0, -0.04, {"scale": 0.65, "tint": Color(0.3, 0.35, 0.25)}])
 	items.append(["outpost:inn/IN03_outdoor_bench", -6.6, 101.2, 90.0, 0.0, {"solid": true}])
 	# S3 Alehouse (VillageW): it still serves. A trestle table and stools stand in the yard already.
 	items.append(["outpost:inn/IN09_wooden_mugs", -18.5, 100.0, 15.0, 0.78])
@@ -50,11 +53,11 @@ static func groups() -> Array:
 	# (its rail fence is in fences() below)
 	# S9 West foreground: the edge of the green going wild toward VillageS.
 	items.append(["outpost:environment/ENV19_tree_stumps", -14.5, 120.5, 40.0, 0.0])
-	# R4 a few half-sunk, dark mossy stones off the axis in the bare lower third (outside the intro corridor; none where a player stands at the green)
-	items.append([P + "DT14_stone_piles", -7.0, 112.0, 20.0, -0.26, {"scale": 0.42, "tint": Color(0.40, 0.44, 0.32)}])
-	items.append([P + "DT14_stone_piles", 9.4, 115.4, 150.0, -0.26, {"scale": 0.38, "tint": Color(0.40, 0.44, 0.32)}])
-	items.append([P + "DT14_stone_piles", 4.8, 106.4, 80.0, -0.24, {"scale": 0.34, "tint": Color(0.40, 0.44, 0.32)}])
-	items.append([P + "DT14_stone_piles", -6.2, 121.8, 210.0, -0.24, {"scale": 0.36, "tint": Color(0.40, 0.44, 0.32)}])
+	# R4 (round 5: raised from -0.26 to -0.04 and 2x bigger, they were buried; still low, dark and non-solid) a few half-sunk, dark mossy stones off the axis in the bare lower third (outside the intro corridor; none where a player stands at the green)
+	items.append([P + "DT14_stone_piles", -7.0, 112.0, 20.0, -0.04, {"scale": 0.85, "tint": Color(0.30, 0.35, 0.25)}])
+	items.append([P + "DT14_stone_piles", 9.4, 115.4, 150.0, -0.04, {"scale": 0.75, "tint": Color(0.30, 0.35, 0.25)}])
+	items.append([P + "DT14_stone_piles", 4.8, 106.4, 80.0, -0.04, {"scale": 0.7, "tint": Color(0.30, 0.35, 0.25)}])
+	items.append([P + "DT14_stone_piles", -8.0, 122.6, 210.0, -0.04, {"scale": 0.75, "tint": Color(0.30, 0.35, 0.25)}])
 	return [[0.0, 0.0, 0.0, items]]
 
 
@@ -74,8 +77,8 @@ static func debris() -> Array:
 		["disc", "plant:ivy", -9.0, 116.0, 5.0, 10, 101, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
 		["disc", "plant:fungi", -9.0, 116.0, 5.0, 4, 102, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
 		["disc", "kit:block_broken", -9.0, 116.0, 5.6, 4, 103, 0.45, 0.7, 0.15, {"rmin": 4.0, "arc": [100.0, 300.0]}],
-		# S2: rubble among the oak's roots
-		["disc", "kit:rubble", -10.0, 103.0, 5.5, 6, 104, 0.5, 0.8, 0.04, {"rmin": 2.2}],
+		# S2: rubble among the oak's roots: now two DT14 piles in groups() (round 5). The old MultiMesh rubble read as
+		# pale see-through ghost blocks (overhaul_dressing.gd _flush_debris: visibility fade measured to a 128 m cell's centre).
 		# S5: sorrel gone to weed in the garden
 		["disc", "plant:sorrel", -14.0, 127.5, 1.8, 8, 105, 0.9, 1.3, 0.0],
 		# S6: bramble and foxglove along the wall feet behind the spawn

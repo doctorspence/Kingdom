@@ -513,6 +513,7 @@ transform = Transform3D(-4.3711374e-08, 0, 0.9999997, 0, 1, 0, -0.9999997, 0, -4
 
 [node name="FordFire" parent="Places" unique_id=1134589058 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, -33)
+wispy_smoke = true
 light_energy = 2.0
 
 [node name="FordSeat1" parent="Places" unique_id=536346587 instance=ExtResource("logseat_scene")]
@@ -535,6 +536,7 @@ transform = Transform3D(0.49999997, 0, -0.86602545, 0, 1, 0, 0.86602545, 0, 0.49
 
 [node name="RaiderFire" parent="Places" unique_id=629302447 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.5, 0, -80.5)
+wispy_smoke = true
 
 [node name="RaiderSeat1" parent="Places" unique_id=1152796544 instance=ExtResource("logseat_scene")]
 transform = Transform3D(-0.1736482, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, -0.1736482, 121.4, 0, -79)
@@ -556,14 +558,17 @@ transform = Transform3D(-0.9396926, 0, 0.3420202, 0, 1, 0, -0.3420202, 0, -0.939
 
 [node name="WoodsFireS" parent="Places" unique_id=1257447877 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 0, 86)
+wispy_smoke = true
 light_energy = 1.8
 
 [node name="WoodsFireM" parent="Places" unique_id=1363438633 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, -55)
+wispy_smoke = true
 light_energy = 1.8
 
 [node name="WoodsFireN" parent="Places" unique_id=373193318 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102, 0, -51)
+wispy_smoke = true
 light_energy = 1.8
 
 [node name="WoodsSeatM" parent="Places" unique_id=1436247198 instance=ExtResource("logseat_scene")]

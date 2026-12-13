@@ -313,6 +313,7 @@ static func _buttress(c: BK.Ctx, u: float, y0: float, y1: float, face: float) ->
 ## a turning wheel on +x in a stone wheel pit. Walls 7 x 7 m, door on +z.
 static func mill(mats: Dictionary, seed_: int) -> Node3D:
 	var c := BK.Ctx.new(seed_, mats)
+	var root_water: Array[Node3D] = []
 	var hx := 3.5
 	var hz := 3.5
 	var th := 0.6
@@ -324,7 +325,7 @@ static func mill(mats: Dictionary, seed_: int) -> Node3D:
 	var L := hz * 2.0 + th
 	# ground floor in stone: door in the front gable, window at the back, axle through the -z side
 	BK.rubble(c, Vector2(hx, hz + th * 0.5), Vector2(hx, -hz - th * 0.5), -0.6, stone_top, th, [Vector4(L * 0.5 - 0.8, L * 0.5 + 0.8, 0.1, 2.75)])
-	BK.rubble(c, Vector2(hx - th * 0.5, -hz), Vector2(-hx + th * 0.5, -hz), -0.6, stone_top, th, [Vector4(hx - th * 0.5 - 0.3, hx - th * 0.5 + 0.3, 1.2, 1.9)], false)
+	BK.rubble(c, Vector2(hx - th * 0.5, -hz), Vector2(-hx + th * 0.5, -hz), -0.6, stone_top, th, [Vector4(hx - th * 0.5 - 0.3, hx - th * 0.5 + 0.3, 0.65, 1.35)], false)
 	BK.rubble(c, Vector2(-hx, -hz - th * 0.5), Vector2(-hx, hz + th * 0.5), -0.6, stone_top, th, [Vector4(L * 0.5 - 0.4, L * 0.5 + 0.4, 1.3, 2.0)])
 	BK.rubble(c, Vector2(-hx + th * 0.5, hz), Vector2(hx - th * 0.5, hz), -0.6, stone_top, th, [], false)
 	BK._push_wall(c, Vector2(hx, hz + th * 0.5), Vector2(hx, -hz - th * 0.5))
@@ -353,60 +354,80 @@ static func mill(mats: Dictionary, seed_: int) -> Node3D:
 	BK.beam(c, mats.oak, Vector3(hx + 0.1, hy - 1.2, 0), Vector3(hx + 1.0, hy - 0.1, 0), 0.16, 0.16)
 	c.mb.cyl(mats.oak_grey, Vector3(hx + 1.3, hy - 0.3, -0.06), Vector3(hx + 1.3, hy - 0.3, 0.06), 0.16, 0.16, 10)
 	c.mb.cyl(mats.iron, Vector3(hx + 1.3, hy - 0.13, 0), Vector3(hx + 1.3, hy - 0.3, 0), 0.03, 0.03, 4)
-	c.mb.cyl(mats.rope, Vector3(hx + 1.46, hy - 0.3, 0), Vector3(hx + 1.46, 2.6, 0), 0.02, 0.02, 4, 0.0, false)
-	c.mb.cyl(mats.iron, Vector3(hx + 1.46, 2.6, 0), Vector3(hx + 1.46, 2.35, 0.05), 0.025, 0.02, 4)
+	# the rope runs down to a hook with a sack of grain half way up to the loft
+	c.mb.cyl(mats.rope, Vector3(hx + 1.46, hy - 0.3, 0), Vector3(hx + 1.46, 4.5, 0), 0.02, 0.02, 4, 0.0, false)
+	c.mb.cyl(mats.iron, Vector3(hx + 1.46, 4.5, 0), Vector3(hx + 1.46, 4.28, 0.05), 0.025, 0.02, 4)
+	c.mb.blob(mats.canvas, Vector3(hx + 1.46, 3.92, 0.05), Vector3(0.3, 0.4, 0.27), 5, 0.12, 1.5, 6, 9)
+	c.mb.cyl(mats.rope, Vector3(hx + 1.46, 4.2, 0.05), Vector3(hx + 1.46, 4.28, 0.05), 0.045, 0.03, 5)
 	c.mb.pop()
 	# Wheel pit and race (scene axes from here: local x -> world -z toward the pond, local z -> world +x
-	# downstream). The ground is cut away around the pit (land script, "late" cuts): pond water is ~1.06 m
-	# below the mill floor, the tail water ~1.55 m. A sluice in the pond-side wall lets the pond in, the
-	# wheel dips into it, a stone lip drops the water into a walled tailrace that runs on to the river.
+	# downstream). The ground is cut away around the pit (land script, "late" cuts). Round 5, measured on the
+	# relief-pass ground (mill floor 8.16): the pond is 6.75, so 1.4 m below the floor, and the sluice lets it
+	# into the pit at that level; the wheel is hung low enough to dip about 0.3 m into it; a stone lip drops
+	# the water 0.75 m into the tailrace (river level below the weir, 6.0, 2.16 m below the floor), which runs
+	# on between two walls and out through a culvert in the weir's south abutment (see weir()).
 	var pit_x := hx + th * 0.5
 	var wx0 := pit_x
 	var wx1 := pit_x + 2.0
 	var wcx := (wx0 + wx1) * 0.5
-	var pond_y := -1.06
-	var tail_y := -1.55
-	var tail_len := 5.0
-	var wheel_y := 1.55
-	# water: pit and sluice stub at pond level, tailrace lower
-	c.mb.box(mats.water, Vector3(wcx, pond_y, 0), Vector3(wx1 - wx0, 0.02, 6.4))
-	c.mb.box(mats.water, Vector3(wx1 + 0.55, pond_y, -2.0), Vector3(1.1, 0.02, 1.6))
-	c.mb.box(mats.water, Vector3(wcx, tail_y, 3.2 + tail_len * 0.5), Vector3(wx1 - wx0, 0.02, tail_len))
-	# floors under the water
-	c.mb.box(mats.dark, Vector3(wcx, -1.5, 0), Vector3(wx1 - wx0, 0.1, 6.4))
-	c.mb.box(mats.dark, Vector3(wcx, -1.99, 3.2 + tail_len * 0.5), Vector3(wx1 - wx0, 0.1, tail_len))
-	# the lip the water spills over, between pit and tailrace
-	c.mb.box(c.stone(), Vector3(wcx, -1.22, 3.35), Vector3(wx1 - wx0, 0.36, 0.5), Basis(), 0.02)
-	# pit walls: west end closed; the mill side and pond side run on as the tailrace walls
+	var pond_y := -1.39
+	var tail_y := -2.16
+	var tail_len := 6.2
+	var wheel_y := 1.0
+	var ch_x := wx0 + 0.175 + 0.875  # centre of the tailrace channel between its two walls (x 3.975 .. 5.72)
+	# water: pit and sluice stub at pond level (flowing in and on), tailrace lower and faster
+	root_water.append(_sheet("PitWater", Vector3(wcx, pond_y, 0), Vector2(wx1 - wx0, 6.4), Vector2(0, 1), 0.5))
+	root_water.append(_sheet("SluiceWater", Vector3(wx1 + 0.6, pond_y, -2.0), Vector2(1.2, 1.6), Vector2(-1, 0), 1.0))
+	root_water.append(_sheet("TailWater", Vector3(ch_x, tail_y, 3.6 + (tail_len - 0.4) * 0.5), Vector2(1.9, tail_len - 0.4), Vector2(0, 1), 2.2))
+	# floors under the water (the pit floor meets the cut ground at 6.3, the tail floor sits just above the 5.85 cut)
+	c.mb.box(mats.dark, Vector3(wcx, -1.89, 0), Vector3(wx1 - wx0, 0.1, 6.4))
+	c.mb.box(mats.dark, Vector3(ch_x, -2.34, 3.6 + (tail_len - 0.4) * 0.5), Vector3(1.9, 0.12, tail_len - 0.4))
+	# the lip the water spills over, between pit and tailrace (foam below it shows the fall)
+	c.mb.box(c.stone(), Vector3(ch_x, -1.93, 3.35), Vector3(1.9, 0.94, 0.5), Basis(), 0.02)
+	# pit walls: west end closed; the mill side and pond side run on as the tailrace walls (stepping down
+	# with the ground toward the weir so they never stand free of it)
 	BK.rubble(c, Vector2(wx0, -3.2), Vector2(wx1 + 0.2, -3.2), -2.0, 0.3, 0.4, [], false)
-	BK.rubble(c, Vector2(wx0 + 0.0, 3.2 + tail_len), Vector2(wx0 + 0.0, 3.2), -2.2, 0.28, 0.35, [], false)
-	BK.rubble(c, Vector2(wx1 + 0.12, 3.2), Vector2(wx1 + 0.12, 3.2 + tail_len), -2.2, 0.35, 0.4, [], false)
+	BK.rubble(c, Vector2(wx0, 5.4), Vector2(wx0, 3.2), -2.7, 0.28, 0.35, [], false)
+	BK.rubble(c, Vector2(wx0, 7.0), Vector2(wx0, 5.4), -2.7, -0.5, 0.35, [], false)
+	BK.rubble(c, Vector2(wx0, 3.2 + tail_len), Vector2(wx0, 7.0), -2.7, -0.95, 0.35, [], false)
+	BK.rubble(c, Vector2(wx1 + 0.12, 3.2), Vector2(wx1 + 0.12, 3.2 + tail_len), -2.7, -0.45, 0.4, [], false)
 	# pond side of the pit, with a 1.6 m opening for the sluice
-	BK.rubble(c, Vector2(wx1 + 0.12, 3.3), Vector2(wx1 + 0.12, -1.2), -2.0, 0.55, 0.45, [], false)
-	BK.rubble(c, Vector2(wx1 + 0.12, -2.8), Vector2(wx1 + 0.12, -3.3), -2.0, 0.55, 0.45, [], false)
+	BK.rubble(c, Vector2(wx1 + 0.12, 3.3), Vector2(wx1 + 0.12, -1.2), -2.7, 0.55, 0.45, [], false)
+	BK.rubble(c, Vector2(wx1 + 0.12, -2.8), Vector2(wx1 + 0.12, -3.3), -2.7, 0.55, 0.45, [], false)
 	# sluice stub: two short walls out to the pond edge
-	BK.rubble(c, Vector2(wx1 + 0.12, -1.2), Vector2(wx1 + 1.3, -1.2), -2.0, 0.25, 0.35, [], false)
-	BK.rubble(c, Vector2(wx1 + 1.3, -2.8), Vector2(wx1 + 0.12, -2.8), -2.0, 0.25, 0.35, [], false)
-	# sluice gate: two oak posts, a cross beam with a winch, and a plank gate raised a hand's breadth
+	BK.rubble(c, Vector2(wx1 + 0.12, -1.2), Vector2(wx1 + 1.3, -1.2), -2.7, 0.0, 0.35, [], false)
+	BK.rubble(c, Vector2(wx1 + 1.3, -2.8), Vector2(wx1 + 0.12, -2.8), -2.7, 0.0, 0.35, [], false)
+	# sluice gate: two oak posts down into the wall ends, a cross beam with a winch drum and a chain, and a
+	# plank gate raised well clear of the water so the pond runs in under it
 	for zz: float in [-1.2, -2.8]:
-		c.mb.box(mats.oak, Vector3(wx1 + 0.12, 0.6, zz), Vector3(0.3, 3.2, 0.3), Basis(), 0.015)
+		c.mb.box(mats.oak, Vector3(wx1 + 0.12, 0.15, zz), Vector3(0.3, 4.1, 0.3), Basis(), 0.015)
 	c.mb.box(mats.oak, Vector3(wx1 + 0.12, 1.8, -2.0), Vector3(0.28, 0.26, 1.9), Basis(), 0.015)
-	c.mb.box(mats.planks, Vector3(wx1 + 0.12, 0.45, -2.0), Vector3(0.1, 1.6, 1.3), Basis(), 0.01)
+	c.mb.box(mats.planks, Vector3(wx1 + 0.12, 0.2, -2.0), Vector3(0.1, 1.6, 1.3), Basis(), 0.01)
 	c.mb.cyl(mats.oak_grey, Vector3(wx1 - 0.12, 1.95, -2.55), Vector3(wx1 - 0.12, 1.95, -1.45), 0.09, 0.09, 8)
-	c.mb.box(mats.iron, Vector3(wx1 + 0.12, 1.15, -2.0), Vector3(0.04, 1.5, 0.05))
-	# axle through the mill wall at wheel height, bearing post on the pond side
+	c.mb.box(mats.iron, Vector3(wx1 + 0.12, 1.38, -2.0), Vector3(0.04, 1.2, 0.05))
+	c.mb.box(mats.iron, Vector3(wx1 + 0.12, -0.55, -2.0), Vector3(0.14, 0.05, 1.32))
+	# axle through the mill wall at wheel height, bearing post down to the pit floor on the pond side
 	c.mb.cyl(mats.oak, Vector3(hx - 0.3, wheel_y, 0), Vector3(pit_x + 1.6, wheel_y, 0), 0.2, 0.2, 10, 0.02, true)
 	for xx: float in [pit_x + 0.08, pit_x + 1.5]:
 		c.mb.cyl(mats.iron, Vector3(xx, wheel_y, 0), Vector3(xx + 0.12, wheel_y, 0), 0.23, 0.23, 10)
-	c.mb.box(mats.oak, Vector3(pit_x + 1.75, wheel_y * 0.5, 0), Vector3(0.3, wheel_y + 1.0, 0.36), Basis(), 0.015)
+	c.mb.box(mats.oak, Vector3(pit_x + 1.75, (wheel_y + 0.5 - 1.89) * 0.5, 0), Vector3(0.3, wheel_y + 0.5 + 1.89, 0.36), Basis(), 0.015)
 	# collision: the wheel, and low walls along the trench so nobody falls in by accident
 	c.col(Vector3(pit_x + 0.95, wheel_y + 0.2, 0), Vector3(0.8, 5.0, 5.4))
 	c.col(Vector3(wx1 + 0.12, 0.2, 2.0), Vector3(0.45, 2.4, 2.4))
 	c.col(Vector3(wx1 + 0.12, 0.2, -3.1), Vector3(0.45, 2.4, 0.6))
-	c.col(Vector3(wx1 + 0.12, 0.2, 3.2 + tail_len * 0.5), Vector3(0.45, 2.4, tail_len))
-	c.col(Vector3(wx0, 0.2, 3.2 + tail_len * 0.5), Vector3(0.4, 2.4, tail_len))
-	c.col(Vector3(wcx, 0.2, -3.2), Vector3(2.4, 2.4, 0.4))
+	# details by the door: a millstone leaning on the wall, a worn one lying flat, a stone mounting block
+	var lean := Vector3(0, 0.3, 0.95).normalized()
+	var mc := Vector3(2.6, 0.58, 4.15)
+	c.mb.cyl(mats.stone_c, mc - lean * 0.11, mc + lean * 0.11, 0.6, 0.6, 14, 0.02)
+	c.mb.cyl(mats.dark, mc + lean * 0.105, mc + lean * 0.115, 0.12, 0.12, 8)
+	c.mb.cyl(mats.stone_b, Vector3(-3.1, 0.0, 4.5), Vector3(-3.1, 0.27, 4.5), 0.62, 0.6, 14, 0.02)
+	c.mb.cyl(mats.dark, Vector3(-3.1, 0.265, 4.5), Vector3(-3.1, 0.285, 4.5), 0.12, 0.12, 8)
+	c.mb.box(mats.stone_a, Vector3(-1.8, 0.2, 4.3), Vector3(1.0, 0.44, 0.55), Basis(Vector3.UP, 0.08), 0.03)
+	c.mb.box(mats.stone_q, Vector3(-1.8, 0.45, 4.3), Vector3(0.92, 0.08, 0.5), Basis(Vector3.UP, 0.08), 0.015)
+	c.col(Vector3(-1.8, 0.22, 4.3), Vector3(1.0, 0.44, 0.55), Basis(Vector3.UP, 0.08))
 	var root := BK.finish(c, "Building")
+	for w: Node3D in root_water:
+		root.add_child(w)
 	var wc := BK.Ctx.new(seed_ + 1, mats)
 	_wheel(wc, 2.7, 0.7)
 	var wheel := MeshInstance3D.new()
@@ -416,8 +437,9 @@ static func mill(mats: Dictionary, seed_: int) -> Node3D:
 	wheel.set_script(SPIN)
 	wheel.set("speed", -0.35)
 	root.add_child(wheel)
-	# foam where the water falls over the lip and spreads into the tailrace
-	root.add_child(_foam(Vector3(wcx, tail_y + 0.04, 4.2), Vector2(wx1 - wx0, 1.8), 0.8))
+	# foam where the paddles cut the water, where it falls over the lip and where it spreads into the tailrace
+	root.add_child(_foam(Vector3(pit_x + 0.95, pond_y + 0.03, 0.0), Vector2(2.8, 0.95), 0.8, -PI * 0.5))
+	root.add_child(_foam(Vector3(ch_x, tail_y + 0.04, 3.7 + 1.2), Vector2(2.4, 1.75), 0.9, -PI * 0.5))
 	return root
 
 
@@ -549,12 +571,16 @@ static func watchtower(mats: Dictionary, seed_: int) -> Node3D:
 ## The mill weir: a stone crest across the river with an oak capping beam and posts on the
 ## pond side, a stone apron sloping down under the sheeting water, boulders and foam at the
 ## foot. Local x runs downstream, z across; y = 0 is the water level below the drop, the crest
-## top is at +0.78. Visual only (you still wade across).
+## top is at +0.78. Visual only (you still wade across: this model has no collision).
+## Round 5: a culvert through the crest's south end where the mill's tailrace comes out, and the Mill
+## Lane crossing marked just below the apron (see _weir_crossing).
+const WEIR_GAP := Vector2(4.5, 6.2)  # the tailrace culvert through the crest (local z)
+
 static func weir(mats: Dictionary, seed_: int) -> Node3D:
 	var c := BK.Ctx.new(seed_, mats)
 	var r := c.rng
 	var half := 8.0
-	# crest wall: courses of squared stones, bedded into both banks
+	# crest wall: courses of squared stones, bedded into both banks, with the culvert left open low down
 	var y := -0.75
 	var row := 0
 	while y < 0.74:
@@ -563,18 +589,26 @@ static func weir(mats: Dictionary, seed_: int) -> Node3D:
 		while z < half:
 			var l := r.randf_range(0.55, 0.95)
 			l = minf(l, half - z)
-			c.mb.box(c.stone(), Vector3(-0.05 + r.randf_range(-0.03, 0.03), y + h * 0.5, z + l * 0.5 + (0.0 if row % 2 == 0 else 0.0)), Vector3(0.9, h, l - 0.025), Basis(), 0.018)
+			var zc := z + l * 0.5
+			var in_gap := zc > WEIR_GAP.x - 0.2 and zc < WEIR_GAP.y + 0.2 and y > -0.4 and y + h * 0.5 < 0.45
+			if not in_gap:
+				c.mb.box(c.stone(), Vector3(-0.05 + r.randf_range(-0.03, 0.03), y + h * 0.5, zc), Vector3(0.9, h, l - 0.025), Basis(), 0.018)
 			z += l
 		y += h
 		row += 1
+	# the stone lintel over the culvert, and dark inside it
+	c.mb.box(c.stone(), Vector3(-0.05, 0.58, (WEIR_GAP.x + WEIR_GAP.y) * 0.5), Vector3(0.86, 0.3, WEIR_GAP.y - WEIR_GAP.x + 0.5), Basis(), 0.012)
+	c.mb.box(mats.dark, Vector3(0.3, 0.1, (WEIR_GAP.x + WEIR_GAP.y) * 0.5), Vector3(0.05, 0.7, WEIR_GAP.y - WEIR_GAP.x), Basis())
 	# capping beam and the posts holding it on the pond side
 	c.mb.box(mats.oak, Vector3(-0.05, 0.86, 0), Vector3(0.5, 0.16, half * 2.0), Basis(), 0.012)
 	var zp := -half + 0.6
 	while zp < half:
-		c.mb.box(mats.oak, Vector3(-0.62, 0.45, zp), Vector3(0.2, 1.7, 0.2), Basis(), 0.012)
-		c.mb.box(mats.iron, Vector3(-0.52, 0.8, zp), Vector3(0.05, 0.3, 0.22))
+		if zp < WEIR_GAP.x - 0.5 or zp > WEIR_GAP.y + 0.5:
+			c.mb.box(mats.oak, Vector3(-0.62, 0.45, zp), Vector3(0.2, 1.7, 0.2), Basis(), 0.012)
+			c.mb.box(mats.iron, Vector3(-0.52, 0.8, zp), Vector3(0.05, 0.3, 0.22))
 		zp += 1.9
-	# stone apron: a ramp from the crest down to the stream bed below, under the water
+	# stone apron: a ramp from the crest down to the stream bed below, under the water (open where the
+	# tailrace comes out)
 	var ang := atan2(-0.5, 2.85)
 	var xr := 0.45
 	while xr < 3.3:
@@ -583,40 +617,151 @@ static func weir(mats: Dictionary, seed_: int) -> Node3D:
 		while zz < 5.6:
 			var l := r.randf_range(0.5, 0.9)
 			l = minf(l, 5.6 - zz)
-			c.mb.box(c.stone(), Vector3(xr + 0.2, yy - 0.1, zz + l * 0.5), Vector3(0.42, 0.28, l - 0.03), Basis(Vector3(0, 0, 1), ang), 0.02)
+			var zc := zz + l * 0.5
+			if not (xr < 2.7 and zc > WEIR_GAP.x - 0.3 and zc < WEIR_GAP.y + 0.3):
+				c.mb.box(c.stone(), Vector3(xr + 0.2, yy - 0.1, zc), Vector3(0.42, 0.28, l - 0.03), Basis(Vector3(0, 0, 1), ang), 0.02)
 			zz += l
 		xr += 0.4
-	# boulders below the drop
+	# the tailrace's outfall: a low stone kerb along both sides of the channel down the apron
+	for side: float in [WEIR_GAP.x - 0.12, WEIR_GAP.y + 0.12]:
+		var kx := 0.5
+		while kx < 2.6:
+			var kl := r.randf_range(0.5, 0.75)
+			var ky := lerpf(0.3, -0.2, (kx - 0.45) / 2.85)
+			c.mb.box(c.stone(), Vector3(kx + kl * 0.5, ky - 0.18, side), Vector3(kl - 0.03, 0.62, 0.26), Basis(Vector3(0, 0, 1), ang), 0.02)
+			kx += kl
+	# boulders below the drop (kept clear of the crossing, which runs about 4.6 m below the crest)
 	for i in 7:
 		var rr := r.randf_range(0.25, 0.5)
-		c.mb.blob(c.stone(), Vector3(r.randf_range(3.2, 4.6), -0.05, r.randf_range(-5.0, 5.0)), Vector3(rr * 1.2, rr * 0.8, rr), 3, 0.25)
+		c.mb.blob(c.stone(), Vector3(r.randf_range(2.8, 3.8), -0.05, r.randf_range(-5.0, 5.0)), Vector3(rr * 1.2, rr * 0.8, rr), 3, 0.25)
+	_weir_crossing(c, mats)
 	var root := BK.finish(c, "Weir")
 	root.add_child(_foam(Vector3(3.9, 0.04, 0.0), Vector2(3.4, 12.0)))
 	root.add_child(_foam(Vector3(0.75, 0.52, 0.0), Vector2(0.9, 11.4), 0.55))
+	# the mill's tailrace water running out through the culvert and down the apron, with foam at the foot
+	var gz := (WEIR_GAP.x + WEIR_GAP.y) * 0.5
+	root.add_child(_sheet("OutfallWater", Vector3(0.95, 0.035, gz), Vector2(3.7, WEIR_GAP.y - WEIR_GAP.x), Vector2(1, 0), 2.2))
+	root.add_child(_foam(Vector3(2.7, 0.07, gz), Vector2(2.2, 1.9), 0.9))
 	return root
 
 
-static func _foam(at: Vector3, size: Vector2, strength := 1.0) -> MeshInstance3D:
+# Mill Lane's wading place, measured on the relief-pass ground (weir-local height of the ground along
+# the crossing at x = 3.5, 4.7 and 6.0, for z = -10 .. 9). If the river banks are reshaped, re-measure
+# with tests/visual_mill.gd probe and update these.
+const _G35 := [2.57, 2.09, 1.29, 0.47, -0.05, -0.25, -0.39, -0.49, -0.56, -0.59, -0.58, -0.54, -0.46, -0.35, -0.23, -0.01, 0.52, 1.33, 2.14, 2.69]
+const _G47 := [2.47, 1.97, 1.19, 0.40, -0.07, -0.30, -0.46, -0.57, -0.63, -0.65, -0.64, -0.58, -0.49, -0.37, -0.21, 0.05, 0.66, 1.51, 2.28, 2.75]
+const _G60 := [2.33, 1.83, 1.08, 0.34, -0.12, -0.37, -0.54, -0.66, -0.72, -0.74, -0.71, -0.64, -0.53, -0.38, -0.19, 0.17, 0.84, 1.68, 2.37, 2.74]
+
+
+static func _gtab(t: Array, lz: float) -> float:
+	var f := clampf(lz + 10.0, 0.0, 18.999)
+	var i := int(f)
+	return lerpf(t[i], t[i + 1], f - i)
+
+
+static func _ground(lx: float, lz: float) -> float:
+	var a := _gtab(_G35, lz)
+	var b := _gtab(_G47, lz)
+	var d := _gtab(_G60, lz)
+	if lx < 4.7:
+		return lerpf(a, b, clampf((lx - 3.5) / 1.2, -0.5, 1.0))
+	return lerpf(b, d, clampf((lx - 4.7) / 1.3, 0.0, 1.5))
+
+
+## Where the lane meets the water: x of the crossing line for a given z (it leans a little downstream
+## on the south bank and away from the crest on the north).
+static func _path_x(lz: float) -> float:
+	return 4.7 if lz >= -1.0 else 4.7 + 0.12 * (lz + 1.0)
+
+
+## Weir-local points the crossing runs between (the heads of the two ramps), for the report and the checks.
+static func weir_crossing_ends() -> Array[Vector2]:
+	return [Vector2(_path_x(-9.0), -9.0), Vector2(_path_x(8.6), 8.6)]
+
+
+## The wading place just below the apron: a stepped ramp of packed stones into the water on each bank,
+## flat stones awash on the line, and a line of guide posts with a sagging rope handline and a pale rag
+## on each end post. Everything here is visual (the player wades the river bed as before), and every
+## stone in the water stays below the surface.
+static func _weir_crossing(c: BK.Ctx, mats: Dictionary) -> void:
+	var r := c.rng
+	# stepped ramps up each bank, each step a stone slab bedded into the slope
+	for bank: float in [-1.0, 1.0]:
+		var lz := 5.3 if bank > 0.0 else -5.7
+		var n := 0
+		while n < 7:
+			var lx := _path_x(lz)
+			var top := _ground(lx, lz) + 0.05
+			c.mb.box(c.stone(), Vector3(lx + r.randf_range(-0.08, 0.08), top - 0.3, lz), Vector3(r.randf_range(2.2, 2.6), 0.6, 0.5), Basis(Vector3.UP, r.randf_range(-0.05, 0.05)), 0.02)
+			for k: float in [-1.0, 1.0]:  # loose cobbles and packed gravel at the sides
+				if r.randf() < 0.75:
+					var cx := lx + k * r.randf_range(1.45, 1.9)
+					var cz := lz + r.randf_range(-0.25, 0.25)
+					var cs := Vector3(r.randf_range(0.28, 0.5), 0.34, r.randf_range(0.26, 0.45))
+					c.mb.box(c.stone(), Vector3(cx, _ground(cx, cz) - 0.02, cz), cs, Basis(Vector3.UP, r.randf() * PI), 0.04)
+			lz += bank * 0.55
+			n += 1
+	# flat stones awash along the line, tops a hand under the surface (the surface is about -0.02 here)
+	var sz := -4.9
+	while sz < 4.6:
+		var lx := _path_x(sz) + r.randf_range(-0.3, 0.3)
+		c.mb.box(c.stone(), Vector3(lx, -0.07 - 0.45, sz), Vector3(r.randf_range(0.85, 1.2), 0.9, r.randf_range(0.7, 0.95)), Basis(Vector3.UP, r.randf() * PI), 0.015)
+		sz += r.randf_range(1.15, 1.45)
+	# guide posts on the downstream side with a rope strung between them
+	var zs: Array[float] = [-8.6, -6.2, -3.8, -1.4, 1.0, 3.4, 5.8, 8.2]
+	var pts: Array[Vector3] = []
+	for i in zs.size():
+		var pz := zs[i]
+		var px := _path_x(pz) + 1.35
+		var g := _ground(px, pz)
+		var hr := maxf(0.85, g + 0.95)
+		var end := i == 0 or i == zs.size() - 1
+		var top := hr + (1.0 if end else 0.15)
+		var bot := g - 0.5
+		var w := 0.28 if end else 0.2
+		c.mb.box(mats.oak_grey, Vector3(px, (top + bot) * 0.5, pz), Vector3(w, top - bot, w), Basis(Vector3.UP, r.randf() * 0.4), 0.012)
+		c.mb.box(mats.iron, Vector3(px, hr, pz), Vector3(w + 0.03, 0.05, w + 0.03))
+		pts.append(Vector3(px, hr, pz))
+		if end:
+			c.mb.box(mats.canvas, Vector3(px, top - 0.42, pz + 0.17), Vector3(0.03, 0.55, 0.3), Basis(Vector3.RIGHT, 0.12), 0.0)
+			c.mb.box(mats.rope, Vector3(px, top - 0.12, pz), Vector3(w + 0.04, 0.05, w + 0.04))
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var prev := a
+		for k in range(1, 5):
+			var t := k / 4.0
+			var p := a.lerp(b, t)
+			p.y -= 0.16 * sin(PI * t)
+			c.mb.cyl(mats.rope, prev, p, 0.022, 0.022, 4, 0.0, false)
+			prev = p
+
+
+static func _foam(at: Vector3, size: Vector2, strength := 1.0, yaw := 0.0) -> MeshInstance3D:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never;
+render_mode cull_disabled, depth_draw_never, specular_schlick_ggx;
 uniform float strength = 1.0;
+uniform vec2 size = vec2(3.0, 3.0);
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
 }
 void fragment() {
-	vec2 p = UV * vec2(5.0, 22.0);
-	float n = vn(p + vec2(-TIME * 1.1, 0.0)) * 0.6 + vn(p * 2.3 + vec2(-TIME * 1.7, 3.0)) * 0.4;
-	float edge = smoothstep(0.0, 0.2, UV.x) * (1.0 - smoothstep(0.35, 1.0, UV.x)) * smoothstep(0.0, 0.06, UV.y) * (1.0 - smoothstep(0.94, 1.0, UV.y));
-	ALBEDO = vec3(0.86, 0.9, 0.92);
-	ALPHA = smoothstep(0.5, 0.8, n) * edge * 0.75 * strength;
+	vec2 q = UV * size * 2.2 + vec2(-TIME * 1.3, 0.0);
+	float n = vn(q) * 0.5 + vn(q * 2.3 + vec2(-TIME * 0.9, 3.0)) * 0.3 + vn(q * 5.1 + vec2(1.0, -TIME * 0.5)) * 0.2;
+	float edge = smoothstep(0.0, 0.2, UV.x) * (1.0 - smoothstep(0.35, 1.0, UV.x)) * smoothstep(0.0, 0.08, UV.y) * (1.0 - smoothstep(0.92, 1.0, UV.y));
+	ALBEDO = vec3(0.62, 0.67, 0.68);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	ALPHA = smoothstep(0.5, 0.78, n) * edge * 0.6 * strength;
 }
 """
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("strength", strength)
+	m.set_shader_parameter("size", size)
 	var pm := PlaneMesh.new()
 	pm.size = size
 	var am := ArrayMesh.new()
@@ -624,6 +769,51 @@ void fragment() {
 	am.surface_set_material(0, m)
 	var mi := MeshInstance3D.new()
 	mi.name = "Foam"
+	mi.mesh = am
+	mi.position = at
+	mi.rotation.y = yaw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## A flat sheet of moving water for the mill race (a local material: the shared water shader is not touched).
+## dir is the way it runs in the sheet's own x/z (x across the plane's UV.x, z along UV.y), speed in m/s.
+## Lit, so it darkens at night; dark river-green with pale streaks stretched along the flow.
+static func _sheet(nm: String, at: Vector3, size: Vector2, dir: Vector2, speed: float) -> MeshInstance3D:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
+uniform vec2 size = vec2(1.0);
+uniform vec2 dir = vec2(0.0, 1.0);
+uniform float speed = 1.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	vec2 sc = vec2(2.4) * (vec2(1.0) - 0.7 * abs(dir));
+	vec2 q = UV * size * sc - dir * TIME * speed * 0.9;
+	float n = vn(q) * 0.6 + vn(q * 2.1 + vec2(7.0, 3.0)) * 0.4;
+	float streak = smoothstep(0.52, 0.85, n);
+	ALBEDO = mix(vec3(0.05, 0.068, 0.066), vec3(0.2, 0.25, 0.25), streak);
+	ROUGHNESS = mix(0.35, 0.7, streak);
+	SPECULAR = 0.12;
+	ALPHA = 0.88;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("dir", dir)
+	m.set_shader_parameter("speed", speed)
+	var pm := PlaneMesh.new()
+	pm.size = size
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pm.get_mesh_arrays())
+	am.surface_set_material(0, m)
+	var mi := MeshInstance3D.new()
+	mi.name = nm
 	mi.mesh = am
 	mi.position = at
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -83,10 +83,11 @@ var cuts := [
 	{"center": Vector2(-155, -113.5), "half": Vector2(15, 3.4), "floor": 18.0, "edge": 0.8, "mode": "fill", "rock": 0.7},
 	{"center": Vector2(-135, -114), "half": Vector2(6.5, 2.6), "floor": 18.0, "floor_end": 12.2, "edge": 1.0, "mode": "fill", "rock": 0.5},
 	# The mill race (cut after the pads; the walls come with the mill model, see building_landmarks.gd):
-	# the wheel pit, the sluice stub to the pond, and the tailrace down to the river below the weir.
+	# the wheel pit, the sluice stub to the pond, and the tailrace to the weir's south end (round 5: it now runs on to x -92.5, where it
+	# comes out through the weir's culvert, see weir() in building_landmarks.gd).
 	{"center": Vector2(-104, -1.3), "half": Vector2(3.4, 1.0), "floor": 6.3, "edge": 0.25, "mode": "carve", "rock": 0.8, "late": true},
 	{"center": Vector2(-106, -3.0), "half": Vector2(0.8, 0.7), "floor": 6.3, "edge": 0.25, "mode": "carve", "rock": 0.8, "late": true},
-	{"center": Vector2(-98.2, -1.3), "half": Vector2(2.8, 1.0), "floor": 5.85, "edge": 0.25, "mode": "carve", "rock": 0.8, "late": true},
+	{"center": Vector2(-96.65, -1.3), "half": Vector2(4.15, 1.0), "floor": 5.85, "edge": 0.25, "mode": "carve", "rock": 0.8, "late": true},
 	# The quarry descent (quarry_descent.gd) enters the cliff here: flatten the apron right up to the face,
 	# and the ground surface is left out (see `holes`) where the doorway passes through the cliff.
 	{"center": Vector2(-170.25, -98.0), "half": Vector2(1.25, 2.2), "floor": 12.0, "edge": 0.5, "mode": "carve", "rock": 0.6, "late": true},
@@ -208,6 +209,9 @@ func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
 			_tithe_src = src
 			_tithe_mat = src.duplicate()
 			(_tithe_mat as ShaderMaterial).set_shader_parameter("tithe_mode", 1.0)
+			# Round 5: the relief pass's river cliffs and steep banks read as pale grey frost (the brightest thing in
+			# the frame). Darker rock in the Tithelands only (the shared default stays 0.82).
+			(_tithe_mat as ShaderMaterial).set_shader_parameter("rock_brightness", 0.66)
 		seen = true
 		for mi in t.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
@@ -474,6 +478,10 @@ func ground_extra(x: float, z: float) -> Vector3:
 	sand = maxf(sand, 0.55 * (smoothstep(0.5, 0.8, cq) - smoothstep(1.1, 1.5, cq)))
 	if x > 85.0:
 		sand = maxf(sand, 0.6 * (1.0 - smoothstep(8.0, 16.0, absf(z - river_z(x)))))
+	else:
+		# Round 5: the relief pass's river cliffs (west of the gorge) get a share of warm mudstone/sandstone,
+		# so the trench walls are not all pale limestone.
+		sand = maxf(sand, 0.45 * (1.0 - smoothstep(7.0, 14.0, absf(z - river_z(x)))))
 	sand *= 0.7 + 0.3 * noise.get_noise_2d(x * 1.3, z * 1.3 + 200.0)
 	# Worked stone: the quarry's cut faces and floor (block scars, pick marks, fresh pale stone).
 	var qd := maxf(absf(x + 150.0) - 21.0, absf(z + 100.0) - 16.0)
@@ -669,6 +677,10 @@ var mist_spots := [
 	[4.0, -42.0, 22.0, 4.0, 0.07], [-62.0, 2.0, 20.0, 3.0, 0.07], [62.0, -22.0, 24.0, 3.5, 0.062],
 	[102.0, -82.0, 22.0, 3.5, 0.062], [-92.0, 58.0, 18.0, 3.0, 0.062], [24.0, 20.0, 20.0, 2.5, 0.075],
 	[-6.0, 100.0, 20.0, 3.0, 0.06], [34.0, 62.0, 22.0, 3.5, 0.065], [-44.0, 36.0, 20.0, 3.0, 0.065],
+	# River mist in the trench (round 5): over the mill pond, beside the race, below the weir (kept thinner
+	# over the crossing so the lane's markers still read), downstream, and toward the bridge (not on its deck).
+	[-122.0, -12.0, 14.0, 3.6, 0.11], [-110.0, -9.0, 10.0, 3.2, 0.10], [-84.0, -12.0, 10.0, 3.0, 0.08],
+	[-74.0, -14.0, 11.0, 3.2, 0.09], [-34.0, 0.0, 12.0, 3.0, 0.08],
 ]
 
 

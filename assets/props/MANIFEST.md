@@ -41,3 +41,30 @@ Check with `tests/visual_props_zone.gd` (free camera, `x,z,side,dist,name`).
 **Placed in the Gullet (2026-11-29)**, `game/world/gullet_props.gd` (list of [prop, x, z, yaw], hooked from `gullet.gd`): the entrance yard (a travellers' body and gear, fire baskets), old tunnels (bones), the hidden chest room (a slumped skeleton, skulls), the camp (bone trophies, packs, 2 fire baskets, a lantern post), shrine candles, the Excavation (slumped skeleton, body, 2 fire baskets, a lantern post), the fog-gate corridor (a warning of bones) and the deep chamber (bone piles, a body, a skeleton, fire baskets at the gate). Check with `tests/visual_gullet_props.gd`. `gullet_check` and `gullet_walk_check` pass.
 
 **Not placed:** LT02 hanging fire basket (needs a beam to hang from), LT05/LT06 lanterns (meant for tables and walls), BN04 only one rib cage. Chapel interior and the barrow mouth could not be judged from the free camera (walls in the way): worth a look in the game. **Not yet done:** the older hideout/outpost props are not repainted to the darker look; Highcrown has no props from this set.
+
+## Round 5 additions (2026-12-12): farm, tools, tableware, nature
+Folders `farm/`, `tools/` (builders in `workshop.gd`), `table/`, `nature/`. Bake one folder at a time (a plain bake rewrites every .scn with new internal ids): `Godot_console --headless --path . --script res://tools/export_props.gd -- farm tools table nature`. Look at them: `visual_props.gd -- <out dir> farm tools table nature` or `@FM01,TL02` for close-ups. File names avoid `cart`, `crate`, `barrel`, `campfire` and `log_seat` (enemies seek props by those names).
+
+| ID | Prop | Notes |
+|---|---|---|
+| FM01 | Hay wain | four spoked wheels, ladder rails, heaped old hay, shafts down; 3.0 x 2.4 x 5.0 m (long axis Z); **solid** |
+| FM02 | Hay rick | round stack on a ring of logs, pole at the top; 3.0 m across, 3.3 m high; **solid** |
+| FM03 | Scythe | lying on the ground, 2.5 m |
+| FM04 | Pitchfork | stuck in the ground, leaning, 1.7 m |
+| FM05 | Hay rake | lying, teeth up, 1.7 m |
+| FM06 | Wheat stook | eight sheaves leaned together, two on top; 1.25 m |
+| FM07 | Sheaf stack | ten tied sheaves in layers; 1.3 x 0.65 m |
+| TL01 | Grindstone frame | sandstone wheel, crank, water trough; 1.3 m; **solid** |
+| TL02 | Axe in a chopping block | block, chips, split logs, axe in the top; 1.4 m |
+| TL03 | Sawhorse with half-cut log | saw stuck in the kerf, sawdust, sawn-off end; 1.8 m |
+| TL04 | Digging tools | spade and hoe crossed on the ground |
+| TL05 | Hand barrow | two poles, slatted bed, three sacks; 2.0 m |
+| TB01 | Trestle table set | cloth, two bowls, jug, two tankards, loaf, knife; 1.8 m; **solid** |
+| TB02 | Ground tableware | cloth with two bowls, tankard, jug, loaf, spoon; 0.9 m |
+| TB03 | Broken pottery | jug on its side, shards, overturned and split bowls |
+| TB04 | Bread board | two loaves, knife, cloth scrap |
+| NT01 | Hollow log | 2.9 m, opening faces -X, moss, snapped stub |
+| NT02 | Mushroom stump | shelf fungi, small caps, moss, hollowed top; 0.8 m |
+| NT03 | Branch bundle | eleven forked branches tied twice, three loose; 2.2 m |
+
+Not built because they exist: bowls, mugs, jugs, saw, tongs, hammers, bucket, plain sawhorse, hay bales, trough, stools, mossy rocks (see `docs/props/AUDIT.md`, round 5).

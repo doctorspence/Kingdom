@@ -26,6 +26,12 @@ const LIGHTS := [
 	# side is the road itself) and outside the intro corridor (x -3..+3); arm toward the road, lantern at about x -3.5.
 	# At z 85-90 a bush row hides it, so it stands at z 80. Not solid, unshadowed.
 	["props:lighting/LT04_lantern_post", -4.6, 80.0, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0}],
+	# Round 5 (item D), beyond the village, dimmer than the village lamps (energy 0.9, range 6), none solid, none shadowed.
+	# R5-1: Mill Lane's approach to the weir crossing, east verge about 4 m off the lane centre (x about -89.3 at z -0.5);
+	# the crossing itself runs from about (-91, -4) to (-94, -10), 6+ m away. Arm points west to the lane.
+	["props:lighting/LT04_lantern_post", -85.2, -0.5, 180.0, 0.0, {"night": true, "energy": 0.9, "range": 6.0}],
+	# R5-2: a lamp left burning at the broken bridge's south end, east verge (the bridge guards' post).
+	["props:lighting/LT04_lantern_post", 3.6, 11.0, 180.0, 0.0, {"night": true, "energy": 0.9, "range": 6.0}],
 ]
 
 # ["omni", x, y_above_ground, z, color, energy, range, opts]; opts.flicker adds the fire flicker.
@@ -36,6 +42,9 @@ const OMNIS := [
 	["omni", 54.0, 0.4, 136.0, Color(1.0, 0.3, 0.1), 0.4, 2.5, {"flicker": true}],
 	# L10 (round 3): the cold Camp Hearth's embers, a little stronger than the shrine's own 0.25.
 	["omni", 40.0, 0.55, 128.0, Color(1.0, 0.32, 0.1), 1.1, 4.2, {"flicker": true, "night": true, "dusk": true}],
+	# R5-4: firelight in the doorway of the raider-held mill (door on the east face at x -100.5, z 3.5; it matches the
+	# distant doorway glow card). Low, redder and dimmer than the shrine flame.
+	["omni", -99.2, 1.3, 3.5, Color(1.0, 0.4, 0.14), 0.9, 6.0, {"flicker": true, "night": true, "dusk": true}],
 ]
 
 ## Subtractive fog "clearings": [cx, cz, size_x, height, size_z, density(negative), albedo].
@@ -62,6 +71,10 @@ const POOLS := [
 	["ground", 46.0, 125.4, 5.5, "lamp"],    # camp lean-to lantern
 	["ground", -3.7, 80.0, 6.5, "lamp"],     # L9 lantern post, road verge
 	["ground", 40.0, 128.0, 4.4, "fire"],    # L10 camp hearth embers
+	["ground", -85.4, -0.5, 5.5, "lamp"],    # R5-1 lantern post at the weir approach
+	["ground", 3.9, 11.0, 5.5, "lamp"],      # R5-2 lantern post at the bridge
+	["ground", -98.8, 3.5, 3.8, "fire"],     # R5-4 mill doorway firelight on the yard
+	["ground", 29.0, -33.0, 5.5, "fire"],    # R5-5 the ford camp fire's glow on the ground
 ]
 
 ## Cottages whose lit windows get a pool on the ground outside: [x, z]. At most WINDOW_MAX each.

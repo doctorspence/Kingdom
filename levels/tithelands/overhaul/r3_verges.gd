@@ -28,7 +28,7 @@ const PATCH := 48.0
 const Roadside := preload("res://levels/tithelands/overhaul/dressing_r3_roadside.gd")
 ## Scripts the cached result depends on (their source text goes into the cache key).
 const KEY_SCRIPTS := [
-	"res://levels/tithelands/overhaul/r3_verges.gd", "res://levels/tithelands/overhaul/r3_plants/r3_shapes.gd",
+	"res://game/world/forest_scatter.gd", "res://game/world/plant_kit.gd", "res://levels/tithelands/overhaul/r3_verges.gd", "res://levels/tithelands/overhaul/r3_plants/r3_shapes.gd",
 	"res://levels/tithelands/overhaul/r3_plants/r3_atlas.gd", "res://levels/tithelands/overhaul/r2_plants/r2_rules.gd",
 	"res://levels/tithelands/overhaul/keep_out.gd", "res://levels/tithelands/overhaul/dressing_r3_roadside.gd",
 	"res://levels/tithelands/overhaul/dressing_spawn.gd", "res://levels/tithelands/overhaul/dressing_village.gd",
@@ -54,6 +54,7 @@ func _ready() -> void:
 	if terrain == null:
 		return
 	assert(position == Vector3.ZERO, "OverhaulVerges must sit at the zone origin")
+	_solid_near_cards()
 	if DisplayServer.get_name() == "headless":
 		return  # only looks: keep automated checks fast
 	terrain.height_at(0, 0)
@@ -62,6 +63,16 @@ func _ready() -> void:
 	if _cached == null:
 		_rules = Rules.new(get_parent() as Node3D, terrain)  # reads the round-1 props now, before they are merged
 	_build.call_deferred()
+
+
+## Round 5: the round-2 plant atlas (bushes, ferns, field weeds; r2_atlas.gd) dithered every card between 0.9 and
+## 2.2 m, which is exactly where the gameplay camera looks at the hero's feet: big checkerboard leaf cards. It is one
+## shared material, so tighten it here (this file is Tithelands-only): cards stay solid and only what is almost
+## inside the lens dissolves. (The clean fix is the two numbers in r2_atlas.gd; r2_plants/ is not in veg's list.)
+func _solid_near_cards() -> void:
+	var m: StandardMaterial3D = (load("res://levels/tithelands/overhaul/r2_plants/r2_atlas.gd") as GDScript).call("material")
+	m.distance_fade_min_distance = 0.1
+	m.distance_fade_max_distance = 0.5
 
 
 func _read_avoid() -> void:
@@ -115,7 +126,10 @@ func _build() -> void:
 		_plan_trees(rng, trees, items, fixed)
 		_check(items, fixed)
 		drops = _rules.drops
-		BakeCache.store("r3_verges", _key, {"items": items, "fixed": fixed, "violations": violations, "roots": root_count, "litter": litter_count, "trees": tree_count, "drops": drops})
+		# Round 5: when the tree cache is cold the trees are placed over several frames and this runs before most
+		# exist (150 read instead of 1380): that result must never be saved, or the thin verges stick for good.
+		if tree_count >= 300:
+			BakeCache.store("r3_verges", _key, {"items": items, "fixed": fixed, "violations": violations, "roots": root_count, "litter": litter_count, "trees": tree_count, "drops": drops})
 	var batches := {}
 	for b in items:
 		var key := Vector2i(floori(b.pos.x / PATCH), floori(b.pos.z / PATCH))

@@ -563,7 +563,7 @@ func _flush_debris() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 42.0
 		mmi.visibility_range_end_margin = 8.0
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED  # round 5: SELF faded by the 128 m cell centre, so blocks ghosted
 		add_child(mmi)
 		debris_count += xf.size()
 		debris_nodes += 1

@@ -42,6 +42,10 @@ const OverlookViews := preload("res://game/world/overlook_views.gd")
 @export var bed_low := false
 ## Multiplies the scanned colors (to match the zone's own rock, for example).
 @export var tint := Color(1, 1, 1)
+## Cap plant height beside roads and tracks (NEAR_PATH_CAP_*). Off by default; the Tithelands turn it on (see _cap_on).
+@export var cap_near_paths := false
+const NEAR_PATH_CAP_DIST := 4.5
+const NEAR_PATH_CAP_HEIGHT := 1.1
 
 var placed := 0
 var _parts: Array = []  # [mesh, Transform3D (part to base-centered), size Vector3]
@@ -148,6 +152,10 @@ func scene_key() -> String:
 		road_band, collide, patch_size, tint, shadows, seen_from, position])
 
 
+func _tithelands() -> bool:
+	return terrain != null and terrain.zone_id == &"tithelands"
+
+
 func _cache_name() -> String:
 	return "plants_%s_%s" % [owner.scene_file_path.get_file().get_basename() if owner else "", name]
 
@@ -160,7 +168,7 @@ func _placement_key() -> String:
 	var part_info: Array = []
 	for pt: Array in _parts:
 		part_info.append([pt[1], pt[2]])
-	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/overlook_views.gd"], [tk, models, layer, spacing, density, scatter_seed,
+	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/overlook_views.gd", "res://game/world/plant_kit.gd", "res://game/world/painterly.gd"], [tk, models, layer, spacing, density, scatter_seed,
 		target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max, road_band,
 		collide, patch_size, part_info, _in_zone(), bed_low])
 
@@ -194,9 +202,11 @@ func _place(land: Object) -> Dictionary:
 				dens_cache[ck] = float(land.call(layer, ck.x * 4.0 + 2.0, ck.y * 4.0 + 2.0))
 			if roll > float(dens_cache[ck]) * density:
 				continue
-			if terrain._distance_to_lines(terrain.roads, p) < keep_off_roads:
+			var d_road := terrain._distance_to_lines(terrain.roads, p)
+			var d_track := terrain._distance_to_lines(terrain.tracks, p)
+			if d_road < keep_off_roads:
 				continue
-			if terrain._distance_to_lines(terrain.tracks, p) < keep_off_tracks:
+			if d_track < keep_off_tracks:
 				continue
 			if road_band.y > 0.0:
 				var rdist := minf(terrain._distance_to_lines(terrain.roads, p), terrain._distance_to_lines(terrain.tracks, p))
@@ -228,6 +238,10 @@ func _place(land: Object) -> Dictionary:
 			if target_size > 0.0:
 				var sz: Vector3 = part[2]
 				s *= target_size / maxf(sz.x, maxf(sz.y, sz.z))
+			# Round 5 (Tithelands only): nothing taller than the gameplay camera's eye line beside a walkable line,
+			# so the camera looks over the plants instead of into black blades (ford and bridge banks).
+			if (cap_near_paths or _tithelands()) and minf(d_road, d_track) < NEAR_PATH_CAP_DIST:
+				s = minf(s, NEAR_PATH_CAP_HEIGHT / maxf((part[2] as Vector3).y, 0.01))
 			if not views.is_empty() and cliff <= 0.0 and OverlookViews.blocks(terrain, views, p, h + (part[2] as Vector3).y * s):
 				continue
 			var base := h - sink * s

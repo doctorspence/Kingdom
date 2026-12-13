@@ -383,3 +383,63 @@ The day lamps were the fix target and now cost almost nothing (first pass: 0.33-
 - Suspected, not from round 4: pale, see-through stone blocks next to the bench by the big oak at night (in r4_qa2_moths_lantern_night, also in the first-pass shot). Worth a look by the dressing owner.
 
 **Recheck verdict: approved.** All three blocking issues are fixed (perf at spawn_north now about 90-91 % on average, flies away from the shrine, white stones gone). Notes for later: the new stone piles are not visible; the pale stone blocks by the oak bench at night (older dressing).
+
+## Round 5 (qa-engineer, 2026-12-12)
+Reviewed against `ROUND5_PLAN.md` (items A-E plus the TD's integration), the diffs of every round-5 file and the builders' shots. PC load: the two Godot **editors** the owner has open (started 14:04) ran during every check and every perf run, on both sides of each comparison; no other test copies. Checks one at a time.
+
+### Checks
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Import (`--headless --import`) | PASS | exit 0, 0 SCRIPT ERROR / Parse Error |
+| 2 | `tithe_overhaul_check` | PASS | `ITEMS dressing=130 solid=7 lights=15`; `CHECKSUM 329690784` twice; keep-out 0; walk sweeps 0 blocked; raids bearing 119/253/324/22 arrived 0/4, 4/4, 1/4, 3/4, every time identical to the no-dressing baseline to the hundredth of a second (and to round 4); "0 worse"; `PASS: 0 problem(s)` |
+| 3 | `zone_check`, `realm_check`, `camp_check`, `posts_check` | PASS | `PASS: 0 problem(s)` each, 0 SCRIPT ERROR |
+| 4 | `qa_tithe_r4` (windowed) | PASS | 0 failures twice. Load: 19.8 s on the first run (plant caches re-baked: `plant_scatter`'s key now includes `plant_kit.gd`/`painterly.gd`), **18.1 s** on the second (round 4: 17.4-18.0 s) |
+| 5 | `qa_tithe_r3` (windowed) | PASS | 0 failures; every overhaul node built 13.5 s after the start (round 4: 13.6-13.8 s) |
+| 6 | Network check, 3 players | PASS | 68 RESULT lines, 21 =PASS, 0 FAIL, 0 SCRIPT ERROR (same as round 4) |
+| 7 | New `qa_tithe_r5` (round-5 props, lights, models, mist) | PASS, 0 failures | 43 props found (42 + the two mill sacks); none floats (lowest mesh -0.18..+0.01 m from the ground), none emissive (mushrooms do not glow), no file name with an enemy-post word, none on the mill pad, within 1.5 m of the race or within 3 m of the weir crossing line; solid ones all 7.8 m or more from a road/track line. 15 overhaul lights, **0 shadowed**; the weir lamp is 4.2 m from the crossing line (rule: 2.5 m); no lamp left at abandoned Farm1. Weir model: 0 collision shapes before and after (the crossing adds no collision). The five river mist rows are present. The check can fail: its first run failed 3 times (the two sacks' colliders, and the round-4 day fill's 26 m range, now exempted as approved in round 4) |
+| 8 | New `qa_tithe_r5_race` (the lengthened tailrace) | PASS (probe) | Trench floor 5.85, banks 6.5-8.2 (0.6-2.3 m deep). From x -100, -97 and -94 the player walks out east along the race every time; north from x -94 too. Nobody is trapped. See issue 2 |
+| 9 | Other zones unchanged (`visual_world_terrain`, 6 views, round-4 code vs round-5 code, 2 runs each) | PASS | Mean pixel difference round 4 vs round 5: h01 0.22/0.20, h03 0.40/0.21, h06 1.54/1.15 (noise between two runs of the same code: up to 1.75), h08 0.35/0.34, m01 0.24/0.25, m02 0.01/0.00 (all /255). No pixel differs by more than 15 outside the noise boxes. The tiny h01/h08 shift (0.2-0.35, invisible) is above the 0.02-0.04 noise there; it may come from other sessions' uncommitted `water.tres`/`tithelands_env.tres` edits or the shared ivy material's new fade (see issue 5) |
+
+### Performance (perf_zone, 1920x1080, all 17 spots; A = round 5 in the main folder, B = the round-4 worktree `.claude/worktrees/tithelands-r4` at 0adde00; order B0 A0 A1 B1 A2 B2, warm-ups B0/A0 left out)
+| Spot | A1 / A2 FPS | B1 / B2 FPS | A vs B | Draw calls A / B | Primitives A / B |
+|---|---|---|---|---|---|
+| spawn_north | 88.3 / 90.4 | 84.8 / 85.2 | **+5 %** | 2330-2370 / 2454-2491 | 3.39-3.41 M / 3.88-3.89 M |
+| camp_hearth | 103.6 / 107.7 | 102.2 / 101.4 | +4 % | 1201 / 1248-1251 | 2.55-2.58 M / 2.72 M |
+| farms | 115.3 / 94.4 | 101.8 / 95.3 | +6 % (noisy) | 1362-1407 / 1534-1557 | 2.23-2.27 M / 2.71-2.84 M |
+| east_woods | 102.2 / 93.3 | 99.0 / 98.9 | -1 % | 1563-1628 / 1721-1727 | 2.11-2.14 M / 2.46-2.47 M |
+| deep_woods | 83.9 / 82.2 | 83.1 / 83.3 | 0 % | 1880-1910 / 2026-2036 | 3.37-3.40 M / 3.79-3.82 M |
+| river_bank | 108.9 / 93.0 | 101.8 / 100.1 | 0 % | 1669-1736 / 1759-1802 | 1.66-1.74 M / 2.01-2.09 M |
+| mill | 103.0 / 92.8 | 98.3 / 103.6 | -3 % (noise) | 1524-1561 / 1627-1647 | 2.14-2.16 M / 2.53-2.56 M |
+| hobb_camp | 93.8 / 79.8 | 88.1 / 91.7 | -3 % (A2 outlier; A0 96.5) | 1852-1936 / 2060-2061 | 2.47-2.52 M / 3.31-3.37 M |
+| lane_weir | 99.8 / 95.3 | 92.2 / 96.6 | +3 % | 1648-1657 / 1620-1626 | 1.97-2.04 M / 1.96-1.98 M |
+
+No spot is worse beyond noise; spawn_north and camp_hearth are better, and every spot draws 7-15 % fewer primitives (veg's far trees ending at 220 m). Caveat: B lacks the other sessions' uncommitted work and the three commits after 0adde00, so this is "round 5 as it stands" vs "round 4", not round 5 in isolation. The round-4 budget (spawn_north at about 90 % of no-overhaul) is not affected: round 5 adds nothing in the village core except veg's two mossy piles.
+
+### Visual review (`round5_qa_*`, gameplay camera, day and night; plus the builders' shots)
+- **Weir crossing** (`round5_qa_weir_day/night`): the guide posts, sagging rope and stepped ramp read as "cross here" from the lane; the lantern post stands clear of the line and lights the approach at night. The shared river shader's blocky white foam at the apron is unchanged (not round 5's file; arch's note).
+- **Mill race** (`round5_qa_race_day`, `round5_arch_mill_wheel_after_day`): water in the pit, wheel dipping, tailrace to the culvert. From the lane the race is half hidden by the bank; reads best from the pond side.
+- **Props**: Farm A (`round5_props_farmA_after_day`) reads as harvest work dropped; Farm B (`round5_qa_farmB_day`) as a meal in use (table, upright stools, grindstone), matching the occupied farm; mill yard has sacks, not sheaves. Ford camp, tithe barn and woodyard clusters present (positions checked by `qa_tithe_r5`).
+- **Vegetation** (`round5_veg_closeup_after_day`): no checker dither on fronds up close. Crag gate (`round5_qa_crag_day`): the camera is no longer inside a canopy; the tower shows over the slope.
+- **Lights at night**: the bridge lamp is small from the north bank (`round5_qa_bridge_night`); the mill doorway glow and the ford fire pool read in the builders' shots. Nothing shadowed.
+- **Oak bench** (`round5_qa_oakbench_night`): the pale see-through stones next to the bench are gone. A single pale block still shows by the shrine plaza's edge (left of frame), see issue 4.
+- **Spawn first view** (`round5_qa_spawn_day/night`): unchanged from round 4.
+
+### Canon
+Checked against the audit's canon table: Farm B fixed (meal in use), mill sheaves swapped for sacks, the Mill Lane lamp by abandoned Farm1 removed, mushrooms not emissive, no writing, no faction colours seen, no new fire in the burned hamlet (no light rows there), no prop within 3 m of a shrine (nearest: mushroom stump 5.8 m from the Quarry Shrine, digging tools 6.4 m from the hamlet gallows). One open point: arch's code gives each end guide post "a pale rag" (`building_landmarks.gd` `_weir_crossing`, `mats.canvas`). The audit asked for no coloured rags; undyed canvas is not a colour, but it is a cloth marker near the White Knights' ivory. I could not make it out in any shot. Owner/TD call (issue 6).
+
+### Issues
+1. None blocking.
+2. Nit (verified, arch, `building_landmarks.gd` `mill()`): the three low collision walls along the tailrace and at the sluice end ("so nobody falls in by accident") were removed, and the tailrace cut now runs to x -92.5, about 3.2 m from the road line (cut edge ~1 m from the road's edge). The trench is 0.6-2.3 m deep with steep sides. Not a trap (`qa_tithe_r5_race`: the player always walks out east), but a player can drop in from the lane by accident. Suggest one low wall or a kerb of stones on the lane side, or confirm the open trench is intended.
+3. Nit (verified, props, `tithelands_dressing.gd`): the two mill-yard sacks (`Storage_Containers/sack_grain`, `sack_slumped`, hideout library) are solid; the props report lists colliders on only the wain, rick, grindstone and table. Off every road and track (12.7 m+), so harmless; just undeclared.
+4. Nit (suspected, dressing/veg owner): a pale white block at the shrine plaza's edge at night (`round5_qa_oakbench_night`, left). Possibly older dressing; not round 5's new items.
+5. Info (shared files, veg): `plant_kit.gd`'s new fade band (0.7-1.5 m big plants, 0.3-0.9 m small) and the redrawn bracken/dock textures are **not** gated to the Tithelands. Highcrown and the Sallow Mire do not use kit plants (only the ivy material on trees), and their pictures are unchanged (check 9). The Witch Hunter level (`levels/witch_hunter/*`) does use kit plants and will look slightly different; not checked.
+6. Owner question (canon): the pale canvas rag on the weir's end guide posts (see Canon).
+7. Remains from the audit, not round 5 regressions: pale grey river banks (audit item 1, only a little darker; visible at the crag and the tithe barn), tall dark blades filling the camera at the bridge bank at night (`round5_qa_bridge_night` right; the near-path height cap is for `PlantScatter` only).
+
+### Not tested (owner playtest)
+Wading the crossing at gameplay speed; how the mill race and foam move; the new lights and mist in motion; feel of the darker plants up close; a real 2-PC game; the Witch Hunter level's plants.
+
+### Verdict
+**approved.** Import clean, 0 SCRIPT ERROR, every regression check passes (overhaul with raids identical to the baseline, zone, realm, camp, posts, r3, r4, 3-player net), the new round-5 checks pass, other zones unchanged, frame rate equal or better at every spot (spawn_north +5 %). Issues 2-7 are nits, questions or leftovers; none blocks a commit.
+
+Files from QA this round: `tests/qa_tithe_r5.gd`, `tests/qa_tithe_r5_race.gd`, this section, shots `docs/tithelands_overhaul/shots/round5_qa_*.png` (17).

@@ -24,6 +24,26 @@ const BONE_PILE := "res://assets/props/bones/BN05_bone_pile.scn"
 const STAG := "res://assets/props/bones/BN06_stag_skull.scn"
 const BODY := "res://assets/props/bones/BN07_body_under_cloth.scn"
 const SLUMPED := "res://assets/props/bones/BN08_skeleton_slumped.scn"
+# Round 5 (2026-12-12): farm, workshop, tableware and nature props (assets/props/{farm,tools,table,nature}).
+const HAY_WAIN := "res://assets/props/farm/FM01_hay_wain.scn"
+const HAY_RICK := "res://assets/props/farm/FM02_hay_rick.scn"
+const SCYTHE := "res://assets/props/farm/FM03_scythe.scn"
+const PITCHFORK := "res://assets/props/farm/FM04_pitchfork.scn"
+const HAY_RAKE := "res://assets/props/farm/FM05_hay_rake.scn"
+const STOOK := "res://assets/props/farm/FM06_wheat_stook.scn"
+const SHEAVES := "res://assets/props/farm/FM07_sheaf_stack.scn"
+const GRINDSTONE := "res://assets/props/tools/TL01_grindstone_frame.scn"
+const AXE_BLOCK := "res://assets/props/tools/TL02_axe_chopping_block.scn"
+const SAWHORSE := "res://assets/props/tools/TL03_sawhorse_half_log.scn"
+const DIG_TOOLS := "res://assets/props/tools/TL04_digging_tools.scn"
+const HAND_BARROW := "res://assets/props/tools/TL05_hand_barrow.scn"
+const TABLE_SET := "res://assets/props/table/TB01_trestle_table_set.scn"
+const TABLEWARE := "res://assets/props/table/TB02_ground_tableware.scn"
+const POTTERY := "res://assets/props/table/TB03_broken_pottery.scn"
+const BREAD := "res://assets/props/table/TB04_bread_board.scn"
+const HOLLOW_LOG := "res://assets/props/nature/NT01_hollow_log.scn"
+const MUSH_STUMP := "res://assets/props/nature/NT02_mushroom_stump.scn"
+const BRANCHES := "res://assets/props/nature/NT03_branch_bundle.scn"
 
 var items := [
 	# The alehouse on the green (VillageW): a trestle table and stools outside, a torch.
@@ -217,4 +237,57 @@ var items := [
 	# The old barrow: what was left at its mouth.
 	[BONE_PILE, 142.0, -133.0, 0.0],
 	[SKULLS, 144.5, -130.5, 30.0],
+	# --- Round 5. Farmstead A (Farm1): the harvest was being brought in when they ran. A wain still half
+	# loaded with its shafts down, tools dropped where the work stopped, stooks left standing in the field.
+	[HAY_WAIN, -43.0, 69.0, 65.0, 1.0, -0.12],
+	[PITCHFORK, -45.6, 73.8, 20.0],
+	[SCYTHE, -51.6, 77.4, 30.0],
+	[HAY_RAKE, -41.8, 72.4, 110.0],
+	[STOOK, -53.6, 72.4, 0.0],
+	[STOOK, -52.0, 69.8, 40.0],
+	[STOOK, -55.6, 70.6, 90.0],
+	[SHEAVES, -48.6, 69.6, 10.0],
+	[HAY_RICK, -53.0, 59.0, 0.0, 1.0, -0.1],
+	[AXE_BLOCK, -41.8, 80.6, 20.0],
+	[DIG_TOOLS, -45.4, 92.8, 40.0],
+	# Farmstead B (Farm2, still lived in: lit window, chimney smoke): a meal set out in the yard at harvest time, the grindstone out for the scythes.
+	[TABLE_SET, -46.0, 119.0, 90.0],
+	["Camp_Equipment/stool_0", -47.6, 121.2, 20.0],
+	["Camp_Equipment/stool_1", -44.6, 116.7, 200.0],
+	[GRINDSTONE, -43.4, 123.4, 70.0],
+	[HAY_RAKE, -44.4, 114.0, 160.0],
+	[STOOK, -48.6, 124.4, 20.0],
+	[SCYTHE, -42.2, 120.6, 100.0],
+	# The burned hamlet: what was dropped when the roofs caught. Pots smashed, tools left, no one tidied up.
+	[POTTERY, -83.4, 61.6, 40.0],
+	[POTTERY, -58.4, 66.2, 200.0],
+	[AXE_BLOCK, -76.6, 40.6, 100.0],
+	[DIG_TOOLS, -77.4, 67.2, 70.0],
+	[PITCHFORK, -88.6, 51.6, 160.0],
+	[SAWHORSE, -70.6, 45.2, 80.0],
+	[BRANCHES, -62.4, 40.0, 100.0],
+	[TABLEWARE, -64.2, 41.0, 30.0],
+	# The mill yard (outside the pad and the race): threshed grain in sacks waiting to be ground, the stone for the pick.
+	[GRINDSTONE, -95.5, 20.0, 160.0],
+	[HAND_BARROW, -92.0, 20.6, 100.0],
+	["Storage_Containers/sack_grain", -101.2, 20.0, 80.0],
+	["Storage_Containers/sack_slumped", -100.4, 21.1, 30.0],
+	# The ford camp: they ate here. Bowls and a jug by the fire, bread on a board.
+	[TABLEWARE, 26.4, -35.2, 60.0],
+	[BREAD, 27.4, -29.4, 20.0],
+	# The tithe barn's yard: the tithe wain waiting to be unloaded, sheaves counted, the reeve's table.
+	[HAY_WAIN, 34.0, -60.0, 90.0, 1.0, -0.08],
+	[SHEAVES, 26.0, -57.0, 80.0],
+	[STOOK, 36.6, -45.6, 0.0],
+	[STOOK, 35.2, -47.4, 50.0],
+	[HAND_BARROW, 24.8, -61.6, 90.0],
+	[TABLE_SET, 33.6, -37.8, 0.0],
+	# Mill Lane's woodyard and verges: a sawyer's pitch, deadfall and rot in the wood edge.
+	[SAWHORSE, -92.4, -40.4, 100.0],
+	[AXE_BLOCK, -93.6, -37.2, 0.0],
+	[BRANCHES, -89.4, -36.6, 70.0],
+	[HOLLOW_LOG, -114.0, -72.0, 20.0],
+	[MUSH_STUMP, -110.0, -66.5, 0.0],
+	[BRANCHES, -122.6, -80.0, 150.0],
+	[MUSH_STUMP, -121.0, -87.0, 0.0],
 ]

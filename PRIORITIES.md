@@ -65,7 +65,7 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
 
 - [x] **White Knight character** *(2026-11-25)*: built from the owner's sheet, `assets/characters/white_knight/` (see HANDOFF). The White Knight Zealot wears it, with a red-cross shield. Open: a sword and scabbard, a helmless/hooded variant and the fur-cloak variant from the sheet are not made.
 - [ ] **Art pipeline test.** Take one bandit from AI concept to a rigged model on the standard skeleton (`ART_NEEDS.md`, `GULLET_DESIGN.md` section 10). The world now looks detailed, but every character is still a mannequin. That's the biggest visual gap left.
-- [ ] Tithelands polish: judge the foliage fade in a dense wood, add a mill race for the wheel, make the weir crossing readable, LODs for distant trees.
+- [x] Tithelands polish: judge the foliage fade in a dense wood, add a mill race for the wheel, make the weir crossing readable, LODs for distant trees. (Round 5, 2026-12-12: fade judged fine, far trees end at 220 m, mill race and weir crossing built.)
 - [ ] Gullet look pass 2: only if you're not happy with pass 1.
 - [ ] Harl extras: charge-in, sweep-into-backhand, pick throw.
 - [ ] **A quest system.** It's in the spec, and subclass initiation (Phase 11 P6) needs it. So does the outpost: its White Knights start hostile, and a quest or storyline can win them over and open the outpost (decided 2026-11-25, OUTPOST_PLAN.md).
