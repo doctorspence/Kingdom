@@ -68,3 +68,9 @@ Folders `farm/`, `tools/` (builders in `workshop.gd`), `table/`, `nature/`. Bake
 | NT03 | Branch bundle | eleven forked branches tied twice, three loose; 2.2 m |
 
 Not built because they exist: bowls, mugs, jugs, saw, tongs, hammers, bucket, plain sawhorse, hay bales, trough, stools, mossy rocks (see `docs/props/AUDIT.md`, round 5).
+
+## Round 6 (2026-12-13): late summer, dark
+- Owner's season decision: late summer, but dark and dangerous. `farm.gd`: `hay()` and `wheat()` retinted from golden to a dull grey-brown (tints 0.6/0.57/0.46 and 0.64/0.58/0.43, were 0.88/0.8/0.58 and 0.98/0.84/0.54); new `rot()` material (dark grey-green straw); every third sheaf of a stook is rotted, the hay wain load has a sunken rotted patch and the rick has three black mould patches. FM01-FM07 re-baked (`export_props.gd -- farm`). Nothing brighter, warmer or more saturated; no new lore.
+- FM08 loose sacks: a standing and a slumped burlap sack, 0.95 x 0.56 x 0.69 m, **no collision**. Replaces the solid hideout `sack_grain` / `sack_slumped` in the mill yard (now 3 non-solid sack props: the door flank and the yard south of the mill).
+- Solid props: still only the wain, rick, grindstone and trestle table.
+- Placement: the Farm A wain and rick moved 1-1.5 m to the flattest ground nearby and are seated on the low side (see `tithelands_dressing.gd`); the mill and tithe-barn clusters moved out of the 1.3x footprints.

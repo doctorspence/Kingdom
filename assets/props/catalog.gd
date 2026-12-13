@@ -40,6 +40,7 @@ static func entries() -> Array:
 	e.append(["farm", "FM05_hay_rake", FM.hay_rake])
 	e.append(["farm", "FM06_wheat_stook", FM.wheat_stook])
 	e.append(["farm", "FM07_sheaf_stack", FM.sheaf_stack])
+	e.append(["farm", "FM08_loose_sacks", FM.loose_sacks])
 	e.append(["tools", "TL01_grindstone_frame", TL.grindstone_frame])
 	e.append(["tools", "TL02_axe_chopping_block", TL.axe_chopping_block])
 	e.append(["tools", "TL03_sawhorse_half_log", TL.sawhorse_half_log])

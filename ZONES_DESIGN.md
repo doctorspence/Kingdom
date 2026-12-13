@@ -48,6 +48,10 @@ Low, wet farm valley. The road runs north from the Crossroads over the broken br
 
 **2026-11-25:** the **White Knights Outpost** (`OUTPOST_PLAN.md`) replaced the Knights' checkpoint in Knight's Gap, and the **Highcrown backdrop moved south to z -205** (wall face at -202, the gate at -195) behind a moat (z -183 to -194) and a lowered drawbridge (owner's choice). So the zone 2 join in section 6 (Highcrown at -255, the Tithe Causeway and Mudside in front of it) was redrawn the same day as zone 2 layout v2 (section 4): the city starts 50 m further south and the way in is the Reedgap, east of the gate.
 
+**Season (owner's decision, 2026-12-12/13): late summer, kept dark.** The owner's words: "season can be late summer but we want the game to be dark and dangerous like dark souls. can still have changing weather tho". Late summer must not read warm, golden or cheerful. It shows as spoiled or blighted crops, overripe and rotting fruit, dry brown grass under grey skies, a harvest abandoned to raiders. No brighter lighting, saturation or palette for the season. Changing weather (rain, overcast, storms) is allowed. Builders' notes: `ZONE1_OVERHAUL.md` section 7.
+
+**Open (2026-12-13):** who burned the hamlet, who broke the bridge, whether Hobb's men are bandits or Dark Ages, and what the barrow means are all OPEN (`WORLD_BIBLE.md` section 3). The barrow is reserved, **used later** (owner, 2026-11-22). Section 2's story thread stays a suggestion; it is not canon.
+
 ---
 
 ## 4. Zone 2: Highcrown

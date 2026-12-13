@@ -460,7 +460,15 @@ const PROPS := {
 	"log_seat.tscn": ["seat"],
 	"crate.tscn": ["work", 0.95, [&"PickUp_Table", &"ual2/Chest_Open", &"Interact"]],
 	"barrel.tscn": ["work", 0.85, [&"Interact", &"ual2/Consume", &"PickUp_Table"]],
-	"cart.tscn": ["work", 1.35, [&"Fixing_Kneeling"]],
+	"cart.tscn": ["work", 1.35, [&"Fixing_Kneeling"], "side"],
+	# Raiders' tasks (Tithelands round 6): small props placed at the mill and the burned hamlet.
+	# The 4th entry fixes the side: "fixed" = the prop's own +Z side, "side" = the middle of a
+	# long side (whichever faces a fire, else +X). Names never contain cart/crate/barrel/campfire/log_seat.
+	"task_sack_pile.tscn": ["work", 1.0, [&"PickUp_Table", &"Interact"], "fixed"],
+	"task_grindstone.tscn": ["work", 0.95, [&"Interact"], "fixed"],
+	"task_hand_barrow.tscn": ["work", 0.9, [&"PickUp_Table", &"Interact"], "side"],
+	"task_rubble.tscn": ["work", 0.85, [&"Fixing_Kneeling"], "fixed"],
+	"task_dropped_tools.tscn": ["work", 0.85, [&"Fixing_Kneeling", &"PickUp_Table"], "fixed"],
 }
 const SIT_ANIMS := [[&"Sitting_Idle", 3.0, 5.0, 10.0], [&"Sitting_Talking", 1.5, 4.0, 8.0]]
 
@@ -625,8 +633,13 @@ func _find_props() -> void:
 			var out := (fire - t.origin) if fire != Vector3.INF else t.basis.z
 			out.y = 0.0
 			out = out.normalized() if out.length() > 0.01 else Vector3.BACK
-			if file_is_cart(node):
-				# A cart is long: kneel at the middle of whichever long side faces the camp.
+			var mode: String = spec[3] if spec.size() > 3 else ""
+			if mode == "fixed":
+				out = t.basis.z.normalized()
+				out.y = 0.0
+				out = out.normalized() if out.length() > 0.01 else Vector3.BACK
+			elif mode == "side":
+				# A long prop (a cart, a hand barrow): work at the middle of whichever long side faces the camp.
 				var side := t.basis.x.normalized()
 				out = side if side.dot(out) >= 0.0 else -side
 			_props.append({"key": "%d" % id, "kind": "work", "pos": t.origin + out * dist, "face": -out, "jobs": spec[2], "fire": false, "node": node})
@@ -634,10 +647,6 @@ func _find_props() -> void:
 
 ## How far forward of the log's middle the body stands to sit on it (meters).
 const SEAT_FORWARD := 0.12
-
-
-func file_is_cart(n: Node) -> bool:
-	return String(n.scene_file_path).get_file() == "cart.tscn"
 
 
 func _nearest_point(points: Array[Vector3], to: Vector3, within: float) -> Vector3:

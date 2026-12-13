@@ -108,7 +108,7 @@ func _build() -> void:
 		mm.buffer = buf
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		if tint != Color(1, 1, 1):
+		if _season_tint() != Color(1, 1, 1):
 			mmi.material_override = _tinted(_parts[pick][0])
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = seen_from
@@ -156,6 +156,26 @@ func _tithelands() -> bool:
 	return terrain != null and terrain.zone_id == &"tithelands"
 
 
+## Round 6, A10 (Tithelands only): the owner's season is a dark late summer. Spring plants are thinned to a few
+## stragglers, seeding or browning ones go dull; nothing gets warmer, brighter or more saturated.
+const SEASON_TINT := {
+	"bluebell": Color(0.6, 0.56, 0.46),   # gone to grey-brown seed stalks
+	"garlic": Color(0.68, 0.64, 0.5),     # yellowed and dying back
+	"foxglove": Color(0.76, 0.72, 0.62),  # going to seed
+	"bracken": Color(0.84, 0.8, 0.7),     # just starting to brown
+}
+
+
+func _season_thin() -> float:
+	return 0.3 if _tithelands() and layer in ["bluebell", "garlic"] else 1.0
+
+
+func _season_tint() -> Color:
+	if _tithelands() and SEASON_TINT.has(layer):
+		return tint * (SEASON_TINT[layer] as Color)
+	return tint
+
+
 func _cache_name() -> String:
 	return "plants_%s_%s" % [owner.scene_file_path.get_file().get_basename() if owner else "", name]
 
@@ -200,7 +220,7 @@ func _place(land: Object) -> Dictionary:
 			var ck := Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))
 			if not dens_cache.has(ck):
 				dens_cache[ck] = float(land.call(layer, ck.x * 4.0 + 2.0, ck.y * 4.0 + 2.0))
-			if roll > float(dens_cache[ck]) * density:
+			if roll > float(dens_cache[ck]) * density * _season_thin():
 				continue
 			var d_road := terrain._distance_to_lines(terrain.roads, p)
 			var d_track := terrain._distance_to_lines(terrain.tracks, p)
@@ -326,7 +346,7 @@ func _tinted(mesh: Mesh) -> Material:
 		var m := mesh.surface_get_material(0)
 		var d: Material = m.duplicate() if m else StandardMaterial3D.new()
 		if d is BaseMaterial3D:
-			(d as BaseMaterial3D).albedo_color = (d as BaseMaterial3D).albedo_color * tint
+			(d as BaseMaterial3D).albedo_color = (d as BaseMaterial3D).albedo_color * _season_tint()
 		_tint_cache[mesh] = d
 	return _tint_cache[mesh]
 

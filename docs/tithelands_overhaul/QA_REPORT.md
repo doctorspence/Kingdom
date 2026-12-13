@@ -443,3 +443,86 @@ Wading the crossing at gameplay speed; how the mill race and foam move; the new 
 **approved.** Import clean, 0 SCRIPT ERROR, every regression check passes (overhaul with raids identical to the baseline, zone, realm, camp, posts, r3, r4, 3-player net), the new round-5 checks pass, other zones unchanged, frame rate equal or better at every spot (spawn_north +5 %). Issues 2-7 are nits, questions or leftovers; none blocks a commit.
 
 Files from QA this round: `tests/qa_tithe_r5.gd`, `tests/qa_tithe_r5_race.gd`, this section, shots `docs/tithelands_overhaul/shots/round5_qa_*.png` (17).
+
+## Round 6 (qa-engineer, 2026-12-13)
+Reviewed against `ROUND6_PLAN.md`, the diffs of every round-6 file, and the builders' fixes after phase 1. "Before" (B) = worktree `.claude/worktrees/tithelands-r5` at 41b303f (round 5, imported, clean). Phase 1 ran while the owner's editor (PID 5616) and a game started from it (PID 19196) were open. **Phase 2 (everything below unless marked "phase 1") ran with no other Godot process on the PC**: no editor, no game, only my own test copies, one at a time (port 31499).
+
+### Checks
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Import after the fixes | PASS | exit 0, 0 SCRIPT ERROR |
+| 2 | `tithe_overhaul_check` | PASS | `ITEMS dressing=131 solid=7 lights=16`; `CHECKSUM 1977456378` twice; keep-out 0; walk sweeps 0 blocked; raids 119/253/324/22 arrived **0/4, 4/4, 1/4, 3/4**, identical to the no-dressing baseline; `PASS: 0 problem(s)`. Note: one earlier run in the same session read 253 as 3/4, but its no-dressing baseline also read 3/4 (one raider held at (23.7, 52.5)), so the check still passed; the rerun read 4/4 both ways. Timing noise in the raid march, not the dressing |
+| 3 | `zone_check` | PASS (on rerun) | First run: `FAIL walking into the market guards doesn't pull the rest (2 others came)`; rerun: `ok ... (0 others came)`, `PASS: 0 problem(s)`. A timing check, and round 6 touches nothing at the market; see issue 6 |
+| 4 | `posts_check`, `outpost_check`, `camp_check`, `realm_check` | PASS | `PASS: 0 problem(s)` each, 0 SCRIPT ERROR |
+| 5 | `task_posts_check` (now with the scene's props) | PASS | Mill workers on the sack pile and the hand barrow, hamlet on the dropped tools and the rubble; `PASS: 0 problem(s)` |
+| 6 | `qa_tithe_r6_tasks` | PASS | `task props in the scene: 6`, none doubled, no shared spot, every worker's feet on the ground |
+| 7 | `qa_tithe_r5` (updated in phase 1) | PASS | 43 props, 7 with colliders; weir 10 shapes (round 5: 0), mill 55 (round 5: 43); `QA_R5 PASS: 0 failure(s)` |
+| 8 | `qa_tithe_r5_race` (updated: the TailraceLadder is an exit) | PASS | From x -100 and -97 north, south and east stay in the trench (the crest deck still closes the east end), but `via the TailraceLadder -> (-95.7, 7.91, 0.75) OUT` from both; from x -94 north and east walk out. `QA_R5_RACE PASS: 0 stuck point(s)` (phase 1: 2 stuck) |
+| 9 | `qa_tithe_r6` (static), headless and windowed | PASS | `QA_R6 PASS: 0 failure(s)` both. 0 props inside a building (Dressing 203 points, Places 110); lookout ladder foot +0.00 m (was +0.63), top exit 17.91 over the floor at 17.83; watchtower +0.00; crest deck 0 misses, worst 0.064 m (the mill wall no longer pokes through); ramps worst 0.055 m; mill door light **0.96 m** out from the wall face, 0.00 m along it from the door, ground pool 1.46 m; pools: L4 wall 0.10 m, L4 ground 1.56 m (a wall lantern's pool lies in front of the wall, round 5: 1.5 m), L5 cooking fire 0.00, L6 coal 0.00, north lamp 0.30; lantern 1.5 / 11 m / no shadow; 11 barrow stones within 0.02 m of the ground; windowed: no plant inside a standing house, `GLADE ... 0 inside 18 m` |
+| 10 | `qa_tithe_r6_walk` (real player, all parts) | PASS | `QA_R6_WALK PASS: 0 failed walk(s)`: crest run and sprint both ways; footbridge and walkway both ways, pond rail holds a sprint; **all six cottage doors in and out** (`step 0.090 m`, 1.2 s each; phase 1: 0.130 m, all six blocked); watchtower up 9.0 s / down 8.6 s; **lookout re-climbed** up 3.6 s / down 3.2 s; gap ramp run and sprint up and down, steepest 1 m step 20.3 degrees (round 5: 40.2) |
+| 11 | New `pond` part of `qa_tithe_r6_walk`: the gap at the trimmed race wall | PASS, see issue 2 | Walking north along the yard at x -95.2 / -94.9 / -94.6: `stayed up` (no fall). From the bank where a slip lands (-95.3, -2.8), further in (-96.5, -3.6) and in the pond by the crest: **3 of 8 headings reach dry ground in 6 s** from each (north, north-west, north-east); the south headings end in the trench, which now has the ladder. Nobody is trapped |
+| 12 | `visual_mill walk` | PASS | `WALK_RESULT fails=0` |
+| 13 | `float_audit` (windowed, Tithelands), A vs B | PASS | No `FLOAT` lines either side; `BAD` lines A 135 / B 145, the same kinds both sides (bracken/bramble overhangs, crows, Highcrown pieces); nothing new around the resized buildings, lookout, ramp or barrow; A has fewer (the 4 outpost boulder overhangs are gone) |
+| 14 | `qa_tithe_r3` (windowed) | FAIL 1 (nit) | `NODE OverhaulCottages ... violations 1 ["HamletCottage fallen boards: K3 too close to a road/lane/track (73.5/1.0/7.1)"]`, issue 3. Load: every overhaul node built 13.4 s after the start (round 5: 13.5 s) |
+| 15 | `qa_tithe_r4` (windowed), twice | FAIL 1 (same nit) | Run 1: also `FAIL load: not built within 20 s` (20.0 s, the first windowed run after the fixes re-bakes the plant caches, as in round 5); run 2: **17.6 s**, only the HamletCottage keep-out note fails |
+| 16 | 3-player network check (`tests/run_net_check.ps1`), twice | FAIL 1, **not round 6** | 68 RESULT lines, players=3, co-op, raid, stealth all PASS; `host_first_enemy_exact_primary=FAIL lost 6.325, want 63.250` (run 2: `lost 0.000`). The same script in the round-5 worktree: `PASS lost 63.250`. Cause: another session's uncommitted `game/enemies/enemy.gd` (new reflex block / dodge: the arena marauder blocks or rolls away from the surge). Issue 7 |
+| 17 | Other zones unchanged (`visual_world_terrain`, 6 views; A, B, A again) | PASS | Mean difference A vs B (A vs A noise): h01 0.03 (0.05), h03 0.57 (0.40), h06 1.54 (0.26; round 5 noise up to 1.75), h08 0.04 (0.04), m01 0.13 (0.14), m02 0.01 (0.01), all /255. h06's difference is the animated knight standing elsewhere and a few dark particles in the B frame only; no building, ground or plant changed |
+| 18 | Witch Hunter plants close-up | not run | Round 6's plant and grass changes are gated to the Tithelands (read in phase 1); the Witch Hunter level is another session's read-only work |
+
+`qa_tithe_r5_race.gd` change: when north, south and east all fail from a start point, the test walks the player along the trench to the TailraceLadder's foot (`climb_point(0)`), calls `interact`, holds forward until the climb ends, and counts it OUT if the player is back in MOVE 1.5 m or more above the trench floor. A missing ladder fails it ("no TailraceLadder").
+`qa_tithe_r6.gd` changes: ladders are skipped in the "inside a building" test (they lean on a wall by design); the pool check now finds the nearest pool of the right kind to each light, wherever it moved, and fails over 1.0 m (2.0 m for the L4 wall lantern's ground pool).
+`qa_tithe_r6_walk.gd`: new `pond` part (above). It can fail: it counts a start as TRAPPED when no heading reaches ground above y 7.2.
+
+### Performance (perf_zone, 1920x1080, all 17 spots; A = round 6 in the main folder, B = round 5 worktree; order B0 A0 A1 B1 A2 B2, warm-ups B0/A0 left out; PC quiet, no editor)
+| Spot | A1 / A2 FPS | B1 / B2 FPS | A vs B | Draw calls A / B | Primitives A / B |
+|---|---|---|---|---|---|
+| spawn_north | 86.8 / 87.1 | 80.6 / 83.9 | +6 % | 2387-2392 / 2330-2372 | 3.40 M / 3.35-3.47 M |
+| spawn_south | 135.5 / 138.4 | 119.4 / 137.3 | +7 % | 762 / 763 | 1.62 M / 1.62 M |
+| farms | 96.8 / 98.7 | 76.6 / 97.9 | +12 % (B1 low) | 1371-1381 / 1358-1397 | 2.13-2.28 M / 2.12-2.30 M |
+| river_bank | 105.1 / 98.0 | 83.4 / 106.1 | +7 % (noisy) | 1704-1717 / 1710-1716 | 1.66-1.73 M / 1.70-1.73 M |
+| mill | 100.3 / 107.0 | 85.5 / 101.6 | +11 % (B1 low) | 1526-1543 / 1574-1575 | 2.08-2.18 M / 2.19 M |
+| hobb_camp | 85.9 / 89.9 | 84.5 / 98.2 | -4 % (B2 high) | 1908-1910 / 1876-1900 | 2.46-2.48 M / 2.42-2.58 M |
+| raider_camp | 97.5 / 104.1 | 93.5 / 100.1 | +4 % | 1164-1174 / 1178-1400 | 2.68-2.69 M / 2.72-3.82 M |
+| road_checkpoint | 87.5 / 84.1 | 88.0 / 89.3 | -3 % | 1714-1771 / 1748-1749 | 1.75-1.86 M / 1.79-1.83 M |
+| east_woods | 111.7 / 96.7 | 87.1 / 115.5 | +3 % | 1587-1589 / 1584-1591 | 2.08-2.09 M / 2.05-2.12 M |
+| camp_hearth | 102.3 / 100.1 | 92.0 / 104.5 | +3 % | 1192-1204 / 1195-1197 | 2.43-2.58 M / 2.49-2.52 M |
+| deep_woods | 81.4 / 88.3 | 74.0 / 93.2 | +1 % | 1901-1907 / 1899-1914 | 3.36-3.45 M / 3.40-3.41 M |
+| quarry_floor | 87.5 / 95.2 | 80.8 / 94.4 | +4 % | 1067-1074 / 1075-1076 | 1.34-1.35 M / 1.34 M |
+| barrow | 119.0 / 123.8 | 104.4 / 111.5 | +12 % | 677 / 715 | 2.40 M / 2.71 M |
+| lane_weir | 92.8 / 98.9 | 94.1 / 100.9 | -2 % | 1636-1660 / 1632-1659 | 1.98-2.05 M / 1.94-1.96 M |
+| lane_mid | 89.7 / 100.8 | 93.6 / 99.3 | -1 % | 1473-1475 / 1440-1455 | 1.82-1.86 M / 1.77-1.80 M |
+| lane_late | 76.1 / 79.9 | 75.7 / 69.4 | +8 % | 1553-1564 / 1545-1557 | 1.76-1.80 M / 1.75-1.76 M |
+| clearing | 88.3 / 87.8 | 85.8 / 91.5 | -1 % | 1318-1334 / 1318 | 1.55-1.58 M / 1.54 M |
+
+No spot is worse beyond the run-to-run noise (B1 and B2 differ by up to 28 FPS at the same spot). The barrow is faster (trees cleared from the glade: 38 fewer draw calls, 0.3 M fewer primitives). The resized buildings and new collision cost nothing measurable. Zone load 10.06 s (A) vs 10.09 s (B). Caveat: B lacks the other sessions' uncommitted work, so this is "round 6 as it stands" vs "round 5".
+
+### Visual review (`round6_qa_*`, 20 shots, gameplay camera unless "cam"; compared with `round6_before_*`)
+- **Barrow glade** (`round6_qa_barrow_day`, cam outside the ring): the stones, the slab tomb and bones read clearly inside an open ring; no trunk inside it. Leaves of trees outside the glade hang into the top of the frame from the camera spot, and it is very dark and misty at day (same as before).
+- **Bridge north, the new lamp at (-6, -10)** (`round6_qa_bridge_n_night`): a small lamp shows on the far bank by the bridge; the scene is mostly mist at day. Reads as intended; small.
+- **Mill door light** (`round6_qa_milldoor_night`): from the lane the warm light sits low on the east side by the door (the player stands in front of the door in this frame). By the numbers (check 9) the light is 0.96 m out from the door, as in round 5. Not at the old 3 m spot.
+- **Crest and walkway** (`round6_qa_crest_cam_day`, `round6_qa_walkway_day`): plank deck with rope rails and posts, the stepped ramp up to the far bank, the sluice walkway with its rail. One pale flat patch on the water under the crest's near end (left middle of the crest shot), see issue 5.
+- **Mill yard, lookout, cottages, chapel, crag, gap ramp, Mill Lane, barn, shrine at night** (`round6_qa_millyard_day`, `_lookout_day`, `_alehouse_night`, `_smithy_night`, `_villageS_day`, `_hamlet_day`, `_chapel_day`, `_crag_day`, `_gap_day`, `_mill_lane_r6_day`, `_barn_day`, `_shrine_night`): buildings read at 1.3x without clipping into the ground; the alehouse's window and ground pools sit at its front at night; the lookout ladder now reaches the ground; the gap ramp reads as a road with a lamp post at its foot.
+- **Cooking fire** (`round6_qa_cookfire_night`): the pool lights the road by the alehouse yard; centred on the fire.
+
+### Canon
+No faction colours, writing, trophies or glow added by round 6 (code and shots). The word "bandit" is not used in round-6 files. HobbTrophy (red banner, skulls by the lookout, `round6_qa_lookout_day`) is an older owner question, unchanged.
+
+### Issues
+Phase-1 issues 1 (doors), 2 (trench pit), 3 (mill door light), 4 (props inside buildings), 5 (lookout ladder foot, mill wall in the crest) and 6 (task_posts_check harness) are **fixed and verified** (checks 5, 6, 8, 9, 10).
+1. None blocking.
+2. Note (verified, arch): the trimmed race wall leaves a gap at its east end. Walking along the yard edge does not drop you through it (check 11); a player who reaches the shallow pond bank there walks out north, north-west or north-east, and the trench below now has the ladder. Not a trap.
+3. Nit (verified, arch, `r2_cottages.gd`): at 1.3x the HamletCottage's "fallen boards" now lie 1.0 m from a lane (keep-out K3; boards, not solid). `qa_tithe_r3`/`qa_tithe_r4` fail on it. Either shift the boards or accept and exempt them.
+4. Note: the trench is still a closed pit at its east end for walking (the crest deck sits over the culvert); the ladder is now the way out. Fine by the brief; just know it if the ladder ever moves.
+5. Suspected (water/arch): a flat pale patch on the water by the crest's mill end in `round6_qa_crest_cam_day`. Could be the river foam (known since round 5) or a reflection. Owner to look in a real game.
+6. Flaky (ai, not round 6): `zone_check`'s "market guards don't pull the rest" failed once, passed on the rerun.
+7. **Bug, not round 6 (ai / the session editing `game/enemies/enemy.gd`)**: the network surge check's `host_first_enemy_exact_primary` fails twice in the main folder (6.3 and 0.0 damage instead of 63.25) and passes in the round-5 worktree. The uncommitted enemy reflex block/dodge makes the arena marauder block or roll from the surge. The test or the reflex needs an exception before that work is committed.
+8. Note (lantern): the uncommitted `player.gd` lantern hunk also sets `light_volumetric_fog_energy` 0.5 to 0.0; probably another session's (phase 1).
+9. Info: the barrow glade check counts only the `Woods`/`Oaks` trees; the leaves in the barrow shot are trees outside 18 m.
+
+### Not tested (owner playtest)
+Climbing the TailraceLadder and the lookout at game speed with a controller; how the doors feel at the 0.09 m step; the pond bank by the trimmed wall in play; the crest and ramps at full speed with enemies about; the mill door light and moved pools in motion at dusk; a real 2-PC game; the Witch Hunter level's plants.
+
+### Verdict
+**Approved with nits.** Every phase-1 failure is fixed and re-verified with the real player (doors, trench ladder, lookout, crest) and the static checks (props, lights, ladders). Import clean, 0 SCRIPT ERROR; overhaul, zone, posts, outpost, camp, realm, task posts and all round 5/6 checks pass; raids match round 5; nothing new floats; other zones unchanged; no spot slower beyond noise. Open: the HamletCottage boards keep-out nit (issue 3), and the network surge failure (issue 7), which comes from another session's uncommitted enemy work, not round 6. Do not commit that `enemy.gd` work with round 6.
+
+Files from QA this round: `tests/qa_tithe_r6.gd`, `tests/qa_tithe_r6_walk.gd`, `tests/qa_tithe_r6_tasks.gd`, updates to `tests/qa_tithe_r5.gd` and `tests/qa_tithe_r5_race.gd`, this section, shots `docs/tithelands_overhaul/shots/round6_qa_*.png` (20).

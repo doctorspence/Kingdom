@@ -16,9 +16,9 @@ const LIGHTS := [
 	# L3: shrine candles on the ring NE of the shrine (4.4 m out, K4 needs 3), seen from the spawn; burn day and night.
 	["props:lighting/LT07_shrine_candles", -12.4, 116.6, 0.0, 0.0, {"energy": 0.6, "range": 4.0}],
 	# L4: alehouse wall lantern, NE face of VillageW (-24, 96), outward normal toward (0.78, 0.63).
-	["outpost:vfx/FX04_wall_mounted_lantern", -21.5, 98.5, 51.0, 2.1, {"night": true, "dusk": true, "energy": 1.0, "range": 6.0}],
+	["outpost:vfx/FX04_wall_mounted_lantern", -20.5, 98.9, 51.0, 2.5, {"night": true, "dusk": true, "energy": 1.0, "range": 6.0}],
 	# L5: the alehouse cooking fire in the side yard; burns always.
-	["outpost:vfx/FX09_campfire", -30.0, 99.0, 0.0, 0.0, {"energy": 1.5, "range": 6.0}],
+	["outpost:vfx/FX09_campfire", -30.9, 99.4, 0.0, 0.0, {"energy": 1.5, "range": 6.0}],
 	# L7: breadcrumb lantern posts up the road north.
 	["props:lighting/LT04_lantern_post", 13.4, 86.0, 180.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
 	["props:lighting/LT04_lantern_post", -10.5, 16.7, 0.0, 0.0, {"night": true, "energy": 1.2, "range": 7.0, "solid": true}],
@@ -32,19 +32,22 @@ const LIGHTS := [
 	["props:lighting/LT04_lantern_post", -85.2, -0.5, 180.0, 0.0, {"night": true, "energy": 0.9, "range": 6.0}],
 	# R5-2: a lamp left burning at the broken bridge's south end, east verge (the bridge guards' post).
 	["props:lighting/LT04_lantern_post", 3.6, 11.0, 180.0, 0.0, {"night": true, "energy": 0.9, "range": 6.0}],
+	# R6-B: the matching lamp at the north end, west verge (mirror of R5-2: arm points east to the road), so two lights
+	# frame the broken gap. Same energy, range and culling as R5-2; plain lantern. Fixed coordinates, not tied to the bridge node.
+	["props:lighting/LT04_lantern_post", -6.0, -10.0, 0.0, 0.0, {"night": true, "energy": 0.9, "range": 6.0}],
 ]
 
 # ["omni", x, y_above_ground, z, color, energy, range, opts]; opts.flicker adds the fire flicker.
 const OMNIS := [
 	# L6: coal glow over the smithy's BS12_coal_pile.
-	["omni", 23.7, 0.45, 98.8, Color(1.0, 0.4, 0.15), 0.6, 3.0, {"flicker": true}],
+	["omni", 24.8, 0.45, 98.1, Color(1.0, 0.4, 0.15), 0.6, 3.0, {"flicker": true}],
 	# L8: embers in the scorch at the raiders' camp edge.
 	["omni", 54.0, 0.4, 136.0, Color(1.0, 0.3, 0.1), 0.4, 2.5, {"flicker": true}],
 	# L10 (round 3): the cold Camp Hearth's embers, a little stronger than the shrine's own 0.25.
 	["omni", 40.0, 0.55, 128.0, Color(1.0, 0.32, 0.1), 1.1, 4.2, {"flicker": true, "night": true, "dusk": true}],
 	# R5-4: firelight in the doorway of the raider-held mill (door on the east face at x -100.5, z 3.5; it matches the
 	# distant doorway glow card). Low, redder and dimmer than the shrine flame.
-	["omni", -99.2, 1.3, 3.5, Color(1.0, 0.4, 0.14), 0.9, 6.0, {"flicker": true, "night": true, "dusk": true}],
+	["omni", -98.1, 1.7, 4.64, Color(1.0, 0.4, 0.14), 0.9, 6.0, {"flicker": true, "night": true, "dusk": true}],
 ]
 
 ## Subtractive fog "clearings": [cx, cz, size_x, height, size_z, density(negative), albedo].
@@ -53,6 +56,15 @@ const CLEARINGS := [
 	# The green and the first 40 m north of the spawn (-2.8, 120.4).
 	# Round 2: shrunk from 50 x 8 x 56 m (QA: ~0.5 ms) to roughly a third of the volume.
 	[-3.0, 105.0, 30.0, 5.0, 42.0, -0.021],
+]
+
+## R6 A11 sightline corridors: [x0, z0, x1, z1, width, height, density(negative)]. Long thin boxes of negative fog from the broken
+## bridge toward the mill wheel and the tithe barn so their silhouettes read; they only thin, never brighten, the murk
+## (density stays well under the global 0.027). Volumetric fog reaches 64 m only, so the mill leg stops at 66 m.
+## Fixed world coordinates (bridge at (0, 2), barn at (24, -50), mill wheel near (-100, -1)).
+const CORRIDORS := [
+	[-4.0, 1.0, -68.0, -0.6, 9.0, 7.0, -0.016],   # bridge -> mill wheel (west)
+	[2.0, -6.0, 22.0, -46.0, 9.0, 7.0, -0.016],   # bridge -> tithe barn (north-north-east)
 ]
 
 ## Light pools (emission-only decals, night only), see materials/light_pools.gd.
@@ -64,16 +76,17 @@ const POOLS := [
 	["ground", 9.0, 110.5, 6.5, "lamp"],     # L2 lantern post, East Lane mouth
 	["ground", 13.4, 86.0, 6.5, "lamp"],     # L7 lantern post, road north
 	["ground", -10.5, 16.7, 6.5, "lamp"],     # L7 second post
-	["ground", -20.6, 99.7, 5.0, "lamp"],    # L4 alehouse lantern, ground below it
-	["wall", -21.6, 1.9, 98.6, 51.0, 3.6, 3.0, "lamp"],  # L4 on the alehouse wall
-	["ground", -30.0, 99.0, 6.0, "fire"],    # L5 cooking fire
-	["ground", 23.7, 98.8, 4.5, "fire"],     # L6 smithy coal glow
+	["ground", -19.3, 99.9, 5.0, "lamp"],    # L4 alehouse lantern, ground below it
+	["wall", -20.6, 2.3, 98.9, 51.0, 3.6, 3.0, "lamp"],  # L4 on the alehouse wall
+	["ground", -30.9, 99.4, 6.0, "fire"],    # L5 cooking fire (moved with the fire, round 6)
+	["ground", 24.8, 98.1, 4.5, "fire"],     # L6 smithy coal glow
 	["ground", 46.0, 125.4, 5.5, "lamp"],    # camp lean-to lantern
 	["ground", -3.7, 80.0, 6.5, "lamp"],     # L9 lantern post, road verge
 	["ground", 40.0, 128.0, 4.4, "fire"],    # L10 camp hearth embers
 	["ground", -85.4, -0.5, 5.5, "lamp"],    # R5-1 lantern post at the weir approach
 	["ground", 3.9, 11.0, 5.5, "lamp"],      # R5-2 lantern post at the bridge
-	["ground", -98.8, 3.5, 3.8, "fire"],     # R5-4 mill doorway firelight on the yard
+	["ground", -6.3, -10.0, 5.5, "lamp"],    # R6-B lantern post at the bridge's north end
+	["ground", -97.6, 4.64, 3.8, "fire"],     # R5-4 mill doorway firelight on the yard
 	["ground", 29.0, -33.0, 5.5, "fire"],    # R5-5 the ford camp fire's glow on the ground
 ]
 

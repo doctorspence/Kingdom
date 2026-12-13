@@ -19,7 +19,7 @@ static func ribbons() -> Array:
 		# The Tithe Road: wheel ruts, mud, scuffed verges and the wet ditch strip, from the bridge's north bank to the village.
 		["road", 0, 2.75, 5.2, 1, -30.0, 30.0, 18.0, 178.0],
 		# Mill Lane to the burned hamlet's street, East Lane to the camp and on.
-		["road", 1, 2.0, 3.8, 0, -78.0, -7.5, 60.0, 125.0],
+		["road", 1, 2.0, 3.8, 0, -78.0, -7.5, 60.0, 125.0, "lane"],   # round 6: the lane look (ground_ribbons.gd _lane_shader_code)
 		["road", 2, 2.0, 3.8, 0, 7.5, 72.0, 90.0, 125.0],
 		# Footpaths from every door to the nearest lane or the green: [points], trodden width.
 		["path", [Vector2(-21.4, 98.2), Vector2(-20.4, 102.2), Vector2(-20.2, 106.0)], 1.5],                                        # alehouse
@@ -72,22 +72,22 @@ static func groups() -> Array:
 	items.append([CO + "CO13_chicken_coop", -56.8, 84.6, 70.0, 0.0])
 	items.append([CO + "CO12_animal_pen", -50.0, 76.0, 10.0, 0.0])
 	# The gate hangs open from the pen's gap post (hinge post on the pen's own post, swung 90 degrees out, so nothing crosses the pen wall).
-	items.append([ST + "ST14_stable_gate", -49.87, 79.06, -80.0, 0.0])
+	items.append([ST + "ST14_stable_gate", -50.9, 78.7, -80.0, 0.0])
 	items.append([ST + "ST07_wooden_feeding_trough", -50.2, 76.0, 0.0, 0.0])
-	items.append([P + "DT01_abandoned_wooden_bucket", -49.6, 78.0, 0.0, 0.0, {"tilt": Vector3(90.0, 0.0, 0.0)}])
-	items.append([P + "DT08_rusted_tools", -50.6, 82.4, 100.0, 0.0])
+	items.append([P + "DT01_abandoned_wooden_bucket", -49.4, 77.3, 0.0, 0.0, {"tilt": Vector3(90.0, 0.0, 0.0)}])
+	items.append([P + "DT08_rusted_tools", -51.8, 82.0, 100.0, 0.0])
 	# ---- R6 Farmstead B still works its wood: a big woodpile at the wall, a chopping block, a barrow, tools.
-	items.append([BS + "BS13_firewood_stack", -31.4, 123.2, 90.0, 0.0, {"scale": 1.8, "solid": true}])
+	items.append([BS + "BS13_firewood_stack", -30.6, 127.2, 90.0, 0.0, {"scale": 1.8, "solid": true}])
 	items.append(["outpost:environment/ENV19_tree_stumps", -42.6, 115.8, 20.0, 0.0, {"scale": 0.8}])
-	items.append([CR + "CR08_cut_logs", -43.4, 118.4, 100.0, 0.0])
+	items.append([CR + "CR08_cut_logs", -43.0, 118.4, 100.0, 0.0])
 	items.append([P + "DT12_scattered_firewood", -40.0, 116.0, 70.0, 0.0])
 	items.append([ST + "ST23_wheelbarrow", -39.2, 114.0, 35.0, 0.0])
-	items.append([CO + "CO15_household_tools", -41.2, 121.8, 90.0, 0.0])
+	items.append([CO + "CO15_household_tools", -42.4, 121.8, 90.0, 0.0])
 	items.append([CO + "CO06_vegetable_garden", -42.0, 110.6, 0.0, 0.0])
 	# ---- R7 The burned hamlet: looted, smashed, fought over.
 	items.append([P + "DT20_abandoned_spear", -81.0, 69.2, 100.0, 0.0])
 	items.append([P + "DT10_broken_wagon_wheel", -57.4, 66.0, 20.0, 0.0])
-	items.append(["hideout:Mining_Equipment/rubble_small", -84.0, 48.6, 0.0, 0.0])
+	items.append(["hideout:Mining_Equipment/rubble_small", -83.6, 49.5, 0.0, 0.0])
 	return [[0.0, 0.0, 0.0, items]]
 
 

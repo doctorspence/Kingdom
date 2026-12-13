@@ -47,7 +47,8 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
 - [x] **Cryptic descriptions** already exist as drafts and are in the item files (`flavor =`). Change any you don't like: Steel Pickaxe "A miner's tool that learned a second trade." · Blackstone Amulet "A chip of the black stone on a leather cord. It never quite reaches room temperature." · Harl's Black Pick "The head is cut from the stone itself, and it is warm." · Bread "Hard, but it is food." · Health Potion "Tastes of iron and bad decisions."
 - [x] Harl's unique weapon stays **Harl's Black Pick** (decided 2026-11-22). [ ] Still open: rename "Rook the Cutthroat" (`data/enemies/enemy_bandit_rook.tres`).
 - [ ] The open questions in `DESIGN.md` section 14.
-- [ ] Resize the Tithelands' existing buildings (cottages, tithe barn, mill, chapel, watchtower) to 1.3x so they match the outpost? (2026-11-25)
+- [x] Resize the Tithelands' existing buildings (cottages, tithe barn, mill, chapel, watchtower) to 1.3x so they match the outpost. (Approved 2026-12-12; built in Tithelands round 6, 2026-12-13.)
+- [ ] **You: Tithelands round 6 questions** (2026-12-13, `docs/tithelands_overhaul/STATUS.md` round 6): who burned the hamlet, who broke the bridge, and are Hobb's men bandits, Dark Ages or both (all OPEN in `WORLD_BIBLE.md`); keep Hobb's trophy pole (red banner, skulls) by the new lookout?; the mill wheel still can't be seen from the bridge (cut trees, or thin the zone's fog?); a fuller weather system (overcast to storm) is `idea, not decided yet`; the softer belt lantern also dims the cave lantern: OK?
 - [x] Chapel and barrow: **used later** (decided 2026-11-22), nothing to build now.
 - [x] Brother Tallow and the acolytes: **keep** (decided 2026-11-22; for a later zone).
 - [ ] Class abilities: you will change these later (the 🧪 ability lines in `TODO.md` are ticked as played).

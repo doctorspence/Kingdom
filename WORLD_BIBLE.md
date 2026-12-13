@@ -2,7 +2,7 @@
 
 *Dedicated source of truth for the world's setting, history, factions, cultures, mythology, regions and narrative mysteries.*
 *Created: 2026-11-30.*
-*Last updated: 2026-12-07 — pointer to the December as-built maps and screenshots (master bible Part XI).*
+*Last updated: 2026-12-13: the Tithelands' season (late summer, kept dark; owner) and its open questions (who burned the hamlet, who broke the bridge, Hobb's band, the barrow), section 3. Before that 2026-12-07: pointer to the December as-built maps and screenshots (master bible Part XI).*
 *Status key: **ESTABLISHED** = supported by the owner's brief or an explicit owner decision; **PROPOSED** = a direction discussed but not approved as canon; **OPEN** = unanswered.*
 
 This document records the world as it is currently established and keeps future lore proposals separate. Do not silently turn proposals into canon. When a detail is not decided, preserve that uncertainty and ask the owner before building story-critical content around it.
@@ -110,6 +110,14 @@ The companion concept image illustrates the intended emotional range: a lone adv
 - A grounded, bleak medieval landscape of roads, settlements, woodland, mud, rain and faction pressure.
 - The White Knights Outpost is a permanent settlement near Highcrown's approach, with a market, inn, civilian smith, stables/farrier, carpenter, cottages, well and a White Knights checkpoint.
 - The outpost's Knights begin hostile; a future quest or storyline can win them over and open access.
+- **Season: late summer, kept dark** *(owner's decision, 2026-12-12/13)*. In the owner's words the game stays "dark and dangerous like dark souls", and the weather can still change. Late summer must not read warm, golden or cheerful: it shows as spoiled or blighted crops, overripe and rotting fruit, dry brown grass under grey skies, a harvest abandoned to raiders. Rain, overcast and storms are allowed. Details for builders: `ZONE1_OVERHAUL.md` section 7, `DESIGN.md` 11.1.
+
+#### Tithelands: open questions (OPEN)
+*Recorded 2026-12-13 (Tithelands overhaul round 6). The owner approved keeping these open on 2026-12-12 (round-5 audit, proposal P9). Do not dress a cause into the world until the owner picks one: no faction gear, emblems, colours or trophies among the ruins or at the bridge.*
+- **Who burned the hamlet on Mill Lane? OPEN.** The burned hamlet is ESTABLISHED as a place (`DESIGN.md` 11.1). Nothing written says who burned it or why. The set dressing says only that people fled. Dark Ages marauders now hold it (the `Hamlet` spawns) and, from round 6, pick through the ruins, but who is there now does not answer who burned it.
+- **Who broke the bridge on the Tithe Road? OPEN.** The broken bridge is ESTABLISHED as a place (`DESIGN.md` 11.1). Nothing written says how, by whom or why it was broken. Marauders guard its south end (`BridgeGuard`), which again shows who holds it now, not who broke it.
+- **Are Hobb the Unhanged's men bandits, Dark Ages, or both? OPEN.** `DESIGN.md` 8.6 calls Hobb an "elite bandit chief" at a "bandit camp", but his camp, the mill and the hamlet spawn Dark Ages marauders. Whether these bandits are allied with the Dark Ages, part of them, or a separate band is not decided. (The Gullet's bandits are a separate ESTABLISHED group, section 3 below.)
+- **What the old barrow is. OPEN.** The barrow at (150, -140) is reserved: **used later** (owner, 2026-11-22). Round 6 clears a small glade and gives it weathered stones so it can be seen. That is visual only and gives it no meaning. The barrow-folk link in `ZONES_DESIGN.md` section 2 is a PROPOSED story idea, not canon.
 
 ### Highcrown — established location; detailed history open
 - The castle city and seat of the White Knights.

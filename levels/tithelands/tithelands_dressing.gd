@@ -44,6 +44,8 @@ const BREAD := "res://assets/props/table/TB04_bread_board.scn"
 const HOLLOW_LOG := "res://assets/props/nature/NT01_hollow_log.scn"
 const MUSH_STUMP := "res://assets/props/nature/NT02_mushroom_stump.scn"
 const BRANCHES := "res://assets/props/nature/NT03_branch_bundle.scn"
+# Round 6: two loose burlap sacks with no collision (the hideout sacks are solid).
+const SACKS := "res://assets/props/farm/FM08_loose_sacks.scn"
 
 var items := [
 	# The alehouse on the green (VillageW): a trestle table and stools outside, a torch.
@@ -53,7 +55,7 @@ var items := [
 	["Storage_Containers/barrel_stack", -28.5, 98.5, 30.0],
 	["Lighting_Props/torch_stand", -19.5, 103.5, 0.0],
 	# The smithy (VillageE, where Old Wenna trades): rack, water barrel, bucket.
-	["Environmental_Props/weapon_rack", 13.2, 101.0, -55.0, 1.0, -0.53],
+	["Environmental_Props/weapon_rack", 11.2, 103.2, -55.0, 1.0, -0.53],
 	["Storage_Containers/barrel_water", 12.6, 98.6, 0.0],
 	["Storage_Containers/bucket_water", 14.2, 103.2, 0.0],
 	# VillageS: the harvest coming in.
@@ -77,17 +79,18 @@ var items := [
 	["Storage_Containers/chest_broken", -82.6, 57.4, 113.0],
 	["Storage_Containers/sack_slumped", -66.6, 58.0, 0.0],
 	["Mining_Equipment/broken_tools", -84.0, 50.0, 30.0],
-	["Mining_Equipment/rubble_small", -58.2, 73.4, 0.0],
+	["Mining_Equipment/rubble_small", -57.9, 74.1, 0.0],
 	["Camp_Equipment/campfire_ring", -65.8, 43.8, 0.0],
 	["Camp_Equipment/stool_0", -64.3, 45.0, 0.0],
 	["Camp_Equipment/stool_2", -67.4, 42.6, 0.0],
 	["Camp_Equipment/bedding_straw", -63.2, 47.6, 30.0],
 	# The mill: grain in, flour out.
-	["Storage_Containers/sack_grain", -98.0, 7.0, 0.0],
-	["Storage_Containers/sack_grain", -97.3, 8.2, 50.0],
-	["Storage_Containers/sack_slumped", -98.6, 8.6, 20.0],
-	["Storage_Containers/barrel_grain", -98.8, 10.6, 0.0],
-	["Storage_Containers/crate_large", -100.0, 12.0, 15.0],
+	# (round 6: the mill is 1.3x now, its east wall at x -97.2 with the door facing east, so the sacks and the barrel that stood
+	# against the old wall moved to the door's flanks, the sacks loose and non-solid; the crate to the south wall. The yard
+	# middle (-93..-97, 8..14) stays empty for the raiders' work props.)
+	[SACKS, -95.6, 5.7, 20.0],
+	["Storage_Containers/barrel_grain", -95.8, 1.7, 0.0],
+	["Storage_Containers/crate_large", -103.4, 11.8, 15.0],
 	# The tithe yard: the village's tithe, stacked and counted.
 	["Storage_Containers/barrel_stack", 20.0, -40.0, 0.0],
 	["Storage_Containers/sack_grain", 24.0, -39.5, 0.0],
@@ -99,8 +102,8 @@ var items := [
 	["Storage_Containers/crate_small", 21.6, -61.0, 30.0],
 	["Storage_Containers/barrel_grain", 28.0, -60.5, 0.0],
 	["Storage_Containers/barrel_large", 29.4, -59.8, 0.0],
-	["Lighting_Props/torch_stand", 13.6, -46.8, 0.0],
-	["Lighting_Props/torch_stand", 13.6, -53.2, 0.0],
+	["Lighting_Props/torch_stand", 11.3, -46.8, 0.0],  # round 6: the barn is 1.3x, its west wall at x 12.9
+	["Lighting_Props/torch_stand", 11.3, -53.2, 0.0],
 	# The Knights' checkpoint: supplies and arms.
 	["Storage_Containers/crate_large", 10.5, -110.0, 0.0],
 	["Storage_Containers/barrel_small", 11.4, -112.6, 0.0],
@@ -195,8 +198,8 @@ var items := [
 	# The burned hamlet's bandit camp: a lean-to open to the fire, packs, a water skin.
 	[LEANTO, -60.0, 41.5, -90.0],
 	[PACKS, -62.0, 49.8, 200.0],
-	[SKIN, -66.8, 46.6, 40.0],
-	[PACK, -68.6, 47.4, 70.0],
+	[SKIN, -63.0, 44.3, 40.0],  # round 6: was inside the 1.3x hamlet cottage's wall
+	[PACK, -67.8, 42.2, 70.0],  # round 6: was inside the cottage
 	# Hobb's hollow: a pot on the fire, a pile of gear, and what he has eaten.
 	[CAULDRON, -111.8, 31.8, 0.0],
 	[PACKS, -112.5, 36.5, 30.0],
@@ -232,14 +235,14 @@ var items := [
 	[SHRINE_CANDLES, -6.6, 114.6, 30.0],
 	# The ruined chapel: candles on the altar, someone who died against the west wall.
 	[SHRINE_CANDLES, -41.7, 160.0, 90.0],
-	[SLUMPED, -54.5, 161.6, 90.0],
+	[SLUMPED, -57.5, 158.4, -90.0],  # round 6: the 1.3x chapel put a wall over the old spot; now sitting against the outside of its west wall block (open ground west of it, checked with a physics probe)
 	[SKULLS, -47.0, 157.4, 70.0],
 	# The old barrow: what was left at its mouth.
 	[BONE_PILE, 142.0, -133.0, 0.0],
 	[SKULLS, 144.5, -130.5, 30.0],
 	# --- Round 5. Farmstead A (Farm1): the harvest was being brought in when they ran. A wain still half
 	# loaded with its shafts down, tools dropped where the work stopped, stooks left standing in the field.
-	[HAY_WAIN, -43.0, 69.0, 65.0, 1.0, -0.12],
+	[HAY_WAIN, -42.0, 67.0, 60.0, 1.0, -0.04],  # round 6: moved 1.5 m to where the ground under the wheels spans 0.2 m (was 0.35), long axis along the contour, seated on the low side so no wheel floats
 	[PITCHFORK, -45.6, 73.8, 20.0],
 	[SCYTHE, -51.6, 77.4, 30.0],
 	[HAY_RAKE, -41.8, 72.4, 110.0],
@@ -247,7 +250,7 @@ var items := [
 	[STOOK, -52.0, 69.8, 40.0],
 	[STOOK, -55.6, 70.6, 90.0],
 	[SHEAVES, -48.6, 69.6, 10.0],
-	[HAY_RICK, -53.0, 59.0, 0.0, 1.0, -0.1],
+	[HAY_RICK, -52.0, 59.0, 0.0, 1.0, -0.04],  # round 6: flattest ground nearby (0.2 m across its ring), seated on the low side
 	[AXE_BLOCK, -41.8, 80.6, 20.0],
 	[DIG_TOOLS, -45.4, 92.8, 40.0],
 	# Farmstead B (Farm2, still lived in: lit window, chimney smoke): a meal set out in the yard at harvest time, the grindstone out for the scythes.
@@ -264,23 +267,22 @@ var items := [
 	[AXE_BLOCK, -76.6, 40.6, 100.0],
 	[DIG_TOOLS, -77.4, 67.2, 70.0],
 	[PITCHFORK, -88.6, 51.6, 160.0],
-	[SAWHORSE, -70.6, 45.2, 80.0],
+	[SAWHORSE, -71.6, 42.8, 80.0],  # round 6: was inside the 1.3x cottage's wall, now just outside its north side
 	[BRANCHES, -62.4, 40.0, 100.0],
 	[TABLEWARE, -64.2, 41.0, 30.0],
 	# The mill yard (outside the pad and the race): threshed grain in sacks waiting to be ground, the stone for the pick.
 	[GRINDSTONE, -95.5, 20.0, 160.0],
 	[HAND_BARROW, -92.0, 20.6, 100.0],
-	["Storage_Containers/sack_grain", -101.2, 20.0, 80.0],
-	["Storage_Containers/sack_slumped", -100.4, 21.1, 30.0],
+	[SACKS, -100.8, 20.3, 80.0],  # round 6: loose and non-solid (was two solid hideout sacks)
 	# The ford camp: they ate here. Bowls and a jug by the fire, bread on a board.
 	[TABLEWARE, 26.4, -35.2, 60.0],
 	[BREAD, 27.4, -29.4, 20.0],
 	# The tithe barn's yard: the tithe wain waiting to be unloaded, sheaves counted, the reeve's table.
 	[HAY_WAIN, 34.0, -60.0, 90.0, 1.0, -0.08],
-	[SHEAVES, 26.0, -57.0, 80.0],
-	[STOOK, 36.6, -45.6, 0.0],
-	[STOOK, 35.2, -47.4, 50.0],
-	[HAND_BARROW, 24.8, -61.6, 90.0],
+	[SHEAVES, 24.4, -59.6, 80.0],  # round 6: was inside the 1.3x barn (z -57.5..-42.5)
+	[STOOK, 37.8, -45.6, 0.0],  # round 6: 1.5 m off the 1.3x barn's east wall (x 35.1)
+	[STOOK, 37.0, -47.6, 50.0],
+	[HAND_BARROW, 24.8, -63.2, 90.0],
 	[TABLE_SET, 33.6, -37.8, 0.0],
 	# Mill Lane's woodyard and verges: a sawyer's pitch, deadfall and rot in the wood edge.
 	[SAWHORSE, -92.4, -40.4, 100.0],

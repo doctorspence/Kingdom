@@ -8,6 +8,8 @@ extends Node3D
 ## Tree positions are read at run time (Woods/Oaks scatter placements and the land's landmark trees), ground heights are
 ## sampled from the terrain at load (never hard-coded).
 
+## Round 6 (A10): cow parsley has gone brown and foxglove to seed, bracken is just starting to brown, small spring flowers are dull.
+const SEASON := {"parsley": Color(0.68, 0.62, 0.5), "foxglove": Color(0.76, 0.72, 0.62), "bracken": Color(0.84, 0.8, 0.7), "wild": Color(0.82, 0.8, 0.74)}
 const KeepOut := preload("res://levels/tithelands/overhaul/keep_out.gd")
 const Atlas := preload("res://levels/tithelands/overhaul/r3_plants/r3_atlas.gd")
 const Shapes := preload("res://levels/tithelands/overhaul/r3_plants/r3_shapes.gd")
@@ -278,6 +280,7 @@ func _try(items: Array, rng: RandomNumberGenerator, p: Vector2, kind: String, s:
 		_rules.note(why)
 		return
 	var tint := Color(1, 1, 1).lerp(Color(rng.randf_range(0.78, 1.05), rng.randf_range(0.8, 1.05), rng.randf_range(0.7, 1.0)), 0.7)
+	tint *= SEASON.get(kind, Color(1, 1, 1))  # round 6: a dark late summer (dull, never warmer or brighter)
 	var sc := Vector3(s * rng.randf_range(0.85, 1.2), s * rng.randf_range(0.85, 1.15), s * rng.randf_range(0.85, 1.2))
 	items.append({"kind": kind, "variant": variant, "pos": Vector3(p.x, h - 0.03, p.y), "yaw": rng.randf() * TAU, "scale": sc, "tint": tint, "tall": tall, "half": half})
 

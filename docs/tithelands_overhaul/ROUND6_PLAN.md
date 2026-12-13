@@ -1,0 +1,62 @@
+# Tithelands overhaul, round 6: plan, file owners, progress
+
+*technical-director (Opus), 2026-12-13. Owner's answer to the 12 round-5 proposals (`ROUND5_AUDIT.md`), QA's round-5 issues and the rag question: "yes do all of that, swarm it". Owner's clarification on the season: "season can be late summer but we want the game to be dark and dangerous like dark souls. can still have changing weather tho". Round 5 is committed (41b303f, branch `claude/abilities-in-menu-book`).*
+
+**Where:** the main folder, branch `claude/abilities-in-menu-book`. It holds other sessions' **uncommitted** work (`git status`: `game/player/player.gd`, `game/player/player_tuning.gd`, `game/enemies/enemy.gd`, `game/enemies/enemy_data.gd`, `game/combat/combat_fx.gd`, `levels/common/tithelands_env.tres`, `levels/common/materials/water.tres`, `levels/common/materials/terrain_pbr.tres`, `data/*.tres`, `HANDOFF.md`, `CLAUDE.md`, `CASTLE_SWAMP_PLAN.md`, `levels/witch_hunter/`, `addons/terrain_3d/`, many `.import` files). Never edit, revert, stash or commit those (the one approved exception: item A12, listed below). Nobody commits. Nobody edits `HANDOFF.md` or `SPEC.md`.
+
+## 0. Rules (all agents)
+- Same as rounds 1-5 (`BRIEF.md`, `ROUND5_PLAN.md` section 0), **except where the owner approved a change this round**: walkable weir crest, mill-race footbridge, 1.3x buildings, enemy task spots at the mill and the burned hamlet, lookout moved to the hollow's rim, the ramp into the Knights' yard, a glade at the barrow.
+- No new canon. The barrow's meaning, who burned the hamlet and who broke the bridge stay **OPEN**. No faction marks, no writing on signs, no coloured rags (ivory/red = White Knights, rust/black = Dark Ages).
+- **Season: late summer, dark.** Late summer must not read warm, golden or cheerful: spoiled or blighted crops, overripe and rotting fruit, dry brown grass under grey skies, a harvest abandoned to raiders. Never brighten lighting, saturation or the palette for the season. The existing rain/wetness weather must keep working.
+- Enemies find props by scene file name (`enemy_post.gd` `PROPS`: `log_seat.tscn`, `crate.tscn`, `barrel.tscn`, `cart.tscn`, plus whatever ai adds this round). Dressing never uses those files.
+- No navmesh: enemies steer with physics. New collision changes where they can walk.
+- `WindowLights` loops its lamps every frame: never free them.
+- Perf: nothing new in the village core (x -40..60, z 60..140) unless it is free. New lights unshadowed, ranged, culled.
+- Godot: `G=$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.7.2-stable_win64_console.exe`. Checks `"$G" --headless --path . --script res://tests/run.gd -- <name>` (port 31499; never 31415). Several agents run Godot at the same time: **don't run timing-sensitive checks (`camp_check`, `perf_zone`, FPS) yourself**; QA runs them alone at the end. FPS in builder shots is not a measurement.
+- Shots: `"$G" --path . --resolution 1600x900 --script res://tests/run.gd -- visual_tithe_overhaul <label> time:day,night "at:name,x,z,tx,tz"` (put `cam:` spots last). Copy chosen ones to `docs/tithelands_overhaul/shots/round6_<owner>_<spot>_{before,after}_<time>.png`. TD's before shots: `shots/round6_before_*`.
+- Report with `KINGDOM_AGENT_WORKFLOW.md` section D and list **every file created or changed**.
+
+## 1. Items and owners (exclusive for the stage)
+### Stage 1 (parallel)
+| Owner | Items | May modify (only these) |
+|---|---|---|
+| **arch** `architecture-artist` | A1 walkable weir crest; B weir stepping stones; C no rag on the guide posts; A2 footbridge over the race; B kerb/low wall on the race's lane side; A3 (first part) mill and tithe barn at 1.3x; A6 Hobb's lookout moved to the hollow's rim and given a real look | `game/world/building_landmarks.gd` (`mill`, `_wheel`, `weir`, `_weir_crossing`, `_foam`, `tithe_barn` and new helpers), `assets/buildings/mill_0.scn`, `weir_0.scn`, `barn_0.scn`, `tools/build_buildings.gd` (only if needed), `levels/tithelands/props/lookout.tscn`, `levels/tithelands/tithelands.tscn` (Places `Mill`, `TitheBarn`, `HobbLookout` only, and EnemySpawns markers the resize forces to move), `tests/visual_mill.gd` |
+| **ai** `ai-programmer` | A4 raiders working at the mill; A5 raiders picking through the burned hamlet | `game/enemies/enemy_post.gd`, new prop scenes `levels/tithelands/props/task_*.tscn` (or similar names, none containing the reserved words), new `tests/task_posts_check.gd`. **Not** `enemy.gd` (another session's). Node blocks for `tithelands.tscn` go to the TD, who inserts them |
+| **terrain** `environment-artist` | A7 ramp into the Knights' yard; A8 glade at the barrow (trees only); B pale river banks; B blocky weir foam (`water.gdshader`); B four outpost boulders; B Mill Lane's pale raised road | `levels/tithelands/tithelands_land.gd`, `levels/common/water.gdshader` (or wherever the river shader is; **not** `water.tres`), `levels/tithelands/outpost_layout.gd` (boulders only), `levels/tithelands/overhaul/ground_ribbons.gd`, `levels/tithelands/overhaul/dressing_village.gd` (road settings only) |
+| **veg** `environment-artist` | B tall dark grass at the bridge bank at night (path-height cap in the other plant system); A10 plants agree with a dark late summer; check the Witch Hunter level against the shared `plant_kit` changes (read-only) | `game/world/grass_field.gd`, `levels/common/grass.gdshader` (Tithelands-gated only), `game/world/plant_scatter.gd`, `game/world/plant_kit.gd`, `levels/tithelands/overhaul/r3_verges.gd`, `levels/tithelands/overhaul/r3_plants/*`, `levels/tithelands/overhaul/r2_plants/*` |
+| **props** `environment-artist` | B two solid mill sacks; B hay wain/rick on the slope at farmstead A; B pale white block at the shrine plaza at night; A10 crops and food read as a blighted late summer | `levels/tithelands/tithelands_dressing.gd`, `assets/props/*` (catalog, MANIFEST, new or retinted props), `levels/tithelands/overhaul/overhaul_dressing.gd`, `dressing_spawn.gd`, `dressing_camp.gd`, `dressing_r3_roadside.gd` (only if the white block lives there), `tests/qa_tithe_props.gd` |
+| **light** `lighting-atmosphere-artist` | A11 thin-fog corridor from the bridge to the mill wheel and the tithe barn; B second lamp so the broken bridge reads from its road | `levels/tithelands/overhaul/overhaul_lights.gd`, `lights_data.gd`, `materials/light_pools.gd`, `materials/distant_life.gd`. Any `mist_spots` change: propose rows to the TD |
+| **lantern** `gameplay-programmer` | A12 softer belt lantern at night | `game/player/player.gd` (lantern lines only) and/or `game/player/player_tuning.gd` (one new value): both hold another session's uncommitted work, so the smallest possible edit, listed exactly |
+| **canon** `world-designer` | A9 hamlet and bridge causes OPEN in `WORLD_BIBLE.md`; A10 season recorded; D doc contradictions (weir bridge, Mill Shrine, Hobb "bandit chief"); `DESIGN_INBOX.md` entry and `CLAUDE_OUTBOX.md` answer; canon review of the plan | `WORLD_BIBLE.md`, `ZONE1_OVERHAUL.md`, `ZONES_DESIGN.md`, `DESIGN.md`, `OUTPOST_PLAN.md` (the resize question only), `DESIGN_INBOX.md`, `CLAUDE_OUTBOX.md`, `GREENWOOD_OVERHAUL.md` (season line only) |
+| **TD** | plan, integration | this file, `STATUS.md`, `PRIORITIES.md`, `TODO.md`, `tests/visual_tithe_overhaul.gd`, `tithelands.tscn` outside arch's nodes (ai's task nodes, after arch) |
+
+### Stage 2 (after arch's stage 1)
+| Owner | Items | May modify |
+|---|---|---|
+| **arch** | A3 (rest): cottages, burned cottages, chapel, watchtower at 1.3x; their round-2/3 dressing kept on the walls; A8 weathered stones at the barrow | `levels/tithelands/tithelands.tscn` (Places buildings), `levels/tithelands/overhaul/r2_cottages.gd`, `r2_arch/*`, `game/world/building_landmarks.gd` (`barrow`, `_menhir`, `chapel`, `watchtower`), `assets/buildings/barrow_0.scn` (+ chapel/tower bakes if needed) |
+| **light / props / terrain** | follow-ups the resize causes (window pools, chimney smoke, dressing inside new footprints, race cut) | their stage-1 files |
+| **qa** `qa-engineer` | review | `docs/tithelands_overhaul/QA_REPORT.md` (Round 6), new `tests/qa_tithe_r6*.gd`, updates to `tests/qa_tithe_r5*.gd` where the resize changed their fixed numbers, shots `round6_qa_*` |
+
+Read-only for everyone else: every other file, in particular `keep_out.gd`, `day_night.gd`, `sculpted_terrain.gd`, `campfire.gd`, `enemy.gd`, `tithelands_env.tres`, `water.tres`, `levels/witch_hunter/*`.
+
+## 2. Decisions and interfaces
+- **Resize method (A3):** the cottage bakes (`cottage_*.scn`, `burned_*.scn`) are shared with the Sallow Mire, so the Tithelands' buildings are scaled **in `tithelands.tscn`** (uniform 1.3 on the Places node, `metadata/pad` x 1.3), not in the bake. The mill is the exception if its race, wheel and tailrace must keep fitting the terrain and the weir: arch may scale the mill inside `mill()` instead. Doors, stairs and steps must stay usable by the player body; Jolt handles uniformly scaled static shapes. A building may move up to about 1.5 m only to keep it off a road, wall or the river (report it).
+- **Weir (A1):** the crest becomes the crossing (collision along the top, ramps onto it at both banks). The stepping stones either get collision or go; the guide posts keep a plain hemp rope, no cloth. Raiders may now cross: QA runs the raid marches; `tithe_overhaul_check`'s raid baseline changes only if understood and explained.
+- **Task spots (A4, A5):** the existing `Mill` and `Hamlet` spawns (Dark Ages marauders) do the work. No new enemy types, spawns or factions. The hamlet "bandits" are these marauders (DESIGN.md's bandit/marauder question stays open).
+- **Mist:** light proposes `[x, z, radius, height, density]` rows; terrain or the TD applies them in `tithelands_land.gd`.
+
+## 3. Order
+Stage 1 all at once. Then the TD inserts ai's nodes, arch starts stage 2, follow-ups, then QA (alone on the PC for timing checks; perf before = a worktree at 41b303f). Accept: import clean, 0 SCRIPT ERROR, `zone_check`, `tithe_overhaul_check`, `realm_check`, `camp_check`, `posts_check`, `qa_tithe_r3/r4/r5`, 3-player net check, other zones unchanged, perf within noise of round 5.
+
+## 4. Progress notes (TD)
+### Stage 1 (all done)
+- **arch:** walkable weir crest (plank walk with collision on the crest, rope rail, plank ramps; crest ends from `weir_crest_ends()`); stepping stones removed; rag removed; footbridge over the tailrace; tailrace kerb with collision (east mouth left open); tithe barn 1.3x in its bake (`HOUSE_K`, pad 14.95 x 22.1); mill house 1.3x inside `mill()` (race unscaled; node moved to z 4.64, pad 11.7 x 13.65, `pad_y` 8.16); `TitheBarn` marker (13,-46) -> (10.6,-46); Hobb's lookout rebuilt (`lookout_0.scn`) and moved to (-110, 18.5) on the hollow's rim. Foam hash in `_foam`/`_sheet` replaced (the blocky squares were these shaders, not `water.gdshader`). Raid marches unchanged.
+- **ai:** five task props (`levels/tithelands/props/task_*.tscn`), new `PROPS` entries in `enemy_post.gd`, `tests/task_posts_check.gd` PASS. TD inserted six nodes under Places.
+- **terrain:** ramp into the Knights' yard (`_gap_ramp`), barrow glade (keep_clear 22 m), darker river/crag/chapel/gap banks, four outpost boulders moved (OVERHANG 4 -> 0), Mill Lane "lane" ribbon look. `water.gdshader` unchanged.
+- **veg:** bridge-bank grass capped near roads and tracks (`grass_field.gd`), late-summer thinning/tints (`plant_scatter.gd`, `r3_verges.gd`), Witch Hunter loads clean (close-up of its plants not checked).
+- **props:** FM08 loose sacks (non-solid) replace the solid mill sacks; Farm A wain/rick reseated; pale plaza blocks were `kit:block_broken` debris, replaced by a mossy pile; harvest props dull grey-brown with rot; mill-yard and barn props moved out of the new footprints.
+- **light:** north bridge lamp (-3.6,-10) and pool; two negative-density fog corridors (bridge -> mill, bridge -> barn). Mist rows applied by the TD. The mill wheel still can't be seen from the bridge (river bend, trees, 64 m volumetric fog range).
+- **lantern:** `player.gd` `LANTERN_POWER` 2.2 -> 1.5, range 15 -> 11, colour slightly less saturated (also drives the cave lantern). Other session's hunks unchanged.
+- **canon:** WORLD_BIBLE open questions, season, doc contradictions, DESIGN_INBOX entry, CLAUDE_OUTBOX answer.
+### Stage 2 (running)
+arch: rest of the resize, cottage dressing, barrow stones, footbridge to the sluice. light: north lamp keep-out fix. props: hay_bale retint.

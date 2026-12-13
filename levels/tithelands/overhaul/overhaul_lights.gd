@@ -25,6 +25,8 @@ func _ready() -> void:
 		_add_omni(e)
 	for c: Array in DATA.CLEARINGS:
 		_add_clearing(c)
+	for c: Array in DATA.CORRIDORS:
+		_add_corridor(c)
 	if DisplayServer.get_name() != "headless" and pools_on:
 		for e: Array in DATA.POOLS:
 			_add_pool(e)
@@ -179,6 +181,28 @@ func _add_clearing(c: Array) -> void:
 	add_child(fv)
 	fv.position = Vector3(c[0], _ground(c[0], c[1]) + c[3] * 0.5 - 0.5, c[1])
 	_clearings.append([fm, float(c[5])])
+
+
+## A long thin box of negative-density fog from (x0, z0) to (x1, z1): a sightline kept a little clearer.
+func _add_corridor(c: Array) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var a := Vector2(c[0], c[1])
+	var b := Vector2(c[2], c[3])
+	var mid := (a + b) * 0.5
+	var fv := FogVolume.new()
+	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fv.size = Vector3(c[4], c[5], a.distance_to(b))
+	var fm := FogMaterial.new()
+	fm.density = c[6]
+	fm.edge_fade = 0.6
+	fm.height_falloff = 0.0
+	fv.material = fm
+	add_child(fv)
+	var gy := minf(_ground(a.x, a.y), _ground(b.x, b.y))
+	fv.position = Vector3(mid.x, gy + c[5] * 0.5 - 1.0, mid.y)
+	fv.rotation.y = atan2(b.x - a.x, b.y - a.y)  # local +Z along the corridor
+	_clearings.append([fm, float(c[6])])
 
 
 func _ground(x: float, z: float) -> float:

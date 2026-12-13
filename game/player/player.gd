@@ -2983,7 +2983,7 @@ func _update_stamina(delta: float) -> void:
 
 var _lantern: OmniLight3D
 var _lantern_glow := 0.0
-const LANTERN_POWER := 2.2
+const LANTERN_POWER := 1.5
 
 
 ## A small lantern on your belt that glows at night (everyone sees each other's).
@@ -2991,8 +2991,8 @@ func _make_lantern() -> void:
 	_lantern = OmniLight3D.new()
 	_lantern.name = "Lantern"
 	_lantern.position = Vector3(0.0, 1.1, 0.0)  # fixed on the player, so it never swings or shimmers as you move
-	_lantern.light_color = Color(1.0, 0.68, 0.38)
-	_lantern.omni_range = 15.0
+	_lantern.light_color = Color(1.0, 0.74, 0.5)
+	_lantern.omni_range = 11.0
 	_lantern.omni_attenuation = 1.0
 	_lantern.light_volumetric_fog_energy = 0.5
 	_lantern.light_energy = 0.0

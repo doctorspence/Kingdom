@@ -4,6 +4,7 @@ extends RefCounted
 
 const HK := preload("res://assets/hideout/Materials/kit.gd")
 const K := preload("res://assets/outpost/materials/outpost_kit.gd")
+const MK := preload("res://assets/outpost/market/market.gd")
 
 
 # ---------------------------------------------------------------- materials
@@ -21,14 +22,19 @@ static func rust() -> StandardMaterial3D:
 	return K.painted("fm_rust", "iron", 0.5, {"rough": 0.85, "metal": 0.2, "spec": 0.25, "tint": Color(1.25, 0.88, 0.7)})
 
 
-## Old hay: dull, greying gold.
+## Old hay: round 6 (late summer, dark): grey, flat and dull, no gold left in it.
 static func hay() -> StandardMaterial3D:
-	return K.painted("fm_hay", "thatch", 0.32, {"rough": 1.0, "spec": 0.08, "tint": Color(0.88, 0.8, 0.58)})
+	return K.painted("fm_hay", "thatch", 0.32, {"rough": 1.0, "spec": 0.05, "tint": Color(0.6, 0.57, 0.46)})
 
 
-## Standing grain: warmer and brighter than hay.
+## Standing grain left in the field: round 6, grey-brown and blighted, never golden.
 static func wheat() -> StandardMaterial3D:
-	return K.painted("fm_wheat", "thatch", 0.4, {"rough": 1.0, "spec": 0.08, "tint": Color(0.98, 0.84, 0.54)})
+	return K.painted("fm_wheat", "thatch", 0.4, {"rough": 1.0, "spec": 0.05, "tint": Color(0.64, 0.58, 0.43)})
+
+
+## Mouldy, rotted straw: dark grey-green-brown. Used on some sheaves and on the damp side of the hay.
+static func rot() -> StandardMaterial3D:
+	return K.painted("fm_rot", "thatch", 0.4, {"rough": 1.0, "spec": 0.03, "tint": Color(0.42, 0.42, 0.33)})
 
 
 # ---------------------------------------------------------------- parts
@@ -46,7 +52,7 @@ static func _wheel(b: HK.MB, c: Vector3, r: float, spokes := 8) -> void:
 
 ## A bundle of straw or grain stalks: a tapered cylinder with a flared head.
 static func _sheaf(b: HK.MB, base: Vector3, top: Vector3, r: float, seed_: int) -> void:
-	var m := wheat()
+	var m := rot() if seed_ % 3 == 0 else wheat()  # round 6: some of the sheaves have rotted in the damp
 	b.cyl(m, base, top, r, r * 0.55, 7, 0.1)
 	b.blob(m, top, Vector3(r * 1.25, r * 1.0, r * 1.25), seed_, 0.22, 1.5, 4, 8)
 	K.ring(b, K.rope(), base.lerp(top, 0.42), (top - base).normalized(), r * 0.88, 0.011, 8, 3)
@@ -95,6 +101,7 @@ static func hay_wain() -> Node3D:
 	b.blob(hm, Vector3(0.1, 1.95, -0.2), Vector3(0.7, 0.4, 1.2), 5003, 0.2, 1.4, 6, 10)
 	b.blob(hm, Vector3(-0.9, 1.0, 0.3), Vector3(0.28, 0.2, 0.7), 5004, 0.25, 1.4, 4, 8)
 	b.blob(hm, Vector3(0.95, 1.1, -0.5), Vector3(0.25, 0.22, 0.6), 5005, 0.25, 1.4, 4, 8)
+	b.blob(rot(), Vector3(-0.5, 1.75, 0.55), Vector3(0.45, 0.32, 0.6), 5008, 0.2, 1.4, 5, 9)  # round 6: a rotted, sunken patch on the load
 	b.blob(hm, Vector3(0.4, 0.04, 1.9), Vector3(0.5, 0.08, 0.35), 5006, 0.3, 1.5, 3, 8, Basis(), false, 0.0)
 	b.blob(hm, Vector3(-1.5, 0.04, -0.6), Vector3(0.4, 0.07, 0.3), 5007, 0.3, 1.5, 3, 8, Basis(), false, 0.0)
 	return K.asset("FM01_hay_wain", b, [["box", Vector3(0, 1.1, 0.0), Vector3(2.1, 2.1, 3.7)], ["box", Vector3(0, 0.45, 2.0), Vector3(1.3, 0.8, 2.3)]])
@@ -117,6 +124,9 @@ static func hay_rick() -> Node3D:
 	for i in 7:
 		var a := TAU * float(i) / 7.0 + 0.4
 		b.blob(hm, Vector3(cos(a) * 1.05, 0.5 + 0.35 * (i % 3), sin(a) * 1.05), Vector3(0.45, 0.4, 0.45), 5011 + i, 0.3, 1.3, 4, 8)
+	for i in 3:  # round 6: black mould where the thatch has let the rain in
+		var a := TAU * float(i) / 3.0 + 1.1
+		b.blob(rot(), Vector3(cos(a) * 1.0, 0.9 + 0.5 * i, sin(a) * 1.0), Vector3(0.4, 0.32, 0.4), 5020 + i, 0.2, 1.3, 4, 8)
 	b.cyl(w, Vector3(0, 2.7, 0), Vector3(0.02, 3.3, 0.02), 0.04, 0.025, 5, 0.03)
 	for i in 5:
 		var a := TAU * float(i) / 5.0 + 0.2
@@ -224,3 +234,12 @@ static func sheaf_stack() -> Node3D:
 		n -= 1
 		y += 0.13
 	return K.asset("FM07_sheaf_stack", b, [])
+
+
+## FM08: two burlap grain sacks on the ground, one standing, one slumped. Loose, small: no collision (the hideout
+## `sack_grain` / `sack_slumped` are solid, which walled in the mill yard; round 6).
+static func loose_sacks() -> Node3D:
+	var b := HK.MB.new(5080)
+	MK.sack(b, Vector3(0, 0, 0), 0.95, 85)
+	MK.sack(b, Vector3(0.5, 0, 0.3), 0.85, 86, true)
+	return K.asset("FM08_loose_sacks", b, [])

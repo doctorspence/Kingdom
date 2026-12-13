@@ -184,9 +184,13 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 			var crop := smoothstep(0.1, 0.3, _n_crop.get_noise_2d(x - 90.0, z + 40.0))
 			keep *= lerpf(1.0, 0.8, crop * patchiness)
 			size_mult *= lerpf(1.0, 0.45, crop * patchiness)
+			# Round 6: the same low strip beside the narrow tracks (towpath, bridge banks), where the camera sits
+			# at about 1.5 m and tall blades filled the frame at night.
+			var track_d := terrain._distance_to_lines(terrain.tracks, Vector2(x, z))
 			var near_road := smoothstep(7.0, 3.0, road_d)
+			var near_path := maxf(near_road, smoothstep(6.0, 2.5, track_d))
 			var near_view := smoothstep(14.0, 6.0, Vector2(x, z).distance_to(Vector2(-2.8, 116.0)))
-			cap = lerpf(3.0, 0.8, maxf(near_road, near_view))
+			cap = minf(lerpf(3.0, 0.8, maxf(near_road, near_view)), lerpf(3.0, 0.5, near_path))
 			var camp_d := Vector2(x, z).distance_to(Vector2(40.0, 128.0))
 			var camp := smoothstep(18.0, 9.0, camp_d)
 			if camp > 0.0:

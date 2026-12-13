@@ -26,9 +26,11 @@ func _init() -> void:
 		"barn_0": func() -> Node3D: return BL.tithe_barn(mats, 7),
 		"mill_0": func() -> Node3D: return BL.mill(mats, 3),
 		"tower_0": func() -> Node3D: return BL.watchtower(mats, 2),
+		"lookout_0": func() -> Node3D: return BL.lookout(mats, 12),
 		"weir_0": func() -> Node3D: return BL.weir(mats, 4),
 		"chapel_0": func() -> Node3D: return BL.chapel(mats, 6),
 		"barrow_0": func() -> Node3D: return BL.barrow(mats, 8),
+		"barrow_stones_0": func() -> Node3D: return BL.barrow_stones(mats, 21),
 	}
 	var only := OS.get_cmdline_user_args()
 	for nm: String in jobs:

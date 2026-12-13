@@ -81,8 +81,10 @@ static func _building_box(n: Node3D) -> Array:
 	var half := Vector2(3.0, 3.0)
 	var off := Vector2.ZERO
 	if have and box.size.x > 1.0 and box.size.z > 1.0:
-		half = Vector2(box.size.x, box.size.z) * 0.5
-		off = Vector2(box.get_center().x, box.get_center().z)
+		# Round 6: cottages and the chapel are scaled 1.3 on their Places node (their bakes are shared with the Sallow
+		# Mire); `inv * n.transform` above cancels that scale, so put it back here (the pad is already scaled).
+		half = Vector2(box.size.x, box.size.z) * 0.5 * n.scale.x
+		off = Vector2(box.get_center().x, box.get_center().z) * n.scale.x
 	elif n.has_meta("pad"):
 		half = (n.get_meta("pad") as Vector2) * 0.5
 	var yaw := n.rotation.y

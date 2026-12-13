@@ -44,6 +44,7 @@
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/weir.tscn" id="weir"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/chapel.tscn" id="chapel"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/barrow.tscn" id="barrow"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/barrow_stones.tscn" id="barrow_stones"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/rock.tscn" id="rock"]
 [ext_resource type="Script" path="res://game/net/game_session.gd" id="session"]
 [ext_resource type="PackedScene" path="res://game/world/shrine.tscn" id="shrine"]
@@ -97,6 +98,11 @@
 [ext_resource type="Script" path="res://game/world/forest_felling.gd" id="felling"]
 [ext_resource type="Script" path="res://game/world/logging_camp.gd" id="logcamp"]
 [ext_resource type="Script" path="res://game/world/felling_atmosphere.gd" id="felling_atmo"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/task_sack_pile.tscn" id="task_sack"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/task_grindstone.tscn" id="task_stone"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/task_hand_barrow.tscn" id="task_barrow"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/task_rubble.tscn" id="task_rubble"]
+[ext_resource type="PackedScene" path="res://levels/tithelands/props/task_dropped_tools.tscn" id="task_tools"]
 
 [sub_resource type="BoxShape3D" id="edge_N"]
 size = Vector3(364, 80, 0.7)
@@ -235,12 +241,14 @@ data = ExtResource("broker")
 body_tint = Color(0.12, 0.12, 0.16, 1)
 
 [node name="Farm1" parent="Places" unique_id=2085024638 instance=ExtResource("cottage")]
-transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, -46, 0, 84)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(1.236374, 0, -0.4017221, 0, 1.3, 0, 0.4017221, 0, 1.236374, -46, 0, 84)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="Farm2" parent="Places" unique_id=2091181300 instance=ExtResource("cottage")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -36, 0, 121)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(-1.3, 0, -1.136496e-07, 0, 1.3, 0, 1.136496e-07, 0, -1.3, -36, 0, 121)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="FarmFence1" parent="Places" unique_id=792049170 instance=ExtResource("fence")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 70)
@@ -255,35 +263,37 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -26,
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -54, 0, 82)
 
 [node name="Burned1" parent="Places" unique_id=445599845 instance=ExtResource("burned_cottage")]
-transform = Transform3D(0.39073116, 0, -0.92050475, 0, 1, 0, 0.92050475, 0, 0.39073116, -60.6, 0, 70.3)
-metadata/pad = Vector2(6.6, 6)
+transform = Transform3D(0.5079505, 0, -1.196656, 0, 1.3, 0, 1.196656, 0, 0.5079505, -60.6, 0, 70.3)
+metadata/pad = Vector2(8.58, 7.8)
 
 [node name="Burned2" parent="Places" unique_id=379196150 instance=ExtResource("burned_cottage")]
-transform = Transform3D(-0.39073116, 0, 0.92050487, 0, 1, 0, -0.92050487, 0, -0.39073116, -79.4, 0, 61.7)
-metadata/pad = Vector2(6.6, 6)
+transform = Transform3D(-0.5079505, 0, 1.196656, 0, 1.3, 0, -1.196656, 0, -0.5079505, -79.4, 0, 61.7)
+metadata/pad = Vector2(8.58, 7.8)
 
 [node name="Burned3" parent="Places" unique_id=1960005732 instance=ExtResource("burned_cottage")]
-transform = Transform3D(-0.39073116, 0, 0.92050487, 0, 1, 0, -0.92050487, 0, -0.39073116, -86.4, 0, 45.7)
-metadata/pad = Vector2(6.6, 6)
+transform = Transform3D(-0.5079505, 0, 1.196656, 0, 1.3, 0, -1.196656, 0, -0.5079505, -86.4, 0, 45.7)
+metadata/pad = Vector2(8.58, 7.8)
 
 [node name="HamletCottage" parent="Places" unique_id=422950865 instance=ExtResource("cottage")]
-transform = Transform3D(0.39073116, 0, -0.92050475, 0, 1, 0, 0.92050475, 0, 0.39073116, -69.1, 0, 49.1)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(0.5079505, 0, -1.196656, 0, 1.3, 0, 1.196656, 0, 0.5079505, -69.1, 0, 49.1)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="HamletCart" parent="Places" unique_id=1277460452 instance=ExtResource("cart")]
 transform = Transform3D(-0.92050487, 0, -0.3907311, 0, 1, 0, 0.3907311, 0, -0.92050487, -68.3, 0, 54.2)
 
 [node name="TitheBarn" parent="Places" unique_id=416386618 instance=ExtResource("tithe_barn")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24, 0, -50)
-metadata/pad = Vector2(11.5, 17)
+metadata/pad = Vector2(14.95, 22.1)
 
 [node name="Bridge" parent="Places" unique_id=136842769 instance=ExtResource("bridge_broken")]
 transform = Transform3D(0.98480725, 0, -0.17364809, 0, 1, 0, 0.17364809, 0, 0.98480725, 0, 0, 2)
 metadata/y_offset = 0.4
 
 [node name="Mill" parent="Places" unique_id=645152034 instance=ExtResource("mill")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -104, 0, 3.5)
-metadata/pad = Vector2(9, 10.5)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -104, 0, 4.64)
+metadata/pad = Vector2(11.7, 13.65)
+metadata/pad_y = 8.16
 metadata/pad_blend = 2.0
 
 [node name="Weir" parent="Places" unique_id=770120451 instance=ExtResource("weir")]
@@ -291,9 +301,12 @@ transform = Transform3D(0.99, 0, 0.139, 0, 1, 0, -0.139, 0, 0.99, -95, 0, -6.66)
 metadata/y_offset = 0.1
 
 [node name="Chapel" parent="Places" unique_id=770120452 instance=ExtResource("chapel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.9, 0, 160)
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -49.9, 0, 160)
 
 [node name="Barrow" parent="Places" unique_id=770120453 instance=ExtResource("barrow")]
+transform = Transform3D(0.682, 0, -0.731, 0, 1, 0, 0.731, 0, 0.682, 150, 0, -140)
+
+[node name="BarrowStones" parent="Places" instance=ExtResource("barrow_stones")]
 transform = Transform3D(0.682, 0, -0.731, 0, 1, 0, 0.731, 0, 0.682, 150, 0, -140)
 
 [node name="MillShrine" parent="Places" unique_id=1079375942 instance=ExtResource("shrine")]
@@ -328,7 +341,7 @@ transform = Transform3D(0.76604444, 0, -0.6427876, 0, 1, 0, 0.6427876, 0, 0.7660
 transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 112, 0, -77)
 
 [node name="RaiderBurned" parent="Places" unique_id=1078315779 instance=ExtResource("burned_cottage")]
-transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, 131.6, 0, -77)
+transform = Transform3D(1.255704, 0, 0.3364648, 0, 1.3, 0, -0.3364648, 0, 1.255704, 131.6, 0, -77)
 
 [node name="Watchtower" parent="Places" unique_id=1395140571 instance=ExtResource("watchtower")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 26)
@@ -469,6 +482,13 @@ script = ExtResource("ladder")
 terrain = NodePath("../../Terrain")
 top_ground_point = Vector3(0, 0, -7)
 
+[node name="TailraceLadder" type="Node3D" parent="Places"]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -95.7, 0, -0.55)
+script = ExtResource("ladder")
+height = 2.0
+top_exit = Vector3(0, 2.05, -1.3)
+metadata/y_offset = -0.86
+
 [node name="HobbSeat1" parent="Places" unique_id=1840494762 instance=ExtResource("logseat_scene")]
 transform = Transform3D(-0.08715577, 0, 0.9961947, 0, 1, 0, -0.9961947, 0, -0.08715577, -109.6, 0, 31.8)
 
@@ -506,10 +526,28 @@ transform = Transform3D(-0.34202012, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, -0.34
 transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, -107, 0, 23)
 
 [node name="HobbLookout" parent="Places" unique_id=452333831 instance=ExtResource("lookout_scene")]
-transform = Transform3D(-0.9396926, 0, -0.34202015, 0, 1, 0, 0.34202015, 0, -0.9396926, -102, 0, 17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 18.5)
 
 [node name="HobbCart" parent="Places" unique_id=1286361656 instance=ExtResource("cart")]
 transform = Transform3D(-4.3711374e-08, 0, 0.9999997, 0, 1, 0, -0.9999997, 0, -4.3711374e-08, -111, 0, 41.5)
+
+[node name="MillSacks" parent="Places" instance=ExtResource("task_sack")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -95, 0, 7.5)
+
+[node name="MillGrindstone" parent="Places" instance=ExtResource("task_stone")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -95.3, 0, 3.2)
+
+[node name="MillBarrow" parent="Places" instance=ExtResource("task_barrow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -94.5, 0, 9)
+
+[node name="HamletRubbleA" parent="Places" instance=ExtResource("task_rubble")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -66.5, 0, 63.5)
+
+[node name="HamletToolsA" parent="Places" instance=ExtResource("task_tools")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -67.5, 0, 58)
+
+[node name="HamletRubbleB" parent="Places" instance=ExtResource("task_rubble")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -73.5, 0, 40.5)
 
 [node name="FordFire" parent="Places" unique_id=1134589058 instance=ExtResource("fire_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, -33)
@@ -581,16 +619,19 @@ transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 105, 0, 
 transform = Transform3D(0.45, 0, 0, 0, 1, 0, 0, 0, 0.45, -9, 0, 116)
 
 [node name="VillageW" parent="Places" unique_id=77406470 instance=ExtResource("cottage")]
-transform = Transform3D(0.62932044, 0, 0.7771459, 0, 1, 0, -0.7771459, 0, 0.62932044, -24, 0, 96)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(0.8181166, 0, 1.01029, 0, 1.3, 0, -1.01029, 0, 0.8181166, -24, 0, 96)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="VillageE" parent="Places" unique_id=896168137 instance=ExtResource("cottage")]
-transform = Transform3D(0.57357645, 0, -0.81915206, 0, 1, 0, 0.81915206, 0, 0.57357645, 18, 0, 98)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(0.7456494, 0, -1.064898, 0, 1.3, 0, 1.064898, 0, 0.7456494, 18, 0, 98)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="VillageS" parent="Places" unique_id=139727073 instance=ExtResource("cottage")]
-transform = Transform3D(-0.6018151, 0, 0.7986355, 0, 1, 0, -0.7986355, 0, -0.6018151, -20, 0, 124)
-metadata/pad = Vector2(7.5, 6.5)
+transform = Transform3D(-0.7823596, 0, 1.038226, 0, 1.3, 0, -1.038226, 0, -0.7823596, -20, 0, 124)
+metadata/pad = Vector2(9.75, 8.45)
+metadata/y_offset = -0.04
 
 [node name="Highcrown" parent="." unique_id=544538317 instance=ExtResource("highcrown")]
 transform = Transform3D(1.923077, 0, 0, 0, 1.6, 0, 0, 0, 2.5, 0, 11, -327.4)
@@ -781,7 +822,7 @@ radius = 2.5
 patrol = PackedVector3Array(0, 0, 0, 0, 0, 18, -2, 0, 9)
 
 [node name="TitheBarn" type="Marker3D" parent="EnemySpawns" unique_id=1622778562]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 13, 0, -46)
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 10.6, 0, -46)
 script = ExtResource("spawnpt")
 table = ExtResource("spawn_marauders")
 radius = 2.5

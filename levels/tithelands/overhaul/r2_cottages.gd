@@ -48,7 +48,8 @@ class Bld:
 	var st := SurfaceTool.new()
 	var cloth_count := 0
 	var p: Dictionary
-	var xf: Transform3D        # the cottage's frame -> world
+	var xf: Transform3D        # the cottage's frame -> world (round 6: the Places node is scaled 1.3, so this has a scale)
+	var sc := 1.0              # the uniform scale of xf: world metres per local metre
 	var terrain: ZoneTerrain
 	var hx: float
 	var hz: float
@@ -65,6 +66,7 @@ class Bld:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		p = par
 		xf = x
+		sc = x.basis.get_scale().x
 		terrain = t
 		hx = par.hx
 		hz = par.hz
@@ -102,9 +104,14 @@ class Bld:
 	func gnd(u: float, v: float) -> float:
 		var l := frame * Vector3(u, 0, v)
 		var w := xf * l
-		return terrain.height_at(w.x, w.z) - xf.origin.y
+		return (terrain.height_at(w.x, w.z) - xf.origin.y) / sc   # local metres (the world drop divided by the scale)
 
 	func gnd_local(l: Vector3) -> float:
+		var w := xf * l
+		return (terrain.height_at(w.x, w.z) - xf.origin.y) / sc
+
+	## The ground's height above the cottage origin in WORLD metres under a cottage-frame point.
+	func gnd_world(l: Vector3) -> float:
 		var w := xf * l
 		return terrain.height_at(w.x, w.z) - xf.origin.y
 
@@ -323,7 +330,7 @@ func _check_note(zone: Node3D, ctx: Dictionary, pl: Node3D, xf: Transform3D, n: 
 	var r: Rect2 = n[1]
 	var wr := _world_rect(xf, r)
 	var ground := terrain.height_at(wr.get_center().x, wr.get_center().y)
-	var box := AABB(Vector3(wr.position.x, ground, wr.position.y), Vector3(wr.size.x, maxf(float(n[2]) + xf.origin.y - ground, 0.05), wr.size.y))
+	var box := AABB(Vector3(wr.position.x, ground, wr.position.y), Vector3(wr.size.x, maxf(float(n[2]) * xf.basis.get_scale().x + xf.origin.y - ground, 0.05), wr.size.y))
 	var pos := Vector3(wr.get_center().x, ground, wr.get_center().y)
 	var own := Vector2(pl.position.x, pl.position.z)
 	for v in KeepOut.check(zone, terrain, pos, box, false, ""):
@@ -640,8 +647,8 @@ func _alehouse(b: Bld, variant: int) -> void:
 	b.note("pentice", "front", door - 1.15, door + 1.15, 0.45, 1.7, 2.5)
 	b.note("ale-stake", "front", door - 0.4, door + 0.4, 1.7, 2.9, 3.6)
 	b.leave()
-	# a lean-to roof over the existing woodstack in the yard (round 1, world (-31.3, 97.3), 1.6 x 0.5 m, turned 100 degrees)
-	_stack_roof(b, Vector3(-31.3, 0, 97.3), 100.0, Vector2(1.6, 0.5), 0.95)
+	# a lean-to roof over the existing woodstack in the yard (round 1, world (-32.3, 96.5), 1.6 x 0.5 m, turned 100 degrees)
+	_stack_roof(b, Vector3(-32.3, 0, 96.5), 100.0, Vector2(1.6, 0.5), 0.95)
 
 
 ## A lean-to over a stack standing in the open: two posts behind, two in front, a board roof that slopes to the front.
@@ -652,7 +659,9 @@ func _stack_roof(b: Bld, world_c: Vector3, yaw_deg: float, size: Vector2, stack_
 	var sb := Basis(Vector3.UP, yaw)
 	var cl: Vector3 = inv * world_c
 	var t_local := Transform3D(inv.basis * sb, Vector3(cl.x, 0, cl.z))
-	var g := b.gnd_local(Vector3(cl.x, 0, cl.z))
+	# the stack stands in the world at its real size: t_local carries the cottage scale's inverse, so heights inside
+	# this frame are world metres (ground heights come from gnd_world, not gnd_local)
+	var g := b.gnd_world(Vector3(cl.x, 0, cl.z))
 	b.mb.push(t_local)
 	var hl := size.x * 0.5 + 0.35
 	var d0 := -0.55   # back edge (toward -z of the stack's own frame)
@@ -662,7 +671,7 @@ func _stack_roof(b: Bld, world_c: Vector3, yaw_deg: float, size: Vector2, stack_
 	var yb := y_back
 	for sx in [-hl, hl]:
 		for sz in [d0 + 0.05, d1 - 0.05]:
-			var gg := b.gnd_local(t_local * Vector3(sx, 0, sz))
+			var gg := b.gnd_world(t_local * Vector3(sx, 0, sz))
 			var top := yb if sz < 0 else y_front
 			Arch.pole(b.mb, b.wood, Vector3(sx, gg - 0.06, sz), Vector3(sx, top - 0.08, sz), 0.06, 0.055, 6)
 	Arch.bar(b.mb, b.wood, Vector3(-hl - 0.05, y_back - 0.08, d0), Vector3(hl + 0.05, y_back - 0.08, d0), 0.1, 0.11, Vector3.UP, 0.006)
@@ -915,15 +924,16 @@ func _hamlet(b: Bld, variant: int) -> void:
 	# fallen boards: three planks on the ground, one still leaning
 	for k in 3:
 		var u := lerpf(u0 - 0.2, u1 + 0.5, (k + 0.3) / 3.0)
-		var v := 0.7 + b.mb.rng.randf_range(0.0, 0.5)
+		var v := 0.42 + b.mb.rng.randf_range(0.0, 0.3)  # round 6: nearer the wall (at 1.3x the old 0.7-1.2 reached a lane, K3)
 		var g := b.gnd(u, v)
 		var ang := b.mb.rng.randf_range(-0.7, 0.7)
 		b.mb.push(Transform3D(Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, -0.06), Vector3(u, g + 0.03, v)))
 		b.mb.box(b.boards, Vector3.ZERO, Vector3(0.15, 0.035, b.mb.rng.randf_range(0.8, 1.2)), Basis(), 0.004)
 		b.mb.pop()
 	var gl := b.gnd(u1 + 0.4, 0.6)
-	Arch.bar(b.mb, b.boards, Vector3(u1 + 0.55, gl, 0.9), Vector3(u1 + 0.45, gl + 1.15, 0.27), 0.15, 0.035, Vector3.RIGHT, 0.004)
-	b.note("fallen boards", "front", u0 - 0.4, u1 + 0.9, 0.2, 1.8, 0.4)
+	Arch.bar(b.mb, b.boards, Vector3(u1 + 0.55, gl, 0.7), Vector3(u1 + 0.45, gl + 1.15, 0.27), 0.15, 0.035, Vector3.RIGHT, 0.004)
+	b.note("fallen boards", "front", u0 - 0.4, u1 + 0.9, 0.2, 1.2, 0.25)  # flat on the grass (under 0.3 m)
+	b.note("leaning board", "front", u1 + 0.35, u1 + 0.7, 0.2, 0.95, 1.2)
 	b.leave()
 	# soot on the gable that faced the burning (the -x wall, toward the burned houses): scorch sheets
 	b.enter("left")

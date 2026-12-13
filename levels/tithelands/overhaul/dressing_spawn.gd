@@ -16,6 +16,7 @@ static func groups() -> Array:
 	items.append(["outpost:market/MK14_clay_pots", -7.9, 119.4, 200.0, 0.0, {"scale": 0.8}])
 	# S2 The great oak: its shade is where people sit on the green.
 	# (round 5: the round-2 "rubble among the oak's roots" debris line is replaced by these two dark mossy piles; see debris())
+	items.append([P + "DT14_stone_piles", -13.9, 113.6, 110.0, -0.04, {"scale": 0.55, "tint": Color(0.28, 0.33, 0.24)}])    # round 6: replaces the pale broken blocks on the plaza's W rim
 	items.append([P + "DT14_stone_piles", -5.4, 99.0, 70.0, -0.04, {"scale": 0.8, "tint": Color(0.3, 0.35, 0.25)}])
 	items.append([P + "DT14_stone_piles", -7.6, 103.8, 160.0, -0.04, {"scale": 0.65, "tint": Color(0.3, 0.35, 0.25)}])
 	items.append(["outpost:inn/IN03_outdoor_bench", -6.6, 101.2, 90.0, 0.0, {"solid": true}])
@@ -23,24 +24,24 @@ static func groups() -> Array:
 	items.append(["outpost:inn/IN09_wooden_mugs", -18.5, 100.0, 15.0, 0.78])
 	items.append(["outpost:market/MK15_ceramic_jugs", -17.9, 99.7, 80.0, 0.78])
 	items.append(["outpost:inn/IN06_wooden_stools", -16.2, 101.7, 40.0, 0.0, {"tilt": Vector3(90.0, 0.0, 0.0)}])
-	items.append(["outpost:blacksmith/BS13_firewood_stack", -31.3, 97.3, 100.0, 0.0, {"solid": true}])
-	items.append(["outpost:inn/IN13_firewood_basket", -27.3, 93.9, 20.0, 0.0])
-	items.append(["outpost:carpenter/CR08_cut_logs", -30.3, 94.4, 70.0, 0.0])
+	items.append(["outpost:blacksmith/BS13_firewood_stack", -32.3, 96.5, 100.0, 0.0, {"solid": true}])
+	items.append(["outpost:inn/IN13_firewood_basket", -28.5, 93.0, 20.0, 0.0])
+	items.append(["outpost:carpenter/CR08_cut_logs", -30.4, 94.3, 70.0, 0.0])
 	items.append(["outpost:environment/ENV19_tree_stumps", -26.3, 88.3, 0.0, 0.0, {"scale": 0.7}])
 	items.append(["outpost:carpenter/CR05_wooden_mallet", -26.3, 88.3, 30.0, 0.5])
 	items.append([P + "DT12_scattered_firewood", -25.3, 87.6, 110.0, 0.0])
 	# S4 Smithy (VillageE): Old Wenna trades here (rack, water barrel and bucket already stand on the W side).
-	items.append(["outpost:blacksmith/BS03_anvil_on_stump", 22.3, 96.8, 70.0, 0.0])  # not solid (anvil, barrel): solid ones snagged a raider marching to the camp
+	items.append(["outpost:blacksmith/BS03_anvil_on_stump", 23.2, 96.2, 70.0, 0.0])  # not solid (anvil, barrel): solid ones snagged a raider marching to the camp
 	items.append(["outpost:blacksmith/BS14_quenching_barrel", 24.2, 95.0, 0.0, 0.0])
-	items.append(["outpost:blacksmith/BS12_coal_pile", 23.7, 98.8, 30.0, 0.0])
+	items.append(["outpost:blacksmith/BS12_coal_pile", 24.8, 98.1, 30.0, 0.0])
 	items.append(["outpost:blacksmith/BS21_ash_pile", 25.0, 97.6, 0.0, 0.0])
-	items.append(["outpost:blacksmith/BS18_iron_tools", 23.0, 101.0, 120.0, 0.0])
+	items.append(["outpost:blacksmith/BS18_iron_tools", 23.5, 101.7, 120.0, 0.0])
 	items.append([P + "DT07_old_iron_chain", 22.8, 94.0, 60.0, 0.0])
 	# S5 VillageS: the household of the harvest cottage hangs its washing and keeps a garden going to weed.
-	items.append(["outpost:cottages/CO08_clothesline", -26.5, 122.5, 35.0, 0.0])
-	items.append(["outpost:cottages/CO09_hanging_linen", -26.5, 122.5, 35.0, 0.0])
+	items.append(["outpost:cottages/CO08_clothesline", -27.1, 121.7, 35.0, 0.0])
+	items.append(["outpost:cottages/CO09_hanging_linen", -27.1, 121.7, 35.0, 0.0])
 	items.append(["outpost:cottages/CO10_laundry_basket", -25.0, 121.2, 70.0, 0.0])
-	items.append(["outpost:cottages/CO06_vegetable_garden", -14.0, 127.5, 0.0, 0.0])
+	items.append(["outpost:cottages/CO06_vegetable_garden", -13.5, 128.2, 0.0, 0.0])
 	# (its fence is in fences() below)
 	# S6 Wall feet behind the spawn: the walls along the road are old; a hurdle was propped against one.
 	items.append([P + "DT01_abandoned_wooden_bucket", -7.2, 129.5, 0.0, 0.0])
@@ -65,7 +66,7 @@ static func groups() -> Array:
 ## foot, S8 the old rail fence on the east verge (the south end fallen). Corners run so that fallen pieces tip away from the road.
 static func fences() -> Array:
 	return [
-		["outpost:cottages/CO07_garden_fence", [Vector2(-14.4, 125.6), Vector2(-11.9, 125.6), Vector2(-11.9, 129.6), Vector2(-14.4, 129.6)], {"fallen": [2], "fall_sign": -1}],
+		["outpost:cottages/CO07_garden_fence", [Vector2(-13.8, 126.4), Vector2(-11.3, 126.4), Vector2(-11.3, 130.4), Vector2(-13.8, 130.4)], {"fallen": [2], "fall_sign": -1}],
 		["outpost:cottages/CO07_garden_fence", [Vector2(-6.0, 132.2), Vector2(-6.0, 129.8)], {"lean": {0: 15.0}}],
 		["outpost:stable/ST13_horse_fence_section", [Vector2(6.8, 125.3), Vector2(6.7, 122.6), Vector2(6.65, 117.1)], {"fallen": [0]}],
 	]
@@ -76,7 +77,8 @@ static func debris() -> Array:
 		# S1: ivy and fungi creeping over the shrine's W half
 		["disc", "plant:ivy", -9.0, 116.0, 5.0, 10, 101, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
 		["disc", "plant:fungi", -9.0, 116.0, 5.0, 4, 102, 0.8, 1.2, 0.0, {"rmin": 3.3, "arc": [100.0, 260.0]}],
-		["disc", "kit:block_broken", -9.0, 116.0, 5.6, 4, 103, 0.45, 0.7, 0.15, {"rmin": 4.0, "arc": [100.0, 300.0]}],
+		# (round 6: the four pale-limestone "kit:block_broken" blocks on the plaza's W rim are gone: at night one read as a
+		# white block at the plaza edge, and the shared debris mesh cannot be tinted. A dark mossy DT14 pile stands there instead, see groups().)
 		# S2: rubble among the oak's roots: now two DT14 piles in groups() (round 5). The old MultiMesh rubble read as
 		# pale see-through ghost blocks (overhaul_dressing.gd _flush_debris: visibility fade measured to a 128 m cell's centre).
 		# S5: sorrel gone to weed in the garden

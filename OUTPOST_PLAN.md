@@ -70,7 +70,7 @@ A small permanent medieval settlement at the north end of the Tithelands, the la
 
 ## 7. Open questions for the owner
 
-1. **The Tithelands' own buildings** (cottages, tithe barn, mill, chapel, watchtower) are still real-world size, so the outpost will look bigger than the village. Resize them to 1.3x to match? A separate job; nothing changes until you say so.
+1. ~~**The Tithelands' own buildings** (cottages, tithe barn, mill, chapel, watchtower) are still real-world size, so the outpost will look bigger than the village. Resize them to 1.3x to match?~~ Decided 2026-12-12 (owner): yes. All of them were resized to 1.3x in Tithelands round 6 (2026-12-13) (`docs/tithelands_overhaul/ROUND6_PLAN.md`).
 2. **Winning the Knights over (later, with the quest system):** does the truce belong to one character or to the whole world? What does access give (vendors, resting, passage toward the castle)? Can it be lost?
 3. ~~**The castle:**~~ Decided 2026-11-25: Highcrown comes closer (choice A).
 4. **Models:** keep building in code, or will you make some GLBs (saddles, anvil, hanging meat and pottery are good image-to-3D candidates)?

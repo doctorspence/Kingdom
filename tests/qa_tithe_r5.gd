@@ -6,8 +6,10 @@ extends Node
 ##    height over the ground (floating), nearest shrine / enemy spawn / building, the mill pad and race keep-out,
 ##    file names (no enemy-post words), emission (mushrooms must not glow).
 ## 2. Round-5 lights: shadows off, a range set, the weir lamp >= 2.5 m from the crossing line, no lamp at abandoned Farm1.
-## 3. Mill and weir models: collision shapes now vs the old bakes (given on the command line): the weir crossing
-##    must add no collision.
+## 3. Mill and weir models: collision shapes now vs the old bakes (given on the command line). Round 5: the weir
+##    crossing must add no collision. Round 6 (owner-approved): the crest walk adds exactly 10 shapes to the weir
+##    (deck, 4 + 4 ramp slabs, the outfall kerb) and the mill gains its footbridge, landing, rails, walkway and
+##    tailrace kerb; give the round-5 bakes (41b303f) on the command line to check those numbers.
 ## 4. Mist rows: the five river rows are present.
 ## Exit code = number of failures.
 
@@ -19,9 +21,14 @@ const BAD_WORDS := ["cart", "crate", "barrel", "campfire", "log_seat"]
 # Crossing line from the arch report: north ramp (-92.5,-16.1), south ramp (-89.2,1.2).
 const CROSS_A := Vector2(-92.5, -16.1)
 const CROSS_B := Vector2(-89.2, 1.2)
-const MILL_PAD_C := Vector2(-104.0, 3.5)
-const MILL_PAD_HALF := Vector2(4.5, 5.25)
+# Round 6 (qa): the mill is 1.3x. Node (-104, 3.5) -> (-104, 4.64), pad 9 x 10.5 -> 11.7 x 13.65. The node is turned 90
+# degrees (its local x runs along world -z), so in WORLD axes the pad's half extents are x 13.65/2, z 11.7/2 (round 5
+# had them the other way round: x 4.5, z 5.25 instead of x 5.25, z 4.5). The race keeps its world place (RACE_*).
+const MILL_PAD_C := Vector2(-104.0, 4.64)
+const MILL_PAD_HALF := Vector2(6.825, 5.85)
 const RACE_MIN := Vector2(-107.0, -2.3)
+const WEIR_R6_SHAPES := 10   # round 6 crest walk: deck 1 + ramp slabs 4 + 4 + outfall kerb 1
+const MILL_R6_SHAPES := 12   # round 6 vs 41b303f, measured: 55 - 43
 const RACE_MAX := Vector2(-95.0, -0.3)
 
 var failures := 0
@@ -182,10 +189,11 @@ func _models() -> void:
 			var b := (old[k] as PackedScene).instantiate()
 			var cb := _collide_count(b)
 			line += "; before: %d shapes in %d bodies" % [cb[0], cb[1]]
-			if k == "weir" and ca[0] > cb[0]:
-				_fail("the weir gained %d collision shapes (the crossing must be visual only)" % (ca[0] - cb[0]))
-			if k == "mill" and ca[0] > cb[0] + 1:
-				_fail("the mill gained %d collision shapes (expected only the mounting block)" % (ca[0] - cb[0]))
+			# round 6: the crest walk is the only new weir collision (the wading place below it stays visual)
+			if k == "weir" and ca[0] != cb[0] + WEIR_R6_SHAPES:
+				_fail("the weir has %d collision shapes, want round 5's %d + %d for the crest walk" % [ca[0], cb[0], WEIR_R6_SHAPES])
+			if k == "mill" and ca[0] > cb[0] + MILL_R6_SHAPES:
+				_fail("the mill gained %d collision shapes (round 6 adds up to %d: footbridge, landing, rails, walkway, kerb)" % [ca[0] - cb[0], MILL_R6_SHAPES])
 			b.free()
 		print(line)
 		a.free()

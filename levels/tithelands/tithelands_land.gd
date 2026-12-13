@@ -45,7 +45,7 @@ var roads := [
 			Vector2(-64, 80), Vector2(-70, 66), Vector2(-76, 52), Vector2(-82, 38), Vector2(-86, 24), Vector2(-88, 10),
 			Vector2(-90, -6), Vector2(-94, -20), Vector2(-100, -34), Vector2(-110, -52), Vector2(-118, -70), Vector2(-124, -86),
 			Vector2(-132, -98), Vector2(-144, -100)]),
-		"width": 4.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 5,
+		"width": 4.0, "shoulder": 5.5, "ditch": 0.0, "smooth": 5,   # round 6: the side slopes blend out over 5.5 m (was 3), so the lane is not a raised shelf
 	},
 	{  # East Lane: the green, the camp hearth, the woods edge, up to the watchtower's south gate.
 		"points": PackedVector2Array([Vector2(2, 114), Vector2(14, 114), Vector2(28, 118), Vector2(40, 118), Vector2(54, 110),
@@ -150,11 +150,13 @@ var clearings := PackedVector3Array([
 # that is walled in by woods (weir to the clearing); see forest() and lane_woods().
 const FELLED := Vector2(-124.0, -78.0)
 const FELLED_R := 25.0
+const BARROW := Vector2(150.0, -140.0)
+const BARROW_GLADE_R := 22.0
 var LANE_WOOD := PackedVector2Array([Vector2(-94, -20), Vector2(-100, -34), Vector2(-110, -52), Vector2(-118, -70), Vector2(-124, -86)])
 const LANE_WOOD_LEN := 72.6
 
 var keep_clear := PackedVector3Array([
-	Vector3(-49, 160, 15), Vector3(150, -140, 17), Vector3(-152, 16, 7), Vector3(-4, 111, 18),
+	Vector3(-49, 160, 15), Vector3(150, -140, 22), Vector3(-152, 16, 7), Vector3(-4, 111, 18),
 	Vector3(105, 26, 21), Vector3(0, -108, 19), Vector3(122, -84, 16), Vector3(-112, 32, 14),
 	Vector3(-150, -100, 24), Vector3(29, -33, 10), Vector3(40, 127, 10),
 	Vector3(94, 86, 11), Vector3(64, -55, 11), Vector3(102, -49, 14), Vector3(15, 64, 4),
@@ -212,6 +214,10 @@ func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
 			# Round 5: the relief pass's river cliffs and steep banks read as pale grey frost (the brightest thing in
 			# the frame). Darker rock in the Tithelands only (the shared default stays 0.82).
 			(_tithe_mat as ShaderMaterial).set_shader_parameter("rock_brightness", 0.66)
+			# Round 6: the "sandstone" share (ground_extra y) now covers the soil banks; in the Tithelands it is a dark,
+			# cool mudstone brown, darker than the limestone it replaces (the shared defaults are 0.40/0.66 warm).
+			(_tithe_mat as ShaderMaterial).set_shader_parameter("sand_dark", Color(0.27, 0.225, 0.19))
+			(_tithe_mat as ShaderMaterial).set_shader_parameter("sand_pale", Color(0.43, 0.375, 0.32))
 		seen = true
 		for mi in t.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
@@ -443,6 +449,10 @@ func forest(x: float, z: float) -> float:
 		var lat := _line_dist(Vector2(x, z), LANE_WOOD).x
 		cd += 8.0 * smoothstep(4.0, 8.0, lat) * (1.0 - smoothstep(14.0, 22.0, lat))
 		f = minf(f, lerpf(0.03, 1.0, smoothstep(FELLED_R - 3.0, FELLED_R + 5.0, cd)))
+	# Round 6 (A8): a glade round the barrow, so the mound and its stones read from the approach. Open to about 22 m
+	# (also hard keep_clear below), the wood thinning back in over the next 14 m with a ragged edge.
+	var bd := Vector2(x, z).distance_to(BARROW) + 4.0 * noise.get_noise_2d(x * 0.12 + 55.0, z * 0.12 - 31.0)
+	f *= smoothstep(BARROW_GLADE_R, BARROW_GLADE_R + 14.0, bd)
 	return f
 
 
@@ -472,17 +482,26 @@ func ground_extra(x: float, z: float) -> Vector3:
 	var fd := Vector2(x, z).distance_to(FELLED)
 	litter = maxf(litter, (1.0 - smoothstep(FELLED_R - 9.0, FELLED_R + 2.0, fd)) * (0.7 + 0.3 * noise.get_noise_2d(x * 2.0 + 40.0, z * 2.0)))
 	# Warm sandstone: low down in the south of the scarp, the crag's skirt, the gorge banks.
+	# Round 6: the river banks, the crag's flanks, the gap yard's south slope and the chapel lane's banks read as pale
+	# grey "frost" (limestone). Those are soil slopes: dark earth and mudstone (this share draws the darker, browner
+	# rock, so nothing gets brighter). The decided pale limestone stays on the scarp, the quarry and the crag's north face.
 	var sand := 0.0
-	sand = maxf(sand, smoothstep(10.0, 60.0, z) * (1.0 - smoothstep(scarp_x(z) + 2.0, scarp_x(z) + 14.0, x)))
+	var sx := scarp_x(z)
+	sand = maxf(sand, smoothstep(10.0, 60.0, z) * (1.0 - smoothstep(sx + 2.0, sx + 14.0, x)))
+	var off_scarp := smoothstep(sx + 6.0, sx + 22.0, x)   # the scarp itself keeps its limestone
 	var cq := Vector2((x - 105.0) / 40.0, (z - 26.0) / 36.0).length()
-	sand = maxf(sand, 0.55 * (smoothstep(0.5, 0.8, cq) - smoothstep(1.1, 1.5, cq)))
+	var crag_n := lerpf(0.35, 1.0, smoothstep(8.0, 30.0, z))   # the north face over the river stays the paler stone
+	sand = maxf(sand, 0.9 * crag_n * (smoothstep(0.3, 0.6, cq) - smoothstep(1.1, 1.5, cq)))
+	var rdist := absf(z - river_z(x))
 	if x > 85.0:
-		sand = maxf(sand, 0.6 * (1.0 - smoothstep(8.0, 16.0, absf(z - river_z(x)))))
+		sand = maxf(sand, 0.9 * (1.0 - smoothstep(8.0, 18.0, rdist)))
 	else:
-		# Round 5: the relief pass's river cliffs (west of the gorge) get a share of warm mudstone/sandstone,
-		# so the trench walls are not all pale limestone.
-		sand = maxf(sand, 0.45 * (1.0 - smoothstep(7.0, 14.0, absf(z - river_z(x)))))
-	sand *= 0.7 + 0.3 * noise.get_noise_2d(x * 1.3, z * 1.3 + 200.0)
+		# The relief pass's river cliffs (west of the gorge): mudstone and sandstone, not all pale limestone.
+		sand = maxf(sand, 0.9 * off_scarp * (1.0 - smoothstep(7.0, 16.0, rdist)))
+	# The Knights' yard's south slope (the new ramp's flanks) and the chapel lane's sunken banks.
+	sand = maxf(sand, 0.85 * (1.0 - smoothstep(0.55, 1.0, Vector2((x - 0.0) / 26.0, (z + 86.0) / 15.0).length())))
+	sand = maxf(sand, 0.85 * (1.0 - smoothstep(4.0, 11.0, _line_dist(Vector2(x, z), holloway).x)))
+	sand *= 0.85 + 0.15 * noise.get_noise_2d(x * 1.3, z * 1.3 + 200.0)
 	# Worked stone: the quarry's cut faces and floor (block scars, pick marks, fresh pale stone).
 	var qd := maxf(absf(x + 150.0) - 21.0, absf(z + 100.0) - 16.0)
 	var worked := 1.0 - smoothstep(1.0, 5.0, qd)
@@ -674,13 +693,13 @@ var mist_spots := [
 	[-150.0, -100.0, 18.0, 6.0, 0.018],
 	# Banks of fog lying across the open country (2026-11-25, owner asked for more fog).
 	[-20.0, 60.0, 20.0, 3.5, 0.07], [42.0, 100.0, 22.0, 3.0, 0.062], [-72.0, 108.0, 24.0, 3.5, 0.07],
-	[4.0, -42.0, 22.0, 4.0, 0.07], [-62.0, 2.0, 20.0, 3.0, 0.07], [62.0, -22.0, 24.0, 3.5, 0.062],
+	[4.0, -42.0, 14.0, 3.0, 0.045], [-62.0, 2.0, 14.0, 2.5, 0.045], [62.0, -22.0, 24.0, 3.5, 0.062],
 	[102.0, -82.0, 22.0, 3.5, 0.062], [-92.0, 58.0, 18.0, 3.0, 0.062], [24.0, 20.0, 20.0, 2.5, 0.075],
 	[-6.0, 100.0, 20.0, 3.0, 0.06], [34.0, 62.0, 22.0, 3.5, 0.065], [-44.0, 36.0, 20.0, 3.0, 0.065],
 	# River mist in the trench (round 5): over the mill pond, beside the race, below the weir (kept thinner
 	# over the crossing so the lane's markers still read), downstream, and toward the bridge (not on its deck).
 	[-122.0, -12.0, 14.0, 3.6, 0.11], [-110.0, -9.0, 10.0, 3.2, 0.10], [-84.0, -12.0, 10.0, 3.0, 0.08],
-	[-74.0, -14.0, 11.0, 3.2, 0.09], [-34.0, 0.0, 12.0, 3.0, 0.08],
+	[-74.0, -14.0, 11.0, 3.2, 0.09], [-34.0, 0.0, 10.0, 2.5, 0.05],
 ]
 
 
@@ -802,9 +821,65 @@ var tithe_relief := true
 
 func relief_apply(h: PackedFloat32Array, rd: PackedFloat32Array, rw: PackedFloat32Array, td: PackedFloat32Array,
 		pm: PackedFloat32Array, fp: PackedFloat32Array, n: int, half: float, cell: float, places: Array) -> PackedFloat32Array:
-	if not tithe_relief:
-		return h
-	return RELIEF.apply(self, h, rd, rw, td, pm, fp, n, half, cell, places)
+	var out := h
+	if tithe_relief:
+		out = RELIEF.apply(self, h, rd, rw, td, pm, fp, n, half, cell, places)
+	return _gap_ramp(out, n, half, cell)
+
+
+## Round 6 (A7): a real ramp up the Tithe Road into the Knights' yard. The yard flat (0, -108, r17) stands about 7 m above
+## the ground at its south foot and its blend made a 35 degree embankment right across the road at z -80..-92. The road
+## now climbs from about z -56 (the ground as it is) to the yard's level at z -92 along a steady slope of about 0.3,
+## about 17 degrees instead of 35; the ground either side of the road is pulled up (or down) toward the same slope
+## over a few metres so the ramp sits into the hill and does not stand on it. Nothing at or north of z -92 changes.
+const RAMP_Z0 := -56.0    # where the climb starts (the ground there is left alone)
+const RAMP_Z1 := -92.0    # where it meets the yard's level
+## The road's middle line along the ramp: (z, x), from the Tithe Road's control points.
+const RAMP_LINE := [[-56.0, 5.6], [-72.0, 3.0], [-92.0, -2.0]]
+
+
+func _ramp_x(z: float) -> float:
+	for i in RAMP_LINE.size() - 1:
+		var a: Array = RAMP_LINE[i]
+		var b: Array = RAMP_LINE[i + 1]
+		if z <= float(a[0]) and z >= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), (float(a[0]) - z) / (float(a[0]) - float(b[0])))
+	return float(RAMP_LINE[0][1]) if z > RAMP_Z0 else float(RAMP_LINE[RAMP_LINE.size() - 1][1])
+
+
+func _gap_ramp(h: PackedFloat32Array, n: int, half: float, cell: float) -> PackedFloat32Array:
+	var cz0 := maxi(0, int((RAMP_Z1 - 8.0 + half) / cell))
+	var cz1 := mini(n - 1, int((RAMP_Z0 + 2.0 + half) / cell) + 1)
+	var h_start := _grid_h(h, n, half, cell, _ramp_x(RAMP_Z0), RAMP_Z0)
+	var h_end := _grid_h(h, n, half, cell, _ramp_x(RAMP_Z1), RAMP_Z1 - 3.0)
+	var out := h.duplicate()
+	for iz in range(cz0, cz1 + 1):
+		var z := -half + iz * cell
+		var s := clampf((RAMP_Z0 - z) / (RAMP_Z0 - RAMP_Z1), 0.0, 1.0)
+		# Eased at both ends so it does not kink where it joins the ground and the yard.
+		var se := lerpf(s, smoothstep(0.0, 1.0, s), 0.35)
+		var target := lerpf(h_start, h_end, se)
+		var m_long := smoothstep(0.0, 0.1, s) * (1.0 - smoothstep(0.0, 6.0, RAMP_Z1 - z))
+		if m_long <= 0.0:
+			continue
+		var xc := _ramp_x(z)
+		var core := lerpf(3.5, 13.0, smoothstep(0.0, 1.0, s))
+		var fade := 9.0
+		for ix in n:
+			var x := -half + ix * cell
+			var dx := absf(x - xc)
+			if dx > core + fade:
+				continue
+			var m := (1.0 - smoothstep(core, core + fade, dx)) * m_long
+			var i := iz * n + ix
+			out[i] = lerpf(h[i], target, m)
+	return out
+
+
+func _grid_h(h: PackedFloat32Array, n: int, half: float, cell: float, x: float, z: float) -> float:
+	var ix := clampi(roundi((x + half) / cell), 0, n - 1)
+	var iz := clampi(roundi((z + half) / cell), 0, n - 1)
+	return h[iz * n + ix]
 
 
 ## Part of the terrain bake-cache key: the relief code lives in its own file.

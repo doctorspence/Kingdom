@@ -26,6 +26,34 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 
 ## Waiting
 
+### 2026-12-12: Tithelands round 5 proposals approved
+- **Type:** decision
+- **Area:** zone 1
+- **Decision:** The owner was shown the 12 proposals from the round-5 audit (`docs/tithelands_overhaul/ROUND5_AUDIT.md` P1-P11 plus the belt-lantern question), QA's round-5 issues and the rag question, and answered "yes do all of that, swarm it". Clarification on the season, in the owner's words: "season can be late summer but we want the game to be dark and dangerous like dark souls. can still have changing weather tho".
+- **Details:** Approved:
+  1. Walkable weir crest: the crest becomes the crossing (P1).
+  2. A footbridge over the mill race (P2).
+  3. The Tithelands' old buildings at 1.3x, starting with the mill and the tithe barn, then the cottages (burned ones too), chapel and watchtower (P3).
+  4. The raiders at the mill get work to do (P4).
+  5. The raiders pick through the burned hamlet (P5). No new enemy types or factions.
+  6. Hobb's lookout moves to the hollow's rim and gets a real look (P6).
+  7. A ramp up into the Knights' yard in Knight's Gap (P7).
+  8. A glade and weathered stones at the barrow. Its meaning stays OPEN, and the site stays reserved, "used later" (P8).
+  9. Who burned the hamlet and who broke the bridge stay OPEN (P9).
+  10. Season: late summer, kept dark (P10). It must not read warm, golden or cheerful. It shows as spoiled or blighted crops, overripe and rotting fruit, dry brown grass under grey skies, a harvest abandoned to raiders. No brighter lighting, saturation or palette for it. Changing weather (rain, overcast, storms) stays allowed.
+  11. A thin-fog corridor from the bridge toward the mill wheel and the tithe barn (P11).
+  12. A softer belt lantern at night.
+  13. QA's round-5 fixes, and the pale rag removed from the weir guide posts.
+- **Status:** decided (owner, in chat, 2026-12-12; season clarified 2026-12-12/13).
+- **Replaces:** the "visual only, you wade across" weir (`ZONE1_OVERHAUL.md`); the open 1.3x question (`DESIGN.md` 12.1, `OUTPOST_PLAN.md` section 7 question 1); the lookout's place in the mill yard.
+- **Filed (2026-12-13):** built in Tithelands round 6 (QA approved with nits, 2026-12-13) (plan: `docs/tithelands_overhaul/ROUND6_PLAN.md`; progress: `docs/tithelands_overhaul/STATUS.md`). Recorded in:
+  - `WORLD_BIBLE.md` section 3: the season, and the open questions (hamlet, bridge, Hobb's band, barrow).
+  - `ZONE1_OVERHAUL.md`: the weir crossing, footbridge, Mill Shrine position, lookout, barrow status, the season in section 7, and a round-6 note.
+  - `ZONES_DESIGN.md` section 3: the season and the open questions.
+  - `DESIGN.md`: 11.1 (season, open questions), 8.6 (Hobb's band OPEN), 12.1 (1.3x).
+  - `OUTPOST_PLAN.md` section 7, question 1.
+  - Answer in `CLAUDE_OUTBOX.md`.
+
 ### 2026-12-01: Highcrown Siege Approach defensive encampment environmental overhaul plan
 - **Area:** Zone 2 Highcrown / Siege Lines / environment art
 - **Decision:** Plan a visual overhaul of the Siege Approach as a large, occupied White Knight defensive siege position outside Highcrown. It must clearly communicate that the Order is defending the fortress against an approaching besieging force. Siege weapons are defensive and face outward toward the open battlefield, away from the castle. This is a planning brief only; do not implement until the owner approves the treatment.

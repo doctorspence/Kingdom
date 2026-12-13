@@ -4,7 +4,7 @@ render_mode cull_disabled, depth_draw_opaque, specular_disabled;
 // Vertex data: UV.y = 0 at the line the cloth hangs from, 1 at the free hem (so the top stays put);
 // COLOR.rgb = the cloth colour, COLOR.a = how torn the hem is (0 clean, 1 ragged).
 // The wind blows along `wind_dir` in WORLD space (the same way for every piece, so the whole village leans together);
-// MODEL_MATRIX is a plain rotation + move for these meshes, so its transpose takes the push back into mesh space.
+// MODEL_MATRIX is a rotation + uniform scale (1.3 on the Tithelands cottages) + move for these meshes, so its transpose takes the push back into mesh space.
 
 uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec2 wind_dir = vec2(0.8, 0.6);
@@ -41,7 +41,9 @@ void vertex() {
 	vec3 side = vec3(-wind_dir.y, 0.0, wind_dir.x);
 	float ripple = sin(t * 3.7 + wp.x * 2.3 + wp.y * 3.1 + wp.z * 1.7 - lag * 2.0) * flutter * h;
 	vec3 off = dir * push + side * (ripple + 0.35 * push * sin(t * 1.7 + wp.y * 2.0)) - vec3(0.0, 1.0, 0.0) * push * 0.35;
-	VERTEX += transpose(mat3(MODEL_MATRIX)) * off;
+	// round 6: the cottages are scaled 1.3, so a rotation + uniform scale: the inverse is the transpose over the squared scale
+	float k2 = max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001);
+	VERTEX += (transpose(mat3(MODEL_MATRIX)) * off) / k2;
 }
 
 void fragment() {

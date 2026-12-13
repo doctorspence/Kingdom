@@ -9,7 +9,7 @@ script = ExtResource("s")
 variants = Array[PackedScene]([ExtResource("v0")])
 
 [node name="Ladder" type="Node3D" parent="."]
-position = Vector3(0, 0, -1.5)
+position = Vector3(0, 0, -1.95)
 script = ExtResource("ladder")
-height = 9.9
-top_exit = Vector3(0, 10.05, 1.5)
+height = 12.87
+top_exit = Vector3(0, 13.07, 1.95)

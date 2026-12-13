@@ -53,6 +53,13 @@ func _run() -> void:
 				escaped += 1
 			print("TRY from (%.1f, %.1f) %-5s -> (%.1f, %.2f, %.1f) %s" % [x, Z, dir[0], r[1].x, r[1].y, r[1].z, "OUT" if out else "still in the trench"])
 		if escaped == 0:
+			# Round 6 (qa): the TailraceLadder (Places/TailraceLadder) is an exit too: walk to its foot along the
+			# trench, grab it, climb; out = standing on the yard above.
+			var lr: Array = await _ladder_out(x)
+			print("TRY from (%.1f, %.1f) via the TailraceLadder -> %s %s" % [x, Z, lr[1], "OUT" if lr[0] else "still in the trench"])
+			if lr[0]:
+				escaped += 1
+		if escaped == 0:
 			stuck += 1
 			print("FAIL the player cannot leave the trench at x %.1f" % x)
 	print("QA_R5_RACE %s: %d stuck point(s)" % ["PASS" if stuck == 0 else "FAIL", stuck])
@@ -78,3 +85,41 @@ func _try(x: float, yaw_deg: float) -> Array:
 	# or past the trench's east end.
 	var out := (absf(p.z - Z) > 1.2 and p.y > start_y + 0.8) or p.x > -92.0
 	return [out, p]
+
+
+func _ladder_out(x: float) -> Array:
+	var l := scene.get_node_or_null("Places/TailraceLadder") as Ladder
+	if l == null:
+		return [false, "no TailraceLadder"]
+	var floor_y := terrain.height_at(x, Z)
+	if player.state != Player.State.MOVE:
+		player.call("_set_state", Player.State.MOVE)
+	player.global_position = Vector3(x, floor_y + 0.3, Z)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	await _physics(20)
+	var foot := l.climb_point(0.0)
+	Input.action_press("move_forward")
+	for i in 600:
+		var d := foot - player.global_position
+		d.y = 0.0
+		if d.length() < 0.6:
+			break
+		player.camera_rig.yaw = atan2(-d.x, -d.z)
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	await _physics(5)
+	var reach := Vector2(player.global_position.x - foot.x, player.global_position.z - foot.z).length()
+	if reach > 1.5:
+		return [false, "could not reach the ladder foot (%.1f m short, at %s)" % [reach, player.global_position.snappedf(0.01)]]
+	l.interact(player)
+	await _physics(2)
+	Input.action_press("move_forward")
+	for i in 900:
+		await get_tree().physics_frame
+		if player.state == Player.State.MOVE and i > 30:
+			break
+	Input.action_release("move_forward")
+	await _physics(30)
+	var p := player.global_position
+	return [p.y > floor_y + 1.5 and player.state == Player.State.MOVE, p.snappedf(0.01)]

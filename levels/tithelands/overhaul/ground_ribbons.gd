@@ -6,7 +6,7 @@ extends RefCounted
 ## The roads do not move. The ribbons are built in patches of about 40 m with a draw distance.
 ##
 ## Specs (from the data scripts' ribbons()):
-##   ["road", road_index, road_half_width, span, ditch(0/1), xmin, xmax, zmin, zmax]
+##   ["road", road_index, road_half_width, span, ditch(0/1), xmin, xmax, zmin, zmax]   (a tenth entry "lane": the lane look)
 ##   ["path", [Vector2, ...], width]   (width = the trodden strip; the mesh is a little wider)
 
 const R3Puddles := preload("res://levels/tithelands/overhaul/r3_ground/r3_puddles.gd")
@@ -208,8 +208,30 @@ void fragment() {
 }
 """
 
+## Round 6 (audit weakness 9): Mill Lane is a lane, not the Tithe Road. Same ground-hugging ribbon, but browner and
+## darker, one pair of narrow ruts (no third track, no merging), a little grass up the middle, no raised crown or
+## shoulder (it sits into the ground), and the rims feathered out over about 2.5 m instead of a hard edge. Built from
+## ROAD_SHADER by exact line swaps so the Tithe Road's own look cannot drift (every swap is asserted).
+static func _lane_shader_code() -> String:
+	var swaps := [
+		["varying vec3 wpos;", "varying vec3 wpos;\nuniform float lane_span = 3.8;"],
+		["vec3 col = mix(mud_c * vec3(1.1, 0.97, 0.87), dirt_c * vec3(1.1, 0.95, 0.85), s1);", "vec3 col = mix(mud_c * vec3(0.8, 0.72, 0.58), dirt_c * vec3(0.8, 0.7, 0.55), s1);"],
+		["col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.22 * s2);", "col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.08 * s2);"],
+		["sp * 1.6 * (0.4 + 0.6 * crown)", "sp * 0.22 * (0.4 + 0.6 * crown)"],
+		["col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));", "col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));\n\t// a little grass up the middle between the ruts, in patches\n\tfloat midg = (1.0 - smoothstep(0.1, 0.55, abs(UV.x) + (n3 - 0.5) * 0.45)) * smoothstep(0.32, 0.62, n2 + 0.3 * n3) * (1.0 - groove);\n\tcol = mix(col, vec3(0.06, 0.07, 0.035) * (0.8 + 0.5 * n4), midg * 0.75);"],
+		["col = mix(vec3(lum), col, 0.62) * 0.8;", "col = mix(vec3(lum), col, 0.42) * vec3(1.0, 0.88, 0.68) * 0.7;"],
+		["ALPHA = COLOR.a * (1.0 - 0.55 * tongue);", "float feather = 1.0 - smoothstep(lane_span * 0.32 + (n3 - 0.5) * 0.9, lane_span, abs(UV.x));\n\tALPHA = COLOR.a * feather * (1.0 - 0.4 * tongue);"],
+	]
+	var code := ROAD_SHADER
+	for sw: Array in swaps:
+		assert(code.contains(sw[0]), "lane shader swap not found: " + String(sw[0]))
+		code = code.replace(sw[0], sw[1])
+	return code
+
+
 static var _shader: Shader
 static var _road_mat: ShaderMaterial
+static var _lane_mat: ShaderMaterial
 static var _noise: ImageTexture
 
 
@@ -254,6 +276,20 @@ static func _road_material() -> ShaderMaterial:
 	return _road_mat
 
 
+static func _lane_material(span: float) -> ShaderMaterial:
+	if _lane_mat == null:
+		var sh := Shader.new()
+		sh.code = _lane_shader_code()
+		_lane_mat = ShaderMaterial.new()
+		_lane_mat.shader = sh
+		_lane_mat.set_shader_parameter("noise_tex", _noise_texture())
+		_lane_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/mud/color.png"))
+		_lane_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/path/color.png"))
+		_lane_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/dirt_dark/color.png"))
+		_lane_mat.set_shader_parameter("lane_span", span)
+	return _lane_mat
+
+
 ## Build every ribbon in `specs` under `parent`. Returns [ribbon nodes, triangles].
 static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
 	var nodes := 0
@@ -269,7 +305,7 @@ static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
 				continue
 			line = terrain.roads[road_index]
 			span = float(s[3])
-			mat = _road_material()
+			mat = _lane_material(span) if (s.size() > 9 and s[9] == "lane") else _road_material()
 			closed_filter = Rect2(float(s[5]), float(s[7]), float(s[6]) - float(s[5]), float(s[8]) - float(s[7]))
 		else:
 			line = PackedVector2Array(s[1])
@@ -277,9 +313,10 @@ static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
 			span = wide * 0.5 + 1.2
 			mat = _material(1.0, wide * 0.5, span, 0.0)
 		var is_road: bool = s[0] == "road"
+		var is_lane: bool = is_road and s.size() > 9 and s[9] == "lane"
 		var pts := _resample(line, closed_filter, ROAD_STEP if is_road else STEP)
 		for run in pts:
-			var r: Array = _road_mesh(terrain, run as PackedVector2Array, float(s[2]), span, float(s[4]) > 0.5, closed_filter) if is_road else _mesh(terrain, run as PackedVector2Array, span)
+			var r: Array = _road_mesh(terrain, run as PackedVector2Array, float(s[2]), span, float(s[4]) > 0.5, closed_filter, is_lane) if is_road else _mesh(terrain, run as PackedVector2Array, span)
 			if r[0] == null:
 				continue
 			var mi := MeshInstance3D.new()
@@ -395,7 +432,7 @@ static func _mesh(terrain: ZoneTerrain, run: PackedVector2Array, span: float) ->
 ## merge and deepen at the junction), and for the Tithe Road a wet ditch strip. Built UP over the baked
 ## ground (the groove bottoms stay 3 cm above it), tapering to nothing (hashed alpha) at the rim and at the
 ## ends. Vertex colour: r groove, g lowness (water stands there when it rains), b crown, a rim fade.
-static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: float, span: float, ditch: bool, bounds: Rect2) -> Array:
+static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: float, span: float, ditch: bool, bounds: Rect2, lane := false) -> Array:
 	if run.size() < 2:
 		return [null, 0]
 	var lat: Array = []
@@ -441,13 +478,20 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			df = minf(1.0, df + 0.3)
 		var merge := smoothstep(0.35, 0.65, brk.get_noise_2d(p.x * 0.5 + 300.0, p.y * 0.7))     # 0 apart .. 1 merged
 		var apart := 0.78 + 0.34 * noise.get_noise_2d(p.x * 0.5 + 20.0, p.y * 0.5)
+		if lane:   # one pair of narrow ruts, a cart's width apart, never merging
+			merge = 0.0
+			apart = 0.7 + 0.1 * noise.get_noise_2d(p.x * 0.5 + 20.0, p.y * 0.5)
 		var gl := apart * (1.0 - 0.6 * merge) + 0.18 * noise.get_noise_2d(p.x * 0.8, p.y * 0.8 + 50.0)
 		var gr := apart * (1.0 - 0.6 * merge) + 0.18 * noise.get_noise_2d(p.x * 0.8 + 90.0, p.y * 0.8)
 		var gw := (0.3 + 0.14 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)) * (1.0 + 0.5 * merge)
+		if lane:
+			gw = 0.19 + 0.05 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		# per-rut continuity: 1 where the rut runs, fading to 0 in the gaps (roughly 8-20 m apart)
 		var run_l := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9, p.y * 1.0))
 		var run_r := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9 + 77.0, p.y * 1.0 + 40.0))
 		var third := 0.5 * smoothstep(0.15, 0.55, brk.get_noise_2d(p.x * 0.7 + 150.0, p.y * 1.1))
+		if lane:
+			third = 0.0
 		var c3 := 0.2 * noise.get_noise_2d(p.x * 0.6 + 5.0, p.y * 0.6)
 		var edge := minf(minf(p.x - bounds.position.x, bounds.end.x - p.x), minf(p.y - bounds.position.y, bounds.end.y - p.y))
 		var endfade := smoothstep(0.0, 4.0, edge)
@@ -460,16 +504,18 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			gm = maxf(gm, third * exp(-pow((lt - c3) / 0.2, 2.0)) * (0.7 + 0.3 * df))   # the faint third track
 			if a < 0.3:
 				gm = maxf(gm, 0.2 * df * (1.0 - a / 0.3) * (0.5 + noise.get_noise_2d(p.x * 3.0, p.y * 3.0)))  # the hoof-worn middle dips a little
-			var shoulder := 0.04 * (1.0 - smoothstep(half - 1.0, span, a))
+			var shoulder := (0.0 if lane else 0.04) * (1.0 - smoothstep(half - 1.0, span, a))
 			# a low lip of thrown-up earth on the outer bank of each groove (the crown stays within +0.08 m)
 			var lipr := 0.02 * df * rrun * exp(-pow((a - (gc + gw * 1.3)) / (gw * 0.55), 2.0))
 			var y := 0.018 + shoulder + lipr + 0.012 * (1.0 - smoothstep(0.0, 0.5, a)) - 0.065 * df * gm
+			if lane:   # sits into the ground: no crown, a flat film just above the terrain, the ruts only a shade lower
+				y = 0.016 + 0.4 * lipr - 0.012 * df * gm
 			var lowness := df * gm
 			if ditch:
 				var dit := exp(-pow((a - (half + 1.5)) / 0.55, 2.0))
 				y -= 0.03 * dit
 				lowness = maxf(lowness, 0.95 * dit * (0.7 + 0.3 * (noise.get_noise_2d(p.x * 2.0, p.y * 2.0) + 1.0) * 0.5))
-			y = maxf(y, 0.016 + 0.03 * smoothstep(half + 0.5, span, a))   # the rim sits a little proud so it never half-buries in the terrain mesh
+			y = maxf(y, 0.016 + (0.0 if lane else 0.03) * smoothstep(half + 0.5, span, a))   # the rim sits a little proud so it never half-buries in the terrain mesh
 			var q := p + nrm * lt
 			var rim := (1.0 - smoothstep(span - 0.8, span - 0.05, a)) * endfade
 			var damp := smoothstep(half - 0.4, half + 0.4, a) * (1.0 - smoothstep(half + 1.4, half + 2.3, a))

@@ -1,7 +1,7 @@
 # KINGDOM: Design Document
 
 *Working title. A living document that we update as we build and playtest.*
-*Last updated: 2026-12-05 (the whole world goes hand-painted; moonlit nights; 12.1). Before that 2026-11-25 (White Knights emblem and palette, hand-painted outpost; 12.1). Before that 2026-11-22 (combat rhythm pass).*
+*Last updated: 2026-12-13 (Tithelands: late-summer season kept dark and open questions, 11.1; Hobb's band OPEN, 8.6; old buildings to 1.3x, 12.1). Before that 2026-12-05 (the whole world goes hand-painted; moonlit nights; 12.1). Before that 2026-11-25 (White Knights emblem and palette, hand-painted outpost; 12.1). Before that 2026-11-22 (combat rhythm pass).*
 
 > **How to read this.** Sections 1–12 describe the game: what players see and do. Section 13 is the technical plan: how we build it. Numbers marked *(start)* are first guesses. We tune them by playing.
 
@@ -414,7 +414,7 @@ Bonus rolls (section 9) can also add: crit chance, poise, stamina regen, bleed/p
 | **White Knight Zealot** | Zone 1 | Sword and shield; blocks, shield-bashes, 3-hit combos. Blows a horn for help (heard by Knights within 14 m, so one post comes at a time). Gets stronger when an ally dies nearby ("martyr's fury"). |
 | **White Knight Crossbowman** | Zone 1 | Crossbow, long range (about 42 m), heavy bolts you can block but not parry; stabs if cornered. No horn. Some stand on Highcrown's gatehouse and wall and never come down (the outpost is meant to be very hard to pass, owner 2026-11-26). |
 | **Gaunt Hound** | Zone 1 | Packs of 3–4: fast lunges, circling, howls for the pack. |
-| **Hobb the Unhanged** (named rare) | Zone 1, bandit camp near the mill | Elite bandit chief with a rope still around his neck. Unique drops such as *Hobb's Noose*. |
+| **Hobb the Unhanged** (named rare) | Zone 1, bandit camp near the mill | Elite bandit chief with a rope still around his neck. Unique drops such as *Hobb's Noose*. **OPEN** *(flagged 2026-12-13)*: his camp (`HobbCamp`, `HobbCampBack`) and the mill spawn Dark Ages marauders. Whether Hobb's band are bandits allied with the Dark Ages, part of them, or separate is not decided (`WORLD_BIBLE.md` section 3). |
 | **Candle Acolytes** (retired, unused) | none | Weak fanatics; extra boss adds in bigger groups. |
 | **Brother Tallow, the Candle-Saint** (retired, unused) | none | A hulking monk crusted in burning candles with a giant censer-flail. **Phase 1**: wide flail sweeps, a red overhead slam, slowing wax spit. **Phase 2 (under 50%)**: he sets himself alight; faster, fire trails, burning ground, acolytes join. |
 
@@ -491,6 +491,8 @@ The countryside outside Highcrown: about 5–10 minutes across on foot.
 - Highcrown's walls loom in the northern fog behind a moat and a lowered drawbridge. You can't go in yet. In front of them stands the **White Knights Outpost** (inn, smith, market, stable, cottages, the Knights' checkpoint at the drawbridge; hostile for now, `OUTPOST_PLAN.md`).
 - **3–4 shrines**: Crossroads, Mill, Quarry, and one halfway through the Gullet.
 - **Hidden shortcut example**: a gate in the watchtower that only opens from the far side and drops you back near the Crossroads.
+- **Season: late summer, kept dark** *(owner, 2026-12-12/13)*: "season can be late summer but we want the game to be dark and dangerous like dark souls. can still have changing weather tho". Late summer must not read warm, golden or cheerful. It shows as spoiled or blighted crops, overripe and rotting fruit, dry brown grass under grey skies, a harvest abandoned to raiders. Never brighten the lighting, saturation or palette for it (12.1 still holds). Changing weather (rain, overcast, storms) is allowed (11.4).
+- **Open questions** (`WORLD_BIBLE.md` section 3): who burned the hamlet and who broke the bridge are **OPEN**; the old barrow is reserved, **used later** (2026-11-22), and its meaning is OPEN.
 
 ### 11.2 The Gullet (bandit quarry dungeon)
 **Replaced 2026-11-21.** The full design (layout, encounters, enemies, loot, boss Harl the Delver) is in [`GULLET_DESIGN.md`](GULLET_DESIGN.md), with the floor plan in `GULLET_MAP.svg`. In short: levels 3-6, about 10 minutes per clean run, six areas (entrance yard, old tunnels, bandit camp, shrine alcove, excavation, deep chamber), two two-story rooms with a small river running through both, powder barrels, a barricade shortcut, a halfway shrine, and an OSRS-style rare-drop table. The old candle-monk Gullet and Brother Tallow (`enemy_tallow.tres` and his scenes) stay in the project as unused, hidden data.
@@ -529,7 +531,7 @@ Quests and public quests, more zones and an open world, world bosses, New Game+.
 - **Character style** *(owner, 2026-11-25)*: a cross between **Old School RuneScape, World of Warcraft and Warhammer Online**, in our own designs. The owner wants **higher-poly characters**; the low-poly bandits (about 4,000 triangles each) are liked and stay for now.
 - **Gray shapes first, art later.** Gameplay gets built with placeholder shapes and the art is swapped in afterward. These rules keep the swap painless:
   1. **One standard humanoid skeleton** for every human-shaped character: the 65-bone Unreal-style skeleton used by Quaternius's free animation libraries (bones named `pelvis`, `spine_01`, `upperarm_l` ...). Any model or animation built on it drops straight in. Others can be converted with Godot's retargeting.
-  2. **Fixed character size:** about 1.85 m tall, chunky build. Camera distance, weapon reach and level spacing are built around it. **Buildings are 1.3x real-world size** *(decided 2026-11-25, OUTPOST_PLAN.md)*: doors about 1.4 x 2.6 m and roomy interiors, so the over-the-shoulder camera works indoors. **Props and furniture stay real-world size** (they fit the body). The Tithelands' existing buildings are still real-world size; resizing them is an open question.
+  2. **Fixed character size:** about 1.85 m tall, chunky build. Camera distance, weapon reach and level spacing are built around it. **Buildings are 1.3x real-world size** *(decided 2026-11-25, OUTPOST_PLAN.md)*: doors about 1.4 x 2.6 m and roomy interiors, so the over-the-shoulder camera works indoors. **Props and furniture stay real-world size** (they fit the body). The Tithelands' older buildings (cottages including the burned ones, tithe barn, mill, chapel, watchtower) were resized to 1.3x in Tithelands round 6 (built 2026-12-13; owner approved 2026-12-12). The Sallow Mire's cottages share the same models and stay real-world size.
   3. **Gear you can see:** every gear slot (head, shoulders, chest, hands, legs, feet, cloak, weapons) is its own swappable piece on the shared skeleton.
   4. **Shared materials and lighting:** standard PBR materials (color, roughness, normal maps) under the shared fog and lighting setup, so detailed and placeholder art sit in the same world. Since 2026-11-28 the colour maps are hand-painted (see below), with soft normal maps and matte roughness.
 - **Detail goes where eyes go:** your character and gear, enemies, and anything within a few meters of the camera get the most detail. Distant things stay simpler; fog hides the rest.

@@ -16,6 +16,28 @@ Format:
 
 ---
 
+### 2026-12-13 00:10: answer to "Tithelands round 5 proposals approved"
+- **Result:** done. The decisions are recorded in the docs and all of it was built in Tithelands round 6 (2026-12-13). QA approved it with small nits. Not yet committed: the owner commits. Details and the final state are in `docs/tithelands_overhaul/STATUS.md`.
+- **What was done:** the owner approved all 12 round-5 proposals, QA's fixes and removing the rag. Round 6 built them:
+  - **The weir:** you walk across on the crest, and the guide posts keep only a plain rope (no cloth).
+  - **The mill:** a footbridge crosses the mill race.
+  - **Building size:** the old Tithelands buildings go to 1.3x, the same as the outpost, starting with the mill and the tithe barn.
+  - **The raiders:** they work at the mill and pick through the burned hamlet.
+  - **Hobb's lookout:** it moves to the rim of his hollow and gets a proper look.
+  - **Knight's Gap:** a ramp leads up into the Knights' yard.
+  - **The barrow:** it gets a small glade and weathered stones.
+  - **The bridge:** a thin-fog view runs from the bridge toward the mill wheel and the tithe barn.
+  - **The belt lantern:** it is softer at night.
+
+  On the docs side, I recorded the season (late summer, kept dark and dangerous: blighted crops, rotting fruit, dry grass under grey skies, no brighter colours or light) and kept these questions open: who burned the hamlet, who broke the bridge, what the barrow means, and whether Hobb's men are bandits or Dark Ages. I also fixed the doc lines that no longer matched the game: the weir, the Mill Shrine's position and the 1.3x question.
+- **Files changed (docs, this answer):** `WORLD_BIBLE.md`, `ZONE1_OVERHAUL.md`, `ZONES_DESIGN.md`, `DESIGN.md`, `OUTPOST_PLAN.md`, `DESIGN_INBOX.md`, this file. The game files are listed in `docs/tithelands_overhaul/STATUS.md`.
+- **Checks:** none yet for the doc changes. QA runs the round-6 checks when the building is finished.
+- **Report:** `docs/tithelands_overhaul/QA_REPORT.md` (Round 6): approved with nits. One thing the owner still decides: the mill wheel can't yet be seen from the bridge (river bend, trees, fog range).
+- **Left to do:** the owner's playtest. The game has rain and wet ground that come and go, but no overcast-to-storm changes. A fuller weather system is `idea, not decided yet`, for the owner to decide.
+- **Questions for ChatGPT:**
+  1. Who burned the hamlet, and who broke the bridge? Both stay OPEN until the owner picks.
+  2. Are Hobb's men bandits allied with the Dark Ages, part of them, or a separate band? The docs say "bandit chief", but his camp spawns Dark Ages marauders.
+
 ### 2026-12-03 19:00: answer to the owner's chat request "improve the Keep" (and "keep improving it", round 2)
 - **Result:** built. This was a look pass on Highcrown's keep, in two rounds plus the owner's lighting direction, and it is merged into `main` (2026-12-04, from `claude/highcrown-keep-look`). No route, lock, encounter, spawn, chest, shrine, boss or flag changed.
 - **What was done:**

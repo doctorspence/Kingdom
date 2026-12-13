@@ -226,16 +226,18 @@ const KEEP := [
 ## bedded into the slope by outpost.gd. They replace the scanned cliff faces there, which are thin
 ## one-sided sheets and stuck out of the knob like fins (the land script keeps those off this hill).
 ## Each is [x, z, radius, turn (degrees), squash (wide, tall, deep)].
+## Round 6: four of them (the ones at x -27.5, -42.5, -56 and -53.8) were moved 4 to 7 m onto easier ground; on the 50 degree
+## flank they hung 1.4 to 3.8 m over the drop (float_audit OVERHANG), now they sit on the ground.
 const HILL_ROCKS := [
 	[-23.0, -113.0, 2.5, 20.0, Vector3(1.3, 0.85, 1.0)],
 	[-25.6, -109.8, 1.1, 130.0, Vector3(1.1, 0.8, 1.0)],
-	[-23.5, -121.0, 1.7, 250.0, Vector3(1.2, 0.8, 1.0)],
+	[-27.5, -123.5, 1.7, 250.0, Vector3(1.2, 0.8, 1.0)],
 	[-36.5, -108.0, 2.7, 75.0, Vector3(1.35, 0.8, 1.05)],
 	[-40.4, -105.8, 1.2, 300.0, Vector3(1.0, 0.85, 1.1)],
-	[-44.5, -111.5, 1.9, 190.0, Vector3(1.25, 0.9, 0.95)],
-	[-53.5, -107.5, 3.0, 340.0, Vector3(1.3, 0.85, 1.05)],
+	[-42.5, -115.5, 1.9, 190.0, Vector3(1.25, 0.9, 0.95)],
+	[-56.0, -114.5, 3.0, 340.0, Vector3(1.3, 0.85, 1.05)],
 	[-49.2, -104.6, 1.3, 45.0, Vector3(1.15, 0.75, 1.0)],
-	[-55.8, -115.0, 2.3, 110.0, Vector3(1.2, 0.9, 1.0)],
+	[-53.8, -120.0, 2.3, 110.0, Vector3(1.2, 0.9, 1.0)],
 	[-45.0, -127.5, 1.7, 220.0, Vector3(1.3, 0.75, 1.1)],
 	[-58.5, -136.0, 2.7, 160.0, Vector3(1.25, 0.85, 1.0)],
 	[-55.0, -132.4, 1.1, 10.0, Vector3(1.1, 0.8, 1.05)],
