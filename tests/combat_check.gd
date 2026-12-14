@@ -363,7 +363,7 @@ func _run() -> void:
 	var streak := enemy._blocked_streak
 	var reds_read := 0
 	var reds_plain := 0
-	for i in 60:
+	for i in 300:
 		enemy._blocked_streak = 2
 		enemy._start_attack(1.5)
 		if enemy._attack.attack.unblockable:
@@ -375,8 +375,8 @@ func _run() -> void:
 			reds_plain += 1
 		enemy._set_state(Enemy.State.CHASE)
 	enemy.model.set_overlay("")
-	_check_true("two blocks in a row are counted (%d), and then it goes for its red attack far more (%d / 60 vs %d / 60)" % [streak, reds_read, reds_plain],
-			streak == 2 and reds_read > reds_plain + 15)
+	_check_true("two blocks in a row are counted (%d), and then it goes for its red attack far more (%d / 300 vs %d / 300)" % [streak, reds_read, reds_plain],
+			streak == 2 and reds_read > reds_plain + 75)
 	await _seconds(0.5)
 
 	# Warnings you can hear: a white glint rings, a red attack rattles.
@@ -602,6 +602,10 @@ func _setup_duel() -> void:
 	enemy.target = player
 	enemy._set_state(Enemy.State.CHASE)
 	enemy._cooldown = 999.0
+	# No surprise reflex blocks or rolls: these checks are about other things
+	# (the reflexes are random, so they would make the results random too).
+	enemy.data.reflex_block_chance = 0.0
+	enemy.data.dodge_roll_chance = 0.0
 	await _frames(10)
 
 
