@@ -260,6 +260,7 @@ func _ready() -> void:
 	Net.names_changed.connect(func() -> void: player_name = Net.name_of(get_multiplayer_authority()))
 	_spawn_pos = net_pos
 	if is_multiplayer_authority():
+		add_to_group(&"local_player")
 		var choice := Net.character
 		net_class = choice.get("class", default_class.id)
 		net_body = choice.get("body", 0)
@@ -271,7 +272,6 @@ func _ready() -> void:
 			_set_class(Classes.by_id(net_class))
 			_give_starting_gear()
 			save_character()
-		add_to_group(&"local_player")
 		get_tree().create_timer(AUTOSAVE_INTERVAL, false).timeout.connect(_autosave)
 		var explore_timer := Timer.new()
 		explore_timer.wait_time = 0.5
@@ -1315,7 +1315,9 @@ func _start_at_last_shrine() -> void:
 
 
 func save_character() -> void:
-	if not is_multiplayer_authority() or stats == null or not Net.save_settings_enabled:
+	# The peer ID is unavailable after a disconnect. Only the player that
+	# loaded this machine's character may write it back during teardown.
+	if not is_in_group(&"local_player") or stats == null or not Net.save_settings_enabled:
 		return
 	SaveSystem.save_character({
 		"name": Net.player_name,

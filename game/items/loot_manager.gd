@@ -26,9 +26,21 @@ var _rolls := {}
 
 
 func _ready() -> void:
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.peer_connected.connect(func(id: int) -> void:
 		if multiplayer.is_server():
 			_send_piles_to(id))
+
+
+## A returning player gets a new peer ID. Fall back to the saved character
+## name, just as we do for a pile loaded while its owner is away.
+func _on_peer_disconnected(peer: int) -> void:
+	for pile in _host_piles.values():
+		if pile.owner == peer:
+			pile.owner = 0
+	for node in _piles.values():
+		if is_instance_valid(node) and node.owner_peer == peer:
+			node.owner_peer = 0
 
 
 # --- Host: enemies die ------------------------------------------------------------
@@ -491,8 +503,18 @@ func restore_piles(list: Array) -> void:
 		_spawn_pile.rpc(id, owner, owner_name, (d.get("items", []) as Array).size(), int(d.get("coins", d.get("gold", 0))), int(d.get("souls", 0)), where, seconds)
 
 
-## Remove every pile (leaving a world).
+## Remove every pile before restoring a save.
 func clear_piles() -> void:
 	for id in _piles.keys():
 		_remove_pile(id)
 	_host_piles.clear()
+
+
+## This autoload outlives the world. A late roll timer must find neither a
+## pending roll nor a reused ID in the next session, so keep _next_id advancing.
+func clear_world_loot() -> void:
+	clear_piles()
+	_rolls.clear()
+	_host_drops.clear()
+	for id in _drops.keys():
+		_remove_drop(id)
