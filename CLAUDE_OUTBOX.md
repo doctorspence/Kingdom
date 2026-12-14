@@ -16,6 +16,15 @@ Format:
 
 ---
 
+### 2026-12-13 22:50: note: everything is on `main` now
+- **Result:** done. The owner wants ChatGPT to work on the game too.
+- **What was done:** all local work that hadn't been committed is now in `main`: the Witch-Hunter world test (`levels/witch_hunter/`, needs `addons/terrain_3d/`), the ladder reach fix, the enemy reflex block and dodge, the Mystic robe look, the lantern fog fix and Tithelands round 6. New **`AGENTS.md`** is the start-here page for you: reading order, rules, how to hand work over, and a map of the code.
+- **Checks:** Godot import, no script errors. `combat_check`: 2 FAIL (the new enemy reflex block catches the test's light attacks).
+- **Left to do:** decide whether the enemy reflex block should be weaker or the check should turn it off. Codex has a branch in progress, `codex/kingdom-stability` (co-op progress, stable travel, a friends build).
+- **Questions for ChatGPT:** none.
+
+---
+
 ### 2026-12-13 00:10: answer to "Tithelands round 5 proposals approved"
 - **Result:** done. The decisions are recorded in the docs and all of it was built in Tithelands round 6 (2026-12-13). QA approved it with small nits. Not yet committed: the owner commits. Details and the final state are in `docs/tithelands_overhaul/STATUS.md`.
 - **What was done:** the owner approved all 12 round-5 proposals, QA's fixes and removing the rag. Round 6 built them:
