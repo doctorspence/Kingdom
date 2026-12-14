@@ -37,6 +37,8 @@ var _rng := RandomNumberGenerator.new()
 var _merlons: Array[Transform3D] = []
 var _windows: Array[Transform3D] = []
 var _slits: Array[Transform3D] = []
+var _night_lights: Array[StandardMaterial3D] = []
+var _last_night := -1.0
 
 
 func _ready() -> void:
@@ -58,6 +60,20 @@ func _ready() -> void:
 	_flush_windows()
 	_beacons()
 	_exempt_from_fog()
+	_update_lights()
+
+
+func _process(_delta: float) -> void:
+	if DayNight.night != _last_night:
+		_update_lights()
+
+
+func _update_lights() -> void:
+	# These distant markers bypass fog. Fade them with dusk instead of
+	# painting bright squares in the sky when daylight haze hides the keep.
+	_last_night = DayNight.night
+	for mat in _night_lights:
+		mat.albedo_color.a = smoothstep(0.0, 1.0, _last_night) * 0.72
 
 
 # --- helpers ----------------------------------------------------------------------
@@ -69,6 +85,9 @@ func _mat_emit(color: Color, energy: float, fogless := false) -> StandardMateria
 	m.emission = color
 	m.emission_energy_multiplier = energy
 	m.disable_fog = fogless
+	if fogless:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_night_lights.append(m)
 	return m
 
 
