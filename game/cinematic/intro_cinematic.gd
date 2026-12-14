@@ -7,16 +7,27 @@ extends Node
 ## shows is the real one at its post. The route and timing are in intro_route.gd.
 ##
 ## Plays once per character, on the host (or alone), when a character begins at the start of the
-## open world. Any of Space / Esc / Enter / gamepad Start skips it. Start it by hand with
+## open world. `--novoice` leaves the narrator out. Any of Space / Esc / Enter / gamepad Start skips it. Start it by hand with
 ## `-- --intro` on the command line (always) or stop it with `-- --nointro`.
 
 const Route := preload("res://game/cinematic/intro_route.gd")
+## The cinematic's own grading, per shot (fog, light, rain): intro_look.gd.
+const Look := preload("res://game/cinematic/intro_look.gd")
 ## The spot the game begins at, in the Tithelands (the SpawnPoints in tithelands.tscn).
 const START_SPOT := Vector3(0.0, 0.0, 120.4)
 const START_RADIUS := 30.0
 const SETTINGS_SECTION := "intro"
 ## Enemies within this many seconds ahead of the camera are kept awake (EnemySleep.wake_points).
 const LOOK_AHEAD := 3.0
+## The camera does not move until the first shot's subject is on screen: the Hollow Templar,
+## awake, drawn and in clear view for HOLD_SETTLE seconds. If that has not happened after
+## HOLD_TIMEOUT seconds (he is dead, or the world is badly stuck) it goes ahead without him.
+const HOLD_SUBJECT := &"enemy_hc_vigil_knight"
+const HOLD_SETTLE := 1.2
+const HOLD_TIMEOUT := 25.0
+## No single frame may advance the cinematic by more than this, so a hitch while the world is
+## still building cannot swallow the start.
+const MAX_STEP := 0.05
 
 signal finished(skipped: bool)
 
@@ -53,6 +64,10 @@ var _end_time := 0.0
 var _skipped := false
 var _final_xf := Transform3D.IDENTITY
 var _final_fov := 75.0
+## True while the screen is black and the camera waits for the first shot's subject.
+var _holding := false
+var _hold_time := 0.0
+var _in_view_for := 0.0
 
 
 # --- Starting it ---------------------------------------------------------------------------
@@ -121,6 +136,8 @@ func _begin() -> void:
 		queue_free()
 		return
 	await get_tree().create_timer(0.6).timeout  # the camera rig settles behind the player
+	await _wait_player_settled()
+	await load_zones()
 	if not preview and not "--intro" in OS.get_cmdline_user_args():
 		var flat := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		if flat.distance_to(START_SPOT) > START_RADIUS:
@@ -129,6 +146,61 @@ func _begin() -> void:
 	build()
 	if not preview:
 		start()
+
+
+## The open world streams zones in only near a player (levels/realm/realm.gd), and the player starts
+## far from Highcrown. Pin every zone the route flies through for as long as the cinematic lasts, and
+## wait until they are all in (plus a moment for their builders: castle walls, dressing, enemies).
+func load_zones() -> void:
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm == null or not realm.has_method(&"ensure"):
+		return
+	for id: String in Route.ZONES:
+		realm.call(&"ensure", id, 900.0)
+	var waited := 0.0
+	while waited < 120.0:
+		var all := true
+		for id: String in Route.ZONES:
+			if not realm.call(&"is_loaded", id):
+				all = false
+		if all:
+			break
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	await get_tree().create_timer(2.0).timeout
+
+
+## Let the pinned zones go again (the realm unloads them once nobody is near).
+func _release_zones() -> void:
+	var realm := get_tree().get_first_node_in_group(&"realm")
+	if realm == null:
+		return
+	var pinned: Variant = realm.get(&"_pinned")
+	if pinned is Dictionary:
+		for id: String in Route.ZONES:
+			if (pinned as Dictionary).has(id):
+				(pinned as Dictionary)[id] = 1.0
+
+
+## The route ends exactly on the player's own camera, so it must be built from where that camera
+## really is. Right after the player appears the camera rig is still gliding in from the origin
+## (and the character may still be moved to its shrine), which made the last leg far too long.
+## Wait until both have stood still for half a second, with the camera close behind the player.
+func _wait_player_settled() -> void:
+	var cam := _player.camera_rig.camera
+	var last_player := _player.global_position
+	var last_cam := cam.global_position
+	var still := 0.0
+	var waited := 0.0
+	while waited < 10.0 and still < 0.5:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		waited += dt
+		var moved := _player.global_position.distance_to(last_player) > 0.02 or cam.global_position.distance_to(last_cam) > 0.02
+		var near := cam.global_position.distance_to(_player.global_position) < 7.0
+		still = 0.0 if (moved or not near) else still + dt
+		last_player = _player.global_position
+		last_cam = cam.global_position
 
 
 # --- Building the route --------------------------------------------------------------------
@@ -153,6 +225,8 @@ func build() -> void:
 		var zone: String = s.zone
 		var t := 0.0
 		var fov_now := 70.0   # a key without a `fov` keeps the one before it
+		var grade_now := String(s.get("grade", s.name))   # intro_look.gd's grade: a key may switch it
+		var grades: Array[String] = []
 		for k: Array in s.keys:
 			var o: Dictionary = k[4] if k.size() > 4 else {}
 			zone = String(o.get("zone", zone))
@@ -181,10 +255,52 @@ func build() -> void:
 			lags.append(float(o.get("lag", 12.0)))
 			fov_now = float(o.get("fov", _final_fov if o.get("cam", false) else fov_now))
 			fovs.append(fov_now)
+			grade_now = String(o.get("grade", grade_now))
+			grades.append(grade_now)
 			ts.append(t)
+		# Constant speed: each key's time is the distance from the one before divided by the shot's speed.
+		var speed := float(s.get("speed", 0.0))
+		if speed > 0.0:
+			t = 0.0
+			ts[0] = 0.0
+			for i in range(1, pts.size()):
+				t += maxf(pts[i].distance_to(pts[i - 1]) / speed, 0.02)
+				ts[i] = t
+			# Slow down gradually over the last `ease_end` metres (to `ease_to` m/s at the very end).
+			var ease_m := float(s.get("ease_end", 0.0))
+			var start_m := float(s.get("ease_start", 0.0))
+			if ease_m > 0.0 or start_m > 0.0:
+				var total_len := 0.0
+				for i in range(1, pts.size()):
+					total_len += pts[i].distance_to(pts[i - 1])
+				var vmin := float(s.get("ease_to", 2.0))
+				var along := 0.0
+				t = 0.0
+				for i in range(1, pts.size()):
+					var seg := pts[i].distance_to(pts[i - 1])
+					var steps := 24
+					for q in steps:
+						var mid := along + seg * (q + 0.5) / steps
+						var left := total_len - mid
+						var v := speed
+						if ease_m > 0.0 and left < ease_m:
+							v = lerpf(vmin, speed, left / ease_m)
+						if start_m > 0.0 and mid < start_m:   # starts slow and builds up to full speed
+							v = minf(v, lerpf(float(s.get("ease_from", 1.0)), speed, mid / start_m))
+						t += (seg / steps) / maxf(v, 0.1)
+					along += seg
+					ts[i] = maxf(t, ts[i - 1] + 0.02)
+		# A fixed look direction (the way the player faces, a little down): the camera never turns or tilts.
+		if s.get("look_player", false):
+			var f := -_final_xf.basis.z
+			f.y = 0.0
+			f = f.normalized()
+			for i in aims.size():
+				if aims[i] == null:
+					aims[i] = pts[i] + f * 30.0 + Vector3(0.0, -float(s.get("look_down", 2.0)), 0.0)
 		var shot := {
 			"name": s.name, "pre": float(s.get("pre", 0.0)), "fade_in": float(s.get("fade_in", 1.0)),
-			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs,
+			"fade_out": float(s.get("fade_out", 1.0)), "dur": t, "pts": pts, "ts": ts, "fovs": fovs, "grades": grades,
 		}
 		_resolve_aims(shot, aims, lags)
 		shot["t0"] = t0
@@ -248,8 +364,9 @@ static func _hermite(vals: Array, ts: Array, t: float) -> Vector3:
 	if dt <= 0.0001:
 		return vals[i + 1]
 	var u: float = (t - float(ts[i])) / dt
-	var m0 := Vector3.ZERO
-	var m1 := Vector3.ZERO
+	# At the two ends of a shot the speed is the chord's, not zero: the camera never eases in or out.
+	var m0: Vector3 = ((vals[1] as Vector3) - (vals[0] as Vector3)) / float(ts[1] - ts[0])
+	var m1: Vector3 = ((vals[n - 1] as Vector3) - (vals[n - 2] as Vector3)) / float(ts[n - 1] - ts[n - 2])
 	if i > 0:
 		m0 = ((vals[i + 1] as Vector3) - (vals[i - 1] as Vector3)) / float(ts[i + 1] - ts[i - 1])
 	if i + 1 < n - 1:
@@ -306,6 +423,19 @@ func _fov_at(s: Dictionary, lt: float) -> float:
 	return f[f.size() - 1]
 
 
+## The grade (intro_look.gd) at a time: the shot's, or the one its last key passed switched to.
+func grade_at(t: float) -> String:
+	if _shots.is_empty():
+		return ""
+	var loc := _locate(t)
+	var sh: Dictionary = _shots[loc[0]]
+	var g: String = sh.name
+	for i in (sh.ts as Array).size():
+		if float(sh.ts[i]) <= float(loc[1]) + 0.001:
+			g = sh.grades[i]
+	return g
+
+
 ## Black amount at a time: 1 = black.
 func fade_at(t: float) -> float:
 	var loc := _locate(t)
@@ -337,10 +467,63 @@ func start() -> void:
 	_take_over_game()
 	if not RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.connect(_tune_look)
-	_start_audio()
 	time = 0.0
 	running = true
+	# Black, the camera parked on its first frame, until the Hollow Templar is in view (_process);
+	# the voice-over starts with the movement, not before. (Tests drive the clock and skip this.)
+	_holding = not preview
+	_hold_time = 0.0
+	_in_view_for = 0.0
+	if not _holding:
+		_start_audio()
 	set_process(true)
+
+
+## Is the first shot's subject (the Hollow Templar) there, awake, drawn and in clear view?
+## Returns "" when he is, else why not (for the log). `gone` is set when he will never show.
+func _subject_state() -> String:
+	var subject: Enemy = null
+	for n in get_tree().get_nodes_in_group(&"enemies"):
+		var e := n as Enemy
+		if e and e.data and e.data.id == HOLD_SUBJECT:
+			subject = e
+			break
+	if subject == null:
+		return "not spawned yet"
+	if subject.state == Enemy.State.DEAD:
+		return "dead"
+	if not subject.is_inside_tree() or not subject.is_visible_in_tree():
+		return "hidden"
+	if subject.process_mode == Node.PROCESS_MODE_DISABLED or subject.get_meta(&"asleep", false):
+		return "asleep"
+	var chest := subject.global_position + Vector3.UP * 1.3
+	if not _cam.is_position_in_frustum(chest):
+		return "out of frame"
+	if _cam.global_position.distance_to(chest) > 40.0:
+		return "too far"
+	# Nothing solid between the lens and him (a wall, a door, a loading gap).
+	var q := PhysicsRayQueryParameters3D.create(_cam.global_position, chest, 1)
+	q.exclude = [subject.get_rid()]
+	if not _cam.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		return "behind a wall"
+	return ""
+
+
+## While held: keep the camera on its first frame and look for the subject; let go when he has
+## been in clear view for HOLD_SETTLE seconds in a row (or after HOLD_TIMEOUT).
+func _hold(delta: float) -> void:
+	_hold_time += delta
+	_apply(0.0)
+	var why := _subject_state()
+	_in_view_for = _in_view_for + delta if why == "" else 0.0
+	var settled := _in_view_for >= HOLD_SETTLE and _hold_time >= 0.5
+	var gave_up := _hold_time >= HOLD_TIMEOUT or (why in ["dead"] and _hold_time >= 1.0)
+	if settled or gave_up:
+		if gave_up and not settled:
+			push_warning("IntroCinematic: starting without the Hollow Templar (%s after %.0f s)" % [why, _hold_time])
+		_holding = false
+		time = 0.0
+		_start_audio()
 
 
 ## Hide the HUD, stop the character, clear the weather, open the doors' way.
@@ -361,8 +544,20 @@ func _take_over_game() -> void:
 		_saved_time = dn.time
 		_saved_rain = DayNight.raining
 		dn.set_time(Route.LOOK_TIME)
-		if Route.CLEAR_WEATHER:
-			dn.set_rain(false)
+		dn.set_rain(Route.RAIN)
+		if Route.RAIN:
+			dn.rain_amount = 1.0   # pouring from the first frame, not fading in over 20 s
+			dn.wet_ground = 1.0    # and the ground already soaked (it takes 25 s otherwise)
+			dn.set(&"_weather_timer", 600.0)   # the random weather does not stop it for ten minutes
+
+
+## The host's weather roll can change the rain at any moment; not while the cinematic plays.
+func _hold_weather() -> void:
+	if _saved_time < 0.0 or DayNight.raining == Route.RAIN:
+		return
+	var dn := get_tree().get_first_node_in_group(&"day_night") as DayNight
+	if dn:
+		dn.set_rain(Route.RAIN)
 
 
 ## Move the clock between the cinematic's time of day and the world's own as the look eases back.
@@ -389,21 +584,23 @@ func _tune_look() -> void:
 	if env == null:
 		return
 	var out := (1.0 - clampf(DayNight.cave, 0.0, 1.0)) * _look_blend
-	var fog := lerpf(1.0, Route.FOG_MULT, out)
-	env.fog_density *= fog
-	env.volumetric_fog_density *= fog
-	env.tonemap_exposure *= lerpf(1.0, Route.EXPOSURE_MULT, out)
 	if _mists.is_empty():
 		for fv in get_tree().root.find_children("*", "FogVolume", true, false):
 			var fm := (fv as FogVolume).material as FogMaterial
 			if fm:
 				_mists.append(fm)
-	var mist := lerpf(1.0, Route.MIST_MULT, out)
-	for m in _mists:
-		m.density *= mist   # the banks set their own density again at the start of every frame
+	var shot := grade_at(minf(time, total))
+	Look.tune(self, dn, env, shot, out, _mists)
 
 
 func _put_game_back() -> void:
+	_release_zones()
+	# intro_look.gd fades the rain out near the lens; make sure that is off if the cinematic ended early.
+	var dn_rain := get_tree().get_first_node_in_group(&"day_night")
+	if dn_rain:
+		var rm := dn_rain.get(&"_rain_mat") as BaseMaterial3D
+		if rm:
+			rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED
 	EnemySleep.wake_points = []
 	if RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.disconnect(_tune_look)
@@ -414,7 +611,8 @@ func _put_game_back() -> void:
 	var dn := get_tree().get_first_node_in_group(&"day_night") as DayNight
 	if dn and _saved_time >= 0.0:
 		dn.set_time(_saved_time)
-		dn.set_rain(_saved_rain)
+		if not Route.RAIN_STAYS:
+			dn.set_rain(_saved_rain)   # (otherwise it keeps raining as the game begins)
 	for h in _huds:
 		if is_instance_valid(h):
 			(h as CanvasLayer).visible = true
@@ -428,6 +626,11 @@ func _process(delta: float) -> void:
 		return
 	if Net.in_menu == false:
 		Net.in_menu = true
+	delta = minf(delta, MAX_STEP)  # a hitch while the world builds must not eat the start
+	_hold_weather()
+	if _holding and not _ending:
+		_hold(delta)
+		return
 	time += delta / _stretch
 	if _ending:
 		_end_time += delta
@@ -557,7 +760,7 @@ func _update_ui(t: float) -> void:
 	_subtitle.position = Vector2(size.x * 0.1, size.y - bar - 70)
 	_subtitle.size = Vector2(size.x * 0.8, 50)
 	_subtitle.text = ""
-	for line: Array in Route.SUBTITLES:
+	for line: Array in (Route.SUBTITLES if _voice else []):   # no narrator, no subtitles
 		if t >= float(line[0]) and t <= float(line[1]):
 			_subtitle.text = String(line[2])
 	_title.position = Vector2(0, size.y * 0.42)
@@ -570,8 +773,9 @@ func _update_ui(t: float) -> void:
 
 
 func _start_audio() -> void:
+	# `-- --novoice` plays it without the narrator (the picture and the game's own sound only).
 	# The voice-over is spoken story, so it follows the Interface slider; the cinematic music follows the Music slider.
-	_voice = _load_player(Route.VOICE_FILES, Route.VOICE_DB, &"Interface")
+	_voice = null if "--novoice" in OS.get_cmdline_user_args() else _load_player(Route.VOICE_FILES, Route.VOICE_DB, &"Interface")
 	_music = _load_player(Route.MUSIC_FILES, Route.MUSIC_DB, &"Music")
 	_stretch = 1.0
 	if _voice and _voice.stream and _voice.stream.get_length() > total:

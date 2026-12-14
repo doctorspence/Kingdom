@@ -14,6 +14,8 @@ extends Node
 ##       single full-size frames user://shots/intro_<time>.png
 ## Enemies need a moment to settle; the first thing it does is let the world run for a few seconds.
 
+## Where the pictures go (see INTRO_SHOTS below).
+var SHOTS := "user://shots/" + (OS.get_environment("INTRO_SHOTS") + "/" if OS.has_environment("INTRO_SHOTS") else "")
 const IntroScript := preload("res://game/cinematic/intro_cinematic.gd")
 var _cin: Node
 
@@ -23,12 +25,14 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOTS))
 	var args := OS.get_cmdline_user_args().slice(1)
 	var mode := String(args[0]) if args.size() > 0 else "sheets"
 	Net.world_scene = Net.REALM_SCENE
 	Net.save_settings_enabled = false
-	Net.port = 31497  # not the checks' 31499 (another session may be running one) and never the live game's 31415
+	# Own port and picture folder, so several of these can run at once: INTRO_PORT (default 31497; never
+	# the checks' 31499 or the live game's 31415) and INTRO_SHOTS (a sub-folder of user://shots).
+	Net.port = int(OS.get_environment("INTRO_PORT")) if OS.has_environment("INTRO_PORT") else 31497
 	Net.host_game()
 	var p: Player = null
 	for i in 600:
@@ -36,6 +40,10 @@ func _run() -> void:
 		p = get_tree().get_first_node_in_group(&"local_player") as Player
 		if p and p.visible and Net.get(&"_loading_layer") == null:
 			break
+	if mode == "hold":
+		await _hold_test()
+		get_tree().quit()
+		return
 	if mode == "real" or mode == "skip":
 		await _real(mode == "skip")
 		get_tree().quit()
@@ -45,6 +53,8 @@ func _run() -> void:
 	_cin.preview = true
 	get_tree().current_scene.add_child(_cin)
 	await _secs(1.0)
+	await _cin.load_zones()
+	await _secs(2.0)   # enemies near the route spawn and settle
 	_cin.build()
 	print("intro: %d shots, %.1f s" % [_cin._shots.size(), _cin.total])
 	match mode:
@@ -58,6 +68,8 @@ func _run() -> void:
 			_walls()
 		"speeds":
 			_speeds()
+		"heights":
+			_heights()
 	get_tree().quit()
 
 
@@ -124,7 +136,7 @@ func _save_sheet(thumbs: Array[Image], n: int) -> void:
 	var sheet := Image.create(480 * 4, 270 * 3, false, Image.FORMAT_RGB8)
 	for i in thumbs.size():
 		sheet.blit_rect(thumbs[i], Rect2i(0, 0, 480, 270), Vector2i((i % 4) * 480, (i / 4) * 270))
-	sheet.save_png("user://shots/intro_sheet_%d.png" % n)
+	sheet.save_png(SHOTS + "intro_sheet_%d.png" % n)
 	print("saved intro_sheet_%d.png" % n)
 
 
@@ -142,7 +154,7 @@ func _frames(args: Array) -> void:
 		await get_tree().process_frame
 		if t >= next:
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png("user://shots/intro_%05.1f.png" % t)
+			get_viewport().get_texture().get_image().save_png(SHOTS + "intro_%05.1f.png" % t)
 			next += step
 		t += 1.0 / 30.0
 
@@ -168,7 +180,36 @@ func _spots(args: Array) -> void:
 		cam.global_rotation = Vector3(deg_to_rad(float(b[4])), deg_to_rad(float(b[3])), 0.0)
 		await _secs(1.5)
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("user://shots/spot_%s.png" % b[5])
+		get_viewport().get_texture().get_image().save_png(SHOTS + "spot_%s.png" % b[5])
+
+
+## Camera height over the ground (outdoors) every 0.25 s, flagging anything under 2 m.
+func _heights() -> void:
+	var t := 0.0
+	while t <= _cin.total:
+		var p: Vector3 = (_cin.sample(t)[0] as Transform3D).origin
+		# Down to whatever is solid under the camera (the land, or a mesh lying on it).
+		var space := get_tree().root.get_world_3d().direct_space_state
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 30.0, 1))
+		if not hit.is_empty() and t > 17.0:
+			var over: float = p.y - (hit.position as Vector3).y
+			if over < 2.4:
+				print("  low: t %.2f  world %s  %.2f m over %s" % [t, p.round(), over, (hit.collider as Node).name])
+		t += 0.25
+	# The ground profile behind the camera through a stretch (INTRO_PROFILE=from,to seconds).
+	if OS.has_environment("INTRO_PROFILE"):
+		var r := OS.get_environment("INTRO_PROFILE").split(",")
+		var tt := float(r[0])
+		while tt <= float(r[1]):
+			var p: Vector3 = (_cin.sample(tt)[0] as Transform3D).origin
+			var zt := ZoneTerrain.at(get_tree(), p)
+			var line := "  t %.2f cam %s  ground under %.1f  behind:" % [tt, p.round(), zt.ground_y(p)]
+			for back in [5.0, 10.0, 15.0, 20.0, 30.0]:
+				var q := p + Vector3(0, 0, -back)
+				line += " %.0fm %.1f" % [back, zt.ground_y(q)]
+			print(line)
+			tt += 0.25
+	print("heights done")
 
 
 ## Camera speed (m/s) and height every second, so a leg that is too fast or too slow shows up.
@@ -184,6 +225,11 @@ func _speeds() -> void:
 			line = ""
 	print(line)
 	print("(seconds : metres per second)")
+	# The shot windows, for the narration tool (tools/narrate_intro.py): name=seconds,...
+	var parts: Array[String] = []
+	for sh: Dictionary in _cin._shots:
+		parts.append("%s=%.2f" % [sh.name, float(sh.pre) + float(sh.dur)])
+	print("windows: " + ",".join(parts))
 
 
 ## Where does the camera path go through geometry? Rays between samples, and short rays round it.
@@ -234,7 +280,7 @@ func _real(skip: bool) -> void:
 	var p := get_tree().get_first_node_in_group(&"local_player") as Player
 	_check(Net.in_menu, "the game's input is held")
 	_check(not p.camera_rig.camera.current, "the cinematic camera is the current one")
-	var shots_dir := "user://shots/"
+	var shots_dir := SHOTS + ""
 	if skip:
 		await _secs(6.0)
 		var ev := InputEventKey.new()
@@ -266,6 +312,41 @@ func _real(skip: bool) -> void:
 	_check(absf(dn.time - time_before) < 0.01, "the time of day is the world's again (%.3f vs %.3f)" % [dn.time, time_before])
 	get_viewport().get_texture().get_image().save_png(shots_dir + "intro_real_end.png")
 	_check(EnemySleep.wake_points.is_empty(), "no leftover wake points")
+
+
+## The camera must not move until the Hollow Templar is in clear view.
+##   ... -- visual_intro hold --intro
+func _hold_test() -> void:
+	var cin: Node = null
+	for i in 900:
+		await get_tree().process_frame
+		cin = get_tree().root.find_child("IntroCinematic", true, false)
+		if cin and cin.running:
+			break
+	_check(cin != null and cin.running, "the cinematic is running")
+	if cin == null:
+		return
+	var t0 := Time.get_ticks_msec()
+	var moved_early := false
+	var start_pos: Vector3 = cin._cam.global_position
+	while cin._holding and (Time.get_ticks_msec() - t0) < 40000:
+		await get_tree().process_frame
+		if cin._cam.global_position.distance_to(start_pos) > 0.15:
+			moved_early = true
+	print("held for %.1f s; subject: [%s]; route %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0, cin._subject_state(), cin.total])
+	for sh: Dictionary in cin._shots:
+		print("shot %s starts %.2f lasts %.2f (pre %.2f)" % [sh.name, sh.t0, sh.dur, sh.pre])
+	_check(absf(cin.total - 49.4) < 1.0, "the route is the expected length, ending on the player's camera (%.1f s, expected 49.4)" % cin.total)
+	_check(not cin._holding, "the hold ended")
+	_check(not moved_early, "the camera did not move while holding")
+	_check(cin._subject_state() == "", "the Hollow Templar is in clear view when it starts")
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(SHOTS + "intro_hold_start.png")
+	await _secs(3.0)
+	get_viewport().get_texture().get_image().save_png(SHOTS + "intro_hold_3s.png")
+	_check(cin.time > 1.0, "it is playing (time %.1f)" % cin.time)
+	_check(DayNight.raining, "it is raining")
+	_check(cin._voice != null and cin._voice.playing, "the voice-over is playing")
 
 
 func _check(ok: bool, what: String) -> void:
