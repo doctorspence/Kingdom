@@ -1,24 +1,23 @@
 # KINGDOM game report (latest)
 
-*Made by `tools/game_report.ps1` on the owner's PC, 2026-12-01 05:27. Rules: `CHATGPT_BRIDGE.md`. Earlier reports are in this file's git history.*
+*Made by `tools/game_report.ps1` on the owner's PC, 2026-12-13 22:49. Rules: `CHATGPT_BRIDGE.md`. Earlier reports are in this file's git history.*
 
-- **Branch / last commit:** `detached (bridge folder at GitHub main)` / 141a53f Add logged forest road and clearing to Gullet art brief
-- **Answers inbox entry:** Gullet full environmental art overhaul plan; KINGDOM inventory and character panel UI standard
-- **What changed / why this report:** Gullet overhaul stage 1: visual audit, 44 before pictures (docs/gullet_overhaul/contact_sheet_before.jpg) and asset inventory (docs/gullet_overhaul/AUDIT.md). No game changes. Inventory UI standard filed as already built.
+- **Branch / last commit:** `main` / f866103 AGENTS.md start page for ChatGPT/Codex
+- **What changed / why this report:** Everything synced to main for ChatGPT; see AGENTS.md
 
 ## Checks
 | Check | Result | First failures |
 |---|---|---|
-| `gullet_check` | PASS: 0 problem(s) |  |
+| `combat_check` (run by hand) | FAIL (2) | light attack hits the Marauder (0 damage); two blocks in a row are counted. Cause: the new enemy reflex block |
 
 ## Frame rate at the standard spots
-- FPS env_bandit_camp: 65 (1556 draw calls, 3541k primitives)
-- FPS env_bandit_camp_in: 64 (643 draw calls, 1115k primitives)
-- FPS env_ford_camp: 64 (1229 draw calls, 2567k primitives)
-- FPS env_raider_camp: 58 (1217 draw calls, 5101k primitives)
-- FPS env_camp_hearth: 45 (1060 draw calls, 4013k primitives)
-- FPS env_road_crossroads: 46 (559 draw calls, 1514k primitives)
-- FPS env_river_bank: 63 (1491 draw calls, 2186k primitives)
+- FPS env_bandit_camp: 37 (1898 draw calls, 2294k primitives)
+- FPS env_bandit_camp_in: 37 (1352 draw calls, 2021k primitives)
+- FPS env_ford_camp: 52 (1757 draw calls, 2522k primitives)
+- FPS env_raider_camp: 47 (1356 draw calls, 3625k primitives)
+- FPS env_camp_hearth: 77 (1342 draw calls, 3448k primitives)
+- FPS env_road_crossroads: 77 (743 draw calls, 1504k primitives)
+- FPS env_river_bank: 65 (1673 draw calls, 1614k primitives)
 
 ## Screenshots
 Midday unless the note says otherwise. `env_*` are the standard Tithelands spots; `spot_*` are requested spots.
