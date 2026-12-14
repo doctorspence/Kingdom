@@ -17,9 +17,9 @@ func _ck(label: String, ok: bool) -> void:
 
 
 func _run() -> void:
-	var a := "ZZ Check Bob!"
-	var b := "ZZ Check Bob?"
-	_cleanup([a, b])
+	var stem := "z%08x" % randi()
+	var a := stem + "!"
+	var b := stem + "?"
 	_ck("a save succeeds", SaveSystem.save_character({"name": a, "level": 3}))
 	_ck("it loads back", SaveSystem.load_character(a).get("level") == 3)
 	SaveSystem.save_character({"name": a, "level": 4})
@@ -38,9 +38,34 @@ func _run() -> void:
 	DirAccess.rename_absolute(SaveSystem.file_for(a), SaveSystem.file_for(a) + ".tmp")
 	_ck("a character with only a .tmp is still listed", SaveSystem.list_characters().filter(func(d): return d.get("name") == a).size() == 1)
 	DirAccess.rename_absolute(SaveSystem.file_for(a) + ".tmp", SaveSystem.file_for(a))
-	_ck("both are listed", SaveSystem.list_characters().filter(func(d): return str(d.get("name")).begins_with("ZZ Check")).size() == 2)
-	_cleanup([a, b])
-	print("PASS: %d problem(s)" % _bad)
+	_ck("both are listed", SaveSystem.list_characters().filter(func(d): return d.get("name") in [a, b]).size() == 2)
+	var hashed := SaveSystem.file_for(b)
+	_cleanup([a])
+	_ck("removing the first character keeps the second playable", SaveSystem.exists(b) and SaveSystem.load_character(b).get("level") == 9)
+	DirAccess.rename_absolute(hashed, hashed + ".bak")
+	_ck("a hashed backup alone still loads", SaveSystem.load_character(b).get("level") == 9)
+	SaveSystem.save_character({"name": b, "level": 10})
+	_ck("saving again uses the original slot", SaveSystem.file_for(b) == hashed and SaveSystem.load_character(b).get("level") == 10)
+	_cleanup([b])
+	_ck("cleanup leaves no duplicate roster entries", not FileAccess.file_exists(hashed + ".bak") and not SaveSystem.exists(b))
+
+	# The literal name of the old hash slot is itself a valid character name.
+	var literal := hashed.get_file().get_basename()
+	SaveSystem.save_character({"name": a, "level": 1})
+	SaveSystem.save_character({"name": literal, "level": 4})
+	_ck("a filename lookalike is not the second character", not SaveSystem.exists(b))
+	SaveSystem.save_character({"name": b, "level": 8})
+	_ck("the lookalike's save is untouched", SaveSystem.load_character(literal).get("level") == 4)
+	_cleanup([a, literal])
+	_ck("the second character remains findable on its own", SaveSystem.load_character(b).get("level") == 8)
+	_cleanup([b])
+
+	SaveSystem.save_world({"name": a, "day": 1})
+	SaveSystem.save_world({"name": b, "day": 7})
+	SaveSystem.delete_world(a)
+	_ck("deleting a similarly named world preserves progress", SaveSystem.load_world(b).get("day") == 7)
+	SaveSystem.delete_world(b)
+	print("%s: %d problem(s)" % ["FAIL" if _bad else "PASS", _bad])
 	get_tree().quit(1 if _bad else 0)
 
 
