@@ -19,6 +19,12 @@ func _run() -> void:
 	get_tree().root.add_child(scene)
 	await _frames(20)
 	player = get_tree().get_first_node_in_group(&"player") as Player
+	# Simulate three save intervals without waiting fifteen minutes.
+	for i in 3:
+		player._autosave()
+	var pollers := player.get_children().filter(func(n: Node) -> bool:
+		return n is Timer and (n as Timer).timeout.is_connected(player._explore))
+	_check_true("autosaving keeps one exploration timer (got %d)" % pollers.size(), pollers.size() == 1)
 	var t := player.tuning
 	# Open ground, away from dummies and walls.
 	player.global_position = Vector3(30, 0.05, 30)

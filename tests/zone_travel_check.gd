@@ -78,6 +78,16 @@ func _run() -> void:
 	_ok(not tabs_before.has("The Tithelands") and not tabs_before.has("The Sallow Mire"), "zones you've never been to aren't on the map (%s)" % [tabs_before])
 	for s in [["tithelands", &"crossroads"], ["highcrown", &"hc_siege"], ["sallow_mire", &"sm_stairfoot"]]:
 		p.exploration.discover_shrine("%s/%s" % [Net.world_name, s[0]], s[1])
+	# Exercise the moment a deferred trip finishes, with a player downed in transit.
+	var before := p.global_position
+	var state_before := p.state
+	var messages: Array[String] = []
+	p.travel_failed.connect(func(message: String) -> void: messages.append(message), CONNECT_ONE_SHOT)
+	p.state = Player.State.DOWNED
+	p._travel_when_loaded(realm, "tithelands", "crossroads")
+	_ok(p.global_position == before and p.state == Player.State.DOWNED and messages.size() == 1,
+			"a streamed trip refuses to move a downed player and explains why")
+	p.state = state_before
 	for s in [["tithelands", "crossroads"], ["highcrown", "hc_siege"], ["sallow_mire", "sm_stairfoot"], ["tithelands", "crossroads"]]:
 		_clear_enemies()
 		await _secs(0.3)
@@ -91,6 +101,9 @@ func _run() -> void:
 				"fast travel to %s's %s, no loading (%s)" % [s[0], s[1], p.global_position.round()])
 	map.open(p, true)
 	await _secs(0.2)
+	var headings := map._travel_buttons.get_children().filter(func(n: Node) -> bool:
+		return n is Label and (n as Label).text.ends_with("(only you):"))
+	_ok(headings.size() == 2, "both other zones say shrine travel moves only you")
 	map.call(&"_zoom_by", 1.0 / MapPanel.ZOOM_STEP, Vector2(300, 300))
 	_ok(map.view == MapPanel.REALM_VIEW, "zooming out past the zone shows the whole realm")
 	map.call(&"_zoom_by", MapPanel.ZOOM_STEP, Vector2(300, 300))

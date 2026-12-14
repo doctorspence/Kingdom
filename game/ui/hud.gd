@@ -105,6 +105,7 @@ func _ready() -> void:
 	player.respawned.connect(_on_respawned)
 	player.menu_requested.connect(_on_menu_requested)
 	player.shrine_discovered.connect(_on_shrine_discovered)
+	player.travel_failed.connect(show_banner)
 	Loot.roll_offered.connect(_on_roll_offered)
 	Loot.roll_closed.connect(_on_roll_closed)
 	player.leveled_up.connect(_on_leveled_up)
@@ -461,7 +462,7 @@ func _on_travel_chosen(shrine: Shrine) -> void:
 	show_banner(shrine.shrine_name)
 
 
-## A shrine in another zone, picked on the map: the party travels there.
+## A shrine in another zone, picked on the map.
 func _on_zone_travel_chosen(zone_id: String, shrine_id: String) -> void:
 	var why := player.travel_to_zone_shrine(zone_id, shrine_id)
 	if why != "":

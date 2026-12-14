@@ -39,6 +39,8 @@ signal respawned
 signal menu_requested(kind: StringName, source: Node)
 ## You found a shrine for the first time (in this world).
 signal shrine_discovered(shrine_name: String)
+## A streamed destination couldn't be reached after the map closed.
+signal travel_failed(reason: String)
 
 enum State { MOVE, AIR, ROLL, LANDING, ATTACK, DRINK, CAST, CLIMB, STAGGER, GUARD_BREAK, DOWNED, DEAD }
 
@@ -1228,8 +1230,7 @@ func travel_to(shrine: Shrine) -> String:
 
 
 
-## Fast travel to a shrine you found in another zone: the whole party goes
-## (like walking through a zone exit), arriving at that shrine. Returns "" or why not.
+## Realm shrines move only this player. Leaving the realm requires the host.
 func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
 	if not is_multiplayer_authority():
 		return "Not yours"
@@ -1263,9 +1264,17 @@ func _travel_when_loaded(realm: Node, zone_id: String, shrine_id: String) -> voi
 	while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
 		await get_tree().create_timer(0.1).timeout
 		waited += 0.1
+	if not realm.call(&"is_loaded", zone_id):
+		travel_failed.emit("The destination took too long to load. Try again.")
+		return
 	var s := Shrine.by_id(get_tree(), StringName(shrine_id))
-	if s and is_instance_valid(self):
-		jump_to(s.spawn_transform())
+	if not s:
+		travel_failed.emit("That shrine is unavailable.")
+		return
+	# Combat, discovery and player state may have changed while loading.
+	var why := travel_to(s)
+	if why != "":
+		travel_failed.emit(why)
 
 
 ## Step straight to a spot in this same world (Net._net_jump: travel within the open world).
@@ -1346,11 +1355,6 @@ func _autosave() -> void:
 	save_character()
 	if is_inside_tree():
 		get_tree().create_timer(AUTOSAVE_INTERVAL, false).timeout.connect(_autosave)
-		var explore_timer := Timer.new()
-		explore_timer.wait_time = 0.5
-		explore_timer.autostart = true
-		explore_timer.timeout.connect(_explore)
-		add_child(explore_timer)
 
 
 func _exit_tree() -> void:
