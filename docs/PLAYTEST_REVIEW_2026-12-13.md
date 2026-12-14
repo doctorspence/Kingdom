@@ -2,6 +2,31 @@
 
 This is a dated release assessment for the milestone in SPEC.md. PRIORITIES.md remains the project backlog. The goal is a group that can leave camp, finish the Gullet, return and keep its progress.
 
+## Results through 14 December
+
+We started at 312750e, after Tithelands round 6. A parallel session saved existing work in e1e059e and merged the cinematic work in 47650fb. This review covered the current checkout, including those changes. The world review compared SPEC, both bibles, DESIGN, the inbox, zone plans and recent QA records. The playable third region is the Sallow Mire. Keep the earlier Barrow Fells draft separate pending a canon decision. The hamlet fire, Hobb’s allegiance and the cause of corruption remain open.
+
+| What we reproduced | Change and evidence |
+| --- | --- |
+| Leaving as a guest saved 0 of 456 coins and could write the host world. Disconnect could also leave an older balance of 11. | Preserve local character identity through teardown. The host retained 123 coins and the guest 456 after leave, disconnect and travel with rejoin. Only the host wrote the world. |
+| In the full realm the first terrain appeared after the session tried to load and disappeared before the final save. | Load flags before building zones and save before removing them. Five failing assertions passed on rerun, including reopening one 37-coin pile. |
+| Removing a character could orphan another with a similar filename. | Search existing saved names and backups before picking a slot. All 17 save checks passed. |
+| A second death after reconnect could leave an older pile. Pending rolls outlived the world. | Release departed peer IDs and clear temporary loot on exit. Death and loot checks passed, including a simulated change of peer ID. |
+| Three autosaves produced four map timers. Shrine labels promised party travel and delayed jumps skipped player checks. | One timer remained. Cross-zone travel, downed refusal and both map labels passed. |
+| Eight watched nodes survived across three teardown cases. The shadow manager missed sibling zones and could affect portraits. | Zero survivors in the focused tests. Eight lighting assertions passed. A live night view had three shadow casters among 179 local lights. |
+| Bright spots remained where daytime haze hid Highcrown. Planks and foundation moss protruded into space. | Distant markers now fade with dusk. Compared matched gameplay views and close-ups under the same inspection lamp. All 12 underside corners sit 0.6–6.6 mm into soil. Narrowest measured lane clearance was 2.611 m. |
+
+### How to verify
+
+Run `tests/run_save_checks.ps1` in Windows PowerShell with the Godot 4.7.2 console executable on PATH. It uses disposable profiles under build. Run `tests/run_net_check.ps1` separately. The network run produced 68 result lines across combat, revival, loot, raid, stealth and Surge. Three extra Surge runs passed with isolated targets. Run individual checks with `--headless --path . --script res://tests/run.gd -- movement_check`, substituting combat_check, stamina_check, death_check, loot_check, menu_check, gullet_check, zone_travel_check, realm_check, shadow_budget_check or realm_lifecycle_check. Avoid competing loads during timing checks.
+
+### Remaining risks
+
+- The 40,686-instance terrain scan includes birds, the distant castle and vegetation overhangs. Its terrain samples cannot establish whether a perch or wall supports a flagged object. Recheck bracken near the ravine and the bridge approach in person.
+- One 1280×720 daylight road sample reported 48 FPS on a GTX 1080 Ti. Other tasks were active. Repeat the fixed-camera benchmark on an idle PC before drawing a performance conclusion. The recorded clip uses a fixed step.
+- Some Gullet and render runs logged outstanding objects or resources at shutdown. Investigate with verbose logging and repeated entry and exit. The revised menu return check passed cleanly.
+- The code and asset review covered system entry points, resource paths, tests and representative views. Dynamic assets, the experimental Witch-Hunter world, full balancing, audio and a complete three-friend internet run still need dedicated coverage.
+
 ## Development order
 
 | Priority | Work | Evidence needed to move on |
