@@ -22,6 +22,7 @@ var started := false
 var phase := Phase.WAIT
 var phase_t := 0.0
 var _done := {}
+var _failures := 0
 var enemies: Array[Enemy] = []
 var _ap := 1.15  # the client's ability power (reported by the client)
 var _hp := {}
@@ -64,6 +65,13 @@ func _physics_process(delta: float) -> void:
 			if role == "host":
 				enemies = [get_tree().current_scene.get_node("Enemies/Marauder") as Enemy,
 						get_tree().current_scene.get_node("Enemies/Marauder2") as Enemy]
+				# This check measures wave replication and exact damage on undefended hits.
+				# Leave the shared Marauder resource and all other opponents untouched.
+				for e in enemies:
+					e.data = e.data.duplicate() as EnemyData
+					e.data.reflex_block_chance = 0.0
+					e.data.dodge_roll_chance = 0.0
+					e.data.block_chance = 0.0
 				_enter(Phase.WAIT)
 			else:
 				me.caster.surge_released.connect(_client_released)
@@ -95,6 +103,8 @@ func _client_info(ap: float) -> void:
 
 
 func _res(label: String, ok: bool, detail: String) -> void:
+	if not ok:
+		_failures += 1
 	print("RESULT %s %s=%s %s" % [role, label, "PASS" if ok else "FAIL", detail])
 
 
@@ -189,7 +199,7 @@ func _host_step() -> void:
 	_at(LENGTH[phase] - 0.2, _host_report)
 	if phase_t >= LENGTH[phase]:
 		if phase == Phase.END:
-			get_tree().quit(0)
+			get_tree().quit(1 if _failures else 0)
 		else:
 			_enter((phase + 1) as Phase)
 
@@ -256,7 +266,7 @@ func _client_step() -> void:
 				_res("client_broken_cast_free", _c_released == 0 and me.caster.resource >= me.stats.resource_max() - 0.01 and me.caster.cooldown_left(a) <= 0.0,
 						"released %d, Mana %.2f, cooldown %.2f" % [_c_released, me.caster.resource, me.caster.cooldown_left(a)]))
 		Phase.END:
-			get_tree().quit(0)
+			get_tree().quit(1 if _failures else 0)
 
 
 func _place() -> void:
