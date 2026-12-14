@@ -1,0 +1,110 @@
+# Witch-Hunter Zone work log
+
+Owner, 2026-12-09: "keep testing and improving, dont have to ask me for anything but log what u do".
+Newest entries at the bottom. Nothing here is committed unless an entry says so.
+
+## 2026-12-09
+- Buildings: 46 code-built buildings in all 10 areas (BUILDINGS_PLAN.md; buildings_*.gd,
+  witch_hunter_buildings.gd, witch_hunter_bld.gd), made by the role agents (world-designer,
+  4 architecture-artists, lighting-atmosphere-artist, qa-engineer).
+- Sky: overcast Van Helsing sky with moving cloud layers (witch_hunter_sky.gdshader).
+- Weather: witch_hunter_weather.gd, rain on/off by itself (F9 by hand), night/dusk/day (F10).
+  Fix: it now uses the environment actually in use (the scene holds a second, unused one).
+  Fix: ground haze used square quads; now soft round. Rain drops close to the lens fade out.
+- QA B1: six settlement buildings were switched off in buildings_settlement.gd; switched on.
+- QA B2: tools/build_witch_hunter.gd saved Nature's generated trees/props into witch_hunter.tscn,
+  so everything loaded twice (two braziers at the abbey gate). Tool fixed, scene rebuilt
+  (24 MB -> 14 KB). Load 10.9 s -> 7.7 s. Backup of the old scene in the session scratchpad.
+- Far mountains: were a fixed bright blue; now tinted from the sky colour per time of day.
+- Tests: walk check 15 roads, 2 known stuck points at the south map edge (unchanged).
+  tests/weather_witch_hunter.gd added (6 spots x 5 looks = 30 shots).
+- Discord: sender name is now "Kingdom Game Dev"; message ids logged to
+  KINGDOM-AI-BRIDGE\data\discord-sent.log. All old "Claude" posts reposted under the new name.
+- QA look fixes (building agent): longhouse door glow through thatch, stable roof (moss lump
+  removed, shingles), abbey nave rafters now rest on wall tops, tree off the lychgate roof,
+  refectory doorway open, grass skips all building footprints (witch_hunter_zone.gd no_grass list),
+  south gate stone buttresses and parapet, lit chapel porch, stable lantern, leaded diamond-pane
+  windows, ridge stair turret raised above the hoarding, turf bothy roof, T7 stair rebuilt,
+  abbey gate lantern and fence moved, 5 tree/prop overlaps with walls fixed.
+- Checked: walk test 15 roads, 2 known stuck points; weather shots re-rendered; load 7.7-8.0 s,
+  157-348 fps. Posted 17 fix shots and 30 weather shots to Discord.
+- Round 2 (building agent), shots in out\shots\round2\ (before\, fix_*.png):
+  - Campfire orbs: the round orbs were sparks blown up by the camera's depth-of-field blur,
+    plus big round smoke discs. Sparks and old smoke removed; flames are now short narrow
+    tongues; new thin lit smoke wisps drift with the wind (witch_hunter_dressing.gd _wisps).
+  - Drowned Mire boardwalk: open timber stair with rails from the east end of the boardwalk up
+    the 6 m bank (buildings_frontier.gd _mire_steps); last plank and a post removed, torch moved
+    to 55.2, 204.6. Walked onto and off the boardwalk with no stops.
+  - Hollow cave 2 (243.6, 117): turned from yaw 138 to 20, so it opens SSW onto dry ground and
+    the torch instead of NW onto the pool.
+  - Blackwood: 4 moonlit clearings by the path (284,222 / 293,246 / 307,262 / 258,215): no trees,
+    a cold spot light through a thin mist column (witch_hunter_nature.gd MOON_GAPS). Random tree
+    sequence kept, so nothing else moved.
+  - Cemetery Hill: no dark bracken/bramble there (tussock and thistle, paler tint); the
+    Cemetery plant cluster now nettle/fern/tussock.
+  - New test tests/offroad_witch_hunter.gd: 16 off-road lines through every area plus the
+    boardwalk. No falls through the ground. 19 stops, all at visible things (trees, barrels,
+    a campfire, a house wall) or real steep slopes (48-60 deg); no invisible walls found.
+  - Walk test: 15 roads, 2 known stuck points. Load 7.4-7.7 s; 131-244 fps (Blackwood lowest).
+- Round 2 checked by me: walk test 15 roads, 2 known stuck points. Posted 12 round-2 shots to Discord. Blackwood is still very dark away from the new clearings; the mire stair is partly hidden by a willow.
+
+## 2026-12-10
+- Owner: "check everywhere for bugs including visual bugs and also improve everything".
+  Round 3 sweep (whole-map grid, code, gameplay, performance) running in the building agent.
+- Bug: the rain key F9 is also the game's debug "travel to next zone" key (game_session.gd), so
+  it could warp you out of the test map. Rain is now F8; F10 still steps night/dusk/day.
+- Rain now stops (and sounds muffled) when the camera is inside a building footprint;
+  checked inside the inn (rain off, -12 dB) and on the road outside (rain back).
+- Rain and wind sounds added to the weather (assets/audio/ambience Dark_Rainy_Night, wind_loop).
+- Heavy rain now brings a far lightning flash every 18-45 s (light only, no thunder sound).
+- New tests/sweep_witch_hunter.gd: 81 grid spots (40 m, eye height, 4 headings) and every building (3 sides + doorway) as 2x2 sheets in round3\grid and round3\bld.
+- Buildings now record sites, walk-through doorways and overlapping wall holes (witch_hunter_buildings.gd sites/doorways/hole_overlaps).
+- offroad test: walks in and out of every recorded doorway (OFFROAD_ONLY=doors).
+- Sweep before fixes: load 9.3-13.1 s; worst views 47-55 fps looking N over Blackwood/abbey (300_180, 300_260, 260_260, 300_220, 260_220, 180_340 S, 180_260 N) and 340_020 E 50 fps.
+- Runtime: no SCRIPT ERROR or warnings from our files in the sweep runs (only the usual 1 ObjectDB leak at exit).
+- Landscape-owned (not edited, for the landscape worker): backdrop mountain ring floats with a gap under it and is unfogged/flat black; untextured grey plane past the W edge near (0,260); dark skirt surface near (20,245); stretched rock/cliff textures on steep faces; south exit cliff skirt with stretched road; cobble road drapes into the river at the bridge (150,62) and over a rock edge (258,75); lake specular sparkles.
+- Lighting: Blackwood floor at night (nature.gd _add_wood_floor): 49 pale ground-mist FogVolume boxes (one shared FogMaterial, 22 m grid fitted to the ground), 21 weak no-shadow moon-dapple spots along the path and in the wood (fade out past 45 m), 140 clusters of small cold fungus caps (MultiMesh), 6 cold wisps. Cost measured A/B in the same run: 2-8% fps.
+- Lighting: moon shafts, gap mist, mist, fungus and wood wisps now follow the weather (nature.gd _follow_weather): dusk half, day shafts 12% / mist 45% / no glow; rain dims shafts 60%. Shots round3\fix_blackwood_*, fix_weather_*.
+- Perf finding (planting code, not lighting): Nature has 2481 MultiMeshInstance3D nodes for 7155 instances (2063 hold <=3 instances, 281 distinct meshes, 901 cast shadows); hiding them takes 300_180N from ~100 to ~285 fps and 884 -> 217 draws.
+- Env art: mire willow moved off the boardwalk stair (57,201 -> 47.5,198.5). Shot round3\mood_fix_mire_stair.
+- Env art: lime grass was the PlantKit tussock (yellow-green texture + yellow backlight). All styled foliage copies now get a faint cold backlight (nature.gd _styled); ground and dressing plants use a blue-heavy tint (0.36,0.48,1.0); scanned ferns/shrubs/nettles SCAN (0.46,0.55,1.5); foxglove and mushroom tints toned down. Shots fix_grass_palette, fix_rock_moss, fix_fern_ridge.
+- Env art: willow strands re-coloured blue-teal (kit _strands), outer limbs now droop and taper to twigs so no straight dark beam pokes out (kit willow). Shots fix_willow_mire, fix_hollow_willow, fix_marshwatch_landing.
+- Env art: bracken (ground and dressing) squashed to 60% height so the fronds no longer float at chest height (300_300 W, 020_180). Shot fix_bracken.
+- Env art: kit moss was near-black (0.075,0.13,0.085): the black rock faces (060_340, 180_140) and black patches on the graveyard path were moss caps/patches. Moss now (0.15,0.22,0.22). Shots fix_rock_moss, fix_graveyard_path.
+- Env art: Cemetery yard: dressing bramble inside the yard is grown as tussock (same random draws). Settlement: hay moved into the paddock clear of the oak trunk, hay and trough tinted down (no yellow blocks / near-white trough); the 5 bare banner poles (scene has no banner) are now lantern posts (random draw kept). Shots fix_settlement_hay, fix_lamp_post.
+- Env art: Marshwatch spike palisade moved 1.8 m west, clear of the storehouse sill. Candles added at the abbey knight (204.5,253.7) and Old Keep knight (297.8,317.6). Near-camera foliage dither band shortened to 0.45-1.1 m. Shots fix_palisade, fix_abbey_knight, fix_fir_stipple.
+- Env art, not mine (reported): the town-square "boulder" at (100,182) is the terrain; the "hay bale" at the Marshwatch Storehouse door is its mossy stone steps (buildings_frontier.gd); pale disc at (24,220) is a puddle of the water plane; the remaining far fir stipple is ALPHA_HASH in game/world/generated_tree.gd.
+- Arch: Watchtower door void box replaced by an open plank leaf + dim lantern inside (frontier). Shots round3\mood_fix_wt_door, fix_wt_inside, fix_wt_wide.
+- Arch: Longhouse lifted onto a ~3 m stone plinth over its uphill side, front footing + daub door now a walkable hole, long steps down (frontier). Shots fix_longhouse, fix_longhouse_up.
+- Arch: Marshwatch Watch Hut door walkable (pane void -> open), landing moved in front of the door with posts, stair lands on it (frontier). Shot fix_watch_hut.
+- Arch: Marshwatch Storehouse front steps now thin dark treads (the 2 fat mossy blocks read as a hay bale) (frontier).
+- Arch: East End south transept + Cloister east range walls split into lifts so lower door/upper lancet holes no longer overlap; Gatehouse arrow slits at 1.5/11.5 removed; west-front upper lancets narrowed (abbey). Shots fix_east_door, fix_cloister_range.
+- Arch: Nave fallen rafters no longer form a black X (stub on the wall top + piece lying on the floor), weathered grey "door" timber; rubble smaller and sunk (abbey). Shot fix_nave2.
+- Arch: Chapter House floor at the highest ground (no seam/sunk slab), steps out of the entrance, floating moss slabs removed; Monastery Cloister south wall stopped short of the chapter-house arch (its last piece blocked it) (gothic). Shot fix_chapter.
+- Arch: Cemetery Chapel tower split into 3 lifts (slit/slit/belfry holes no longer overlap) (gothic). Shot fix_chapel_tower.
+- Arch: Hunters Hall holes split per storey, real porch floor + longer steps, back door stoop, second porch lantern (settlement). Shots fix_hall_front, fix_hall_back.
+- Arch: H9 people's door head raised to 2.25 m with the leaf hung open; byre door closed with plank leaf + collision, void box removed (settlement). Shots fix_h9, fix_h9_side.
+- Arch: H6 landing full width with rail, upper door leaf moved out of the wall, undercroft door moved to the east wall (settlement). Shot fix_h6_side.
+- Arch: closed doors (H1, H3, H5, H7, H8, Granary) have the leaf flush in the hole + collision instead of a black void behind; H3 chimney now rises from the floor (was hanging in the attic) (settlement). Shots fix_h7_door, fix_granary2.
+- Arch: lantern/window glow toned to warm amber (glow, glow_dim, glass_amber; leaded albedo x0.35); new "door" material (cool-tinted plank) used by b.door so leaves read under moonlight; building "moss" now textured thatch tinted green, not a flat teal slab (witch_hunter_buildings.gd, witch_hunter_bld.gd).
+- Bug: building step ramps steeper than 45 deg stopped the player (no step-up); b.steps ramp collider now capped at 38 deg (starts further out).
+- Bug: 0.1-0.6 m lips at doors (abbey floor "0.2 m step", sills, cloister walks) stopped the player; buildings now add invisible 22 deg ramps over every lip within 3 m of each walk-through doorway once physics is live (_door_ramps). Doorway test 37 doors: 16 -> 11 stops (abbey nave, east end, cloister, chapel fixed).
+- New tests/landmarks_witch_hunter.gd: Page Up through all 12 landmarks (0 bad), Page Down back, M map opens (round3\map.png).
+- Door ramps only on real lips (not on sloped roads: they had made a new stuck point on the abbey gate road).
+- Tree kept off the Hunters Hall back door (110, 200).
+- Retest after all round 3 fixes: walk 15 roads, 2 known stuck (180,1)/(180,3); off-road 16 lines 19 stops 0 falls; doorways 37, 5 stops (watchtower and watch hut raised doors start on the ground = test artefact, south exit map edge x2, Chapter House middle arch still catches; its side arches walk in).
+- Landmarks 12/12 ok, M map ok. Grid sweep after: load 8.3 s, slowest view 103 fps (was 47).
+- Checked round 3 myself: walk test 15 roads, 2 known stuck points.
+- Horizon (my files): the far mountains floated over an empty grey void past the map edge.
+  Added dark moorland under the whole map (FarMoor plane at -1.5 m, hidden under the terrain
+  inside the map), dropped the mountain bases to -160 m and let fog reach them, and darkened
+  the sky below the horizon. Edge views west/south-west now read as hazy ranges on moorland.
+- Posted 18 round-3 shots to Discord.
+- Left for later: road drapes into the river at the bridge (150,62) and over a rock at (258,75)
+  and the south-exit cliff skirt stretches the road (tools/build_witch_hunter.gd road painting);
+  stretched rock textures on steep faces; town-square terrain hump (100,182); puddle disc (24,220);
+  lake sparkle and white waterfall cards (shared shaders outside the zone); Chapter House middle arch.
+
+## 2026-12-11 — way in
+- Main menu (character select): new button 'Test: Enter Witch-Hunter World' under the World panel (debug runs only) opens witch_hunter_walk.tscn. The landscape-only button is now labelled 'Test: Bare Landscape'.
+- New launcher Play-WitchHunter.cmd in the project root opens the game straight into the world. Checked: menu screenshot, launcher starts the world.

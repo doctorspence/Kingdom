@@ -13,7 +13,6 @@ id = &"ability_arcane_bolt"
 display_name = "Arcane Surge"
 description = "Gather power in both hands for a moment, then loose a wave of arcane force that rolls 36 m ahead, starting 6 m wide and spreading wider as it goes. It passes through and hits up to 3 enemies (the first hardest) and is stopped by walls. Deals 15% more to Hexed enemies. Mana and cooldown are only spent when it fires; being hit, guard-broken or rolling cancels it for free."
 kind = 22
-unlock_level = 1
 cooldown = 4.0
 cost = 20.0
 icon_color = Color(0.55, 0.7, 1, 1)

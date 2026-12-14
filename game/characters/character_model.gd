@@ -394,6 +394,7 @@ func ladder_pose(on: bool, ladder_xf := Transform3D.IDENTITY, height := 0.0, rai
 	if _ladder_climb == null:
 		return
 	_ladder_climb.climbing = on
+	stow_for_climb(on)
 	if on:
 		_ladder_climb.ladder_xf = ladder_xf
 		_ladder_climb.progress = height / rung_gap
@@ -669,6 +670,9 @@ func _place_in_hand(item: Node3D) -> void:
 func is_gripping(side: String) -> bool:
 	if _carried.has(side) and is_instance_valid(_carried[side]):
 		return true
+	# hands closed round the rungs on a ladder
+	if _climb_stow:
+		return true
 	# the second hand on the handle while guarding with a two-handed weapon
 	if side == "l" and _current in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] and WEAPON_GUARD.POSES.get(guard_style, {}).has("off"):
 		return is_gripping("r")
@@ -717,7 +721,54 @@ const STOW := {
 	# a shield's face is its -X side, so its +Z points to -X to turn the face backward
 	"back": [&"spine_03", Vector3(0.0, -0.12, -0.24), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0), true],
 	"bow": [&"spine_03", Vector3(0.0, -0.1, -0.2), Vector3(0.6, 0.8, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a weapon slung diagonally across the back, grip over the right shoulder, outside the shield
+	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
 }
+
+
+# --- On a ladder: everything in the hands goes on the back --------------------
+var _climb_stow := false
+var _climb_restore := {}  # stow_places and sheathed state from before the climb
+
+
+## Both hands are needed for the rungs: the weapon is slung across the back, the shield
+## (or other off-hand item) on the back under it, a bow across the back as usual, and a
+## carried item (a torch) is put away. Off again puts everything back as it was.
+func stow_for_climb(on: bool) -> void:
+	if _skeleton == null:
+		return
+	if on:
+		if _climb_stow and (_sheathed or _hand_items.is_empty()):
+			return
+		if not _climb_stow:
+			_climb_restore = {"places": stow_places.duplicate(), "sheathed": _sheathed}
+		_climb_stow = true
+		var r: String = "bow" if stow_places.get("r") == "bow" else "back_blade"
+		_restow({"r": r, "l": "back"}, true)
+		for h in _carried.values():
+			if is_instance_valid(h):
+				(h as Node3D).visible = false
+	elif _climb_stow:
+		_climb_stow = false
+		_restow(_climb_restore.get("places", stow_places), _climb_restore.get("sheathed", false))
+		for h in _carried.values():
+			if is_instance_valid(h):
+				(h as Node3D).visible = true
+
+
+## Change where the hand items stow (the holders are rebuilt) and stow or unstow them.
+func _restow(places: Dictionary, sheathed: bool) -> void:
+	if is_drawing():
+		_draw.cancel()
+	sheathe(false)
+	for side in _stow_holders:
+		var h: Node = _stow_holders[side]
+		if is_instance_valid(h):
+			_held.erase(h)
+			h.queue_free()
+	_stow_holders.clear()
+	stow_places = places.duplicate()
+	sheathe(sheathed)
 
 
 func is_sheathed() -> bool:

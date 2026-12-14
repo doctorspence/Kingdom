@@ -36,6 +36,10 @@ extends Resource
 @export var guard_time := 0.9
 ## Chance that it strikes back straight out of its guard (otherwise it just lowers it).
 @export_range(0.0, 1.0) var counter_chance := 0.65
+## Chance that a blow landing on it while it is chasing makes it throw up its guard (reflex block).
+@export_range(0.0, 1.0) var reflex_block_chance := 0.22
+## Chance (rare) that such a blow is instead dodged with a roll. Needs a Roll animation.
+@export_range(0.0, 1.0) var dodge_roll_chance := 0.04
 ## Chance to follow an attack straight up with another (a string of blows to deflect in rhythm).
 @export_range(0.0, 1.0) var combo_chance := 0.0
 ## Chance that a swing with a wind-up is held a beat longer (a delayed swing that punishes guessing) ...

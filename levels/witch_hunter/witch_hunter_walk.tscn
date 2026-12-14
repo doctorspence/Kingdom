@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://levels/witch_hunter/witch_hunter_walk.gd" id="1"]
+
+[node name="WitchHunterWalk" type="Node3D"]
+script = ExtResource("1")

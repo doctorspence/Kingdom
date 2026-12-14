@@ -166,6 +166,10 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_group("Combat")
 ## How fast your attacks play (1 = original speed). Raises wind-ups, swings, recovery and lunges together.
 @export_range(0.7, 1.6) var attack_speed := 1.2
+## After a light swing plays out, pressing light again within this time (seconds) carries
+## on the combo with the next swing (the blade comes back the other way) instead of
+## starting over. Pressing during the swing chains as before.
+@export var combo_keep_time := 0.45
 ## Hits you can take before you stagger (refills after a pause).
 @export var poise := 30.0
 @export var poise_regen_delay := 3.0

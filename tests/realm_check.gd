@@ -144,11 +144,11 @@ func _run() -> void:
 	_clear_enemies()
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
-	var foot := mire.to_global(Vector3(0, 0, 112))
+	var foot := mire.to_global(Vector3(0, 0, 186))
 	var zones_m := []
 	fell = false
 	Input.action_press("move_forward")
-	for i in 3600:  # up to 60 s
+	for i in 9000:  # up to 150 s
 		await get_tree().physics_frame
 		(p.camera_rig as PlayerCamera).yaw = 0.0
 		var z := p.zone()
@@ -162,7 +162,7 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	print("  walked to %s, zones %s" % [p.global_position.round(), zones_m])
 	_ok(get_tree().current_scene == scene_before, "no loading on the way into the Mire")
-	_ok(p.global_position.z < foot.z + 3.0, "walked down the Postern Stair to its foot in the Mire (z %.0f)" % p.global_position.z)
+	_ok(p.global_position.z < foot.z + 3.0, "walked down the back slope into the Mire (z %.0f)" % p.global_position.z)
 	_ok(not fell, "never fell through the ground on the way")
 	_ok(zones_m == ["highcrown", "sallow_mire"], "the zone you're in changed as you went down (%s)" % [zones_m])
 	_ok(p.world_key().ends_with("/sallow_mire"), "exploration is filed under the Sallow Mire now")

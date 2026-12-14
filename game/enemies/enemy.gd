@@ -39,14 +39,9 @@ const POISE_PER_EXTRA_PLAYER := 0.25
 ## At most this many enemies attack the same player at once; the rest circle.
 const MAX_ATTACKERS := 2
 ## Enemy swings play this much faster than their authored timing (wind-up, hit, recovery, lunge).
+## (Now per zone: 1.8 in the Tithelands up to 2.3 in the Sallow Mire. The pause between
+## swings, the chase speed and the pursuit during a swing scale the same way; see _skill().)
 const SWING_SPEED := 2.1
-## Pause between enemy attacks is scaled by this (below 1 = they come back at you quicker).
-const COOLDOWN_SCALE := 0.45
-## Closing in on a target (chase run/walk) is this much faster than the authored speeds.
-const CHASE_SPEED_SCALE := 1.55
-## While a swing winds up and lands, the enemy keeps stepping after you at this speed, so
-## one step back (tapping S) no longer dodges it. Stops once the target is in reach.
-const SWING_PURSUIT_SPEED := 3.2
 ## Seconds to draw the sword from the hip when it sets off (stage 7).
 const DRAW_TIME := 0.5
 ## A blow that lands while it is winding up a swing does this much more balance damage.
@@ -159,6 +154,14 @@ var _adds: Array[Node] = []
 var net_engaged := false
 ## How much balance it has lost (0 = steady, 1 = about to break), shared for the HUD.
 var net_balance := 0.0
+var _dodge_left := 0.0   # seconds left in a dodge roll (untouchable while > 0)
+var _dodge_dir := Vector3.ZERO
+var _reflex_wait := 0.0  # pause before it can reflex-block or dodge again
+var _skill_cache := -1.0 # how hard this zone makes it fight, 0 (Tithelands) to 1 (Sallow Mire)
+var _retreat_left := 0.0 # seconds left breaking off when badly hurt
+var _retreat_used := false
+var _flanker := false    # goes round to your back instead of taking its place in the ring
+var _was_rolling := false # the target was rolling last tick (so we punish the end of it)
 var _pressure := 0       # your hits in a row (it raises its guard after a few)
 var _pressure_timer := 0.0
 var _guard_hits := 0     # blows blocked during this guard
@@ -241,6 +244,27 @@ func _is_host() -> bool:
 	return multiplayer.is_server()
 
 
+## How hard this zone makes enemies fight, 0 to 1: the Tithelands are the gentle start,
+## Highcrown is harder, the Sallow Mire hardest. Scales chase speed, swing speed, pause
+## between swings, reflex block and dodge odds, and how often it flanks. Worked out once
+## from where it spawned (dungeons and anywhere unknown sit in the middle).
+func _skill() -> float:
+	if _skill_cache >= 0.0:
+		return _skill_cache
+	var zone := ZoneTerrain.at(get_tree(), _spawn.origin)
+	var id := String(zone.zone_id) if zone else ""
+	match id:
+		"tithelands":
+			_skill_cache = 0.0
+		"highcrown":
+			_skill_cache = 0.55
+		"sallow_mire":
+			_skill_cache = 1.0
+		_:
+			_skill_cache = 0.45
+	return _skill_cache
+
+
 ## How its raised guard looks: with a shield, behind the shield ("", the animation as
 ## it is); without one, behind the weapon (see game/characters/weapon_guard.gd). Read
 ## from the model files' names. A torch in the off hand is no shield, and takes the
@@ -269,6 +293,11 @@ func _reset() -> void:
 	health = max_health
 	_poise = max_poise
 	_cooldown = 0.5
+	_dodge_left = 0.0
+	_reflex_wait = 0.0
+	_retreat_left = 0.0
+	_retreat_used = false
+	_flanker = false
 	target = null
 	rival = null
 	_hurt_by.clear()
@@ -617,6 +646,25 @@ func _net_number(damage: float, is_crit: bool) -> void:
 
 ## Host only: take the damage, poise and state changes.
 func _apply_hit(hit: HitInfo) -> HitInfo.Result:
+	# Mid-roll: untouchable.
+	if _dodge_left > 0.0 and not hit.is_riposte:
+		return HitInfo.Result.IGNORED
+	# Reflex: caught on its feet (not swinging, not staggered), it may block, or rarely roll away.
+	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not data.boss \
+			and data.keep_distance <= 0.0 and data.guard_after_hits > 0 and hit.attacker is Player:
+		var from := hit.origin - global_position
+		from.y = 0.0
+		if rad_to_deg(model.forward().angle_to(from)) < 70.0:
+			var r := randf()
+			var dodge := data.dodge_roll_chance * lerpf(0.4, 2.0, _skill())
+			if r < dodge and model.has_anim(CharacterModel.ANIM_ROLL):
+				_start_dodge(from)
+				return HitInfo.Result.IGNORED
+			elif r < dodge + data.reflex_block_chance * lerpf(0.6, 1.5, _skill()):
+				_reflex_wait = 2.5
+				_start_guard()
+				_status_fx("Blocked", 0.0)
+				_net_status_fx.rpc("Blocked", 0.0)
 	# Shield-bearers block blows from the front when they aren't swinging.
 	if data.block_chance > 0.0 and not hit.is_riposte and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS]:
 		var from := hit.origin - global_position
@@ -901,6 +949,7 @@ func _physics_process(delta: float) -> void:
 	model.hold(false)
 	_state_time += delta
 	_cooldown -= delta
+	_reflex_wait -= delta
 	_poise_timer -= delta
 	# Balance comes back gradually after a pause, slower the more hurt it is.
 	if _poise_timer <= 0.0 and _poise < max_poise and state != State.PARRIED:
@@ -985,6 +1034,12 @@ func _mirror(delta: float) -> void:
 
 
 func _set_state(s: State) -> void:
+	# A fight starting from rest (not coming back out of an attack or guard): decide its role.
+	if s == State.CHASE and (state == State.IDLE or state == State.SUSPICIOUS or state == State.CALL):
+		_flanker = randf() < _skill() * 0.45
+	if s == State.IDLE or s == State.RETURN:
+		_flanker = false
+		_retreat_used = false
 	state = s
 	_state_time = 0.0
 	if s == State.RETURN or s == State.IDLE or s == State.ATTACK:
@@ -1372,10 +1427,42 @@ func _state_chase(delta: float) -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
+	if _dodge_left > 0.0:
+		_dodge_left -= delta
+		_move(_dodge_dir * 7.5, delta, true)
+		if _dodge_left <= 0.0:
+			_cooldown = minf(_cooldown, 0.1)  # up and straight back at you
+		return
 	if fight.hesitate(delta, to):
 		return  # the last of its group: a step back and a look at the fallen
 	model.turn_toward(to, deg_to_rad(data.turn_speed) * delta)
 	var archer := data.keep_distance > 0.0
+	# Badly hurt, once: it breaks off and backs away a moment (guard up) before coming again.
+	if _retreat_left > 0.0:
+		_retreat_left -= delta
+		_move(-to.normalized() * data.run_speed * 0.9, delta)
+		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, false)
+		return
+	if not _retreat_used and not archer and not data.boss and _skill() > 0.3 \
+			and health < max_health * 0.25 and randf() < delta * 1.5:
+		_retreat_used = true
+		_retreat_left = 1.3
+		_cooldown = maxf(_cooldown, 1.6)  # and then a breath before it swings
+		return
+	# You rolled and are getting up: it is on you before you can recover.
+	var rolling := target is Player and (target as Player).state == Player.State.ROLL
+	if _was_rolling and not rolling and dist <= data.attack_range * 2.4 and not archer \
+			and randf() < 0.2 + 0.6 * _skill():
+		_cooldown = 0.0
+	_was_rolling = rolling
+	# Shield-bearers don't rush in: they circle behind the shield until their pause is over.
+	if data.block_chance > 0.0 and not archer and _cooldown > 0.3 and dist <= data.attack_range * 1.6 \
+			and dist > data.attack_range * 0.9 and _pressure == 0:
+		if randf() < delta * 0.6:
+			_strafe_dir = -_strafe_dir
+		_move(to.normalized().cross(Vector3.UP) * _strafe_dir * data.walk_speed * 1.2, delta)
+		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
+		return
 	# Taken a few hits in a row: raise the guard (then strike back out of it).
 	if _pressure >= data.guard_after_hits and data.guard_after_hits > 0 and not data.boss and not archer \
 			and dist <= data.attack_range * 1.6:
@@ -1395,10 +1482,12 @@ func _state_chase(delta: float) -> void:
 	if dist > data.attack_range * 0.9:
 		# Close in: run when far, walk when near; near the target, head for our own
 		# spot in the ring so the group spreads out around it.
-		var speed := (data.run_speed if dist > 5.0 else data.walk_speed * 1.4) * CHASE_SPEED_SCALE
+		var speed := (data.run_speed if dist > 5.0 else data.walk_speed * 1.4) * lerpf(1.3, 1.75, _skill())
 		var heading := to.normalized()
 		if dist < 7.0:
 			var spot := _slot_point() - global_position
+			if _flanker and can_swing:
+				spot = _flank_point() - global_position  # round to your back
 			spot.y = 0.0
 			# Its own spot in the ring, unless that is through a wall (a doorway): then
 			# straight at you, and it spreads out once it is through.
@@ -1557,6 +1646,26 @@ func _reset_reach() -> void:
 	_no_progress = 0.0
 	_blocked = 0.0
 	_detour_left = 0.0
+
+
+## Where to stand to take you from behind: just behind the target, at our swing range.
+func _flank_point() -> Vector3:
+	var behind := -target.global_basis.z
+	if target is Player:
+		behind = -(target as Player).model.forward()
+	behind.y = 0.0
+	return target.global_position + behind.normalized() * maxf(data.attack_range * 0.9, 1.4)
+
+
+## A rare dodge roll: sideways and a little back, away from the blow, then straight into a counter.
+func _start_dodge(from: Vector3) -> void:
+	_reflex_wait = 6.0
+	_dodge_left = 0.45
+	var side := from.normalized().cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+	_dodge_dir = (side - from.normalized() * 0.4).normalized()
+	model.play_roll(0.45)
+	_status_fx("Dodged", 0.0)
+	_net_status_fx.rpc("Dodged", 0.0)
 
 
 func _start_guard() -> void:
@@ -1776,7 +1885,7 @@ func start_attack(index: int) -> void:
 
 func _state_attack(delta: float) -> void:
 	var a := _attack.attack
-	_attack.step(delta, SWING_SPEED)
+	_attack.step(delta, lerpf(1.8, 2.3, _skill()))
 	# Track the target during the wind-up, then commit to the swing.
 	var aim: Node3D = target if target else (rival if rival and is_instance_valid(rival) else null)
 	if aim and not _attack.past(a.track_until):
@@ -1810,7 +1919,7 @@ func _state_attack(delta: float) -> void:
 		var gap := target.global_position - global_position
 		gap.y = 0.0
 		if gap.length() > data.attack_range * 0.8 and _facing_error(gap) < 50.0:
-			lunge = SWING_PURSUIT_SPEED
+			lunge = lerpf(2.4, 3.6, _skill())
 	_move(model.forward() * lunge, delta, true)
 	if _attack.in_hit_window():
 		var index := _attacks().find(a)
@@ -1857,7 +1966,7 @@ func _state_attack(delta: float) -> void:
 				if state == State.ATTACK:
 					return
 		_chain = 0
-		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0) * COOLDOWN_SCALE
+		_cooldown = randf_range(data.attack_cooldown_min, data.attack_cooldown_max) * (0.6 if _fury else 1.0) * lerpf(0.55, 0.38, _skill())
 
 
 ## Archers: loose an arrow at where the target is now (it flies, so a roll or a sidestep beats it).
@@ -1907,7 +2016,7 @@ func _net_glint() -> void:
 
 
 func _glint() -> void:
-	CombatFx.glint(Vector3.ZERO, Color(1.0, 0.97, 0.85), _weapon_tip())
+	# No light flash on the weapon any more; the warning is the "shing" and the wind-up.
 	Audio.sfx(&"warn_glint", global_position + Vector3.UP * 1.5 * data.scale)
 
 

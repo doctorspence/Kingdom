@@ -154,7 +154,7 @@ func tick(delta: float) -> bool:
 		if enemy.state == Enemy.State.ATTACK:
 			return true
 	if dist > reach * 0.9:
-		var speed := (enemy.data.run_speed if dist > 5.0 else enemy.data.walk_speed * 1.4) * Enemy.CHASE_SPEED_SCALE
+		var speed := (enemy.data.run_speed if dist > 5.0 else enemy.data.walk_speed * 1.4) * lerpf(1.3, 1.75, enemy._skill())
 		enemy._move(to.normalized() * speed, delta)
 		enemy.model.update_locomotion(Vector3(enemy.velocity.x, 0, enemy.velocity.z).length(), false, speed < 3.0)
 	else:

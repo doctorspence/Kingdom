@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bhg7b4i5c65vx"]
 
-[ext_resource type="Shader" path="res://levels/common/water.gdshader" id="1_water"]
+[ext_resource type="Shader" uid="uid://5emjg05fwpwe" path="res://levels/common/water.gdshader" id="1_water"]
 
 [sub_resource type="FastNoiseLite" id="Noise_a"]
 noise_type = 3
@@ -8,12 +8,10 @@ frequency = 0.03
 fractal_octaves = 3
 
 [sub_resource type="NoiseTexture2D" id="Ripples_a"]
-width = 512
-height = 512
+noise = SubResource("Noise_a")
 seamless = true
 as_normal_map = true
 bump_strength = 6.0
-noise = SubResource("Noise_a")
 
 [sub_resource type="FastNoiseLite" id="Noise_b"]
 noise_type = 3
@@ -22,14 +20,19 @@ frequency = 0.05
 fractal_octaves = 2
 
 [sub_resource type="NoiseTexture2D" id="Ripples_b"]
-width = 512
-height = 512
+noise = SubResource("Noise_b")
 seamless = true
 as_normal_map = true
 bump_strength = 5.0
-noise = SubResource("Noise_b")
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_water")
 shader_parameter/ripples_a = SubResource("Ripples_a")
 shader_parameter/ripples_b = SubResource("Ripples_b")
+shader_parameter/deep_color = Color(0.045, 0.075, 0.08, 1)
+shader_parameter/sheen_color = Color(0.32, 0.36, 0.38, 1)
+shader_parameter/flow_speed = 0.035
+shader_parameter/ripple_scale = 0.11
+shader_parameter/ripple_strength = 0.55
+shader_parameter/opacity = 0.9

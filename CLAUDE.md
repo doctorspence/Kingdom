@@ -70,4 +70,4 @@ When the owner asks for a screenshot in Discord, run this (any Claude account on
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\reals\Documents\KINGDOM-AI-BRIDGE\discord\Send-DiscordScreenshots.ps1" -Caption "what the picture shows" "C:\full\path\image.jpg"
 ```
-`tools/game_report.ps1` now posts its new screenshots to Discord by itself, captioned "Game report" (`-NoDiscord` skips it). Game screenshots and videos under 9 MB only. Never print or ask for the webhook URL. Only post when asked.
+`tools/game_report.ps1` now posts its new screenshots to Discord by itself, captioned "Game report" (`-NoDiscord` skips it). Game screenshots and videos under 9 MB only. Never print or ask for the webhook URL. Post only when the owner asks, apart from `game_report.ps1`'s automatic post. Test the webhook with `-Check` (posts nothing); put `-Caption` before any file paths.

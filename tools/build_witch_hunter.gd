@@ -1,0 +1,376 @@
+extends SceneTree
+## Builds the witch-hunter zone terrain with Terrain3D from the files in
+## levels/witch_hunter/source/ (made by F:/game assets/map/witch_hunter/make_heightmap.py).
+## Run:  godot --headless --path . -s tools/build_witch_hunter.gd
+## Rerun it after changing the heightmap; it overwrites the generated scene and data.
+
+const DIR := "res://levels/witch_hunter"
+const RES := 505
+const SIZE := 360.0
+const STEP := SIZE / (RES - 1)
+const FULL_COLLISION := 3
+
+# id, name, texture folder, tint, uv scale
+const LAYERS := [
+	["Moor grass", "grass", Color(0.34, 0.40, 0.40), 0.35],
+	["Mud", "mud", Color(0.30, 0.34, 0.46), 0.30],
+	["Forest litter", "leaf_litter", Color(0.17, 0.25, 0.36), 0.35],
+	["Rock", "cliff", Color(0.55, 0.54, 0.62), 0.16],
+	["Scree", "scree", Color(0.58, 0.56, 0.64), 0.28],
+	["Heather", "moss", Color(0.20, 0.27, 0.46), 0.30],
+	["Cobbled road", "cobble", Color(0.86, 0.84, 0.98), 0.45],
+	["Trodden dirt", "path", Color(0.34, 0.40, 0.56), 0.40],
+]
+
+var heights: PackedFloat32Array
+var layout: Dictionary
+
+
+func _init() -> void:
+	_build.call_deferred()
+
+
+func _build() -> void:
+	var bytes := FileAccess.get_file_as_bytes(DIR + "/source/witch_hunter_height_m.f32")
+	assert(bytes.size() == RES * RES * 4, "heightmap missing or wrong size")
+	heights = bytes.to_float32_array()
+	layout = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/source/layout.json"))
+	for sub in ["terrain3d", "textures"]:
+		DirAccess.make_dir_recursive_absolute(DIR + "/" + sub)
+
+	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
+	for id in LAYERS.size():
+		assets.set_texture_asset(id, _texture_asset(id))
+	ResourceSaver.save(assets, DIR + "/terrain_assets.tres")
+	assets.take_over_path(DIR + "/terrain_assets.tres")
+
+	var material: Resource = ClassDB.instantiate("Terrain3DMaterial")
+	material.set("world_background", 0)
+	material.set("auto_shader_enabled", false)
+	material.set("show_checkered", false)
+	material.set("texture_filtering", 1)  # nearest: chunky pixels
+	ResourceSaver.save(material, DIR + "/terrain_material.tres")
+	material.take_over_path(DIR + "/terrain_material.tres")
+
+	var zone := Node3D.new()
+	zone.name = "WitchHunter"
+	root.add_child(zone)
+
+	var terrain: Node3D = ClassDB.instantiate("Terrain3D")
+	terrain.name = "Terrain"
+	terrain.set("region_size", 256)
+	terrain.set("vertex_spacing", STEP)
+	terrain.set("material", material)
+	terrain.set("assets", assets)
+	terrain.set("collision_mode", FULL_COLLISION)  # co-op: enemies far from the camera need ground
+	zone.add_child(terrain)
+	await process_frame
+
+	var data: Object = terrain.get("data")
+	var image := Image.create_from_data(RES, RES, false, Image.FORMAT_RF, bytes)
+	data.import_images([image, null, null] as Array[Image], Vector3(-180, 0, -180), 0.0, 1.0)
+	_paint(data)
+	data.update_maps(3, true, false)
+	data.save_directory(DIR + "/terrain3d")
+
+	for mark in layout.landmarks:
+		var marker := Marker3D.new()
+		marker.name = String(mark.name).to_pascal_case()
+		var at := _world(mark.x, mark.y)
+		var ground: float = data.get_height(at)
+		marker.position = Vector3(at.x, ground, at.z)
+		zone.add_child(marker)
+		print("%-26s ground %6.2f  (heightmap %6.2f)" % [mark.name, ground, mark.height])
+
+	_add_water(zone)
+	_add_bridge(zone, data)
+	_add_light(zone)
+	var nature := Node3D.new()
+	nature.name = "Nature"
+	nature.set_script(load(DIR + "/witch_hunter_nature.gd"))
+	zone.add_child(nature)
+
+	# Save a fresh node that only points at the data. Pointing the live one at
+	# its own saved files crashes Terrain3D, so swap it out while off the tree.
+	root.remove_child(zone)
+	zone.remove_child(terrain)
+	terrain.free()
+	var saved: Node3D = ClassDB.instantiate("Terrain3D")
+	saved.name = "Terrain"
+	saved.set("region_size", 256)
+	saved.set("vertex_spacing", STEP)
+	saved.set("material", material)
+	saved.set("assets", assets)
+	saved.set("collision_mode", FULL_COLLISION)
+	saved.set("data_directory", DIR + "/terrain3d")
+	zone.add_child(saved)
+	zone.move_child(saved, 0)
+	_own(zone, zone)
+	var packed := PackedScene.new()
+	packed.pack(zone)
+	var error := ResourceSaver.save(packed, DIR + "/witch_hunter.tscn")
+	print("scene saved: ", error_string(error))
+	quit()
+
+
+func _own(node: Node, owner_node: Node) -> void:
+	for child in node.get_children():
+		child.owner = owner_node
+		# Nature builds its trees and props every time the scene loads; saving them too
+		# would load a second, stale copy on top.
+		if child.name != "Nature":
+			_own(child, owner_node)
+
+
+## Terrain3D wants colour+height and normal+roughness packed into two textures.
+func _texture_asset(id: int) -> Resource:
+	var folder := "res://assets/textures/" + String(LAYERS[id][1]) + "/"
+	var color := _load_square(folder + "color.jpg")
+	var normal := _load_square(folder + "normal.jpg")
+	var rough := _load_square(folder + "rough.jpg")
+	for y in color.get_height():
+		for x in color.get_width():
+			var c := color.get_pixel(x, y)
+			c.a = c.get_luminance()
+			color.set_pixel(x, y, c)
+			var n := normal.get_pixel(x, y)
+			n.a = rough.get_pixel(x, y).r
+			normal.set_pixel(x, y, n)
+	var paths := []
+	for pair in [[color, "albedo"], [normal, "normal"]]:
+		var img: Image = pair[0]
+		img.generate_mipmaps()
+		img.compress(Image.COMPRESS_S3TC)
+		var texture := ImageTexture.create_from_image(img)
+		var path := "%s/textures/%s_%s.res" % [DIR, LAYERS[id][1], pair[1]]
+		ResourceSaver.save(texture, path, ResourceSaver.FLAG_COMPRESS)
+		paths.append(path)
+	var asset: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
+	asset.set("name", LAYERS[id][0])
+	asset.set("id", id)
+	asset.set("albedo_texture", load(paths[0]))
+	asset.set("normal_texture", load(paths[1]))
+	asset.set("albedo_color", LAYERS[id][2])
+	asset.set("uv_scale", LAYERS[id][3])
+	return asset
+
+
+func _load_square(path: String) -> Image:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	return img
+
+
+func _world(x: float, y: float) -> Vector3:
+	return Vector3(x - SIZE / 2.0, 0.0, SIZE / 2.0 - y)
+
+
+## 0..1 per grid point: how much a road of one of these kinds covers it.
+func _road_mask(kinds: Array, half_width: float) -> PackedFloat32Array:
+	var mask := PackedFloat32Array()
+	mask.resize(RES * RES)
+	var reach := half_width + 1.2
+	for road in layout.roads:
+		if not road.kind in kinds:
+			continue
+		for point in road.points:
+			var px: float = point[0]
+			var py: float = point[1]
+			for r in range(maxi(0, int((SIZE - py - reach) / STEP)), mini(RES, int((SIZE - py + reach) / STEP) + 2)):
+				for c in range(maxi(0, int((px - reach) / STEP)), mini(RES, int((px + reach) / STEP) + 2)):
+					var d := Vector2(c * STEP - px, SIZE - r * STEP - py).length()
+					var w := clampf((reach - d) / 1.2, 0.0, 1.0)
+					mask[r * RES + c] = maxf(mask[r * RES + c], w)
+	return mask
+
+
+func _paint(data: Object) -> void:
+	var cobble := _road_mask(["main"], 2.2)
+	var dirt := _road_mask(["path", "trail"], 1.1)
+	var noise := FastNoiseLite.new()
+	noise.seed = 1717
+	noise.frequency = 0.06
+	var water: float = layout.water_level_m
+	for r in RES:
+		for c in RES:
+			var i := r * RES + c
+			var x := c * STEP
+			var y := SIZE - r * STEP
+			var h := heights[i]
+			var dx := (heights[r * RES + mini(c + 1, RES - 1)] - heights[r * RES + maxi(c - 1, 0)]) / (2.0 * STEP)
+			var dz := (heights[mini(r + 1, RES - 1) * RES + c] - heights[maxi(r - 1, 0) * RES + c]) / (2.0 * STEP)
+			var slope := rad_to_deg(atan(sqrt(dx * dx + dz * dz)))
+			var n := noise.get_noise_2d(x, y)
+
+			# Ground by area, then wet, steep and trodden ground laid over it.
+			var base := 0
+			var forest := Vector2((x - 320.0) / 95.0, (y - 195.0) / 120.0).length()
+			if forest + n * 0.3 < 1.0 or minf(minf(x, SIZE - x), minf(y, SIZE - y)) < 22.0 + n * 10.0:
+				base = 2
+			if h + n * 3.0 > 24.0 and x < 150.0 and y > 240.0 or h + n * 3.0 > 32.0:
+				base = 5
+			var over := 0
+			var blend := 0.0
+			var pad_w := 0.0
+			for pad in layout.pads:
+				var d := Vector2((x - pad[0]) / pad[2], (y - pad[1]) / pad[3]).length()
+				pad_w = maxf(pad_w, clampf((1.0 - d + n * 0.4) * 2.5, 0.0, 0.8))
+			if pad_w > 0.02:
+				over = 7
+				blend = pad_w
+			var wet := clampf((water + 1.6 + n - h) / 1.2, 0.0, 1.0)
+			if wet > blend:
+				over = 1
+				blend = wet
+			if slope > 24.0:
+				over = 4
+				blend = clampf((slope - 24.0 + n * 6.0) / 8.0, 0.0, 1.0)
+			if slope > 33.0:
+				base = 4
+				over = 3
+				blend = clampf((slope - 33.0 + n * 6.0) / 8.0, 0.0, 1.0)
+			if dirt[i] > 0.05:
+				over = 7
+				blend = dirt[i]
+			if cobble[i] > 0.05:
+				over = 6
+				blend = cobble[i]
+
+			# A quarter step inside the cell, so rounding never lands on the neighbour.
+			var at := Vector3((c - 252 + 0.25) * STEP, 0.0, (r - 252 + 0.25) * STEP)
+			data.set_control_base_id(at, base)
+			data.set_control_overlay_id(at, over)
+			data.set_control_blend(at, blend)
+			data.set_control_auto(at, false)
+
+
+func _add_water(zone: Node3D) -> void:
+	var material: Material = load("res://levels/common/materials/water.tres")
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(SIZE, SIZE)
+	plane.subdivide_width = 128
+	plane.subdivide_depth = 128
+	water.mesh = plane
+	water.material_override = material
+	water.position.y = layout.water_level_m
+	zone.add_child(water)
+	# The stream above the waterfall sits higher than the rest of the water.
+	var feeder: Dictionary = layout.streams[0]
+	for k in feeder.points.size() - 1:
+		var a := _world(feeder.points[k][0], feeder.points[k][1])
+		var b := _world(feeder.points[k + 1][0], feeder.points[k + 1][1])
+		var strip := MeshInstance3D.new()
+		strip.name = "FallsStream%d" % k
+		var quad := PlaneMesh.new()
+		quad.size = Vector2(feeder.half_width * 2.0, a.distance_to(b) + 1.0)
+		strip.mesh = quad
+		strip.material_override = material
+		strip.position = (a + b) / 2.0 + Vector3.UP * (float(feeder.bed[1]) + 0.45)
+		strip.rotation.y = atan2(b.x - a.x, b.z - a.z)
+		zone.add_child(strip)
+
+
+func _add_bridge(zone: Node3D, data: Object) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_texture = load("res://assets/textures/planks/color.jpg")
+	wood.albedo_color = Color(0.6, 0.55, 0.48)
+	wood.uv1_triplanar = true
+	wood.uv1_scale = Vector3.ONE * 0.5
+	for spec in layout.bridges:
+		var centre := Vector2(spec[0], spec[1])
+		var span: Array[Vector2] = []
+		for road in layout.roads:
+			if road.kind != "main":
+				continue
+			for p in road.points:
+				if Vector2(p[0], p[1]).distance_to(centre) <= spec[2] + 4.5:
+					span.append(Vector2(p[0], p[1]))
+			if span.size() > 1:
+				break
+		var a := _world(span[0].x, span[0].y)
+		var b := _world(span[-1].x, span[-1].y)
+		var bridge := StaticBody3D.new()
+		bridge.name = "HollowBridge"
+		var deck: float = spec[3]
+		# Each end rests on the road there, so there is no lip to catch on.
+		a.y = data.get_height(a)
+		b.y = data.get_height(b)
+		print("bridge ends ", a, " ", b)
+		bridge.transform = Transform3D(Basis.looking_at(b - a), (a + b) / 2.0)
+		zone.add_child(bridge)
+		var length := a.distance_to(b)
+		var parts := [[Vector3(5.2, 0.4, length), Vector3(0, -0.17, 0), "Deck"]]
+		for side in [-1.0, 1.0]:
+			parts.append([Vector3(0.2, 0.2, length), Vector3(side * 2.5, 1.05, 0), "Rail%d" % int(side)])
+			for k in 6:
+				var z := -length / 2.0 + 0.4 + k * (length - 0.8) / 5.0
+				parts.append([Vector3(0.25, 1.2, 0.25), Vector3(side * 2.5, 0.55, z), "Post%d_%d" % [int(side), k]])
+				if k % 2 == 1:
+					parts.append([Vector3(0.45, deck, 0.45), Vector3(side * 2.2, -deck / 2.0 - 0.3, z), "Pile%d_%d" % [int(side), k]])
+		for part in parts:
+			var mesh := MeshInstance3D.new()
+			mesh.name = part[2]
+			var box := BoxMesh.new()
+			box.size = part[0]
+			mesh.mesh = box
+			mesh.material_override = wood
+			mesh.position = part[1]
+			bridge.add_child(mesh)
+			if part[2] == "Deck" or String(part[2]).begins_with("Rail"):
+				var shape := CollisionShape3D.new()
+				shape.name = String(part[2]) + "Shape"
+				var solid := BoxShape3D.new()
+				solid.size = part[0] if part[2] == "Deck" else Vector3(0.2, 1.3, length)
+				shape.shape = solid
+				shape.position = part[1] if part[2] == "Deck" else part[1] - Vector3(0, 0.5, 0)
+				bridge.add_child(shape)
+
+
+func _add_light(zone: Node3D) -> void:
+	var moon := DirectionalLight3D.new()
+	moon.name = "Sun"
+	moon.rotation_degrees = Vector3(-28, 40, 0)  # from the north-east side of the sky
+	moon.light_color = Color(0.725, 0.784, 1.0)
+	moon.light_energy = 1.1
+	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 65.0
+	zone.add_child(moon)
+	var sky := Sky.new()
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = load(DIR + "/witch_hunter_sky.gdshader")
+	sky.sky_material = sky_material
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.34, 0.36, 0.62)
+	env.ambient_light_energy = 1.55
+	# Volumetric fog only where the dressing puts a bank of it.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0
+	env.volumetric_fog_length = 90.0
+	env.volumetric_fog_ambient_inject = 0.4
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.25
+	env.tonemap_white = 4.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 0.9
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.06
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.227, 0.247, 0.40)
+	env.fog_density = 0.0035
+	env.fog_sky_affect = 0.15
+	env.fog_height = 4.0
+	env.fog_height_density = 0.09
+	var world := WorldEnvironment.new()
+	world.name = "WorldEnvironment"
+	world.environment = env
+	zone.add_child(world)

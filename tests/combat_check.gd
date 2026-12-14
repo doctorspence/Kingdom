@@ -50,6 +50,26 @@ func _run() -> void:
 	_check_true("3-hit light combo lands all three (%.0f damage)" % combo_hits, combo_hits >= _expected_hit() * 3.0)
 	enemy.data.guard_after_hits = guard_after
 
+	# A light press just after a swing has played out carries on the combo (the blade comes
+	# back the other way); a press after a pause starts over.
+	await _seconds(1.0)
+	enemy.global_position = Vector3(40, 0, 40)  # swinging at the air (no riposte, no blocks)
+	await _light_swing_played_out()
+	await _seconds(0.15)
+	await _tap("light_attack")
+	await _frames(3)
+	var follow_up := player._attack.attack
+	_check_true("a quick press after a swing ends gives the next combo swing (%s)" % follow_up.display_name,
+			follow_up == player.weapon.light_combo[1])
+	while player.state == Player.State.ATTACK:
+		await _frames(1)
+	await _seconds(player.tuning.combo_keep_time + 0.3)
+	await _tap("light_attack")
+	await _frames(3)
+	_check_true("after a pause the combo starts over (%s)" % player._attack.attack.display_name,
+			player._attack.attack == player.weapon.light_combo[0])
+	await _seconds(1.5)
+
 	# --- Tempo: mash and it raises its guard, then strikes back ----------------------------
 	await _setup_duel()
 	enemy.data.counter_chance = 1.0
@@ -604,6 +624,17 @@ func _wait_until_hit_in(seconds: float) -> void:
 			remaining = (a.windup_until - t) / (a.anim_speed * a.windup_speed_mult) + (a.hit_start - a.windup_until) / a.anim_speed
 		if remaining <= seconds:
 			return
+		await get_tree().physics_frame
+
+
+## One light attack from standing, played all the way out.
+func _light_swing_played_out() -> void:
+	await _tap("light_attack")
+	for i in 30:
+		if player.state == Player.State.ATTACK:
+			break
+		await get_tree().physics_frame
+	while player.state == Player.State.ATTACK:
 		await get_tree().physics_frame
 
 

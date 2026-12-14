@@ -17,6 +17,9 @@ const ENTER := Rect2(740, 952, 440, 88)
 const CARD := Vector2(424, 100)
 const TILE := 58.0
 const PROGRESSION: ProgressionData = preload("res://data/balance/progression.tres")
+const TEST_MAP := "res://levels/witch_hunter/witch_hunter_landscape_walk.tscn"
+## The dressed zone (trees, graves, camp, mire, night sky).
+const DRESSED_MAP := "res://levels/witch_hunter/witch_hunter_walk.tscn"
 
 var _hero: CharacterPreview
 var _stage: Control
@@ -43,6 +46,8 @@ var _status: Label
 var _enter: Button
 var _back: Button
 var _settings_button: Button
+var _test_button: Button
+var _dressed_button: Button
 var _settings: SettingsPanel
 
 ## Saved characters, newest first (SaveSystem.list_characters()).
@@ -224,6 +229,23 @@ func _enter_world() -> void:
 		_busy = true
 		Net.join_game(address)
 	_refresh()
+
+
+## The walk test of a map that is not a real zone yet, with the chosen look.
+## The scene switches saving off itself, so no character or world is touched.
+func _enter_test_map(map := TEST_MAP) -> void:
+	if _busy:
+		return
+	_busy = true
+	Audio.sfx(&"ui_click")
+	Net.player_name = str(_saves[_sel].get("name", "Wanderer")) if _sel >= 0 else Net.player_name
+	Net.character = {"class": _class_id, "body": _body, "color": _color}
+	_set_status("Loading the Witch-Hunter Zone...")
+	_refresh()
+	# Let the message show: building the zone takes a few seconds.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().change_scene_to_file(map)
 
 
 func _set_status(text: String) -> void:
@@ -479,6 +501,22 @@ func _build() -> void:
 	_enter.draw.connect(_draw_enter)
 	_enter.pressed.connect(_enter_world)
 	_stage.add_child(_enter)
+	# A way into maps still being built. Only in the editor and debug runs, never in a release.
+	if OS.is_debug_build() and ResourceLoader.exists(TEST_MAP):
+		_test_button = _flat_button(Vector2(372, 48))
+		_test_button.position = Vector2(RIGHT.end.x - 372, 972)
+		_test_button.tooltip_text = "Walk the map being built. Nothing is saved."
+		_test_button.draw.connect(func() -> void: _draw_prompt(_test_button, "✦", "Test: Bare Landscape"))
+		_test_button.pressed.connect(_enter_test_map)
+		_stage.add_child(_test_button)
+	if OS.is_debug_build() and ResourceLoader.exists(DRESSED_MAP):
+		# The full world: terrain, buildings, abbey, weather. Sits above the footer so it stands out.
+		_dressed_button = _flat_button(Vector2(500, 52))
+		_dressed_button.position = Vector2(RIGHT.position.x, RIGHT.end.y + 4)
+		_dressed_button.tooltip_text = "Walk the Witch-Hunter world with its buildings and weather (F8 rain, F10 time of day, M map). Nothing is saved."
+		_dressed_button.draw.connect(func() -> void: _draw_prompt(_dressed_button, "✦", "Test: Enter Witch-Hunter World"))
+		_dressed_button.pressed.connect(_enter_test_map.bind(DRESSED_MAP))
+		_stage.add_child(_dressed_button)
 	_settings.set_anchors_preset(Control.PRESET_CENTER)
 	_settings.offset_left = -380
 	_settings.offset_right = 380

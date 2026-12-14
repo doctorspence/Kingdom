@@ -137,19 +137,16 @@ func _splat(where: Vector3, size: float) -> void:
 func sparks(where: Vector3, direction: Vector3, big := false, pitch := 1.0) -> void:
 	Audio.sfx(&"clang_parry" if big else &"clang_block", where, 0.0, pitch)
 	_burst(where, direction, 26 if big else 12, _spark_mesh, 3.0, 7.0, 0.35, Vector3(0, -6, 0))
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.75, 0.4)
-	light.light_energy = 4.0 if big else 2.0
-	light.omni_range = 4.0
-	_world().add_child(light)
-	light.global_position = where
-	var tween := light.create_tween()
-	tween.tween_property(light, "light_energy", 0.0, 0.25)
-	tween.tween_callback(light.queue_free)
+	# (No point light: attacks and blocks must not flash the scene.)
 
 
-## A brief star of light: white = parryable attack coming, red = unblockable.
+## Disabled: no flashing star of light during attacks, for anyone. Kept so callers still work.
+const GLINT_ENABLED := false
+
+
 func glint(where: Vector3, color: Color, parent: Node3D = null, strength := 1.0) -> void:
+	if not GLINT_ENABLED:
+		return
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.09
 	mesh.height = 0.18

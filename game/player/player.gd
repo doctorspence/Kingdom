@@ -132,6 +132,9 @@ var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
 var _combo_index := 0
+## A light swing just played out: a light press before this runs down carries on the combo.
+var _combo_keep := 0.0
+var _combo_next := 0
 var _charge := 0.0
 var _charging := false
 var _is_riposte := false
@@ -2006,8 +2009,10 @@ func _start_light_attack(dir: Vector3) -> void:
 	elif _since_roll <= tuning.rolling_attack_window and weapon.rolling_attack:
 		_start_attack(weapon.rolling_attack, dir)
 	else:
-		_combo_index = 0
-		_start_attack(weapon.light_combo[0], dir)
+		# Pressed soon after the last swing ended: the next swing in the combo (back the other way).
+		_combo_index = _combo_next if _combo_keep > 0.0 and _combo_next < weapon.light_combo.size() else 0
+		_combo_keep = 0.0
+		_start_attack(weapon.light_combo[_combo_index], dir)
 
 
 ## Heavy attack on the ground: running, rolling and guard variants, or the charged heavy.
@@ -2266,6 +2271,10 @@ func _state_attack(delta: float) -> void:
 		_finish_attack()
 		return
 	if _attack.done():
+		# A light combo swing that played out: a quick follow-up press keeps the combo going.
+		if a in weapon.light_combo and not _is_riposte and not _air_attack and not _sprint_attack:
+			_combo_next = (weapon.light_combo.find(a) + 1) % weapon.light_combo.size()
+			_combo_keep = tuning.combo_keep_time
 		_finish_attack()
 
 
@@ -2959,6 +2968,7 @@ func _update_stamina(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_sprint_attack_cd = maxf(0.0, _sprint_attack_cd - delta)
+	_combo_keep = maxf(0.0, _combo_keep - delta)
 	# Holding guard is never free: it drains steadily, and nothing comes back while it's up.
 	if is_blocking and not effects.any("block_all"):
 		_spend_stamina(max_stamina() * tuning.block_drain_per_second * delta, tuning.block_release_regen_delay)
@@ -2994,7 +3004,10 @@ func _make_lantern() -> void:
 	_lantern.light_color = Color(1.0, 0.74, 0.5)
 	_lantern.omni_range = 11.0
 	_lantern.omni_attenuation = 1.0
-	_lantern.light_volumetric_fog_energy = 0.5
+	# No glow in the volumetric fog: the fog blends each frame with the last ones (temporal
+	# reprojection, on by default), so a light moving fast (sprinting) left smeared, flashing
+	# orbs of lit fog around the player at night. The lantern still lights the ground.
+	_lantern.light_volumetric_fog_energy = 0.0
 	_lantern.light_energy = 0.0
 	_lantern.visible = false
 	_lantern.shadow_enabled = false

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2h68b17ae8k8"
-path="res://.godot/imported/spot_toward_highcrown.jpg-eb081d16391bdff16b5f038f6985c30f.ctex"
+uid="uid://drr32rl7gc7ug"
+path="res://.godot/imported/night_pool_k2_hearth.jpg-2354e1e5cf443b3bddaf36017814bbfe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://reports/shots/spot_toward_highcrown.jpg"
-dest_files=["res://.godot/imported/spot_toward_highcrown.jpg-eb081d16391bdff16b5f038f6985c30f.ctex"]
+source_file="res://docs/highcrown/keep_overhaul/round2/night_pool_k2_hearth.jpg"
+dest_files=["res://.godot/imported/night_pool_k2_hearth.jpg-2354e1e5cf443b3bddaf36017814bbfe.ctex"]
 
 [params]
 

@@ -27,3 +27,9 @@ tools/dashboard/tasks/
 tools/wiki/proposals.json
 __pycache__/
 reports/shots/*.import
+
+# Local junk and big video exports (not for GitHub)
+/exports/
+/NUL
+/checks_out.txt
+/raw

@@ -1,0 +1,84 @@
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://cf4h3hs0rkge2"]
+
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/grass_albedo.res" id="1_4dy0c"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/grass_normal.res" id="2_gordb"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/mud_albedo.res" id="3_o12gd"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/mud_normal.res" id="4_nusd5"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/leaf_litter_albedo.res" id="5_qmh1g"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/leaf_litter_normal.res" id="6_2se15"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/cliff_albedo.res" id="7_x47ot"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/cliff_normal.res" id="8_5bbmu"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/scree_albedo.res" id="9_jl0ic"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/scree_normal.res" id="10_h2d6c"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/moss_albedo.res" id="11_fs64j"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/moss_normal.res" id="12_88omd"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/cobble_albedo.res" id="13_rj4iu"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/cobble_normal.res" id="14_x3u3s"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/path_albedo.res" id="15_qsbnt"]
+[ext_resource type="Texture2D" path="res://levels/witch_hunter/textures/path_normal.res" id="16_4ilvt"]
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_b2hre"]
+name = "Moor grass"
+albedo_color = Color(0.34, 0.4, 0.4, 1)
+albedo_texture = ExtResource("1_4dy0c")
+normal_texture = ExtResource("2_gordb")
+uv_scale = 0.35
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_mb6tf"]
+name = "Mud"
+id = 1
+albedo_color = Color(0.3, 0.34, 0.46, 1)
+albedo_texture = ExtResource("3_o12gd")
+normal_texture = ExtResource("4_nusd5")
+uv_scale = 0.3
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_h1poi"]
+name = "Forest litter"
+id = 2
+albedo_color = Color(0.17, 0.25, 0.36, 1)
+albedo_texture = ExtResource("5_qmh1g")
+normal_texture = ExtResource("6_2se15")
+uv_scale = 0.35
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_htmpa"]
+name = "Rock"
+id = 3
+albedo_color = Color(0.55, 0.54, 0.62, 1)
+albedo_texture = ExtResource("7_x47ot")
+normal_texture = ExtResource("8_5bbmu")
+uv_scale = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_6hhrq"]
+name = "Scree"
+id = 4
+albedo_color = Color(0.58, 0.56, 0.64, 1)
+albedo_texture = ExtResource("9_jl0ic")
+normal_texture = ExtResource("10_h2d6c")
+uv_scale = 0.28
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_a3b0v"]
+name = "Heather"
+id = 5
+albedo_color = Color(0.2, 0.27, 0.46, 1)
+albedo_texture = ExtResource("11_fs64j")
+normal_texture = ExtResource("12_88omd")
+uv_scale = 0.3
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_0f41g"]
+name = "Cobbled road"
+id = 6
+albedo_color = Color(0.86, 0.84, 0.98, 1)
+albedo_texture = ExtResource("13_rj4iu")
+normal_texture = ExtResource("14_x3u3s")
+uv_scale = 0.45
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_womj4"]
+name = "Trodden dirt"
+id = 7
+albedo_color = Color(0.34, 0.4, 0.56, 1)
+albedo_texture = ExtResource("15_qsbnt")
+normal_texture = ExtResource("16_4ilvt")
+uv_scale = 0.4
+
+[resource]
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_b2hre"), SubResource("Terrain3DTextureAsset_mb6tf"), SubResource("Terrain3DTextureAsset_h1poi"), SubResource("Terrain3DTextureAsset_htmpa"), SubResource("Terrain3DTextureAsset_6hhrq"), SubResource("Terrain3DTextureAsset_a3b0v"), SubResource("Terrain3DTextureAsset_0f41g"), SubResource("Terrain3DTextureAsset_womj4")])
