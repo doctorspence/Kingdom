@@ -60,6 +60,19 @@ var _decide_timer := 0.0
 var _held: Node = null
 
 
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	# Godot frees children, but the terrain copies never enter the tree. Travel
+	# can also end between _begin and _step_loading, leaving detached parts.
+	var detached := _oracle.values() + zones.values()
+	for parts: Array in _parts.values():
+		detached.append_array(parts)
+	for node in detached:
+		if is_instance_valid(node) and node.get_parent() == null:
+			node.free()
+
+
 func _ready() -> void:
 	add_to_group(&"realm")
 	var ids: Array[String] = Net.REALM_ZONES
@@ -97,6 +110,7 @@ func _build_core() -> void:
 	for n: String in SHARED:
 		var part := src.get_node_or_null(NodePath(n))
 		if part:
+			part.owner = null  # the temporary scene is about to be freed
 			src.remove_child(part)
 			core.add_child(part)
 	src.free()
@@ -327,6 +341,7 @@ func _begin(id: String) -> void:
 	# ground finds the building pads (SculptedTerrain.pad_root) as it does when a zone is loaded whole.
 	var parts: Array = root.get_children().filter(func(p: Node) -> bool: return p.name != &"Terrain" and p.name != &"Places")
 	for p in parts:
+		p.owner = null  # this detached part will be reattached at runtime
 		root.remove_child(p)
 	# The enemy spawner last: it fills the zone's spawn points the frame it arrives, so they must all be there.
 	var spawners := parts.filter(func(p: Node) -> bool: return p is SpawnDirector)
