@@ -31,7 +31,7 @@ TEST KEYS
 F2: debug info (invincibility shows as a blue tint)
 F3: change equip load (light / medium / heavy / overloaded)
 F4: reset to start, full health
-F5: skip ahead 3 hours (host)    F6: rain on/off (host)    F7: start a camp raid now (host)
+F5: skip ahead 3 hours (host)    F6: next weather (host)    F7: start a camp raid now (host)
 H: enemy health bars on/off    N: damage numbers on/off
 Page Up: gain a level    Page Down: back to level 1"""
 
@@ -153,8 +153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("debug_time"):
 				dn.set_time(dn.time + 3.0 / 24.0)
 			else:
-				dn.set_rain(not DayNight.raining)
-			show_banner("%s%s" % [dn.clock_text(), "   (rain)" if DayNight.raining else ""], 2.0)
+				dn.cycle_weather()
+			show_banner("%s   (%s)" % [dn.clock_text(), dn.weather_name()], 2.0)
 	elif event.is_action_pressed("debug_help"):
 		_help_label.visible = not _help_label.visible
 		_hint_label.visible = false

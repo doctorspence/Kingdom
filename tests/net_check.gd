@@ -40,6 +40,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _weather == null and get_tree().current_scene:
+		_add_weather()  # as soon as the arena exists, before a join message can arrive
 	var players := get_tree().get_nodes_in_group(&"player")
 	if not started:
 		if players.size() >= 3:
@@ -140,6 +142,10 @@ func _physics_process(delta: float) -> void:
 			print("RESULT host camp_claim=%s" % ("ok" if camp.claim(me) == "" else "refused")))
 		_at(43.0, func() -> void: camp.raids.start_raid(3))
 		_at(50.0, func() -> void: camp.raids.end_raid(&"fled"))
+	# --- Weather: the host picks a state, every guest sees the same one -----------------------
+	if role == "host":
+		_at(3.0, func() -> void: _weather.set_weather(DayNight.WEATHER_STORM))
+	_at(8.0, func() -> void: print("RESULT %s weather_synced=%s (weather %d)" % [role, str(_weather.weather == DayNight.WEATHER_STORM and DayNight.raining), _weather.weather]))
 	_at(42.5, func() -> void: print("RESULT %s camp_claimed=%s" % [role, str(camp.is_claimed())]))
 	_at(47.0, func() -> void:
 		print("RESULT %s raid_active=%s raiders_seen=%d strength=%d messages=%d" % [role, str(camp.raids.active), _raiders_seen(), int(camp.raids.strength), _camp_messages]))
@@ -227,6 +233,21 @@ func _add_camp() -> void:
 	camp = shrine as Camp
 	camp.raids.enemies_root = scene.get_node("Enemies")
 	camp.raids.message.connect(func(_t: String) -> void: _camp_messages += 1)
+
+
+var _weather: DayNight
+
+
+## The test arena has no DayNight; every machine adds one at the same path (the real zones have one).
+func _add_weather() -> void:
+	if _weather:
+		return
+	_weather = DayNight.new()
+	_weather.name = "DayNight"
+	get_tree().current_scene.add_child(_weather)
+	# DayNight keeps its colour grade (a 3D texture) in a static; let it go at exit, or Godot
+	# reports "resources still in use" and the runner counts that ERROR line as a failure.
+	_weather.tree_exited.connect(func() -> void: DayNight._grade = null)
 
 
 func _raiders_seen() -> int:

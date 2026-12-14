@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Force $outDir | Out-Null
 # Bryn must NOT be able to take Alda's item.
 $checks = @(
     @{ Name = 'net_check'; Prefix = ''; Roles = 'host','a','b'
-       All = 'players=3 roll_offered=true chat_seen=true camp_claimed=true raid_active=true raid_over=true raiders_left=0'
+       All = 'players=3 roll_offered=true chat_seen=true camp_claimed=true raid_active=true raid_over=true raiders_left=0 weather_synced=true'
        host = 'sees_B_state=DOWNED sees_B_state_after_revive=MOVE drops_after_pickup=0 camp_claim=ok'
        a = 'starts_at_spawn=true got_won_item=true got_coins=true sees_bryn_pile=true kept_none_of_bryns_coins=true'
        b = 'starts_at_spawn=true stamina_used=true state=DOWNED state_after_revive=MOVE took_alda_item=false got_coins=true coins_back_after_alda_recovered=true' },

@@ -3000,6 +3000,10 @@ func _update_stamina(delta: float) -> void:
 var _lantern: OmniLight3D
 var _lantern_glow := 0.0
 const LANTERN_POWER := 1.5
+## Underground (the Gullet, the quarry descent) the lantern is all you have: brighter and further (round 7, 2026-12-14).
+const LANTERN_CAVE_POWER := 2.0
+const LANTERN_RANGE := 11.0
+const LANTERN_CAVE_RANGE := 14.0
 
 
 ## A small lantern on your belt that glows at night (everyone sees each other's).
@@ -3008,7 +3012,7 @@ func _make_lantern() -> void:
 	_lantern.name = "Lantern"
 	_lantern.position = Vector3(0.0, 1.1, 0.0)  # fixed on the player, so it never swings or shimmers as you move
 	_lantern.light_color = Color(1.0, 0.74, 0.5)
-	_lantern.omni_range = 11.0
+	_lantern.omni_range = LANTERN_RANGE
 	_lantern.omni_attenuation = 1.0
 	# No glow in the volumetric fog: the fog blends each frame with the last ones (temporal
 	# reprojection, on by default), so a light moving fast (sprinting) left smeared, flashing
@@ -3029,7 +3033,9 @@ func _update_lantern(delta: float) -> void:
 	_lantern_glow = move_toward(_lantern_glow, want, delta * 1.5)
 	_lantern.visible = _lantern_glow > 0.01
 	# Steady glow: no flicker (it read as a flashing light while moving at night).
-	_lantern.light_energy = _lantern_glow * LANTERN_POWER
+	var under := smoothstep(0.2, 0.8, DayNight.cave)
+	_lantern.light_energy = _lantern_glow * lerpf(LANTERN_POWER, LANTERN_CAVE_POWER, under)
+	_lantern.omni_range = lerpf(LANTERN_RANGE, LANTERN_CAVE_RANGE, under)
 
 
 ## ID of the armor worn in a slot ("head", "chest", "legs", "hands", "feet", "cloak") that has a 3D model, or empty.
