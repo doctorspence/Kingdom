@@ -118,10 +118,15 @@ func flush():
 		var mesh
 		if kind=="box":
 			mesh=BoxMesh.new()
+		elif kind.begins_with("snag"):
+			var variant=int(kind.substr(4))
+			mesh=preload("snag.gd").new().build(variant,variant>=6)
 		elif kind=="tuft":
 			mesh=tuft_mesh()
-		elif kind=="bough":
-			mesh=bough_mesh()
+		elif kind.begins_with("bough"):
+			mesh=bough_mesh(int(kind.substr(5)))
+		elif kind.begins_with("bole"):
+			mesh=preload("snag.gd").new().conifer(int(kind.substr(4)))
 		elif kind.begins_with("shale"):
 			mesh=outcrop_mesh(int(kind.substr(5)))
 		elif kind=="rock":
@@ -434,13 +439,15 @@ func cask(p):
 	for y in [.05,.74,.95]:
 		part(p+Vector3.UP*y,.84,.064,.84,"iron","round")
 
-func village():
+func village_materials():
 	material("honey","ffbf69","",.85)
 	material("iron","292330")
 	material("slate","535465","thatch")
 	material("planks","a97d58","planks")
 	material("limewash","dbbd98","plaster")
 	material("ochre","ac7957","plaster")
+
+func village():
 	# The taller hall backs onto the square. Leave gaps for both diagonal roads.
 	for row in [[86,162,6.2,2],[95,162,7.35,1],[115,161,6.25,0],[125,163,7,3],
 			[86,182,6.1,4],[97,192,6.42,5],[113,195,7.8,7],[123,181,6.5,2],[132,177,7,6]]:
@@ -551,6 +558,12 @@ func cemetery():
 		part(cap+Vector3.UP*1.9,.73,.11,.12,"iron")
 		for i in 4:
 			candle(gate+Vector3(s*(i*.18-.2),.75,.61),.11+.05*i)
+	# Set worn stones into the path through the gate.
+	for i in 27:
+		for j in 3:
+			var x=169+j+.09*sin(i*3+j)
+			var y=211+i*.64+.045*cos(j*5+i)
+			part(spot(x,y)-Vector3.UP*.127,.95,.15,.61,"trim" if (i+j)%5 else "wall","box",Vector3(0,.052*sin(i+j),0))
 	# A crooked iron arch with a central diamond and a hanging light.
 	var arch=spot(170,215)
 	for s in [-1,1]:
@@ -568,13 +581,91 @@ func cemetery():
 		for z in [-.17,.17]:
 			part(arch+Vector3(x,3.46,z),.042,.55,.042,"iron")
 
+func _shelter(p,cloth):
+	var fabric=SurfaceTool.new()
+	fabric.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var weave=mats[cloth].duplicate()
+	weave.cull_mode=BaseMaterial3D.CULL_DISABLED
+	fabric.set_material(weave)
+	for s in [-1,1]:
+		# Each panel dips between the ridge and the pegged hem.
+		for j in 12:
+			var edges=[]
+			for k in [j,j+1]:
+				var z=-2.1+.35*k
+				var sag=sin(PI*k/12.0)
+				edges.append([Vector3(0,2.62-.09*sag,z),
+					Vector3(s*(.91+.045*cos(k*PI)),1.22-.16*sag,z),
+					Vector3(s*2.1,-.12,z)])
+			for row in 2:
+				for v in [edges[0][row],edges[1][row],edges[1][row+1],
+						edges[1][row+1],edges[0][row+1],edges[0][row]]:
+					fabric.add_vertex(v)
+		for v in [Vector3(0,2.62,-2.1),Vector3(2.1*s,-.12,-2.1),Vector3(0,-.12,-2.1),
+				Vector3(0,2.62,2.1),Vector3(2.1*s,-.12,2.1),Vector3(1.12*s,.13,2.22)]:
+			fabric.add_vertex(v)
+		part(p+Vector3(0,-.2,s*2.09),.12,2.88,.12,"wood","round")
+		for z in [-2,0,2]:
+			part(p+Vector3(s*2.08,-.18,z),.085,.54,.085,"wood","round",Vector3(0,0,-s*.24))
+	fabric.generate_normals()
+	var skin=MeshInstance3D.new()
+	skin.mesh=fabric.commit()
+	skin.position=p
+	add_child(skin)
+	part(p+Vector3.UP*2.46,.13,.13,4.78,"wood")
+	part(p+Vector3(.45,.04,0),.92,.13,2,"roof")
+	part(p+Vector3(.45,-.14,-.9),.32,.94,.32,"ochre","round",Vector3(0,0,PI/2))
+
+func _cloister(x,side):
+	for i in 5:
+		var p=Vector3(x,20,-90-3.5*i)
+		var broken=side<0 and i==2
+		part(p-Vector3.UP*.42,1.58,.75,1.58,"trim","box",Vector3.ZERO,true)
+		for j in (3 if broken else 10):
+			part(p+Vector3.UP*(.33+j*.49),1.03,.484,1.03,"wall","round")
+		if broken:
+			part(p+Vector3(-1.24,-.1,.3),1.08,.91,1.08,"wall","round",Vector3(.32,0,.51))
+			continue
+		part(p+Vector3.UP*5.21,1.27,.28,1.27,"trim","round")
+		part(p+Vector3.UP*5.49,1.46,.31,1.46,"wall")
+		for s in [-1,1]:
+			var neighbor=i-s
+			if neighbor<0 or neighbor>4:
+				continue
+			var count=2 if side<0 and neighbor==2 else 9
+			for k in count:
+				# Two intersecting circular arcs form the pointed opening.
+				var a=(k+.5)*PI/27
+				var mid=p+Vector3(0,5.8+3.5*sin(a),s*3.5*(1-cos(a)))
+				part(mid-Vector3.UP*.21,.91,.42,.56,"wall" if k%3 else "trim","box",Vector3(s*a,0,0))
+				part(mid+Vector3(0,-.21+.24*sin(a),-s*.24*cos(a)),1.06,.42,.11,"trim","box",Vector3(s*a,0,0))
+			if s==-1 and count==9:
+				part(p+Vector3(0,8.55,-1.75),1.1,.52,.52,"trim")
+				part(p+Vector3(0,9.07,-1.75),.69,1.1,.69,"stone","spire")
+
 func landmarks():
+	village_materials()
 	abbey()
 	portal(spot(180,5))
 	tower(spot(89,327),3.2,13)
 	for i in 3:
-		var q=spot(48+i*6,285)
-		part(q,7,4,7,"canvas","spire",Vector3(0,.785,0))
+		_shelter(spot(48+i*6,284.6),["canvas","limewash","ochre"][i])
+	cask(spot(51,282))
+	cask(spot(50.48,281.27))
+	var fire=spot(52,279)
+	part(fire,.95,.07,.95,"iron","round")
+	for k in 11:
+		var a=TAU*k/11
+		part(fire+Vector3(.58*cos(a),-.05,.58*sin(a)),.33,.23+.05*cos(k*4),.31,"stone","rock")
+		part(fire+Vector3(.22*cos(a),.12,.22*sin(a)),.18,.42+.19*cos(k*2),.21,"amber","cone",Vector3(.18,a,.19))
+	for k in 4:
+		part(fire+Vector3.UP*(.05+.055*k),.87,.12,.12,"bark","box",Vector3(0,k*1.31,.18))
+	var flames=OmniLight3D.new()
+	flames.position=fire+Vector3.UP*.85
+	flames.light_color=Color("ff973e")
+	flames.omni_range=5
+	flames.light_energy=3
+	add_child(flames)
 	lamp(spot(58,281))
 	village()
 	cemetery()
@@ -582,12 +673,7 @@ func landmarks():
 		tower(spot(310+s*8,325),3.1,12+s*4,true)
 		for i in 5:
 			part(spot(310+s*9,312+i*2.5)-Vector3.UP,1.2,rng.randf_range(3,8),2.55,"wall","box",Vector3.ZERO,true)
-		for i in 5:
-			var p=spot(295+s*5,88+i*3.5)
-			part(p,1.3,6,1.3,"wall","round")
-			if i<4:
-				for side in [-1,1]:
-					part(p+Vector3(0,6.15,-1.75+side*.87),1,.7,2.5,"trim","box",Vector3(side*.72,0,0))
+		_cloister(295+s*5,s)
 	tower(spot(300,103),2.1,10,true)
 	portal(spot(310,312))
 	tower(spot(31,104),2.6,9)
@@ -595,10 +681,15 @@ func landmarks():
 	lamp(spot(35,97))
 	# A timber footbridge over the lower reach of the Hollow.
 	for i in 54:
-		part(Vector3(153+i*.8,1.63,-105),.82,.35,3.8,"wood","box",Vector3.ZERO,true)
+		part(Vector3(153+i*.8,1.63,-105),.78,.35,3.8,"planks","box",Vector3.ZERO,true)
 		if i%5==0:
 			for s in [-1,1]:
 				part(Vector3(153+i*.8,-.2,-105+s*1.84),.32,3.1,.32,"wood")
+				if i<50:
+					part(Vector3(155+i*.8,2.64,-105+s*1.84),4.1,.17,.15,"planks")
+				if i%20==0:
+					part(Vector3(153+i*.8,2.9,-105+s*1.84),.23,.4,.23,"honey")
+					part(Vector3(153+i*.8,3.3,-105+s*1.84),.5,.32,.5,"iron","spire")
 	part(Vector3(180,1.18,-180),360,.07,360,"water")
 
 func wilds():
@@ -606,11 +697,11 @@ func wilds():
 	for id in ["pine","fir"]:
 		var mat=mats[id]
 		mat.albedo_texture=spray
-		mat.albedo_color=Color("376357" if id=="pine" else "477b61")
+		mat.albedo_color=Color("35533d" if id=="pine" else "54704c")
 		mat.vertex_color_use_as_albedo=true
 		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold=.41
+		mat.alpha_scissor_threshold=.33
 	for i in 5300:
 		var x=rng.randf_range(1,359)
 		var y=rng.randf_range(1,359)
@@ -635,21 +726,29 @@ func wilds():
 		elif (x>250 and y>160) or i%2==0:
 			var h=r*rng.randf_range(10.2,14.5)
 			var w=r*rng.randf_range(4.3,6.3)
-			part(p-Vector3.UP,.63*r,h+1,.63*r,"bark","cone")
-			part(p+Vector3.UP*h*.10,w,h*.9,w,"pine" if i%5<2 else "fir","bough",Vector3(0,rng.randf()*TAU,0))
+			var yaw=rng.randf()*TAU
+			var style=i%7
+			var key="snag:bole"+str(style)
+			if not batches.has(key):
+				batches[key]=[]
+			var transform=Basis(Vector3.UP,yaw)*Basis.from_scale(Vector3(r,h/12.,r))
+			batches[key].append(Transform3D(transform,p))
+			part(p+Vector3.UP*h*.10,w,h*.9,w,"pine" if i%5<2 else "fir","bough"+str(style),Vector3(0,yaw,0))
+			tree_collision(p,.225*r)
 		elif i%5==1:
 			bare(p,r*.8)
 		else:
 			var width=2.3*r
-			part(p-Vector3.UP*.16,width,1.6*r,width,"fir","bough",Vector3(0,rng.randf()*TAU,0))
+			part(p-Vector3.UP*.16,width,1.6*r,width,"fir","bough7",Vector3(0,rng.randf()*TAU,0))
 	ridgeline()
 
 # Two eroded ranges wrap around the map. Sample in world coordinates for a seamless join.
 func ridgeline():
 	var noise=FastNoiseLite.new()
 	noise.seed=177
-	noise.frequency=.012
-	noise.fractal_octaves=5
+	noise.frequency=.0045
+	noise.fractal_octaves=4
+	noise.fractal_gain=.42
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count=512
@@ -662,9 +761,10 @@ func ridgeline():
 				var a=i*TAU/count
 				var d=Vector3(sin(a),0,cos(a))
 				var ridge=noise.get_noise_2d(d.x*320,layer*800+d.z*320)
-				var p=d*(262+layer*110+slope*(90+ridge*36))
-				var relief=noise.get_noise_2d(p.x+457,p.z)
-				p.y=lerpf(-24,68+layer*55+ridge*92,slope)+relief*37
+				var p=d*(262+layer*124+slope*(135+ridge*30))
+				var relief=noise.get_noise_2d(p.x*2.3+457,p.z*2.3)
+				var summit=43+layer*38+ridge*(38+layer*18)
+				p.y=lerpf(-16,summit,smoothstep(0.0,1.0,slope))+relief*12
 				line.append(p+Vector3(180,0,-180))
 			if row:
 				for i in count:
@@ -744,9 +844,23 @@ func _ready():
 	material("pine","09241f")
 	material("fir","11382c")
 	material("bark","634a44","bark")
+	material("snag","c9b49c","bark")
+	mats.snag.uv1_triplanar=false
+	mats.snag.uv1_scale=Vector3.ONE
+	mats.snag.vertex_color_use_as_albedo=true
+	mats.snag.normal_scale=1.2
 	material("amber","ff923b","",1.25)
 	mats.water=ShaderMaterial.new()
 	mats.water.shader=preload("water.gdshader")
+	var waves=NoiseTexture2D.new()
+	waves.seamless=true
+	waves.as_normal_map=true
+	waves.bump_strength=3.0
+	var swell=FastNoiseLite.new()
+	swell.frequency=.046
+	swell.fractal_octaves=3
+	waves.noise=swell
+	mats.water.set_shader_parameter("waves",waves)
 	material("rain","c2d8ff")
 	mats.rain.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	mats.rain.albedo_color.a=.27
@@ -838,6 +952,12 @@ func check():
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[1].path_join("survey%d.png"%i))
 	if DisplayServer.get_name()!="headless":
+		if "--trees" in OS.get_cmdline_user_args():
+			cam.global_position=spot(170,219)+Vector3.UP*1.65
+			cam.look_at(spot(178,217)+Vector3.UP*3.6)
+			for frame in 8:
+				await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[1].path_join("cemetery-tree.png"))
 		toggle_chart()
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[1].path_join("elevations.png"))
@@ -869,27 +989,42 @@ func check():
 
 
 # Uneven lower skirts and alternating tips break up the conifer silhouettes.
-func bough_mesh():
+func tree_collision(p,r):
+	var c=CollisionShape3D.new()
+	c.shape=CylinderShape3D.new()
+	c.shape.radius=r
+	c.shape.height=4.8
+	c.position=p+Vector3.UP*1.95
+	body.add_child(c)
+
+func bough_mesh(style):
+	var random=RandomNumberGenerator.new()
+	random.seed=156+style
+	var bush=style==7
+	var density=45 if bush else 98+style*6
+	var skirt=.0 if bush else .04*(style%4)
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Each batch shares a crown. Stagger individual sprays around a tapering leader.
-	for i in 84:
-		var t=float(i)/84
-		var a=i*2.39996+rng.randf_range(-.22,.22)
+	for i in density:
+		var t=float(i)/density
+		var a=i*2.39996+random.randf_range(-.28,.28)
 		var outward=Vector3(sin(a),0,cos(a))
 		var side=Vector3(cos(a),0,-sin(a))
-		var length=(.49*pow(1.-t,.78)+.025)*rng.randf_range(.66,1.09)
-		var root=Vector3.UP*(-.30+.79*t)
-		var tip=root+outward*length+Vector3.UP*(.018-length*rng.randf_range(.22,.51))
-		var mid=root.lerp(tip,.48)+Vector3.UP*length*.085
-		var width=side*(length*.42+.018)
-		var edge=Vector3.DOWN*length*.155
-		var points=[root-width*.6+edge,root,root+width*.6+edge,mid-width+edge,mid,mid+width+edge,
-			tip-width*.56+edge,tip,tip+width*.56+edge]
-		var shade=rng.randf_range(.63,.96)
+		var envelope=pow(1.-t,.57+style*.058)*(.75+.25*smoothstep(0.,.22,t))
+		var length=(.52*envelope+.019)*random.randf_range(.61,1.12)
+		var root=Vector3.UP*lerpf(-.45 if bush else -.34+skirt,.49,t)
+		var droop=random.randf_range(.15,.42) if not bush else -.19
+		var tip=root+outward*length+Vector3.UP*(.019-length*droop)
+		var mid=root.lerp(tip,.57)+Vector3.UP*length*.042
+		var width=side*(length*.35+.011)
+		var edge=Vector3.DOWN*length*.14
+		var points=[root-width*.49+edge,root,root+width*.49+edge,mid-width+edge,mid,mid+width+edge,
+			tip-width*.46+edge,tip,tip+width*.46+edge]
+		var shade=random.randf_range(.53,1.)*lerpf(.76,1.,t)
 		for idx in [0,1,3,1,4,3,1,2,4,2,5,4,3,4,6,4,7,6,4,5,7,5,8,7]:
 			var uv=Vector2((idx%3)*.5,floorf(idx/3.)*.5)
-			var light=shade*lerpf(.39,1.,uv.y)
+			var light=shade*lerpf(.34,1.,uv.y)
 			st.set_uv(uv)
 			st.set_color(Color(light,light,light))
 			st.add_vertex(points[idx])
@@ -925,7 +1060,7 @@ func tuft_mesh():
 	for i in 20:
 		var a=i*2.4
 		var d=Vector3(sin(a),0,cos(a))
-		var span=Vector3(cos(a),0,-sin(a))*rng.randf_range(.017,.04)
+		var span=Vector3(cos(a),0,-sin(a))*rng.randf_range(.011,.025)
 		var root=d*rng.randf_range(.02,.36)-Vector3.UP*.5
 		var mid=root+d*.08+Vector3.UP*rng.randf_range(.22,.46)
 		var tip=mid+d*rng.randf_range(.05,.33)+Vector3.UP*rng.randf_range(.14,.52)
@@ -949,17 +1084,17 @@ func limb(p,q,r):
 	batches[key].append(Transform3D(basis*Basis.from_scale(Vector3(r,p.distance_to(q),r)),(p+q)/2))
 
 func bare(p,r):
-	var bend=p+Vector3(.36,3.3,.16)*r
-	limb(p-Vector3.UP,bend,.65*r)
-	var fork=bend+Vector3(-.65,2,.1)*r
-	limb(bend,fork,.43*r)
-	for j in 5:
-		var root=bend if j%2 else fork
-		var direction=Vector3(sin(j*2.4),.36+rng.randf(),cos(j*2.4))
-		var end=root+direction*r*1.85
-		limb(root,end,.24*r)
-		limb(end,end+Vector3(-.4,1.75,.43)*r,.13*r)
-		limb(end,end+direction.rotated(Vector3.UP,.6)*r,.1*r)
+	tree_collision(p,.29*r)
+	var close=abs(p.x-170)<13 and abs(p.z+220)<12
+	var variant=(6+int(p.x>170)+2*int(p.z< -220)) if close else absi(hash(p))%6
+	var key="snag:snag"+str(variant)
+	if not batches.has(key):
+		batches[key]=[]
+	var yaw=fposmod(p.x*3.75+p.z,TAU)
+	batches[key].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*r),p))
+	# Keep the same random stream for subsequent landmark and forest placements.
+	for i in 5:
+		rng.randf()
 
 func undergrowth():
 	material("sedge","769050")
@@ -969,18 +1104,20 @@ func undergrowth():
 		mats[id].cull_mode=BaseMaterial3D.CULL_DISABLED
 	var patches=FastNoiseLite.new()
 	patches.frequency=.081
-	for i in 35000:
+	for i in 49000:
 		var x=rng.randf_range(1,359)
 		var y=rng.randf_range(1,359)
 		var k=roundi((360-y)/STEP)*N+roundi(x/STEP)
 		if data[k+CELLS]>.2 or data[k+2*CELLS]>.2 or data[k]<1.18:
+			continue
+		if abs(x-170)<2 and abs(y-219)<12:
 			continue
 		if Vector2(x-105,y-175).length()<27 or Vector2(x-215,y-270).length()<21:
 			continue
 		var cover=patches.get_noise_2d(x,y)
 		if cover<-.3 and i%4:
 			continue
-		var h=rng.randf_range(.3,.77)*(1.+cover*.63)
+		var h=rng.randf_range(.18,.6)*(1.+cover*.63)
 		if data[k]<2.4:
 			h*=1.8
 		var w=rng.randf_range(.66,1.46)

@@ -11,6 +11,7 @@
 KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScript), host-and-play for 1-10 players, Souls-style combat plus a WoW-style hotbar. The owner has no coding experience.
 
 ## Where we are
+- 2026-12-15 · Hunter Atlas trees now have tapering bark, branching crowns, roots and trunk collision. Reworked water, ridges, camp, cemetery, bridge and monastery. Godot Vulkan survey passed all 12 landings and elevations, with no solid obstructions at 3,454 road samples. Captured the gate and a second cemetery angle with --trees.
 - 2026-12-15 · Hunter Atlas second pass. Added eroded highlands, fractured outcrops, fir foliage, gothic abbey, village, cemetery, weather and water detail. Godot 4.7.2 Vulkan captured 12 views and checked 12 landings and elevations. No building collisions at 3,443 road samples. Reproduce with bake.py --routes <json-path> and world.tscn -- --survey <output-directory> --routes <json-path>. This samples road centres and does not test continuous traversal.
 - 2026-12-15 · Play-Hunter-Atlas.cmd opens a separate first-person Witch-Hunter prototype in levels/hunter_atlas. The old zone is untouched. M shows surveyed heights, Page Down cycles viewpoints and F8 toggles rain. Godot 4.7.2 checked 12 elevations and landings and captured the map and 12 views. Full route traversal and multiplayer untested. Regenerate survey.f32 with Python, NumPy and SciPy via bake.py.
 
