@@ -11,6 +11,7 @@
 KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScript), host-and-play for 1-10 players, Souls-style combat plus a WoW-style hotbar. The owner has no coding experience.
 
 ## Where we are
+- 2026-12-14 · Highcrown chapel, supported furniture, Gullet camp and dust, Mire banks and water, slope vegetation and off-camera idle poses. Captured a cinematic chapel walk in Godot. The fortress passed 45 routes and 60,208 flood positions. See docs/PLAYTEST_REVIEW_2026-12-13.md for timings and open checks.
 
 - **Tithelands round 7 (2026-12-14, owner's answers to the round-6 questions):** a five-state weather system in `game/world/day_night.gd` (break / overcast / drizzle / rain / storm, about 61 % wet, 20-30 s fades, host-synced, saved, no rain underground, F6 steps it on the host); the belt lantern is brighter underground only (2.0 / 14 m in caves, 1.5 / 11 m outside); the mill can't be seen from the bridge because the valley bank hides it, left as is. QA approved with nits (details `docs/tithelands_overhaul/STATUS.md`). Not playtested by hand. Owner: drive C: is nearly full.
 
