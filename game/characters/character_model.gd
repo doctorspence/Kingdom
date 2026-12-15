@@ -626,6 +626,8 @@ func _show_body() -> void:
 		_body_mesh_original.visible = not _body_slender and not covered
 
 
+const SHIELD_HOLD := preload("res://game/characters/shield_hold.gd")
+
 ## Put a weapon (or shield) in a hand. Weapons are built with the grip at their
 ## origin and the blade pointing up (+Y). `side` is "r" or "l".
 func attach_to_hand(item: Node3D, side: String) -> void:
@@ -636,6 +638,8 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 	_held.append(holder)
 	_hand_holders[side] = holder
 	_hand_items[side] = item
+	if SHIELD_HOLD.is_shield(item):
+		SHIELD_HOLD.fit(item)
 	_place_in_hand(item)
 
 

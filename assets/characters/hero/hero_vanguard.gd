@@ -156,6 +156,9 @@ static func _hair(m) -> void:
 			var a: float = q[0] * s
 			HeroHair._lock(m, [[a - 0.10 * s, 1.826], [a - 0.03 * s, 1.780], [a + 0.03 * s, q[1]]], 0.050, 0.001, -0.012)
 	HeroHair._lock(m, [[PI, 1.830], [PI + 0.05, 1.760], [PI - 0.03, 1.628]], 0.054, 0.002, -0.010)
+	# across the crown, over the roots of the fringe
+	for y in [1.836, 1.828]:
+		HeroHair._lock(m, [[1.25, y - 0.014], [0.55, y], [-0.55, y], [-1.25, y - 0.014]], 0.050, 0.005)
 	# over the crown, front to back
 	for q in [[0.30, PI - 0.60], [-0.10, PI - 0.15], [-0.45, PI + 0.30], [0.65, PI - 1.0], [-0.80, PI + 0.80], [1.05, PI - 1.3], [-1.15, PI + 1.2]]:
 		HeroHair._lock(m, [[q[0], 1.830], [lerpf(q[0], q[1], 0.5), 1.842], [q[1], 1.806], [q[1], 1.750]], 0.062, 0.004)
@@ -286,7 +289,7 @@ static func _coat(m) -> void:
 	m.loft("surcoat", rings, Shape.torso_weights)
 	# its hem under the belt, seen once leg armor has taken the long skirts off
 	var tail := []
-	for r in [SKIRT[0], SKIRT[1], [0.885, 0.212, 0.154, -0.167]]:
+	for r in [SKIRT[0], SKIRT[1], [0.925, 0.206, 0.150, -0.164]]:
 		tail.append(_arc(r, PI, PI + TAU * 19.0 / 20.0, 20, -0.022))
 	m.group = "tail"
 	m.loft("surcoat", tail, skirt_weights)
@@ -372,7 +375,7 @@ static func _edge(p: Vector3, inner: Vector3, _up: Vector3) -> Array:
 static func skirt_weights(p: Vector3) -> Dictionary:
 	var legs := clampf((1.03 - p.y) / 0.20, 0.0, 1.0) * 0.96
 	var back := smoothstep(0.06, -0.10, p.z)
-	var calf := clampf((0.61 - p.y) / lerpf(0.30, 0.17, back), 0.0, 1.0) * lerpf(0.40, 0.97, back)
+	var calf := clampf((0.61 - p.y) / lerpf(0.30, 0.17, back), 0.0, 1.0) * lerpf(0.72, 0.97, back)
 	var left := clampf(0.5 + p.x / 0.11, 0.0, 1.0)
 	var out := {"pelvis": 1.0 - legs}
 	for pair in [["thigh_l", (1.0 - calf) * left], ["thigh_r", (1.0 - calf) * (1.0 - left)], ["calf_l", calf * left], ["calf_r", calf * (1.0 - left)]]:

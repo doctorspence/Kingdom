@@ -45,7 +45,7 @@ const STRIKE_TIME := 0.12
 ## Where things sit in the hands (measured, tests/measure_hand_items.gd): the shield's
 ## front face is on the back-of-hand side (-X) of the left hand; a blade runs along the
 ## hand's +Z with its flat facing along the fingers (+Y), its axis this far off the wrist.
-const SHIELD_FACE := Vector3(-0.13, 0.13, 0.0)
+const SHIELD_FACE := Vector3(-0.20, 0.13, 0.0)
 const SHIELD_NORMAL := Vector3(-1.0, 0.0, 0.0)
 const BLADE_AXIS := Vector3(-0.042, 0.13, 0.0)
 ## Where along the blade it meets the shield (m from the hand).

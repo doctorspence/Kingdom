@@ -1,7 +1,8 @@
 extends Node
 ## Pictures of the Vanguard's base look (assets/characters/hero/hero_vanguard.gd). Not a pass/fail check.
 ## Run windowed: Godot_console.exe --path . --resolution 1280x720 --script res://tests/run.gd -- visual_vanguard [sheet...]
-## Sheets: stand (all sides, close-ups), move (running and fighting), armor (armor worn over the look).
+## Sheets: stand (all sides, close-ups), move (running and fighting), armor (armor worn over the look),
+## shield (each shield held, from the front, from behind and above).
 ## Pictures: user://shots/vanguard_<sheet>.png
 
 const CELL := Vector2i(440, 720)
@@ -45,7 +46,7 @@ func _run() -> void:
 	cam.current = true
 	var sheets: Array = OS.get_cmdline_user_args().slice(1)
 	if sheets.is_empty():
-		sheets = ["stand", "move", "armor"]
+		sheets = ["stand", "move", "armor", "shield"]
 	if "stand" in sheets:
 		var cm := _hero([], true)
 		await _pose(cm, &"Idle", 0.5)
@@ -57,7 +58,7 @@ func _run() -> void:
 		_save("stand", 5)
 	if "move" in sheets:
 		var cm := _hero([], true)
-		for a in ["Jog_Fwd", "Sprint", "Sword_Attack"]:
+		for a in ["Jog_Fwd", "Sprint", "Sword_Attack", "Crouch_Fwd", "Walk", "Sitting_Idle"]:
 			var length := cm.anim_length(StringName(a))
 			for k in [[0.1, 40.0], [0.35, -140.0], [0.6, 90.0], [0.85, 0.0]]:
 				await _pose(cm, StringName(a), length * k[0])
@@ -73,6 +74,17 @@ func _run() -> void:
 			cm.queue_free()
 			await _frames(2)
 		_save("armor", 6)
+	if "shield" in sheets:
+		for id in ["round_wood", "buckler", "kite", "iron", "bronze", "steel"]:
+			var cm := _hero([], false)
+			cm.attach_to_hand(CLASS.weapon.visual_scene.instantiate(), "r")
+			cm.attach_to_hand(load("res://data/shields/shield_%s.tres" % id).visual_scene.instantiate(), "l")
+			for k in [[&"Sword_Idle", 0.5, 40.0], [&"ual2/Idle_Shield", 0.5, 0.0], [&"ual2/Idle_Shield", 0.5, 120.0], [&"Jog_Fwd", 0.2, 60.0], [&"Jog_Fwd", 0.2, 200.0], [&"Idle", 0.5, 170.0]]:
+				await _pose(cm, k[0], k[1])
+				await _shot(k[2], 3.6, 1.0, 26.0)
+			cm.queue_free()
+			await _frames(2)
+		_save("shield", 6)
 	get_tree().quit()
 
 
