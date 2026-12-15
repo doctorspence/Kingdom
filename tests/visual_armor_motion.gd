@@ -8,6 +8,10 @@ const SETS := {
 	"plate": ["item_platebody", "item_plate_legs"],
 	"leather": ["item_leather_body", "item_leather_breeches", "item_leather_gloves", "item_leather_boots"],
 	"wizard": ["item_wizard_hat", "item_wizard_robe_top", "item_wizard_robe_bottom", "item_wizard_cloak"],
+	"mystic_hat": ["item_mystic_hat", "item_mystic_robe_top", "item_mystic_robe_skirt", "item_mystic_gloves", "item_mystic_shoes"],
+	# "monk..." = over the Mystic's base look (brown robe, bare body under it)
+	"monk": [],
+	"monk_legs": ["item_leather_breeches"],
 }
 const SLOT := {1: "head", 3: "chest", 5: "legs", 4: "hands", 6: "feet", 7: "cloak"}
 const ANIMS := ["Jog_Fwd", "Sprint", "Sword_Attack"]
@@ -47,7 +51,7 @@ func _run() -> void:
 		cm.add_child((load("res://assets/characters/mannequin/UAL1_Standard.glb") as PackedScene).instantiate())
 		world.add_child(cm)
 		cm.set_body(false)
-		cm.set_outfit(true, false)
+		cm.set_outfit(true, false, "mystic" if set_name.begins_with("monk") else "outcast")
 		for id in SETS[set_name]:
 			var item: ItemData = load("res://data/items/armor/%s.tres" % id)
 			cm.set_armor(SLOT[item.slot], item.model_scene)
@@ -66,6 +70,7 @@ func _run() -> void:
 				await RenderingServer.frame_post_draw
 				var img := get_viewport().get_texture().get_image()
 				img.convert(Image.FORMAT_RGB8)
+				img.resize(CELL.y * img.get_width() / img.get_height(), CELL.y)   # the whole body, at any window size
 				var c := Vector2i(img.get_width() / 2, img.get_height() / 2)
 				sheet.blit_rect(img, Rect2i(c - CELL / 2, CELL), Vector2i(col * CELL.x, row * CELL.y))
 			cm.hold(false)

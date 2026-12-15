@@ -236,7 +236,7 @@ The classic set is now real armor, built with the character kit (`assets/charact
 - **Slender body:** the slender body wears the older Wizard / Leather pieces as stand-ins until it gets its own fit.
 - **Not done yet:**
   - None of these items drop, sell or start on a character yet.
-  - The set has not been checked while running.
+  - While running, the trailing boot comes out through the back of the robe skirt.
 
 ## 6d. The Mystic's base look: the monk robe (2026-12-10)
 
@@ -258,5 +258,9 @@ Pictures are in `ingame/base_*.png`.
 - **Pictures:** `tests/run.gd -- visual_armor_fit <tag> monk` (also `monk_chest`, `monk_legs`, `monk_leather`, `monk_plate`).
 - **Not done:**
   - The female body still wears the Outcast clothes as a Mystic.
-  - The bare torso's paint is rough: it shows painted stripes.
-  - The robe has not been checked while running.
+  - While running, the boot of the trailing leg still comes out through the back of the robe (the blue robe skirt too).
+- **Fixed 2026-12-15:**
+  - The stripes on the bare chest were the robe's own soft shadow painted on the skin. Pieces in `hero_mystic.gd AO_GROUPS` now keep their shadows to themselves, and the chest has its own paint (`bare_torso` in `bandit_paint.gd`).
+  - The bare body poked through the robe while running. It is now hidden until the robe is off (`hero_mystic.gd UNDER`).
+  - Both robes follow the shins more at the back (`hero_armor.gd robe_weights`).
+- **Motion pictures:** `tests/run.gd -- visual_armor_motion <tag> monk`. Some cells come out empty, with any armor set: a fault in the picture test, not the armor.

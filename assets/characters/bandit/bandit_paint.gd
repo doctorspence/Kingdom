@@ -14,6 +14,7 @@ const BRUSH := 0.007
 ## style: [family, base colour]
 const STYLES := {
 	"skin": ["skin", Color(0.63, 0.465, 0.325)],
+	"bare_torso": ["skin", Color(0.63, 0.465, 0.325)],   # a bare chest, with its muscles painted on
 	"hand": ["skin", Color(0.57, 0.41, 0.285)],
 	"finger": ["skin", Color(0.58, 0.42, 0.29)],
 	"face": ["face", Color(0.67, 0.495, 0.35)],
@@ -94,11 +95,14 @@ const RUST := Color(0.400, 0.190, 0.080)
 ## `opts` (Harl): "dust" = hands black with mineral dust, "scars" = a scarred face, "marks" =
 ## how far the black marks have run up his left arm (1 = forearm, 2 = to the face), and
 ## "glow" = true to also paint what gives off light, returned in opts["glow_image"].
+## opts "ao_groups": {piece group: name} keeps those pieces' soft shadows apart from the rest, for
+## clothes that come off (else the body under them keeps their shadow painted on). "spots" (0..1) fades the dirt and red blotches on bare skin.
 static func bake(m, size: int, separate := false, colors := {}, patches := true, opts := {}) -> Image:
 	var occluders := {}
 	var points := {}
+	var apart: Dictionary = opts.get("ao_groups", {})
 	for c in m.charts:
-		var key: String = c.group if separate else "all"
+		var key: String = c.group if separate else apart.get(c.group, "all")
 		if not points.has(key):
 			points[key] = PackedVector3Array()
 		for t in c.tris:
@@ -121,7 +125,7 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 		light.resize(size * size * 4)
 	var nz := _Noise.new()
 	for c in m.charts:
-		var ao = occluders[c.group if separate else "all"]
+		var ao = occluders[c.group if separate else apart.get(c.group, "all")]
 		var style: Array = STYLES[c.style].duplicate()
 		if colors.has(c.style):
 			style[1] = colors[c.style]
@@ -266,10 +270,24 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 
 	match family:
 		"skin", "face":
+			var spots: float = opts.get("spots", 1.0) if family == "skin" else 1.0
 			col = col * (1.0 + 0.05 * soft + 0.025 * stroke)
-			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35)
+			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35 * spots)
 			var grime := smoothstep(0.35, 0.75, nz.blob(p, 0.03, 9.0))
-			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3))
+			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3 * spots))
+			if name_ == "bare_torso" and p.z > 0.0:
+				var b := Vector3(absf(p.x), p.y, p.z)
+				var shade := _line(b, Vector2(0.020, 1.505), Vector2(0.115, 1.520), 0.012) * 0.30   # under the collarbone
+				shade = maxf(shade, _line(b, Vector2(0.012, 1.318), Vector2(0.085, 1.308), 0.016) * 0.50)   # under the chest
+				shade = maxf(shade, _line(b, Vector2(0.085, 1.308), Vector2(0.140, 1.350), 0.016) * 0.50)
+				shade = maxf(shade, _line(b, Vector2(0.0, 1.440), Vector2(0.0, 1.060), 0.011) * 0.35)   # breastbone and belly line
+				shade = maxf(shade, _line(b, Vector2(0.030, 1.255), Vector2(0.095, 1.205), 0.013) * 0.28)   # the ribs' edge
+				shade = maxf(shade, _line(b, Vector2(0.0, 1.092), Vector2(0.0, 1.084), 0.010) * 0.75)   # navel
+				col = _mix(col, Color(0.36, 0.22, 0.145), shade)
+				var light := 1.0 - smoothstep(0.3, 1.0, Vector2((b.x - 0.075) / 0.070, (b.y - 1.385) / 0.050).length())
+				col = _mix(col, Color(0.76, 0.56, 0.40), light * 0.30)
+				var nip := 1.0 - smoothstep(0.006, 0.012, Vector2(b.x - 0.090, b.y - 1.350).length())
+				col = _mix(col, Color(0.42, 0.235, 0.165), nip * 0.75)
 			if name_ == "finger" or name_ == "hand":
 				# knuckles and dirty nails
 				var x := absf(p.x)

@@ -244,8 +244,10 @@ static func _robe_skirt(m) -> void:
 
 
 static func robe_weights(p: Vector3) -> Dictionary:
-	var legs := clampf((1.0 - p.y) / 0.25, 0.0, 1.0) * 0.85
-	var calf := clampf((0.55 - p.y) / 0.35, 0.0, 1.0) * 0.45
+	var legs := clampf((1.0 - p.y) / 0.25, 0.0, 1.0) * 0.92
+	# the back follows the shins more than the front, so a heel kicked up behind lifts the cloth
+	var back := smoothstep(0.06, -0.12, p.z)
+	var calf := clampf((0.60 - p.y) / 0.30, 0.0, 1.0) * lerpf(0.45, 0.90, back)
 	var left := clampf(0.5 + p.x / 0.14, 0.0, 1.0)
 	var out := {"pelvis": 1.0 - legs}
 	for pair in [["thigh_l", (1.0 - calf) * left], ["thigh_r", (1.0 - calf) * (1.0 - left)], ["calf_l", calf * left], ["calf_r", calf * (1.0 - left)]]:

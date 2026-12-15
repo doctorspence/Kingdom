@@ -109,7 +109,13 @@ static func _keeps_hair(nodes: Variant) -> bool:
 static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "outcast") -> bool:
 	look = _worn_look(look, female)
 	if look != "outcast" or has_hero(female):
-		var map: Dictionary = HeroParts.PIECES if look == "outcast" else (load(LOOKS[look][1]) as GDScript).PIECES
+		var map: Dictionary = HeroParts.PIECES
+		if look != "outcast":
+			var builder: GDScript = load(LOOKS[look][1])
+			map = builder.PIECES
+			# bare skin stays hidden while the clothing over it is still on
+			if builder.UNDER.has(piece) and not is_hidden(builder.UNDER[piece], female, worn, look):
+				return true
 		for slot: String in map.get(piece, []):
 			if worn.has(slot) and not (piece == "hair" and _keeps_hair(worn[slot])):
 				return true

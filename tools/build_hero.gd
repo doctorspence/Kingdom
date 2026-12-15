@@ -37,7 +37,7 @@ func _run() -> void:
 	var m = Mesh_.new()
 	builder.build(m)
 	m.pack(ATLAS)
-	var img: Image = Paint.bake(m, ATLAS, false, colors, true)
+	var img: Image = Paint.bake(m, ATLAS, false, colors, true, {"ao_groups": builder.AO_GROUPS, "spots": 0.3} if look != "male" else {})
 	var tex_path := DIR + "textures/%s.png" % fname
 	img.save_png(tex_path)
 	print("painted in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))

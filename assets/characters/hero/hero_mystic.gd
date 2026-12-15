@@ -22,6 +22,13 @@ const PIECES := {
 	"robe": ["chest", "legs"], "shoes": ["feet"],
 }
 
+## bare piece -> the clothing that covers it: it shows only once that is off, so no skin can poke
+## through the robe while running.
+const UNDER := {"torso": "robe", "braies": "robe", "legs": "robe"}
+
+## Pieces that come off keep their soft shadows to themselves, so none is painted on the bare body.
+const AO_GROUPS := {"robe": "robe", "braies": "braies"}
+
 ## Brown undyed wool, a darker hem, a hemp rope, linen braies; hair and face as the Outcast.
 static func colors() -> Dictionary:
 	var c: Dictionary = Parts.COLORS.duplicate()
@@ -84,7 +91,7 @@ static func _bare_torso(m) -> void:
 	var rings := []
 	for y in [0.96, 1.05, 1.15, 1.24, 1.33, 1.41, 1.47, 1.52, 1.552]:
 		rings.append(Shape.torso_ring(y, -0.002, 14))
-	m.loft("skin", rings, Shape.torso_weights)
+	m.loft("bare_torso", rings, Shape.torso_weights)
 	for s in [1.0, -1.0]:
 		var caps := []
 		for r in [[0.125, 1.420, -0.040, 0.070, 0.074], [0.190, 1.434, -0.058, 0.080, 0.080], [0.250, 1.440, -0.065, 0.068, 0.070], [0.310, 1.441, -0.068, 0.058, 0.060]]:
