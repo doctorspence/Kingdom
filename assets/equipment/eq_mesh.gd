@@ -16,11 +16,14 @@ var skin_power := 3.0
 var weight_src := {}
 var weight_query := Callable()
 var weight_sigma := 0.035
+## +1 / -1 while building one leg: its triangles copy weights only from that leg of the body (+X / -X), so a
+## wide trouser leg is never pulled along by the other foot. 0 = the whole body.
+var side := 0
 
 
 func _surf(mat: Material) -> Dictionary:
 	if not _s.has(mat):
-		_s[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array()}
+		_s[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "d": PackedInt32Array()}
 	return _s[mat]
 
 
@@ -43,6 +46,7 @@ func tri(mat: Material, a: Vector3, b: Vector3, c: Vector3, inside: Vector3, na 
 	else:
 		s.v.append_array([a, b, c])
 		s.n.append_array([na, nb, nc] if smooth else [fnorm, fnorm, fnorm])
+	s.d.append_array([side, side, side])
 
 
 func quad(mat: Material, a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3) -> void:
@@ -183,8 +187,9 @@ func finish() -> ArrayMesh:
 		if not skin_bones.is_empty():
 			var bones := PackedInt32Array()
 			var weights := PackedFloat32Array()
-			for p in s.v:
-				var w := _transfer(p) if not weight_src.is_empty() else _weights(p)
+			for i in s.v.size():
+				var p: Vector3 = s.v[i]
+				var w := _transfer(p, s.d[i]) if not weight_src.is_empty() else _weights(p)
 				bones.append_array(w[0])
 				weights.append_array(w[1])
 			arr[Mesh.ARRAY_BONES] = bones
@@ -232,8 +237,10 @@ func _weights(p: Vector3) -> Array:
 	return [bones, weights]
 ## Weights copied from the body mesh with a Gaussian blend of every body vertex near the point, so a
 ## piece bends exactly like the body under it, with smooth weights (no sawtooth hems at the joints).
-func _transfer(p: Vector3) -> Array:
+func _transfer(p: Vector3, leg := 0) -> Array:
 	var q: Vector3 = weight_query.call(p) if weight_query.is_valid() else p
+	if leg != 0:
+		q.x = leg * maxf(q.x * leg, 0.02)
 	var sv: PackedVector3Array = weight_src.v
 	var sw: PackedFloat32Array = weight_src.w
 	var sb: PackedInt32Array = weight_src.b
@@ -244,6 +251,8 @@ func _transfer(p: Vector3) -> Array:
 	var nearest := -1
 	var nearest_d := 1e9
 	for i in sv.size():
+		if leg != 0 and sv[i].x * leg < 0.0:
+			continue
 		var d := q.distance_squared_to(sv[i])
 		if d < nearest_d:
 			nearest_d = d
@@ -282,6 +291,7 @@ func finish_painted(style_of: Callable, size: int) -> Dictionary:
 	var P := PackedVector3Array()
 	var N := PackedVector3Array()
 	var S := PackedInt32Array()
+	var D := PackedInt32Array()
 	var names: Array = []
 	for mat in _s:
 		var s: Dictionary = _s[mat]
@@ -294,6 +304,7 @@ func finish_painted(style_of: Callable, size: int) -> Dictionary:
 			si = names.size() - 1
 		P.append_array(s.v)
 		N.append_array(s.n)
+		D.append_array(s.d)
 		for t in s.v.size() / 3:
 			S.append(si)
 	var baked: Dictionary = Paint.bake(P, N, S, names, size)
@@ -304,8 +315,9 @@ func finish_painted(style_of: Callable, size: int) -> Dictionary:
 	arr[Mesh.ARRAY_TEX_UV] = baked.uv
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
-	for p in P:
-		var w := _transfer(p) if not weight_src.is_empty() else _weights(p)
+	for i in P.size():
+		var p := P[i]
+		var w := _transfer(p, D[i]) if not weight_src.is_empty() else _weights(p)
 		bones.append_array(w[0])
 		weights.append_array(w[1])
 	arr[Mesh.ARRAY_BONES] = bones
@@ -328,3 +340,4 @@ func add_sculpt(mesh: ArrayMesh, zone: Callable) -> void:
 		for k in 3:
 			s.v.append(v[idx[t + k]])
 			s.n.append(n[idx[t + k]])
+			s.d.append(side)

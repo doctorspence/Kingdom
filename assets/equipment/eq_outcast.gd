@@ -106,11 +106,39 @@ static func _keeps_hair(nodes: Variant) -> bool:
 	return true
 
 
+## The bare body under every look (hero_bare.gd). Its sections join the outfit as "bare_<section>".
+const Bare := preload("res://assets/characters/hero/hero_bare.gd")
+const BARE_SCENE := "res://assets/characters/hero/hero_bare.scn"
+
+
+static func _with_bare(pieces: Dictionary) -> Dictionary:
+	if ResourceLoader.exists(BARE_SCENE):
+		var bare := _scene_parts(BARE_SCENE)
+		for section in bare:
+			pieces["bare_" + section] = bare[section]
+	return pieces
+
+
+## A bare section shows where armor has taken the clothes off and does not cover the section itself
+## (set_armor notes what it covers in the meta "covers").
+static func _bare_hidden(section: String, worn: Dictionary, builder: GDScript) -> bool:
+	for slot in worn:
+		for n in worn[slot]:
+			if is_instance_valid(n) and section in n.get_meta("covers", []):
+				return true
+	for slot: String in builder.BARE.get(Bare.PIECES[section], []):
+		if worn.has(slot):
+			return false
+	return true
+
+
 ## Whether an outfit piece is hidden while the armor slots in `worn` are filled.
 static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "outcast") -> bool:
 	look = _worn_look(look, female)
 	if look != "outcast" or has_hero(female):
 		var map: Dictionary = HeroParts.PIECES
+		if piece.begins_with("bare_"):
+			return _bare_hidden(piece.trim_prefix("bare_"), worn, load(LOOKS[look][1]) if look != "outcast" else HeroParts)
 		if look != "outcast":
 			var builder: GDScript = load(LOOKS[look][1])
 			map = builder.PIECES
@@ -130,14 +158,14 @@ static func parts(female: bool, look := "outcast") -> Dictionary:
 	look = _worn_look(look, female)
 	if look != "outcast":
 		if not _cache.has(look):
-			_cache[look] = _scene_parts(LOOKS[look][0])
+			_cache[look] = _with_bare(_scene_parts(LOOKS[look][0]))
 		return _cache[look]
 	if _cache.has(female):
 		return _cache[female]
 	var skin := A.make_skin()
 	var out := {}
 	if has_hero(female):
-		out = _scene_parts(HERO_SCENE)
+		out = _with_bare(_scene_parts(HERO_SCENE))
 		_cache[female] = out
 		return out
 	if has_model(female):

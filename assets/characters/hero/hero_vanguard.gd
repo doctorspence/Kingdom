@@ -15,10 +15,14 @@ const Parts := preload("res://assets/characters/hero/hero_parts.gd")
 
 ## piece -> the armor slots that hide it ([] = always shows).
 const PIECES := {
-	"head": [], "skin": [], "arms": [], "hands": ["hands"], "hair": ["head"], "scalp": ["head"],
+	"head": [], "skin": ["chest"], "arms": ["chest"], "hands": ["hands", "chest"], "hair": ["head"], "scalp": ["head"],
 	"surcoat": ["chest"], "shoulders": ["chest"], "tail": ["chest"], "collar": ["chest"], "mail": ["chest"], "skirts": ["chest", "legs"],
 	"vambraces": ["hands", "chest"], "trousers": ["legs"], "thighs": ["legs"], "boots": ["feet"],
 }
+
+## Which armor slots take the clothes off each part of the bare body (hero_bare.gd). His gauntlets come
+## off with the coat, so they never clash with another armor's sleeves and bracers.
+const BARE := {"upper": ["chest"], "lower": ["legs"], "hands": ["chest"]}
 
 ## bare piece -> the clothing that covers it: it shows only once that is off.
 const UNDER := {"arms": "mail", "thighs": "skirts"}

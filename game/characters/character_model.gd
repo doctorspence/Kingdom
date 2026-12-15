@@ -893,6 +893,11 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		var src := mi as MeshInstance3D
 		var n := MeshInstance3D.new()
 		n.name = "Armor_" + slot
+		if inst.get_meta("kit", "") == "hero":
+			n.set_meta(&"soft", true)
+		if src.name == &"Mantle":
+			n.set_meta(&"mantle", true)   # a hood's shoulder cape (tools/build_hero_armor.gd)
+		n.set_meta(&"covers", Outcast.Bare.covers(slot, scene.resource_path))
 		n.mesh = src.mesh
 		n.skin = src.skin
 		_skeleton.add_child(n)
@@ -954,6 +959,12 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 
 
 func _refresh_outfit() -> void:
+	# a hood's shoulder cape goes over the leather and cloth chest pieces it was cut for: class clothes have
+	# a collar or cape there already, and mail and plate are thicker than it
+	var soft: bool = _armor.get("chest", []).any(func(c): return is_instance_valid(c) and c.has_meta(&"soft"))
+	for n in _armor.get("head", []):
+		if is_instance_valid(n) and n.has_meta(&"mantle"):
+			n.visible = _outfit.is_empty() or soft
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look)
 		for n in _outfit[piece]:

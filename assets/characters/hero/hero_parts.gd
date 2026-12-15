@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## Unlike a bandit, the player is split into pieces so armor can replace them cleanly: every piece is
 ## its own mesh, and CharacterModel hides a piece while armor covers it (PIECES says which slots do).
-## Nothing is built under the clothes, so there is no hidden skin to poke through anything.
+## The body under the clothes is hero_bare.gd, shared by every class; it shows only where the clothes are
+## off and the armor leaves it open, so there is no hidden skin to poke through anything.
 ##
 ## What it wears (the Outcast sheet, docs/concept/outcast_male_sheet.webp): a laced linen shirt with
 ## rolled sleeves and a shirt tail, leather bracers over wrapped forearms, dark wool trousers, cuffed
@@ -23,10 +24,13 @@ const HeroHair := preload("res://assets/characters/hero/hero_hair.gd")
 
 ## piece -> the armor slots that hide it ([] = always shows).
 const PIECES := {
-	"head": [], "skin": [], "hands": ["hands"], "hair": ["head"], "beard": [],
+	"head": [], "skin": ["chest"], "hands": ["hands"], "hair": ["head"], "beard": [],
 	"shirt": ["chest"], "bracers": ["hands", "chest"], "belt": ["chest"], "cloak": ["chest", "cloak"],
 	"trousers": ["legs"], "boots": ["feet"],
 }
+
+## Which armor slots take the clothes off each part of the bare body (hero_bare.gd).
+const BARE := {"upper": ["chest"], "lower": ["legs"]}
 
 ## The Outcast's colours, as overrides of bandit_paint.gd STYLES.
 const COLORS := {

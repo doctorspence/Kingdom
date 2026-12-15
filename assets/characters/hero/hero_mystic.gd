@@ -3,8 +3,7 @@ extends RefCounted
 ## dressed in a plain 12th-century monk's robe of undyed brown wool, tied with a rope, with no hood
 ## or hat.
 ##
-## Unlike the Outcast, a bare body is built under the robe: skin torso and shoulders, bare legs and
-## short linen braies. The robe hides as soon as chest or leg armor goes on, so armor covers the
+## The bare body under the robe is hero_bare.gd, shared by every class. The robe hides as soon as chest or leg armor goes on, so armor covers the
 ## body instead of sitting over the robe. tools/build_hero.gd -- mystic builds hero_mystic.scn.
 
 const Shape := preload("res://assets/characters/bandit/bandit_shape.gd")
@@ -17,17 +16,17 @@ const HA := preload("res://assets/characters/hero/hero_armor.gd")
 
 ## piece -> the armor slots that hide it ([] = always shows).
 const PIECES := {
-	"head": [], "skin": [], "hands": ["hands"], "hair": ["head"], "beard": [],
-	"torso": ["chest"], "braies": ["legs"], "legs": ["legs"],
+	"head": [], "skin": ["chest", "legs"], "hands": ["hands"], "hair": ["head"], "beard": [],
 	"robe": ["chest", "legs"], "shoes": ["feet"],
 }
 
-## bare piece -> the clothing that covers it: it shows only once that is off, so no skin can poke
-## through the robe while running.
-const UNDER := {"torso": "robe", "braies": "robe", "legs": "robe"}
+## Which armor slots take the clothes off each part of the bare body (hero_bare.gd).
+const BARE := {"upper": ["chest", "legs"], "lower": ["chest", "legs"]}
+
+const UNDER := {}
 
 ## Pieces that come off keep their soft shadows to themselves, so none is painted on the bare body.
-const AO_GROUPS := {"robe": "robe", "braies": "braies"}
+const AO_GROUPS := {"robe": "robe"}
 
 ## Brown undyed wool, a darker hem, a hemp rope, linen braies; hair and face as the Outcast.
 static func colors() -> Dictionary:
@@ -61,16 +60,6 @@ static func build(m) -> void:
 	Hair._beard(m)
 	m.density = 1.0
 
-	# --- the bare body, seen only once armor has taken the robe's place
-	m.group = "torso"
-	_bare_torso(m)
-	m.group = "legs"
-	var first: int = m.charts.size()
-	for s in [1.0, -1.0]:
-		Clothes._leg(m, s)
-	_restyle(m, first, "skin")
-	m.group = "braies"
-	_braies(m)
 	m.group = "shoes"
 	for s in [1.0, -1.0]:
 		Clothes._boot(m, s, "cuffed")
@@ -78,36 +67,6 @@ static func build(m) -> void:
 	# --- the robe
 	m.group = "robe"
 	_robe(m)
-
-
-static func _restyle(m, first: int, style: String) -> void:
-	for i in range(first, m.charts.size()):
-		m.charts[i].style = style
-
-
-## The bare chest and shoulders: the torso's own shape (a hair inside the robe) and the shoulder
-## caps the arms (Body._arm, from |x| 0.30) do not reach.
-static func _bare_torso(m) -> void:
-	var rings := []
-	for y in [0.96, 1.05, 1.15, 1.24, 1.33, 1.41, 1.47, 1.52, 1.552]:
-		rings.append(Shape.torso_ring(y, -0.002, 14))
-	m.loft("bare_torso", rings, Shape.torso_weights)
-	for s in [1.0, -1.0]:
-		var caps := []
-		for r in [[0.125, 1.420, -0.040, 0.070, 0.074], [0.190, 1.434, -0.058, 0.080, 0.080], [0.250, 1.440, -0.065, 0.068, 0.070], [0.310, 1.441, -0.068, 0.058, 0.060]]:
-			caps.append(Shape.arm_ring(s, r[0], r[1], r[2], r[3], r[4], 8))
-		m.loft("skin", caps, Shape.arm_weights)
-
-
-## Short linen braies: the hips (Clothes._trousers) and the tops of the thighs.
-static func _braies(m) -> void:
-	Clothes._trousers(m)
-	for s in [1.0, -1.0]:
-		var thigh: String = Shape.sided("thigh", s)
-		var rings := []
-		for r in [[0.955, 0.086, -0.008, 0.095, 0.110], [0.880, 0.090, -0.007, 0.100, 0.106], [0.800, 0.094, -0.006, 0.097, 0.102]]:
-			rings.append(Clothes.Mesh_.ring(Vector3(r[1] * s, r[0], r[2]), Vector3.RIGHT, Vector3.BACK, r[3], r[4], 9, 2.3, -PI * 0.5))
-		m.loft("trousers", rings, [{"pelvis": 0.5, thigh: 0.5}, {"pelvis": 0.2, thigh: 0.8}, {"pelvis": 0.08, thigh: 0.92}])
 
 
 ## The habit: one long wool robe to the ankles, full sleeves to the wrist that widen a little, a round

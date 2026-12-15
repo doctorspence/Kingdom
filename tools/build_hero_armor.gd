@@ -27,6 +27,29 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## A hood's shoulder cape is its own mesh ("Mantle"): CharacterModel wears it only over the
+## leather and cloth chest pieces built here; class clothes have a collar or cape of their own there.
+const MANTLE := "_mantle"
+
+func _split_mantles(m) -> void:
+	for i in m.charts.size():
+		var c: Dictionary = m.charts[i]
+		if not String(c.group).ends_with("_hood"):
+			continue
+		var low := []
+		var high := []
+		for t in c.tris:
+			(low if maxf(t[0].p.y, maxf(t[1].p.y, t[2].p.y)) < 1.555 and t[0].p.y + t[1].p.y + t[2].p.y < 4.56 else high).append(t)
+		c.tris = high
+		if low.is_empty():
+			continue
+		var d := c.duplicate()
+		d.group = String(c.group) + MANTLE
+		d.tris = low
+		m.charts.append(d)
+	m.charts = m.charts.filter(func(c): return not c.tris.is_empty())
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var all := sets()
@@ -62,6 +85,7 @@ func _run() -> void:
 		var mat_path := "%sMaterials/hero_%s.tres" % [OUT, set_name]
 		ResourceSaver.save(mat, mat_path, ResourceSaver.FLAG_CHANGE_PATH)
 		mat.take_over_path(mat_path)
+		_split_mantles(m)
 		# the hood shrinks with the head it covers (bandit_body.gd HEAD_SCALE)
 		m.scale_bone("Head", Body.HEAD_PIVOT, Body.HEAD_SCALE)
 		var meshes: Dictionary = m.meshes(ATLAS, mat, bones)
@@ -76,6 +100,13 @@ func _run() -> void:
 			mi.name = "Mesh"
 			mi.mesh = meshes[piece]
 			mi.skin = skin
+			if meshes.has(piece + MANTLE):
+				var cape := MeshInstance3D.new()
+				cape.name = "Mantle"
+				cape.mesh = meshes[piece + MANTLE]
+				cape.skin = skin
+				root.add_child(cape)
+				cape.owner = root
 			# a hat sits on the hair instead of hiding it (eq_outcast.gd is_hidden)
 			if piece in HA.KEEP_HAIR:
 				mi.mesh.set_meta("keep_hair", true)
