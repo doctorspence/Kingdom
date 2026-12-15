@@ -44,6 +44,8 @@ func _run() -> void:
 	cam.fov = 28
 	world.add_child(cam)
 	cam.current = true
+	# the camera jumps between shots: smoothing would leave it on its way, looking at nothing
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for set_name in SETS:
 		if only != "" and set_name != only:
 			continue

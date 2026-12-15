@@ -61,6 +61,7 @@ const STYLES := {
 	"hood_lining": ["flat", Color(0.075, 0.064, 0.044)],
 	"mask": ["cloth", Color(0.188, 0.118, 0.078)],
 	"cloak": ["cloth", Color(0.250, 0.238, 0.158)],
+	"robe_lining": ["cloth", Color(0.200, 0.190, 0.126)],   # the inner walls of a long robe (hero_armor.gd)
 	"quiver": ["leather", Color(0.330, 0.200, 0.105)],
 	"arrow_shaft": ["flat", Color(0.390, 0.280, 0.160)],
 	"fletch": ["flat", Color(0.610, 0.600, 0.555)],
@@ -129,6 +130,8 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 		var style: Array = STYLES[c.style].duplicate()
 		if colors.has(c.style):
 			style[1] = colors[c.style]
+		# two linings lie against each other: baked shadow would turn them black, so they get an even one
+		var lining: bool = c.style == "robe_lining"
 		for t in c.tris:
 			var ua: Vector2 = c.org + t[0].uv * c.k
 			var ub: Vector2 = c.org + t[1].uv * c.k
@@ -167,7 +170,7 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 						w2 /= s
 					var p: Vector3 = t[0].p * w0 + t[1].p * w1 + t[2].p * w2
 					var uv: Vector2 = t[0].uv * w0 + t[1].uv * w1 + t[2].uv * w2
-					var col := _paint(c.style, style, p, nrm, uv, c.size, ao.occlusion(p, nrm), nz, patches, opts)
+					var col := _paint(c.style, style, p, nrm, uv, c.size, 0.8 if lining else ao.occlusion(p, nrm), nz, patches, opts)
 					var o := idx * 4
 					if glows:
 						var g := _glow(c.style, p, nz, opts)

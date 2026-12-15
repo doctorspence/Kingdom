@@ -123,7 +123,7 @@ const KEEP_HAIR := ["mystic_hat"]
 ## Mystic blue wool, a darker skirt, undyed linen trim, a brown sash and brown leather.
 const MYSTIC_COLORS := {
 	"tunic": Color(0.200, 0.300, 0.500), "sleeve": Color(0.205, 0.305, 0.505),
-	"cloak": Color(0.160, 0.245, 0.410),
+	"cloak": Color(0.160, 0.245, 0.410), "robe_lining": Color(0.130, 0.200, 0.335),
 	"hood_up": Color(0.195, 0.295, 0.490), "cowl": Color(0.190, 0.288, 0.480), "hood": Color(0.190, 0.288, 0.480),
 	"hood_edge": Color(0.640, 0.595, 0.480),
 	"mask": Color(0.290, 0.225, 0.175),
@@ -233,22 +233,82 @@ static func _robe_skirt(m) -> void:
 		[1.030, 0.152, 0.112, -0.120], [0.950, 0.182, 0.128, -0.142], [0.860, 0.206, 0.140, -0.156],
 		[0.700, 0.218, 0.154, -0.170], [0.500, 0.230, 0.168, -0.186], [0.300, 0.244, 0.182, -0.202], [0.130, 0.258, 0.196, -0.216],
 	]
-	var rings := []
-	for r in rows:
-		rings.append(_oval(r[0], r[1], r[2], r[3], 20))
-	m.loft("cloak", rings, robe_weights)
+	_slit_skirt(m, "cloak", rows)
 	var hem := []
 	for r in [[0.190, 0.252, 0.190, -0.210, 0.004], [0.188, 0.254, 0.192, -0.212, 0.009], [0.128, 0.260, 0.198, -0.218, 0.009], [0.124, 0.256, 0.194, -0.214, 0.0]]:
-		hem.append(_oval(r[0], r[1] + r[4], r[2] + r[4], r[3] - r[4], 20))
-	m.loft("hood_edge", hem, robe_weights)
+		hem.append(_slit_oval(r[0], r[1] + r[4], r[2] + r[4], r[3] - r[4], 20))
+	m.loft("hood_edge", hem, robe_weights, {"closed": false})
+
+
+## Where the slit up the back of a long robe ends (just under the seat).
+const SLIT_TOP := 0.74
+
+
+## A long skirt from rows of [height, half width, front z, back z], slit up the back below SLIT_TOP so
+## each half moves with its own leg and a heel kicked up behind does not go through the cloth.
+static func _slit_skirt(m, style: String, rows: Array) -> void:
+	var rings := []
+	for k in rows.size() - 1:
+		# extra rings round the knees, where the cloth has to bend
+		var steps := 4 if rows[k + 1][0] < 0.65 and rows[k][0] > 0.35 else 1
+		for i in steps:
+			var t := float(i) / steps
+			var r := []
+			for j in 4:
+				r.append(lerpf(rows[k][j], rows[k + 1][j], t))
+			rings.append(_slit_oval(r[0], r[1], r[2], r[3], 20))
+	var last: Array = rows[rows.size() - 1]
+	rings.append(_slit_oval(last[0], last[1], last[2], last[3], 20))
+	m.loft(style, rings, robe_weights, {"closed": false})
+	# the lining: a wall of cloth inside each half, from the front to the slit, so a leg is wrapped all
+	# round and nobody sees into the robe through the slit
+	for side in [1.0, -1.0]:
+		var wall := []
+		for i in 10:
+			var y := lerpf(SLIT_TOP + 0.03, last[0], i / 9.0)
+			var k := 0
+			while k < rows.size() - 2 and rows[k + 1][0] > y:
+				k += 1
+			var t: float = (rows[k][0] - y) / (rows[k][0] - rows[k + 1][0])
+			var front := lerpf(rows[k][2], rows[k + 1][2], t) - 0.004
+			var back := lerpf(rows[k][3], rows[k + 1][3], t)
+			var line := []
+			for j in 7:
+				var u := j / 6.0
+				line.append(Vector3(side * lerpf(0.004, _slit_gap(y), u), y, lerpf(front, back, u)))
+			wall.append(line)
+		m.loft("robe_lining", wall, robe_weights, {"closed": false, "inside": Vector3(side * 0.1, 0.42, 0.0)})
+
+
+static func _slit_gap(y: float) -> float:
+	return 0.018 * clampf((SLIT_TOP - y) / 0.6, 0.0, 1.0)
+
+
+## _oval, but open at the back: the gap is nothing at SLIT_TOP and under two centimeters a side at the hem.
+static func _slit_oval(y: float, hw: float, front: float, back: float, n: int) -> Array:
+	var gap := _slit_gap(y)
+	var cz := (front + back) * 0.5
+	var hd := (front - back) * 0.5
+	var out := []
+	for i in n + 1:
+		var a := PI + TAU * i / n
+		var sn := sin(a)
+		var cs := cos(a)
+		var x := signf(sn) * pow(absf(sn), 0.8) * hw
+		if i == 0 or i == n:
+			x = -gap if i == 0 else gap
+		out.append(Vector3(x, y, cz + signf(cs) * pow(absf(cs), 0.8) * hd))
+	return out
 
 
 static func robe_weights(p: Vector3) -> Dictionary:
-	var legs := clampf((1.0 - p.y) / 0.25, 0.0, 1.0) * 0.92
+	var low := smoothstep(SLIT_TOP, 0.50, p.y)
 	# the back follows the shins more than the front, so a heel kicked up behind lifts the cloth
 	var back := smoothstep(0.06, -0.12, p.z)
-	var calf := clampf((0.60 - p.y) / 0.30, 0.0, 1.0) * lerpf(0.45, 0.90, back)
-	var left := clampf(0.5 + p.x / 0.14, 0.0, 1.0)
+	var legs := clampf((1.0 - p.y) / 0.25, 0.0, 1.0) * lerpf(0.92, 1.0, low * back)
+	var calf := lerpf(clampf((0.60 - p.y) / 0.30, 0.0, 1.0) * 0.45, smoothstep(0.62, 0.44, p.y), back)
+	# the two halves part along the slit: below it each side belongs to one leg only
+	var left := clampf(0.5 + p.x / lerpf(0.14, 0.003, low * back), 0.0, 1.0)
 	var out := {"pelvis": 1.0 - legs}
 	for pair in [["thigh_l", (1.0 - calf) * left], ["thigh_r", (1.0 - calf) * (1.0 - left)], ["calf_l", calf * left], ["calf_r", calf * (1.0 - left)]]:
 		if legs * pair[1] > 0.001:
