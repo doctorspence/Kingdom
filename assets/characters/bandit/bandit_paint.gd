@@ -75,6 +75,12 @@ const STYLES := {
 	"coat_trim": ["leather", Color(0.245, 0.175, 0.115)],
 	"mail": ["mail", Color(0.300, 0.295, 0.290)],
 	"mail_skirt": ["mail", Color(0.270, 0.262, 0.255)],
+	# the Vanguard (hero_vanguard.gd): oiled mail, kept steel, a stained undyed surcoat with grey edges
+	"hauberk": ["mail", Color(0.400, 0.402, 0.408)],
+	"steel": ["metal", Color(0.375, 0.382, 0.395)],
+	"brass": ["metal", Color(0.420, 0.320, 0.170)],
+	"surcoat": ["cloth", Color(0.520, 0.492, 0.425)],
+	"surcoat_trim": ["cloth", Color(0.290, 0.300, 0.320)],
 	"blackstone": ["blackstone", Color(0.042, 0.036, 0.052)],
 	"wax": ["flat", Color(0.720, 0.650, 0.470)],
 	"flame": ["flame", Color(1.000, 0.720, 0.260)],
@@ -390,6 +396,10 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 					var edge := maxf(absf(pa.x) - 0.030, absf(pa.y) - 0.024)
 					if edge > 0.0 and fposmod(pa.x + pa.y, 0.013) < 0.006:
 						col = Color(0.60, 0.49, 0.30)
+			elif name_ == "surcoat":
+				# old washed-in grime: grey clouds, then brown road dirt climbing from the hem
+				col = _mix(col, Color(0.300, 0.295, 0.285), smoothstep(-0.05, 0.75, nz.blob(Vector3(p.x, p.y * 0.55, p.z), 0.17, 141.0)) * 0.62)
+				col = _mix(col, Color(0.245, 0.205, 0.150), smoothstep(0.62, 0.30, p.y + 0.07 * soft + 0.02 * dab) * 0.60)
 			elif name_ == "sleeve":
 				col = _mix(col, col * 0.62, smoothstep(size.y - 0.032, size.y, uv.y))
 				col = _mix(col, col * 1.35, _stitch(uv, size.y - 0.045) * 0.7)
@@ -420,7 +430,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			var ring := smoothstep(0.16, 0.30, d) * smoothstep(0.62, 0.46, d)
 			col = col * (1.0 + 0.08 * soft + 0.06 * stroke) * (0.42 + 0.80 * ring)
 			col = _mix(col, Color(0.66, 0.65, 0.62), ring * smoothstep(0.0, -0.35, q.y) * 0.55)
-			col = _mix(col, RUST * 0.9, smoothstep(0.3, 0.75, nz.blob(p, 0.05, 111.0)) * 0.55)
+			col = _mix(col, RUST * 0.9, smoothstep(0.3, 0.75, nz.blob(p, 0.05, 111.0)) * (0.12 if name_ == "hauberk" else 0.55))
 		"blackstone":
 			col = col * (1.0 + 0.18 * soft + 0.10 * stroke)
 			col = _mix(col, Color(0.20, 0.19, 0.25), smoothstep(0.35, 0.95, n.y * 0.6 + n.z * 0.5 + n.x * 0.2) * 0.75)
@@ -494,7 +504,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.10 * soft + 0.08 * stroke)
 			col = _mix(col, Color(0.74, 0.72, 0.66), smoothstep(0.55, 1.0, n.y + n.z * 0.25) * 0.32)
 			var rust := smoothstep(0.22, 0.62, nz.blob(p, 0.022, 51.0) + dab * 0.25 - n.y * 0.18)
-			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else 0.4))
+			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else (0.10 if name_ in ["steel", "brass"] else 0.4)))
 		"blade":
 			var x := absf(p.x)
 			col = col * (1.0 + 0.08 * soft + 0.04 * stroke)

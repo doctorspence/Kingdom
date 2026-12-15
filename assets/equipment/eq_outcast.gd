@@ -74,9 +74,10 @@ static func has_hero(female: bool) -> bool:
 
 ## Class base looks other than the Outcast (owner 2026-12-10): look -> [scene, piece map]. The broad
 ## body wears them; the slender body keeps the Outcast clothes until she has her own.
-const LOOKS := {"mystic": ["res://assets/characters/hero/hero_mystic.scn", "res://assets/characters/hero/hero_mystic.gd"]}
+const LOOKS := {"mystic": ["res://assets/characters/hero/hero_mystic.scn", "res://assets/characters/hero/hero_mystic.gd"],
+		"vanguard": ["res://assets/characters/hero/hero_vanguard.scn", "res://assets/characters/hero/hero_vanguard.gd"]}
 ## Which classes start in which look (anything else: the Outcast).
-const CLASS_LOOK := {&"class_lamplighter": "mystic"}
+const CLASS_LOOK := {&"class_lamplighter": "mystic", &"class_bulwark": "vanguard"}
 
 
 ## The base look for a class id ("outcast" when it has none of its own).
