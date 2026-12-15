@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_huhuc"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_m3n8d"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_cnudc"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="4_4lj1m"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_mace.tres" id="5_pg048"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_round_shield.tres" id="6_gy77d"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_shield.scn" id="7_bud16"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_sergeant.scn" id="8_hb2n4"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="9_dc2jd"]
+
+[resource]
+script = ExtResource("9_dc2jd")
+id = &"look_zealot_sergeant_iron_mace"
+outfit = ExtResource("8_hb2n4")
+main_hand = ExtResource("5_pg048")
+off_hand = ExtResource("6_gy77d")
+off_hand_scene = ExtResource("7_bud16")
+chest = ExtResource("1_huhuc")
+hands = ExtResource("3_cnudc")
+legs = ExtResource("4_4lj1m")
+feet = ExtResource("2_m3n8d")

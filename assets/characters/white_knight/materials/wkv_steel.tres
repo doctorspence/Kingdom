@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_steel.png" id="1_5jen3"]
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_steel_n.png" id="2_tte56"]
+
+[resource]
+resource_name = "wkv_steel"
+cull_mode = 2
+albedo_color = Color(0.74, 0.73, 0.72, 1)
+albedo_texture = ExtResource("1_5jen3")
+metallic = 0.7
+roughness = 0.36
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_tte56")
+texture_filter = 5

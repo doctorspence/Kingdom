@@ -15,6 +15,7 @@ func _ready() -> void:
 	for m in find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).visible = false
 	set_armor("white_knight", OUTFIT)
+	stow_places = {"r": "hip", "l": "back_point"}
 	if holds_crossbow and _skeleton:
 		var hold := CrossbowHold.new()
 		hold.name = "CrossbowHold"
@@ -22,3 +23,15 @@ func _ready() -> void:
 			_skeleton.add_child(hold)
 		else:
 			hold.free()
+
+
+var _outfit_path := OUTFIT.resource_path
+
+
+func wear_outfit(scene: PackedScene) -> void:
+	_outfit_path = scene.resource_path
+	set_armor("white_knight", scene)
+
+
+func outfit_path() -> String:
+	return _outfit_path

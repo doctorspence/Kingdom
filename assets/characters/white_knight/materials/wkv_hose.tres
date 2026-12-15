@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_linen.png" id="1_6fw2q"]
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_linen_n.png" id="2_a8qdb"]
+
+[resource]
+resource_name = "wkv_hose"
+cull_mode = 2
+albedo_color = Color(0.15, 0.18, 0.25, 1)
+albedo_texture = ExtResource("1_6fw2q")
+metallic_specular = 0.3
+roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_a8qdb")
+texture_filter = 5

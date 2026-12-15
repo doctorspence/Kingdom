@@ -92,12 +92,13 @@ func _run() -> void:
 		e.queue_free()
 	await _frames(3)
 
-	# Knights: behind the shield, no taunts.
+	# Knights: behind the shield (or ready with a two-handed sword), no taunts.
 	await _go_to(Vector3(0, 0.05, 0))
 	var knights: Array[Enemy] = []
 	for i in 4:
 		var a := TAU * i / 4.0
-		knights.append(await _add("zealot", Vector3(cos(a), 0, sin(a)) * 4.0))
+		knights.append(await _add("zealot", Vector3(cos(a), 0, sin(a)) * 4.0, [0, 2, 1, 6][i]))
+	_check("two Knights with shields, two with two-handed swords", knights.map(func(e: Enemy) -> bool: return e.fight.has_shield) == [true, true, false, false])
 	for e in knights:
 		e._aggro(player, false)
 	var taunted := false
@@ -155,8 +156,9 @@ func _run() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
-func _add(kind: String, at: Vector3) -> Enemy:
+func _add(kind: String, at: Vector3, look := -1) -> Enemy:
 	var e := (load("res://game/enemies/%s.tscn" % kind) as PackedScene).instantiate() as Enemy
+	e.net_look = look
 	e.position = at
 	_arena.add_child(e, true)
 	await _frames(1)

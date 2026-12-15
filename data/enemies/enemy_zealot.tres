@@ -1,5 +1,21 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://d1shiowtt3r5s"]
 
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_white_knight_steel_sword.tres" id="look_0"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_plate_steel_2h_sword.tres" id="look_1"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_plate_steel_mace.tres" id="look_2"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_brigandine_steel_mace.tres" id="look_3"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_brigandine_steel_sword.tres" id="look_4"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_checker_steel_sword.tres" id="look_5"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_checker_steel_2h_sword.tres" id="look_6"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_brown_iron_2h_sword.tres" id="look_7"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_brown_iron_sword.tres" id="look_8"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_sergeant_axe.tres" id="look_9"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_sergeant_iron_mace.tres" id="look_10"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_kettle_iron_sword.tres" id="look_11"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_kettle_axe.tres" id="look_12"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_mantle_iron_mace.tres" id="look_13"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_zealot_mantle_steel_sword.tres" id="look_14"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="look_script"]
 [ext_resource type="Script" uid="uid://b8jqp5schkco6" path="res://game/enemies/enemy_data.gd" id="1_enemy"]
 [ext_resource type="Script" uid="uid://c7ne42mtltp52" path="res://game/combat/attack_data.gd" id="2_attack"]
 [ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/steel_sword.scn" id="3_weapon"]
@@ -104,3 +120,4 @@ scale = 1.05
 weapon_scene = ExtResource("3_weapon")
 offhand_scene = ExtResource("5_shield")
 call_family = &"white_knights"
+looks = Array[ExtResource("look_script")]([ExtResource("look_0"), ExtResource("look_1"), ExtResource("look_2"), ExtResource("look_3"), ExtResource("look_4"), ExtResource("look_5"), ExtResource("look_6"), ExtResource("look_7"), ExtResource("look_8"), ExtResource("look_9"), ExtResource("look_10"), ExtResource("look_11"), ExtResource("look_12"), ExtResource("look_13"), ExtResource("look_14")])

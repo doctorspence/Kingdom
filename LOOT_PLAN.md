@@ -23,6 +23,9 @@ Open any of the `.tres` files in the Godot inspector to change it. `tools/build_
 
 The game finds the file by the id written inside the enemy's data file (`enemy_id`), which isn't always the file name: `enemy_marauder.tres` is `enemy_dark_ages_marauder`. An enemy without a loot file still uses its old `loot_table`, so a newly added enemy never breaks; `enemy_loot_check` fails until it gets one.
 
+## Enemies that don't all look the same (2026-12-15)
+The White Knight Zealot, Crossbowman, Cleanser and Recruit each have several **looks** (`data/enemy_looks/`, class `EnemyLook`): an outfit plus the weapon, shield and armor items it carries. The host gives every one that spawns the look least like anyone near it. A look swaps the gear slots of the enemy's loot file for its own, so a Knight with a mace can drop that mace and never a sword; chances, coins and materials still come from the enemy's own file. Who wears and carries what is the `WHO` table in `tools/make_wk_look_data.gd` (run it after changing a row, and after `make_zone_enemies.gd`, which clears the lists). Gear the game has no item for yet (helms, the quilted coat, the red coat of plates, crossbows) can't drop. Check: `tests/wk_looks_check.gd`.
+
 ## Each enemy's file
 - **Kind**: Humanoid or Creature. Creatures can't have gear, and the roll ignores gear for them anyway.
 - **Tier**: Ordinary, Elite (named) or Boss. Picks the chances from the rules file.

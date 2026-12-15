@@ -152,6 +152,17 @@ var _engaged := false
 var _adds: Array[Node] = []
 ## Boss: true while it is fighting (shared so fog gates and bars work for everyone).
 var net_engaged := false
+## Which of data.looks it wears (-1 = its kind has none, or not told yet). The host picks, so a
+## squad isn't copies of one man (pick_look); everyone else is told with the spawn.
+var net_look := -1:
+	set(v):
+		var changed := v != net_look
+		net_look = v
+		if changed and is_node_ready():
+			_wear_look()
+			_arm()
+var look: EnemyLook
+var _base_data: EnemyData  # data as in its file, before a look armed it
 ## How much balance it has lost (0 = steady, 1 = about to break), shared for the HUD.
 var net_balance := 0.0
 var _dodge_left := 0.0   # seconds left in a dodge roll (untouchable while > 0)
@@ -222,13 +233,11 @@ func _ready() -> void:
 	model.scale = Vector3.ONE * data.scale
 	if model.audio:
 		model.audio.voice = &"boss" if data.boss else (&"beast" if "hound" in String(data.id) else &"raider")
-	if data.weapon_scene:
-		_weapon = data.weapon_scene.instantiate()
-		model.attach_to_hand(_weapon, "r")
-	if data.offhand_scene:
-		model.attach_to_hand(data.offhand_scene.instantiate(), "l")
-	if data.weapon_scene:
-		model.guard_style = _guard_style()
+	_base_data = data
+	if net_look < 0 and not data.looks.is_empty() and _is_host():
+		net_look = pick_look(data.looks, global_position, self, get_tree())
+	_wear_look()
+	_arm()
 	post = EnemyPost.new(self)
 	fight = EnemyFight.new(self)
 	rivals = EnemyRivals.new(self)
@@ -238,6 +247,45 @@ func _ready() -> void:
 	max_poise = data.poise
 	_reset()
 	net_pos = global_position
+
+
+## Put on the clothes of its look, and take that look's weapon and shield into its data.
+func _wear_look() -> void:
+	if net_look < 0 or net_look >= _base_data.looks.size():
+		return
+	look = _base_data.looks[net_look]
+	data = look.arm(_base_data)
+	model.wear_outfit(look.outfit)
+	if data.offhand_scene == null and "2h" in data.weapon_scene.resource_path.get_file():
+		model.stow_places = {"r": "back_sword", "l": "back"}   # too long for the hip
+
+
+## Weapon and shield into its hands.
+func _arm() -> void:
+	model.clear_hands()
+	_weapon = null
+	if data.weapon_scene:
+		_weapon = data.weapon_scene.instantiate()
+		model.attach_to_hand(_weapon, "r")
+	if data.offhand_scene:
+		model.attach_to_hand(data.offhand_scene.instantiate(), "l")
+	if data.weapon_scene:
+		model.guard_style = _guard_style()
+	if fight:
+		fight.has_shield = data.offhand_scene != null
+
+
+## What it is dressed in, to compare with others (pick_look).
+func outfit_key() -> String:
+	if look:
+		return look.outfit.resource_path
+	return model.outfit_path()
+
+
+## What it carries and can drop (null: no loot file, the old loot table is used).
+func loot() -> EnemyLoot:
+	var carried := ItemDB.enemy_loot(data.id)
+	return look.loot(carried) if look and carried else carried
 
 
 func _is_host() -> bool:
@@ -2385,3 +2433,36 @@ func _in_arena(p: Node3D) -> bool:
 			if room.contains(p.global_position):
 				return true
 	return not found
+
+
+## How far round an enemy a matching look counts (metres), and how quickly it stops mattering.
+const LOOK_NEAR := 45.0
+const LOOK_FADE := 12.0
+
+
+## Which of `looks` to wear at `where`: the one least like anybody already standing near.
+static func pick_look(looks: Array[EnemyLook], where: Vector3, me: Node, tree: SceneTree) -> int:
+	var best := 0
+	var best_score := INF
+	var others: Array[Array] = []   # [outfit path, weapon path, nearness]
+	for n in tree.get_nodes_in_group(&"enemies"):
+		var e := n as Enemy
+		if e == null or e == me or e.is_queued_for_deletion() or e.model == null:
+			continue
+		var dist := e.global_position.distance_to(where)
+		if dist < LOOK_NEAR:
+			others.append([e.outfit_key(), e.data.weapon_scene.resource_path if e.data.weapon_scene else "", exp(-dist / LOOK_FADE)])
+	for i in looks.size():
+		var score := randf() * 0.02
+		var held := ""
+		if not looks[i].keep_main_hand:
+			held = (looks[i].main_hand_scene if looks[i].main_hand_scene else looks[i].main_hand.weapon.visual_scene).resource_path
+		for o in others:
+			if o[0] == looks[i].outfit.resource_path:
+				score += 10.0 * float(o[2])
+			if held != "" and o[1] == held:
+				score += 1.0 * float(o[2])
+		if score < best_score:
+			best_score = score
+			best = i
+	return best

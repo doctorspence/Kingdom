@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_platebody.tres" id="1_8oe2e"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="2_wykfp"]
+[ext_resource type="Resource" path="res://data/items/armor/item_plate_legs.tres" id="3_iehbi"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_2h_sword.tres" id="4_cpiyy"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_plate.scn" id="5_hkuks"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="6_smpmb"]
+
+[resource]
+script = ExtResource("6_smpmb")
+id = &"look_zealot_plate_steel_2h_sword"
+outfit = ExtResource("5_hkuks")
+main_hand = ExtResource("4_cpiyy")
+chest = ExtResource("1_8oe2e")
+hands = ExtResource("2_wykfp")
+legs = ExtResource("3_iehbi")

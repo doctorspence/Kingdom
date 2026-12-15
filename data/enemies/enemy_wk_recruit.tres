@@ -1,5 +1,10 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_recruit_recruit_iron_sword.tres" id="look_0"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_recruit_levy_axe.tres" id="look_1"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_recruit_sergeant_iron_mace.tres" id="look_2"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_recruit_kettle_iron_sword.tres" id="look_3"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="look_script"]
 [ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_jxgni"]
 [ext_resource type="Resource" path="res://data/loot/loot_highcrown.tres" id="2_1825l"]
 [ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_000po"]
@@ -73,3 +78,4 @@ body_tint = Color(0.42, 0.34, 0.26, 1)
 scale = 1.08
 weapon_scene = ExtResource("4_4b3j2")
 call_family = &"white_knights"
+looks = Array[ExtResource("look_script")]([ExtResource("look_0"), ExtResource("look_1"), ExtResource("look_2"), ExtResource("look_3")])

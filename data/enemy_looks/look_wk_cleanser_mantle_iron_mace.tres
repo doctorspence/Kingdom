@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_1a6pb"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_w04pg"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="3_ddbi8"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="4_dwkxc"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_mace.tres" id="5_1fj8n"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_mantle.scn" id="6_g1k1b"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="7_y1qb7"]
+
+[resource]
+script = ExtResource("7_y1qb7")
+id = &"look_wk_cleanser_mantle_iron_mace"
+outfit = ExtResource("6_g1k1b")
+keep_off_hand = true
+main_hand = ExtResource("5_1fj8n")
+chest = ExtResource("1_1a6pb")
+hands = ExtResource("3_ddbi8")
+legs = ExtResource("4_dwkxc")
+feet = ExtResource("2_w04pg")

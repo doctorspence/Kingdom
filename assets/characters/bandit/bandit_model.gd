@@ -34,15 +34,29 @@ func _ready() -> void:
 
 
 func _wear() -> void:
-	# the plain mannequin under the clothes isn't needed
+	var looks: Array[PackedScene] = [outfit]
+	looks.append_array(other_outfits)
+	var who := get_parent().name if get_parent() else name
+	wear_outfit(looks[posmod(String(who).hash(), looks.size())])
+
+
+var _outfit_path := ""
+
+
+func outfit_path() -> String:
+	return _outfit_path
+
+
+func wear_outfit(scene: PackedScene) -> void:
+	if _skeleton == null:
+		return
+	# the plain mannequin under the clothes (or the clothes before these) isn't needed
 	for m in _meshes:
 		m.visible = false
 		m.queue_free()
 	_meshes.clear()
-	var looks: Array[PackedScene] = [outfit]
-	looks.append_array(other_outfits)
-	var who := get_parent().name if get_parent() else name
-	var inst: Node = looks[posmod(String(who).hash(), looks.size())].instantiate()
+	_outfit_path = scene.resource_path
+	var inst: Node = scene.instantiate()
 	_shield_back = inst.get_meta(&"shield_back", _shield_back)
 	for src in inst.find_children("*", "MeshInstance3D", true, false):
 		var n := MeshInstance3D.new()
@@ -59,7 +73,7 @@ func _wear() -> void:
 
 ## Where a calm bandit's gear hangs. The base model's places suit most of it; the round shield
 ## goes flat on the back, the crossbow hangs nose-down at the left hip (the quiver has the back),
-## and an axe hangs with its blade up.
+## and an axe hangs with its blade up (CharacterModel does that).
 func _stow_holder(side: String) -> BoneAttachment3D:
 	if _stow_holders.has(side) and is_instance_valid(_stow_holders[side]):
 		return _stow_holders[side]
@@ -71,13 +85,6 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 		var facing := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))   # the shield's face looks backward
 		# spine_02, not spine_03: it keeps the shield closer to the back when sitting
 		spot = [&"spine_02", Transform3D(facing, Vector3(0.0, 1.19, _shield_back) - facing * Gear.SHIELD_CENTRE)]
-	elif side == "r" and _hand_items.has("r") and (_hand_items["r"] as Node).has_meta(&"blade_up_on_hip"):
-		# on the hip like a sword, but with the blade turned up so the head clears the ground
-		var axe_holder := super._stow_holder(side)
-		if axe_holder:
-			var hung: Transform3D = axe_holder.get_meta(&"stow")
-			axe_holder.set_meta(&"stow", hung * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
-		return axe_holder
 	else:
 		return super._stow_holder(side)
 	var bone := _skeleton.find_bone(spot[0])

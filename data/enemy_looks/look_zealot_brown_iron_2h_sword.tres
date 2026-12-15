@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_gnpg6"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_onosa"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_eoef2"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="4_a8i3b"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_2h_sword.tres" id="5_gff2q"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_brown.scn" id="6_agnnq"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="7_mna7p"]
+
+[resource]
+script = ExtResource("7_mna7p")
+id = &"look_zealot_brown_iron_2h_sword"
+outfit = ExtResource("6_agnnq")
+main_hand = ExtResource("5_gff2q")
+chest = ExtResource("1_gnpg6")
+hands = ExtResource("3_eoef2")
+legs = ExtResource("4_a8i3b")
+feet = ExtResource("2_onosa")
