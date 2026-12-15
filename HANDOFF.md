@@ -11,6 +11,7 @@
 KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScript), host-and-play for 1-10 players, Souls-style combat plus a WoW-style hotbar. The owner has no coding experience.
 
 ## Where we are
+- 2026-12-15 · Witch-Hunter walk test. Reshaped the slopes between landmarks, rebuilt Terrain3D and added violet night clouds, moonlight and stars. Godot 4.7.2 passed 12 landmark jumps and opened the map. All 2,006 road samples retained their heights. Captured night views. The builder reported a missing camera and cleanup warnings.
 
 - **Everything synced to GitHub `main` for ChatGPT (2026-12-13, owner asked in chat):** all the uncommitted local work was committed (Witch-Hunter world test with the Terrain3D plugin, ladder reach, enemy reflex block/dodge, combat and Mystic robe changes, lantern fog fix, itch.io media) and merged with `main` (intro reshoot); `main` now holds it all. New `AGENTS.md`: the start-here page for ChatGPT, Codex and other assistants. Big intro videos in `exports/` stay local (ignored). Import check clean. **Known:** `combat_check` failed 2 at first; fixed 2026-12-14: the duel setup turns off the random enemy reflex block/roll, and the red-attack read check draws 300 times (60 was flaky); passes. Other branches not in `main`: `release-build`, `claude/stream-zones`, `claude/crossroads-shrine-polish-b748fa`, `claude/shield-throw-start`, `claude/intro-loads-zones` (local only), and Codex's `codex/kingdom-stability` (in progress).
 

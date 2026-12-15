@@ -11,10 +11,10 @@ const FADE := 0.12                         # rain strength change per second
 var raining := false
 var time_name := "night"
 const TIMES := {
-	"night": {"amb": Color(0.42, 0.47, 0.53), "ambient": 1.35, "fog": Color(0.25, 0.28, 0.31), "exposure": 1.1,
-		"zenith": Color(0.045, 0.055, 0.072), "horizon": Color(0.20, 0.225, 0.255),
-		"cloud_dark": Color(0.06, 0.07, 0.088), "cloud_light": Color(0.27, 0.30, 0.34),
-		"moon_col": Color(0.62, 0.70, 0.80), "moon": 0.6, "pitch": -28.0},
+	"night": {"amb": Color(0.36, 0.46, 0.61), "ambient": 1.35, "fog": Color(0.19, 0.25, 0.38), "exposure": 1.1,
+		"zenith": Color(0.045, 0.038, 0.115), "horizon": Color(0.21, 0.23, 0.38),
+		"cloud_dark": Color(0.065, 0.067, 0.15), "cloud_light": Color(0.32, 0.34, 0.56),
+		"moon_col": Color(0.59, 0.81, 1.0), "moon": 0.86, "pitch": -28.0},
 	"dusk": {"amb": Color(0.50, 0.46, 0.48), "ambient": 1.5, "fog": Color(0.36, 0.30, 0.30), "exposure": 1.1,
 		"zenith": Color(0.11, 0.11, 0.14), "horizon": Color(0.48, 0.34, 0.30),
 		"cloud_dark": Color(0.13, 0.11, 0.13), "cloud_light": Color(0.55, 0.38, 0.32),
@@ -80,8 +80,9 @@ func set_time(name: String) -> void:
 	_env.fog_sky_affect = 0.6
 	_env.tonemap_exposure = t["exposure"]
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 0.78
+	_env.adjustment_saturation = 0.94 if name == "night" else 0.78
 	if _sky:
+		_sky.set_shader_parameter("night", name == "night")
 		for key in ["zenith", "horizon", "cloud_dark", "cloud_light"]:
 			_sky.set_shader_parameter(key, t[key])
 	# Far mountains: darker shades of the horizon haze, nearest layer darkest.

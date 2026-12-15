@@ -1,6 +1,7 @@
 // Overcast sky of the witch-hunter zone: low, heavy, grey-green clouds that drift and boil,
 // a moon that only shows as a faint smear behind them. `storm` (0..1) darkens it for rain.
 shader_type sky;
+uniform bool night = false;
 
 uniform vec3 zenith : source_color = vec3(0.045, 0.055, 0.072);
 uniform vec3 horizon : source_color = vec3(0.200, 0.225, 0.255);
@@ -55,9 +56,22 @@ void sky() {
 	// Cloud cover blends into the haze at the horizon.
 	col = mix(col, horizon * (1.0 - storm * 0.5), 1.0 - smoothstep(0.0, 0.16, up));
 
+	if (night && up > 0.16) {
+		// Stereographic projection keeps the star field continuous overhead.
+		vec2 cell = d.xz / (1.0 + up) * 145.0;
+		float seed = hash(floor(cell));
+		vec2 offset = vec2(hash(floor(cell) + 9.0), hash(floor(cell) - 7.0));
+		float radius = length(fract(cell) - mix(vec2(0.22), vec2(0.78), offset));
+		float star = (1.0 - smoothstep(0.01, 0.145, radius)) * smoothstep(0.962, 1.0, seed);
+		col += moon_color * star * smoothstep(0.16, 0.42, up) * (1.0 - mass) * (1.0 - storm);
+	}
 	if (LIGHT0_ENABLED) {
 		float close = dot(d, LIGHT0_DIRECTION);
 		float thin = 1.0 - mass;
+		if (night) {
+			float halo = pow(max(close, 0.0), 145.0);
+			col += vec3(0.42, 0.48, 1.0) * halo * (0.08 + thin * 0.5) * (1.0 - storm);
+		}
 		col += moon_color * pow(max(close, 0.0), 40.0) * 0.18 * (0.25 + thin) * (1.0 - storm);
 	}
 	if (d.y < 0.0) {
