@@ -33,7 +33,7 @@ const AO_GROUPS := {"robe": "robe", "braies": "braies"}
 static func colors() -> Dictionary:
 	var c: Dictionary = Parts.COLORS.duplicate()
 	c.merge({
-		"tunic": Color(0.300, 0.210, 0.140), "sleeve": Color(0.305, 0.214, 0.142), "cloak": Color(0.288, 0.200, 0.133),
+		"tunic": Color(0.300, 0.210, 0.140), "sleeve": Color(0.305, 0.214, 0.142), "cloak": Color(0.288, 0.200, 0.133), "robe_lining": Color(0.236, 0.164, 0.109),
 		"hood_edge": Color(0.230, 0.160, 0.105),
 		"rope": Color(0.500, 0.420, 0.285),
 		"trousers": Color(0.560, 0.505, 0.395),
@@ -127,14 +127,11 @@ static func _robe(m) -> void:
 		[1.060, 0.164, 0.128, -0.134], [0.960, 0.192, 0.140, -0.152], [0.860, 0.212, 0.150, -0.164],
 		[0.700, 0.224, 0.162, -0.178], [0.500, 0.236, 0.176, -0.194], [0.300, 0.250, 0.190, -0.210], [0.110, 0.266, 0.204, -0.224],
 	]
-	var skirt := []
-	for r in rows:
-		skirt.append(HA._oval(r[0], r[1], r[2], r[3], 20))
-	m.loft("cloak", skirt, HA.robe_weights)
+	HA._slit_skirt(m, "cloak", rows)
 	var hem := []
 	for r in [[0.160, 0.260, 0.200, -0.220, 0.003], [0.158, 0.262, 0.202, -0.222, 0.007], [0.108, 0.268, 0.206, -0.226, 0.007], [0.104, 0.264, 0.202, -0.222, 0.0]]:
-		hem.append(HA._oval(r[0], r[1] + r[4], r[2] + r[4], r[3] - r[4], 20))
-	m.loft("hood_edge", hem, HA.robe_weights)
+		hem.append(HA._slit_oval(r[0], r[1] + r[4], r[2] + r[4], r[3] - r[4], 20))
+	m.loft("hood_edge", hem, HA.robe_weights, {"closed": false})
 	for s in [1.0, -1.0]:
 		_sleeve(m, s)
 	_rope(m)
