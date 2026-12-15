@@ -59,6 +59,7 @@ func terrain():
 	for key in ["grass","stone","mud","road"]:
 		var folder = {"stone":"cliff","road":"cobble"}.get(key,key)
 		mat.set_shader_parameter(key,load("res://assets/textures/"+folder+"/color.jpg"))
+	mat.set_shader_parameter("relief",load("res://assets/textures/cobble/normal.jpg"))
 	var land = MeshInstance3D.new()
 	land.mesh=mesh
 	land.material_override=mat
@@ -83,6 +84,10 @@ func material(id,tint,tex="",glow=0.0):
 	m.albedo_color=Color(tint)
 	if tex:
 		m.albedo_texture=load("res://assets/textures/"+tex+"/color.jpg")
+		m.normal_enabled=true
+		m.normal_texture=load("res://assets/textures/"+tex+"/normal.jpg")
+		m.normal_scale=.68
+		m.roughness=.67
 		m.uv1_triplanar=true
 		m.uv1_world_triplanar=true
 		m.uv1_scale=Vector3.ONE*.38
@@ -113,8 +118,12 @@ func flush():
 		var mesh
 		if kind=="box":
 			mesh=BoxMesh.new()
+		elif kind=="tuft":
+			mesh=tuft_mesh()
 		elif kind=="bough":
 			mesh=bough_mesh()
+		elif kind.begins_with("shale"):
+			mesh=outcrop_mesh(int(kind.substr(5)))
 		elif kind=="rock":
 			mesh=SphereMesh.new()
 			mesh.height=1
@@ -155,79 +164,409 @@ func lamp(p):
 	add_child(light)
 
 func tower(p,r,h,ruin=false):
-	part(p-Vector3.UP*2,r*2,h+2,r*2,"wall","round")
-	part(p,r*1.65,h,r*1.65,"wall","box",Vector3.ZERO,true)
-	for z in [0,h*.57,h-.7]:
-		part(p+Vector3.UP*z,r*2.22,.55,r*2.22,"trim","round")
+	part(p-Vector3.UP*3,r*2,h+3,r*2,"wall","round")
+	part(p-Vector3.UP*2,r*1.38,h+2,r*1.38,"wall","box",Vector3.ZERO,true)
+	for y in [.6,h*.56,h-1.3,h-.35]:
+		part(p+Vector3.UP*y,r*2.14,.28,r*2.14,"trim","round")
+		part(p+Vector3.UP*(y+.28),r*2.08,.12,r*2.08,"wall","round")
 	for i in 12:
 		var a=i*PI/6
 		var edge=Vector3(sin(a),0,cos(a))*r
+		var yaw=Vector3(0,a,0)
+		var q=p+edge
+		part(q+Vector3.UP*(h-1.26),.38,.98,.59,"trim","box",yaw)
 		if ruin and i%3!=1:
-			part(p+edge*.93+Vector3.UP*h,.78,1.3,.7,"wall","box",Vector3(0,a,0))
+			part(q+Vector3.UP*h,.78,1.3,.7,"wall","box",yaw)
+			part(q+Vector3.UP*(h+1.3),.92,.18,.84,"trim","box",yaw)
 		if i%2==0:
-			part(p+edge+Vector3.UP*(h-4),.44,1.85,.14,"amber" if not ruin else "roof","box",Vector3(0,a,0))
-	if not ruin:
-		part(p+Vector3.UP*h,r*2.55,r*3.8,r*2.55,"roof","cone")
-		part(p+Vector3.UP*(h+r*3.7),.17,1.9,.17,"trim")
-		part(p+Vector3.UP*(h+r*3.7+1),1.2,.16,.17,"trim")
+			_lancet(q+Vector3.UP*(h-4.8),a,.89,2.42,not ruin and i%6!=4)
+			if h>12:
+				_lancet(q+Vector3.UP*(h*.56-3),a,.61,1.85,i%4==0 and not ruin)
+		else:
+			part(q-Vector3.UP,.33,h-.3,.38,"trim","box",yaw)
+			part(q+Vector3.UP*.35,.61,1.25,.7,"wall","box",yaw)
+	if ruin:
+		return
+	var top=p+Vector3.UP*h
+	var height=r*3.62
+	part(top,r*2.52,height*.52,r*2.52,"roof","cone")
+	part(top+Vector3.UP*.4,r*2.02,height,r*2.02,"roof","cone")
+	for i in 3:
+		var width=r*(2.1-i*.52)
+		part(top+Vector3.UP*(.43+height*.26*i),width,.13,width,"trim","round")
+	_finial(top+Vector3.UP*(height+.18))
+	if h>=20:
+		for i in 4:
+			var a=(i+.5)*PI*.5
+			var q=top+Vector3(sin(a)*r,-2,cos(a)*r)
+			part(q,1.25,4,1.25,"wall","round")
+			part(q+Vector3.UP*1.3,1.48,.29,1.48,"trim","round")
+			part(q+Vector3.UP*3.7,1.58,.31,1.58,"trim","round")
+			part(q+Vector3.UP*4,1.85,4.5,1.85,"roof","cone")
+			_finial(q+Vector3.UP*8.36)
+
+func _finial(p):
+	part(p,.14,1.7,.14,"trim","round")
+	part(p+Vector3.UP*.34,.44,.68,.44,"trim","rock")
+	part(p+Vector3.UP*1.26,.96,.11,.12,"trim")
+
+# Glazing sits in a deep, hooded recess with a slender dividing bar.
+func _lancet(p,a,w,h,lit):
+	var front=Vector3(sin(a),0,cos(a))
+	var side=Vector3(cos(a),0,-sin(a))
+	var yaw=Vector3(0,a,0)
+	part(p,w,h,.23,"roof","box",yaw)
+	part(p+front*.11+Vector3.UP*.1,w*.65,h-.18,.06,"amber" if lit else "roof","box",yaw)
+	part(p+front*.17,w*.09,h,.09,"trim","box",yaw)
+	part(p+front*.16+Vector3.UP*(h*.71),w,.1,.12,"trim","box",yaw)
+	part(p+front*.12,w*1.43,.15,.43,"trim","box",yaw)
+	for s in [-1,1]:
+		part(p+front*.11+side*w*.5*s,.12,h,.23,"trim","box",yaw)
+		var peak=p+side*w*.27*s+Vector3.UP*(h+w*.26-.08)
+		part(peak,w*.89,.16,.38,"trim","box",Vector3(0,a,-s*.81))
 
 func portal(p):
+	# Two circular arcs meet at the crown. Fill the spandrels behind the stone ribs.
+	var spring=3.6
+	var radius=5.0
 	for s in [-1,1]:
-		part(p+Vector3(3.5*s,-2,0),2,10,3,"wall","box",Vector3.ZERO,true)
-		part(p+Vector3(s*1.4,5.4,0),4,.7,3,"trim","box",Vector3(0,0,-s*.73))
-		lamp(p+Vector3(3*s,0,2))
-	part(p+Vector3.UP*7.6,9,2,3,"wall")
-	for i in 6:
-		part(p+Vector3(i*1.6-4,9.6,0),.9,1,.95,"trim")
+		part(p+Vector3(3.5*s,-3,0),2,11.35,3,"wall","box",Vector3.ZERO,true)
+		for i in 20:
+			var x=(i+.5)*.125
+			var y=spring+sqrt(radius*radius-pow(x+2.5,2))
+			part(p+Vector3(s*x,y,0),.127,8.4-y,3,"wall")
+		for face in [-1,1]:
+			for layer in 2:
+				var z=(1.52+layer*.24)*face
+				var offset=.12+layer*.37
+				var jamb=p+Vector3(s*(2.5+offset),0,z)
+				part(jamb-Vector3.UP,.38,spring+1,.46,"trim","round")
+				part(jamb-Vector3.UP,.58,1.79,.6,"wall")
+				part(jamb+Vector3.UP*(spring-.23),.65,.29,.58,"wall")
+				for i in 12:
+					var angle=(i+.5)*PI/36
+					var q=p+Vector3(s*((radius+offset)*cos(angle)-2.5),spring+(radius+offset)*sin(angle),z)
+					part(q-Vector3.UP*.25,.43,.5,.49,"trim" if layer==0 else "wall","box",Vector3(0,0,s*angle))
+		lamp(p+Vector3(3.12*s,0,2.48))
+		for x in [1.55,3.15]:
+			part(p+Vector3(s*x,8.42,1.59),.38,.91,.5,"trim")
+	part(p+Vector3.UP*8.33,9,1.38,3,"wall")
+	part(p+Vector3.UP*9.24,9.5,.35,4.23,"trim")
+	part(p+Vector3(0,7.65,1.94),.88,1.35,.6,"trim")
+	part(p+Vector3(0,8.1,2.25),.4,.4,.1,"amber","box",Vector3(0,0,PI*.25))
+	for i in 7:
+		var q=p+Vector3((i-3)*1.35,9.71,1.43)
+		part(q,.78,1,.83,"wall")
+		part(q+Vector3.UP,.96,.17,1.02,"trim")
+
+func _rose_window(p,r):
+	# Discs face the approach. Raised stone spokes divide the glass into petals.
+	for layer in [["trim",2.16],["roof",1.96],["amber",1.76],["trim",.63],["amber",.38]]:
+		part(p-Vector3.UP*.09,r*layer[1],.18,r*layer[1],layer[0],"round",Vector3(PI*.5,0,0))
+		p+=Vector3.BACK*.07
+	for i in 12:
+		var a=i*PI/6
+		var q=p+Vector3(cos(a),sin(a),0)*r*.59
+		part(q-Vector3.UP*.07,r*.68,.14,.29,"trim","box",Vector3(0,0,a))
+		for s in [-1,1]:
+			var tip=q+Vector3(cos(a+s*.15),sin(a+s*.15),0)*r*.21
+			part(tip-Vector3.UP*.05,r*.35,.1,.27,"trim","box",Vector3(0,0,a+s*.82))
 
 func abbey():
 	var p=spot(215,270)
 	portal(p+Vector3(0,0,15))
+	# High nave and closed gables above the open entrance.
+	part(p+Vector3(0,8.4,13),16,7.6,1.8,"wall")
+	part(p+Vector3(0,-2,-11),16,18,1,"wall","box",Vector3.ZERO,true)
+	for i in 24:
+		part(p+Vector3(0,16+i*.29,.95),16-i*.655,.3,24.9,"wall")
+	_rose_window(p+Vector3(0,14.95,14),2.72)
+	tower(p+Vector3(0,0,-14),4.1,26)
 	for s in [-1,1]:
-		tower(p+Vector3(s*6,0,15),2.6,13)
-		tower(p+Vector3(s*9,0,-9),3.3,20 if s==1 else 24)
-		part(p+Vector3(8*s,-2,0),1,15,22,"wall","box",Vector3.ZERO,true)
+		tower(p+Vector3(s*6,0,15),2.6,17)
+		tower(p+Vector3(s*10,0,-12),3.3,21 if s==1 else 24)
+		part(p+Vector3(4*s,19.18,1),11.64,.64,26.7,"roof","box",Vector3(0,0,-s*.713))
+		part(p+Vector3(8*s,15.6,1),1.65,.47,26,"trim")
+		part(p+Vector3(8*s,6,1),1,10,24,"wall")
+		# Leave the two forks through the transept open to the road.
+		for z in [-9.25,6.75]:
+			part(p+Vector3(s*8,-2,z),1,8,3.5 if z<0 else 12.5,"wall","box",Vector3.ZERO,true)
 		for i in 5:
-			var q=p+Vector3(8.7*s,0,9-i*4.5)
-			part(q,1.1,14,1.3,"trim")
-			part(q+Vector3.UP*14,2,4,2,"roof","cone")
-		for i in 3:
-			part(p+Vector3(s*(1.6+i*1.6),8,11),.76,4,.25,"amber")
-		part(p+Vector3(4*s,15.6,0),10,.65,23,"roof","box",Vector3(0,0,-s*.68))
-	part(p+Vector3(0,-1,-11),16,15,1,"wall","box",Vector3.ZERO,true)
-	tower(p+Vector3(0,0,-14),4.1,25)
-	for i in 7:
-		for s in [-1,1]:
-			part(p+Vector3(4*s,0,8-i*2.7),4,1,.6,"wood")
-	for a in [[203,224],[211,237],[215,248]]:
-		for side in [-1,1]:
-			lamp(spot(a[0]+4*side,a[1]))
+			var q=p+Vector3(s*9,0,11-i*5)
+			part(q,1.38,14.9,1.39,"trim")
+			part(q+Vector3.UP*14.9,1.85,.43,1.88,"wall")
+			part(q+Vector3.UP*15.33,2.1,4.78,2.1,"roof","spire",Vector3(0,PI*.25,0))
+			if i<4:
+				_lancet(q+Vector3(-.5*s,8.55,-2.5),s*PI*.5,1.62,4.65,true)
+		for i in 6:
+			var q=p+Vector3(4*s,0,10-i*1.79)
+			part(q,3.8,.49,.56,"wood")
+			part(q+Vector3(0,.46,.26),3.8,.59,.13,"wood")
+		_lancet(p+Vector3(s*1.35,3,-10.48),0,1.79,7,true)
+		lamp(p+Vector3(3*s,0,-8))
+		_abbey_parapet(s)
+	part(p+Vector3(0,0,-8),4.1,1.28,1.53,"wall","box",Vector3.ZERO,true)
+	part(p+Vector3(0,1.28,-8),4.56,.23,1.84,"trim")
+	part(p+Vector3(0,22.94,1),.61,.46,26.88,"trim")
+	_finial(p+Vector3(0,23.4,13.9))
+
+func _abbey_parapet(s):
+	var route=[Vector2(207,230),Vector2(211,234),Vector2(214,240),Vector2(215,245),Vector2(215,250),Vector2(215,254)]
+	for i in route.size()-1:
+		var start=route[i]+Vector2(4*s,0)
+		var end=route[i+1]+Vector2(4*s,0)
+		var yaw=Vector3(0,-atan2(end.x-start.x,end.y-start.y),0)
+		var q=spot(start.x,start.y)
+		part(q-Vector3.UP*1.5,1.2,2.98,1.2,"wall")
+		part(q+Vector3.UP*1.48,1.45,.24,1.45,"trim")
+		if i%2==0:
+			lamp(q+Vector3.UP*.47)
+		var steps=ceili(start.distance_to(end))
+		for j in steps:
+			var v=start.lerp(end,(j+.5)/steps)
+			q=spot(v.x,v.y)
+			part(q-Vector3.UP*2,.78,3,.99,"wall","box",yaw)
+			part(q+Vector3.UP,.98,.22,1.07,"trim","box",yaw)
 
 
-func house(p,h):
-	part(p-Vector3.UP*2,7,h+2,7,"plaster","box",Vector3.ZERO,true)
-	for j in [0,3.2,h-.35]:
-		part(p+Vector3.UP*j,7.4,.32,7.4,"wood")
+func house(p,h,style=0):
+	# A stone ground storey carries the overhanging timber frame.
+	var rise=[4.1,5.4,3.7,4.8][style%4]
+	var finish=["limewash","plaster","ochre"][style%3]
+	var slate="slate" if style%3 else "roof"
+	var side=1 if style%2 else -1
+	part(p-Vector3.UP*2,6.6,5.24,6.6,"wall","box",Vector3.ZERO,true)
+	part(p+Vector3.UP*3.2,7,h-3.2,7,finish,"box",Vector3.ZERO,true)
+	for j in [.05,3.15,h-.25]:
+		var width=6.92 if j<1 else 7.42
+		part(p+Vector3.UP*j,width,.28,width,"trim" if j<1 else "wood")
+	for i in 24:
+		part(p+Vector3.UP*(h+i*rise/24.),7*(1-i/24.),rise/24.,7,finish)
+	var pitch=atan2(rise,3.5)
+	var length=4.24/cos(pitch)
 	for s in [-1,1]:
-		part(p+Vector3(s*1.95,h+1.7,0),5.9,.42,8.4,"roof","box",Vector3(0,0,-s*.78))
-		for i in [-3.48,-1.18,1.18,3.48]:
-			part(p+Vector3(i,0,s*3.55),.21,h,.22,"wood")
-			part(p+Vector3(s*3.55,0,i),.22,h,.21,"wood")
-		for i in [-2.3,2.3]:
-			for z in [1.25,4.55]:
-				part(p+Vector3(i,z+.51,s*3.56),1.35,.1,.17,"wood")
-				part(p+Vector3(s*3.56,z+.51,i),.17,.1,1.35,"wood")
-				for k in [-.29,.29]:
-					part(p+Vector3(i+k,z,s*3.54),.36,1.12,.1,"amber" if s*i>0 or z<2 else "roof")
-					part(p+Vector3(s*3.54,z,i+k),.1,1.12,.36,"amber" if s*i<0 or z>2 else "roof")
-		part(p+Vector3(0,3.15,s*4.2),5,.26,1.5,"wood")
-		for j in 11:
-			part(p+Vector3(j*.48-2.4,3.4,s*4.87),.09,.92,.09,"wood")
-		part(p+Vector3(0,4.28,s*4.87),5,.12,.14,"wood")
-		part(p+Vector3(0,0,s*3.56),1.65,2.65,.2,"wood")
-	for i in 12:
-		part(p+Vector3(0,h+i*.3,0),7-i*.58,.32,7,"plaster")
-	part(p+Vector3(2,h,1),.88,4.7,.85,"wall")
+		var tilt=Vector3(0,0,-s*pitch)
+		var roof=p+Vector3(s*2.12,h+rise*(1-2.12/3.5),0)
+		part(roof,length+.18,.32,8.5,slate,"box",tilt)
+		for z in [-4.24,4.24]:
+			part(roof+Vector3(0,-.12,z),length+.34,.4,.2,"wood","box",tilt)
+		for j in 8:
+			var x=(j+.85)*.53
+			part(p+Vector3(x*s,h+rise*(1-x/3.5)+.36,0),.18,.09,8.38,slate,"box",tilt)
+		part(p+Vector3(0,h,s*3.54),.23,rise,.22,"wood")
+		for x in [-1.37,1.37]:
+			part(p+Vector3(x,h,s*3.54),.15,rise*.62,.15,"wood")
+		var crest=p+Vector3(0,h+rise,s*4.17)
+		part(crest,.18,1.04,.18,"iron")
+		part(crest+Vector3.UP*.9,.35,.69,.35,"iron","spire")
+		casement(p+Vector3(0,h+.33,s*3.56),0,"honey" if s==side else "iron")
+	part(p+Vector3.UP*(h+rise),.46,.44,8.7,"wood")
+	var chimney=p+Vector3(2*side,h,-1.45)
+	part(chimney,.88,rise+.85,.95,"wall")
+	for y in [.26,.76]:
+		part(chimney+Vector3.UP*(rise+y),1.08,.22,1.15,"trim")
+	for i in [-.21,.21]:
+		part(chimney+Vector3(i,rise+.95,0),.32,.5,.32,"trim","round")
+	for face in 4:
+		var a=PI*.5*face
+		var out=Vector3(sin(a),0,cos(a))
+		var along=Vector3(cos(a),0,-sin(a))
+		var rot=Vector3(0,a,0)
+		var lower=p+out*3.33
+		var upper=p+out*3.54
+		for x in [-3.45,-1.05,1.05,3.45]:
+			part(upper+along*x+Vector3.UP*3.22,.21,h-3.22,.21,"wood","box",rot)
+			part(lower+along*x*.94,.22,3.23,.22,"wood","box",rot)
+		for s in [-1,1]:
+			var bay=upper+along*s*2.23
+			part(bay+Vector3.UP*3.42,2.48,.14,.13,"wood","box",Vector3(0,a,s*.36))
+			part(bay+Vector3.UP*4,2.35,.16,.21,"wood","box",rot)
+			var lit=(face+s+style+3)%3
+			casement(bay+Vector3.UP*4.16,a,["iron","honey","amber"][lit])
+			casement(lower+along*s*2.1+Vector3.UP*1.08,a,"amber" if lit!=2 else "iron")
+			part(lower+along*s*2.93+Vector3.UP*1.1,.43,1.33,.14,"planks","box",rot)
+		if face%2==0:
+			part(lower,1.69,2.78,.19,"iron")
+			part(lower+out*.09,1.35,2.54,.13,"planks")
+			for y in [.48,2.13]:
+				part(lower+out*.17+Vector3.UP*y,1.34,.09,.05,"iron")
+			part(lower+out*.2+Vector3(.46,1.17,0),.12,.12,.13,"honey","rock")
+			part(lower+out*.46,2,.17,1.1,"trim")
+		if face==style%2 or (face==3 and style%3==1):
+			var deck=upper+out*.63+Vector3.UP*3.24
+			part(deck,5.6,.24,1.73,"planks","box",rot)
+			part(deck+out*.82+Vector3.UP*1.16,5.66,.14,.16,"wood","box",rot)
+			for n in 15:
+				part(deck+out*.82+along*(n-7)*.39+Vector3.UP*.24,.1,.97,.1,"wood")
+			for s in [-1,1]:
+				var end=deck+along*2.72*s
+				part(end+Vector3.UP*1.16,.15,.14,1.73,"wood","box",rot)
+				limb(end+out*.8,end-out*.96-Vector3.UP*1.16,.23)
+			part(upper+Vector3.UP*3.48,1.62,2.36,.16,"planks","box",rot)
+	# A hanging iron lantern by the door, clear of the balcony.
+	var hook=p+Vector3(-1,2.96,3.85)
+	part(hook,.1,.1,1.26,"iron")
+	var lantern=hook+Vector3(0,-.91,.48)
+	part(lantern,.32,.52,.32,"honey")
+	for y in [-.05,.51]:
+		part(lantern+Vector3.UP*y,.48,.08,.48,"iron")
+	for x in [-.17,.17]:
+		for z in [-.17,.17]:
+			part(lantern+Vector3(x,0,z),.04,.53,.04,"iron")
+	part(lantern+Vector3.UP*.59,.73,.37,.73,"iron","spire",Vector3(0,.785,0))
+	if style%3!=1:
+		cask(p+Vector3(2.83,0,3.94))
+		cask(p+Vector3(2.06,0,4.33))
+
+func casement(p,a,glass):
+	var rot=Vector3(0,a,0)
+	var out=Vector3(sin(a),0,cos(a))
+	var along=Vector3(cos(a),0,-sin(a))
+	part(p,1.32,1.54,.13,"wood","box",rot)
+	part(p+out*.078+Vector3.UP*.12,1.07,1.28,.07,glass,"box",rot)
+	for x in [-.19,.19]:
+		part(p+out*.13+along*x+Vector3.UP*.1,.055,1.32,.065,"iron","box",rot)
+	part(p+out*.13+Vector3.UP*.93,1.13,.08,.07,"iron","box",rot)
+	part(p,1.53,.12,.42,"wood","box",rot)
+
+func cask(p):
+	part(p,.79,1.01,.79,"planks","round")
+	for y in [.05,.74,.95]:
+		part(p+Vector3.UP*y,.84,.064,.84,"iron","round")
+
+func village():
+	material("honey","ffbf69","",.85)
+	material("iron","292330")
+	material("slate","535465","thatch")
+	material("planks","a97d58","planks")
+	material("limewash","dbbd98","plaster")
+	material("ochre","ac7957","plaster")
+	# The taller hall backs onto the square. Leave gaps for both diagonal roads.
+	for row in [[86,162,6.2,2],[95,162,7.35,1],[115,161,6.25,0],[125,163,7,3],
+			[86,182,6.1,4],[97,192,6.42,5],[113,195,7.8,7],[123,181,6.5,2],[132,177,7,6]]:
+		house(spot(row[0],row[1]),row[2],row[3])
+	tower(spot(105,192),3.3,16)
+	for y in [157,167,178,188]:
+		lamp(spot(101,y))
+		lamp(spot(109,y))
+	for x in [84,94,117,128]:
+		lamp(spot(x,171))
+	# Market canopies and trestles facing the approach.
+	for s in [-1,1]:
+		var p=spot(105+s*7.45,168-s)
+		for x in [-2,2]:
+			part(p+Vector3(x,0,0),.14,3.28,.14,"wood")
+			part(p+Vector3(x,0,1.92),.14,2.64,.14,"wood")
+			part(p+Vector3(x,2.87,.95),.17,.17,2.65,"wood","box",Vector3(.32,0,0))
+		for i in 9:
+			var fabric="canvas" if i%2 else "ochre"
+			var q=p+Vector3((i-4)*.52,0,.95)
+			part(q+Vector3.UP*3,.52,.11,2.85,fabric,"box",Vector3(.32,0,0))
+			part(q+Vector3(0,2.27,1.34),.52,.34,.08,fabric)
+		part(p+Vector3(0,0,1.54),3.95,.89,.8,"wood")
+		part(p+Vector3(0,.89,1.54),4.35,.13,1,"planks")
+		for n in 13:
+			var jar=p+Vector3(n*.23-1.35,1.02,1.57+.12*sin(n))
+			part(jar,.21,.27,.21,"canvas" if n%3 else "trim","rock")
+			part(jar+Vector3.UP*.19,.09,.17,.09,"trim","round")
+		cask(p+Vector3(2.6*s,0,1.25))
+		cask(p+Vector3(2.75*s,0,.3))
+
+func candle(p,h):
+	part(p,.09,h,.09,"limewash","round")
+	part(p+Vector3.UP*h,.067,.17,.067,"honey","cone")
+
+func grave(p,style):
+	var yaw=rng.randf_range(-.29,.29)
+	var rot=Vector3(0,yaw,rng.randf_range(-.2,.2))
+	var basis=Basis.from_euler(rot)
+	var up=basis.y
+	var face=basis.z
+	var h=rng.randf_range(.89,1.53)
+	part(p+Vector3(0,-.04,.85),1.12,.22,2.12,"earth","rock",Vector3(0,yaw,0))
+	part(p-Vector3.UP*.14,1.19,.38,.83,"trim","box",Vector3(0,yaw,0))
+	var foot=p+Vector3.UP*.22
+	if style==0:
+		part(foot,1.04,.35,.71,"wall")
+		part(foot+Vector3.UP*.33,.84,.13,.61,"trim")
+		part(foot+up*(h*.5+.34)-Vector3.UP*h*.5,.27,h,.31,"wall","box",rot)
+		part(foot+up*(h+.02),.99,.24,.33,"wall","box",rot)
+	else:
+		part(foot+up*h*.5-Vector3.UP*h*.5,.84,h,.32,"wall","box",rot)
+		if style==1:
+			part(foot+up*h-Vector3.UP*.38,.84,.75,.31,"wall","rock",rot)
+		else:
+			part(foot+up*h,.96,.15,.42,"trim","box",rot)
+			part(foot+up*(h+.12),1.1,.48,.61,"wall","spire",Vector3(0,yaw+.785,rot.z))
+		var seal=foot+up*(h-.31)+face*.168
+		part(seal-Vector3.UP*.23,.07,.46,.05,"iron","box",rot)
+		part(seal+up*.066,.32,.064,.055,"iron","box",rot)
+		for i in 3:
+			part(seal-up*(.36+.093*i),.43-.07*i,.032,.03,"trim","box",rot)
+	if style==2:
+		candle(foot+Vector3(.43,0,.27),.22)
+		candle(foot+Vector3(.29,0,.31),.13)
+
+func cemetery():
+	material("earth","59483a","dirt_dark")
+	for s in [-1,1]:
+		# Each rail ends before the footpath through the enclosure.
+		for i in 7:
+			var pillar=spot(170+s*12,211+i*3)
+			part(pillar-Vector3.UP,.77,3.1,.77,"wall")
+			for h in [.12,1.79,2.1]:
+				part(pillar+Vector3.UP*h,.92,.18,.92,"trim")
+			part(pillar+Vector3.UP*2.27,1.24,.82,1.24,"wall","spire",Vector3(0,.785,0))
+			if i==6 or (s==-1 and i in [1,2]) or (s==1 and i in [3,4]):
+				continue
+			var rail=pillar+Vector3(0,0,-1.5)
+			part(rail-Vector3.UP*.62,.47,1.12,3,"wall")
+			for y in [.51,1.52]:
+				part(rail+Vector3.UP*y,.13,.1,3,"iron")
+			for j in 7:
+				var post=rail+Vector3(0,.41,j*.34-1.02)
+				var height=1.3+abs(j-3)*.085
+				part(post,.07,height,.07,"iron")
+				part(post+Vector3.UP*height,.23,.39,.23,"iron","spire")
+		for i in 4:
+			for j in 5:
+				var x=170+s*(2.87+i*2.35)+rng.randf_range(-.28,.28)
+				var y=213.65+j*3.71+rng.randf_range(-.42,.42)
+				var k=roundi((360-y)/STEP)*N+roundi(x/STEP)
+				if data[k+3*CELLS]>1.48:
+					grave(spot(x,y),(i+2*j+int(s>0))%4)
+		lamp(spot(170+2.3*s,213))
+		lamp(spot(170+2.3*s,226))
+		bare(spot(170+s*8,217),1.18)
+		bare(spot(170+s*11,228),1.5)
+		# Leaning gateposts frame the view from the south.
+		var gate=spot(170+s*3.32,215)
+		var lean=Vector3(0,0,s*.06)
+		part(gate-Vector3.UP*.4,1.12,4.57,1.12,"wall","box",lean)
+		for y in [0,.54,3.61,4.11]:
+			part(gate+Vector3(-.06*s*(y-1.85),y,0),1.37,.24,1.37,"trim","box",lean)
+		var cap=gate+Vector3(-s*.15,4.29,0)
+		part(cap,1.96,1.32,1.96,"slate","spire",Vector3(0,.785,0))
+		part(cap+Vector3.UP*1.2,.14,1.16,.14,"iron")
+		part(cap+Vector3.UP*1.9,.73,.11,.12,"iron")
+		for i in 4:
+			candle(gate+Vector3(s*(i*.18-.2),.75,.61),.11+.05*i)
+	# A crooked iron arch with a central diamond and a hanging light.
+	var arch=spot(170,215)
+	for s in [-1,1]:
+		part(arch+Vector3(s*1.5,4.18,0),3.45,.17,.21,"iron","box",Vector3(0,0,-s*.39))
+		for i in 7:
+			var x=.5+i*.34
+			part(arch+Vector3(s*x,4.85-.41*x,0),.09,.66,.1,"iron")
+			part(arch+Vector3(s*x,5.48-.41*x,0),.21,.32,.21,"iron","spire")
+	part(arch+Vector3.UP*4.85,.73,.73,.17,"trim","box",Vector3(0,0,.785))
+	part(arch+Vector3.UP*4.05,.05,.83,.05,"iron")
+	part(arch+Vector3.UP*3.46,.34,.55,.34,"amber")
+	part(arch+Vector3.UP*3.99,.85,.41,.85,"iron","spire",Vector3(0,.785,0))
+	part(arch+Vector3.UP*3.4,.48,.09,.48,"iron")
+	for x in [-.17,.17]:
+		for z in [-.17,.17]:
+			part(arch+Vector3(x,3.46,z),.042,.55,.042,"iron")
 
 func landmarks():
 	abbey()
@@ -237,33 +576,8 @@ func landmarks():
 		var q=spot(48+i*6,285)
 		part(q,7,4,7,"canvas","spire",Vector3(0,.785,0))
 	lamp(spot(58,281))
-	for pair in [[86,162],[96,162],[115,161],[125,166],[88,183],[97,186],[113,186],[123,181],[131,175]]:
-		house(spot(pair[0],pair[1]),rng.randf_range(6,8))
-	tower(spot(105,192),3.3,16)
-	for y in [155,167,178,188]:
-		lamp(spot(101,y))
-		lamp(spot(109,y))
-	for x in [84,94,117,128]:
-		lamp(spot(x,171))
-	# Broken enclosure with a stepped line of graves on either side of the trail.
-	for s in [-1,1]:
-		for i in 7:
-			part(spot(170+s*12,211+i*3)-Vector3.UP,.8,2.4,.8,"trim")
-			for j in 5:
-				part(spot(170+s*12,211+i*3+j*.55),.09,1.7,.09,"wood")
-		for i in 4:
-			for j in 5:
-				var p=spot(170+s*(2.5+i*2.45),212+j*3.7+rng.randf())
-				var angle=Vector3(0,rng.randf_range(-.3,.3),rng.randf_range(-.22,.22))
-				part(p,.95,.24,.65,"trim")
-				part(p,.63,1.5,.32,"wall","box",angle)
-				if (i+j)%3==0:
-					part(p+Vector3.UP*1.4,.16,.86,.17,"trim")
-					part(p+Vector3.UP*1.91,.7,.15,.18,"trim")
-		lamp(spot(170+2*s,211))
-		lamp(spot(170+2*s,226))
-		bare(spot(170+s*8,217),1.18)
-		bare(spot(170+s*11,228),1.5)
+	village()
+	cemetery()
 	for s in [-1,1]:
 		tower(spot(310+s*8,325),3.1,12+s*4,true)
 		for i in 5:
@@ -277,7 +591,7 @@ func landmarks():
 	tower(spot(300,103),2.1,10,true)
 	portal(spot(310,312))
 	tower(spot(31,104),2.6,9)
-	house(spot(40,106),6)
+	house(spot(44,99),6)
 	lamp(spot(35,97))
 	# A timber footbridge over the lower reach of the Hollow.
 	for i in 54:
@@ -288,6 +602,15 @@ func landmarks():
 	part(Vector3(180,1.18,-180),360,.07,360,"water")
 
 func wilds():
+	var spray=fir_spray()
+	for id in ["pine","fir"]:
+		var mat=mats[id]
+		mat.albedo_texture=spray
+		mat.albedo_color=Color("376357" if id=="pine" else "477b61")
+		mat.vertex_color_use_as_albedo=true
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold=.41
 	for i in 5300:
 		var x=rng.randf_range(1,359)
 		var y=rng.randf_range(1,359)
@@ -305,23 +628,56 @@ func wilds():
 			continue
 		var r=rng.randf_range(.42,1.35)
 		if i%3==0 or abs(data[k+1]-data[k-1])>.95:
-			part(p-Vector3.UP*r,3*r,2.4*r,2.8*r,"stone","rock",Vector3(r,.7*r,r))
+			outcrop(p,r,i)
 		elif p.y<4:
 			if i%4==0:
 				bare(p,r)
-		elif x>250 and y>160 or i%2==0:
-			part(p-Vector3.UP,.4*r,9*r,.4*r,"bark","round")
-			for j in 7:
-				var w=(4.6-.47*j)*r
-				part(p+Vector3.UP*(1.3+j*1.18)*r,w,(4.6-j*.23)*r,w,"pine" if j%2 else "fir","bough",Vector3(.05,j*2+r,.06))
+		elif (x>250 and y>160) or i%2==0:
+			var h=r*rng.randf_range(10.2,14.5)
+			var w=r*rng.randf_range(4.3,6.3)
+			part(p-Vector3.UP,.63*r,h+1,.63*r,"bark","cone")
+			part(p+Vector3.UP*h*.10,w,h*.9,w,"pine" if i%5<2 else "fir","bough",Vector3(0,rng.randf()*TAU,0))
+		elif i%5==1:
+			bare(p,r*.8)
 		else:
-			for j in 6:
-				part(p+Vector3(rng.randf_range(-1,1),-.2,rng.randf_range(-1,1)),.55,r,.55,"fir","cone")
-	# Silhouettes beyond the surveyed square.
-	for i in 120:
-		var a=i*TAU/120
-		var d=rng.randf_range(315,450)
-		part(Vector3(180+sin(a)*d,-25,-180+cos(a)*d),170,rng.randf_range(75,165),140,"stone","spire",Vector3(.13,a,.23))
+			var width=2.3*r
+			part(p-Vector3.UP*.16,width,1.6*r,width,"fir","bough",Vector3(0,rng.randf()*TAU,0))
+	ridgeline()
+
+# Two eroded ranges wrap around the map. Sample in world coordinates for a seamless join.
+func ridgeline():
+	var noise=FastNoiseLite.new()
+	noise.seed=177
+	noise.frequency=.012
+	noise.fractal_octaves=5
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count=512
+	for layer in 2:
+		var last=[]
+		for row in 12:
+			var line=[]
+			var slope=float(row)/11
+			for i in count:
+				var a=i*TAU/count
+				var d=Vector3(sin(a),0,cos(a))
+				var ridge=noise.get_noise_2d(d.x*320,layer*800+d.z*320)
+				var p=d*(262+layer*110+slope*(90+ridge*36))
+				var relief=noise.get_noise_2d(p.x+457,p.z)
+				p.y=lerpf(-24,68+layer*55+ridge*92,slope)+relief*37
+				line.append(p+Vector3(180,0,-180))
+			if row:
+				for i in count:
+					var j=(i+1)%count
+					for point in [last[i],last[j],line[i],last[j],line[j],line[i]]:
+						st.add_vertex(point)
+			last=line
+	st.generate_normals()
+	var peaks=MeshInstance3D.new()
+	peaks.mesh=st.commit()
+	peaks.material_override=mats.stone
+	peaks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(peaks)
 
 func atmosphere():
 	var env=Environment.new()
@@ -336,16 +692,22 @@ func atmosphere():
 	env.ambient_light_energy=.48
 	env.fog_enabled=true
 	env.fog_light_color=Color("35446a")
-	env.fog_density=.0048
+	env.fog_density=.006
 	env.fog_sky_affect=.12
-	env.fog_height=4
-	env.fog_height_density=.08
+	env.fog_height=6
+	env.fog_height_density=.045
 	env.glow_enabled=true
+	env.glow_intensity=1.1
+	env.ssao_enabled=true
+	env.ssao_radius=1.6
+	env.ssao_intensity=2.1
+	env.adjustment_enabled=true
+	env.adjustment_contrast=1.06
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	cam.environment=env
 	var light=DirectionalLight3D.new()
 	light.rotation_degrees=Vector3(-39,-32,0)
-	light.light_color=Color("accbff")
+	light.light_color=Color("91d7ff")
 	light.light_energy=.61
 	light.shadow_enabled=true
 	light.directional_shadow_max_distance=105
@@ -358,11 +720,11 @@ func atmosphere():
 	pm.initial_velocity_min=19
 	pm.initial_velocity_max=21
 	rain.process_material=pm
-	rain.amount=2700
+	rain.amount=3400
 	rain.lifetime=1.15
 	rain.visibility_aabb=AABB(Vector3(-15,-32,-15),Vector3(30,35,30))
 	var drop=BoxMesh.new()
-	drop.size=Vector3(.009,.42,.009)
+	drop.size=Vector3(.007,.57,.007)
 	drop.material=mats.rain
 	rain.draw_pass_1=drop
 	rain.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -383,8 +745,8 @@ func _ready():
 	material("fir","11382c")
 	material("bark","634a44","bark")
 	material("amber","ff923b","",1.25)
-	material("water","164052")
-	mats.water.roughness=.13
+	mats.water=ShaderMaterial.new()
+	mats.water.shader=preload("water.gdshader")
 	material("rain","c2d8ff")
 	mats.rain.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	mats.rain.albedo_color.a=.27
@@ -439,7 +801,9 @@ func _unhandled_input(event):
 			KEY_ESCAPE: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 			KEY_PAGEUP: visit(site-1)
 			KEY_PAGEDOWN: visit(site+1)
-			KEY_F8: rain.emitting=not rain.emitting
+			KEY_F8:
+				rain.emitting=not rain.emitting
+				cam.environment.sky.sky_material.set_shader_parameter("storm",float(rain.emitting))
 	if event is InputEventMouseButton:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
@@ -477,6 +841,29 @@ func check():
 		toggle_chart()
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[1].path_join("elevations.png"))
+	var args=OS.get_cmdline_user_args()
+	if "--routes" in args:
+		var paths=JSON.parse_string(FileAccess.get_file_as_string(args[args.find("--routes")+1]))
+		var query=PhysicsShapeQueryParameters3D.new()
+		query.shape=player.get_child(0).shape
+		var last_shape=-1
+		var hits=0
+		var total=0
+		for path in paths:
+			for uv in path:
+				var pos=spot(uv[0],uv[1])
+				query.transform=Transform3D(Basis.IDENTITY,pos+Vector3.UP*1.1)
+				var results=get_world_3d().direct_space_state.intersect_shape(query)
+				for result in results:
+					if result.collider==body:
+						if hits<1 or last_shape!=result.shape:
+							print("Blocked ",uv," at ",body.get_child(result.shape).position)
+						last_shape=result.shape
+						hits+=1
+						break
+				total+=1
+		print("Road obstacles ",hits," / ",total)
+		bad+=hits
 	print("Survey failures ",bad)
 	get_tree().quit(bad)
 
@@ -485,16 +872,71 @@ func check():
 func bough_mesh():
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 32:
-		var a=i*TAU/32
-		var b=(i+1)*TAU/32
-		var r=.38+.12*cos(i*PI)+.053*sin(7*a)
-		var t=.38-.12*cos(i*PI)+.053*sin(7*b)
-		var p=Vector3(r*sin(a),-.41+.09*sin(5*a),r*cos(a))
-		var q=Vector3(t*sin(b),-.41+.09*sin(5*b),t*cos(b))
-		for v in [p,Vector3(.03,.5,0),q,q,Vector3(0,-.18,0),p]:
-			st.add_vertex(v)
+	# Each batch shares a crown. Stagger individual sprays around a tapering leader.
+	for i in 84:
+		var t=float(i)/84
+		var a=i*2.39996+rng.randf_range(-.22,.22)
+		var outward=Vector3(sin(a),0,cos(a))
+		var side=Vector3(cos(a),0,-sin(a))
+		var length=(.49*pow(1.-t,.78)+.025)*rng.randf_range(.66,1.09)
+		var root=Vector3.UP*(-.30+.79*t)
+		var tip=root+outward*length+Vector3.UP*(.018-length*rng.randf_range(.22,.51))
+		var mid=root.lerp(tip,.48)+Vector3.UP*length*.085
+		var width=side*(length*.42+.018)
+		var edge=Vector3.DOWN*length*.155
+		var points=[root-width*.6+edge,root,root+width*.6+edge,mid-width+edge,mid,mid+width+edge,
+			tip-width*.56+edge,tip,tip+width*.56+edge]
+		var shade=rng.randf_range(.63,.96)
+		for idx in [0,1,3,1,4,3,1,2,4,2,5,4,3,4,6,4,7,6,4,5,7,5,8,7]:
+			var uv=Vector2((idx%3)*.5,floorf(idx/3.)*.5)
+			var light=shade*lerpf(.39,1.,uv.y)
+			st.set_uv(uv)
+			st.set_color(Color(light,light,light))
+			st.add_vertex(points[idx])
 	st.generate_normals()
+	st.index()
+	return st.commit()
+
+# Draw one evergreen spray at startup. Mipmaps keep fine needles together at a distance.
+func fir_spray():
+	var img=Image.create(128,192,false,Image.FORMAT_RGBA8)
+	img.fill(Color(.67,.8,.74,0))
+	for y in 188:
+		img.fill_rect(Rect2i(62,y,4,1),Color("958879"))
+	for i in 48:
+		var sign_x=1 if i%2 else -1
+		var start=Vector2(64,i*3.5)
+		var span=rng.randf_range(32,51)*pow(1.-i/50.,.55)
+		var delta=Vector2(sign_x*span,minf(177-start.y,rng.randf_range(19,41)))
+		for j in 22:
+			var base=start+delta*(j/22.)
+			var needle=Vector2(sign_x*rng.randf_range(-3,9),rng.randf_range(7,15))
+			var lum=rng.randf_range(.46,.87)+j*.006
+			var tint=Color(lum*.93,lum,lum*.92)
+			for n in 12:
+				var point=base+needle*(n/12.)
+				img.fill_rect(Rect2i(int(point.x)-1,int(point.y),3,2),tint)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func tuft_mesh():
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var a=i*2.4
+		var d=Vector3(sin(a),0,cos(a))
+		var span=Vector3(cos(a),0,-sin(a))*rng.randf_range(.017,.04)
+		var root=d*rng.randf_range(.02,.36)-Vector3.UP*.5
+		var mid=root+d*.08+Vector3.UP*rng.randf_range(.22,.46)
+		var tip=mid+d*rng.randf_range(.05,.33)+Vector3.UP*rng.randf_range(.14,.52)
+		var points=[root-span,root+span,mid-span*.68,mid+span*.68,tip]
+		var shade=rng.randf_range(.52,1.)
+		for idx in [0,1,2,2,1,3,2,3,4]:
+			var light=shade*[.24,.24,.69,.69,1.][idx]
+			st.set_color(Color(light,light,light))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(points[idx])
+	st.index()
 	return st.commit()
 
 func limb(p,q,r):
@@ -520,7 +962,14 @@ func bare(p,r):
 		limb(end,end+direction.rotated(Vector3.UP,.6)*r,.1*r)
 
 func undergrowth():
-	for i in 23000:
+	material("sedge","769050")
+	mats.reed.albedo_color=Color("43805b")
+	for id in ["sedge","reed"]:
+		mats[id].vertex_color_use_as_albedo=true
+		mats[id].cull_mode=BaseMaterial3D.CULL_DISABLED
+	var patches=FastNoiseLite.new()
+	patches.frequency=.081
+	for i in 35000:
 		var x=rng.randf_range(1,359)
 		var y=rng.randf_range(1,359)
 		var k=roundi((360-y)/STEP)*N+roundi(x/STEP)
@@ -528,10 +977,14 @@ func undergrowth():
 			continue
 		if Vector2(x-105,y-175).length()<27 or Vector2(x-215,y-270).length()<21:
 			continue
-		var r=rng.randf_range(.23,.65)
-		for j in 4:
-			var q=spot(x+rng.randf()*r,y+rng.randf()*r)
-			part(q-Vector3.UP*.08,.12,r,.13,"reed","spire",Vector3(.2,j,(j-2)*.26))
+		var cover=patches.get_noise_2d(x,y)
+		if cover<-.3 and i%4:
+			continue
+		var h=rng.randf_range(.3,.77)*(1.+cover*.63)
+		if data[k]<2.4:
+			h*=1.8
+		var w=rng.randf_range(.66,1.46)
+		part(spot(x,y)-Vector3.UP*.08,w,h,w,"sedge" if cover>.34 else "reed","tuft",Vector3(0,rng.randf()*TAU,0))
 
 
 var chart=Control.new()
@@ -583,3 +1036,48 @@ func draw_chart():
 	chart.draw_string(font,left+Vector2(0,side*.93),"M   Close     /     White ring   Your position",0,-1,fs,gold)
 	chart.draw_arc(origin+Vector2(player.position.x,360+player.position.z)*side/360.,fs,0,TAU,40,Color.WHITE,2,true)
 
+
+# Four uneven cross sections with chipped corners and a sloping fracture plane.
+func outcrop_mesh(variant):
+	var rand=RandomNumberGenerator.new()
+	rand.seed=31509+variant
+	var mesh=SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline=[Vector2(-.5,-.31),Vector2(-.32,-.5),Vector2(.26,-.48),
+		Vector2(.49,-.23),Vector2(.48,.33),Vector2(.24,.5),Vector2(-.36,.43),Vector2(-.5,.18)]
+	var sections=[]
+	var tilt=rand.randf_range(-.55,.55)
+	var shear=rand.randf_range(-.24,.24)
+	for layer in [[-.52,.83],[-.08,1.0],[.27,.91],[.43,.62]]:
+		var ring=[]
+		for point in outline:
+			var q=point*layer[1]*rand.randf_range(.82,1.16)
+			ring.append(Vector3(q.x+layer[0]*shear,layer[0]+q.x*tilt+rand.randf_range(-.07,.07),q.y))
+		sections.append(ring)
+	for j in 8:
+		var k=(j+1)%8
+		for i in 3:
+			var a=sections[i]
+			var b=sections[i+1]
+			for v in [a[j],a[k],b[j],b[j],a[k],b[k]]:
+				mesh.add_vertex(v)
+		for v in [sections[3][j],sections[3][k],Vector3(.43*shear,.46,0),
+				sections[0][k],sections[0][j],Vector3(0,-.54,0)]:
+			mesh.add_vertex(v)
+	mesh.generate_normals()
+	return mesh.commit()
+
+func outcrop(p,r,seed_id):
+	var rand=RandomNumberGenerator.new()
+	rand.seed=9475+seed_id
+	var angle=rand.randf_range(-PI,PI)
+	var strike=Vector3(cos(angle),0,-sin(angle))
+	var height=r*rand.randf_range(1.25,3.3)
+	for j in rand.randi_range(2,5):
+		var scale_factor=1.0 if j==0 else rand.randf_range(.18,.63)
+		var q=p if j==0 else p+strike*(1 if j%2 else -1)*r*rand.randf_range(1.05,1.92)
+		q.z+=rand.randf_range(-.55,.55)*r
+		q.y=ground(q.x,-q.z)-height*scale_factor*.4
+		part(q,rand.randf_range(2.4,3.9)*r*scale_factor,height*scale_factor,
+			r*rand.randf_range(1.22,2.38)*scale_factor,"stone","shale"+str(rand.randi_range(0,11)),
+			Vector3(rand.randf_range(-.22,.22),angle+rand.randf_range(-.22,.22),.17))
