@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="1_pnd3x"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="2_2kg7q"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_sword.tres" id="3_35w23"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_wk_recruit.scn" id="4_utcf8"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="5_3bhux"]
+
+[resource]
+script = ExtResource("5_3bhux")
+id = &"look_wk_recruit_recruit_iron_sword"
+outfit = ExtResource("4_utcf8")
+main_hand = ExtResource("3_35w23")
+legs = ExtResource("2_2kg7q")
+feet = ExtResource("1_pnd3x")

@@ -26,6 +26,8 @@ var base_idle: StringName
 var enabled := false
 var disciplined := false
 var has_shield := false
+## A Knight of a shield-bearing kind dressed with a two-handed sword instead (EnemyLook).
+var gave_up_shield := false
 
 var _next := 0.0
 var _pose_left := 0.0
@@ -39,6 +41,7 @@ func _init(e: Enemy) -> void:
 	base_idle = e.model.idle_anim
 	disciplined = e.data.calm_style == "disciplined"
 	has_shield = e.data.offhand_scene != null
+	gave_up_shield = not has_shield and e._base_data.offhand_scene != null
 	enabled = not e.data.boss and e.data.keep_distance <= 0.0 and e.model.has_anim(STANCE_HURT)
 	_next = randf_range(POSE_GAP.x, POSE_GAP.y)
 
@@ -115,7 +118,11 @@ func _pick_pose(hurt: bool) -> StringName:
 	var poses: Array[StringName] = []
 	if disciplined:
 		# Knights don't taunt: they stand their ground behind the shield.
-		poses.append(STANCE_SHIELD if has_shield else TAUNT_RAISE)
+		# (with a two-handed sword, in its ready stance)
+		if gave_up_shield:
+			poses.append(base_idle)
+		else:
+			poses.append(STANCE_SHIELD if has_shield else TAUNT_RAISE)
 	elif hurt:
 		poses = [TAUNT_NO]
 	else:

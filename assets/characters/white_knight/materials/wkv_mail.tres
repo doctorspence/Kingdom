@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_mail.png" id="1_mjuu6"]
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wk_chainmail_n.png" id="2_0ptoc"]
+
+[resource]
+resource_name = "wkv_mail"
+cull_mode = 2
+albedo_color = Color(0.78, 0.77, 0.76, 1)
+albedo_texture = ExtResource("1_mjuu6")
+metallic = 0.5
+roughness = 0.5
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_0ptoc")
+texture_filter = 5

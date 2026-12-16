@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_nu4fp"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_gxx6f"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_8h1t0"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="4_akdgr"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_sword.tres" id="5_f07i3"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_round_shield.tres" id="6_vw53l"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_shield.scn" id="7_sh231"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_kettle.scn" id="8_ib5op"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="9_o8vxt"]
+
+[resource]
+script = ExtResource("9_o8vxt")
+id = &"look_zealot_kettle_iron_sword"
+outfit = ExtResource("8_ib5op")
+main_hand = ExtResource("5_f07i3")
+off_hand = ExtResource("6_vw53l")
+off_hand_scene = ExtResource("7_sh231")
+chest = ExtResource("1_nu4fp")
+hands = ExtResource("3_8h1t0")
+legs = ExtResource("4_akdgr")
+feet = ExtResource("2_gxx6f")

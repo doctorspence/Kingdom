@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_vk53s"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="2_iu20i"]
+[ext_resource type="Resource" path="res://data/items/armor/item_plate_legs.tres" id="3_jiujm"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="4_sfqkx"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_shield.tres" id="5_txkbu"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_brigandine.scn" id="6_gmsdd"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="7_4c2jy"]
+
+[resource]
+script = ExtResource("7_4c2jy")
+id = &"look_zealot_brigandine_steel_sword"
+outfit = ExtResource("6_gmsdd")
+main_hand = ExtResource("4_sfqkx")
+off_hand = ExtResource("5_txkbu")
+chest = ExtResource("1_vk53s")
+hands = ExtResource("2_iu20i")
+legs = ExtResource("3_jiujm")

@@ -727,6 +727,10 @@ const STOW := {
 	"bow": [&"spine_03", Vector3(0.0, -0.1, -0.2), Vector3(0.6, 0.8, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a weapon slung diagonally across the back, grip over the right shoulder, outside the shield
 	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a long sword with no shield over it: close to the back, hilt over the right shoulder, point down
+	"back_sword": [&"spine_03", Vector3(0.0, -0.14, -0.2), Vector3(0.5, -0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a pointed shield: face backward like "back", point down (a held shield's point is its +Z)
+	"back_point": [&"spine_03", Vector3(0.0, -0.12, -0.285), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), true],
 }
 
 
@@ -850,6 +854,9 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 		spot -= basis * _middle_of(_hand_items[side])
 	var local := rest.affine_inverse() * Transform3D(basis, spot)
 	local.basis = local.basis.orthonormalized()
+	if side == "r" and (_hand_items[side] as Node).has_meta(&"blade_up_on_hip"):
+		# an axe: the blade turned up, so the head clears the ground
+		local *= Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	holder.set_meta(&"stow", local)
 	return holder
 
@@ -909,6 +916,15 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		for n in made:
 			n.material_overlay = _overlay
 	_refresh_outfit()
+
+
+## Change the whole outfit an enemy is made with (EnemyLook). Kinds that can, override these two.
+func wear_outfit(_scene: PackedScene) -> void:
+	pass
+
+
+func outfit_path() -> String:
+	return ""
 
 
 func armor_in(slot: String) -> bool:

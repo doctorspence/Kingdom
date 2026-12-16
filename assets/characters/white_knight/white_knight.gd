@@ -44,9 +44,12 @@ const PROJECTED := ["wk_cloth", "wk_metal", "wk_leather"]
 const TILE := {"wk_mail": 0.11}
 
 static var _mats := {}
+## Variants (wk_looks.gd) wear the same parts in other materials: material name -> the one to use.
+static var remap := {}
 
 
 static func mat(n: String) -> StandardMaterial3D:
+	n = remap.get(n, n)
 	if _mats.has(n):
 		return _mats[n]
 	var path := MAT_DIR + n + ".tres"
@@ -425,6 +428,8 @@ static func chausses(m) -> void:
 		rings.append(_ring_at(y, _body(y, 0.02), 20))
 	m.loft(mail, rings, true, false, false)
 	for s in [1.0, -1.0]:
+		# each leg on its own bones, or the inner side is pulled toward the other leg in a wide stance
+		m.set_bones([seg("pelvis", "spine_01"), seg(sd("thigh", s), sd("calf", s)), seg(sd("calf", s), sd("foot", s))], 4.0, 2)
 		_limb_tube(m, mail, LEG, s, 0.0, 0.64, func(t: float) -> float: return lerpf(0.1, 0.072, t * 2.0) if t < 0.5 else lerpf(0.072, 0.064, (t - 0.5) * 2.0), 12, 8)
 	var metal := mat("wk_metal")
 	for s in [1.0, -1.0]:

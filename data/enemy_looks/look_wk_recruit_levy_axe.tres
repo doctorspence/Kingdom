@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="1_otfe0"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="2_ly8sm"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="3_b1kaj"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_woodcutters_axe.tres" id="4_fdlmb"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_axe.scn" id="5_dj3ev"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_levy.scn" id="6_8x5a7"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="7_l4jcm"]
+
+[resource]
+script = ExtResource("7_l4jcm")
+id = &"look_wk_recruit_levy_axe"
+outfit = ExtResource("6_8x5a7")
+main_hand = ExtResource("4_fdlmb")
+main_hand_scene = ExtResource("5_dj3ev")
+hands = ExtResource("2_ly8sm")
+legs = ExtResource("3_b1kaj")
+feet = ExtResource("1_otfe0")
