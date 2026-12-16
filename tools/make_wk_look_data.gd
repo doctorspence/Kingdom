@@ -20,6 +20,7 @@ const WEARS := {
 	"kettle": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots"],
 	"mantle": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots"],
 	"levy": ["", "leather_gloves", "leather_breeches", "leather_boots"],
+	"fur": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots"],
 	"recruit": ["", "", "leather_breeches", "leather_boots"],
 }
 ## Models of the Order's own for an item (otherwise the item's model is held).
@@ -37,9 +38,10 @@ const WHO := {
 		["sergeant", "axe", "round"], ["sergeant", "iron_mace", "round"],
 		["kettle", "iron_sword", "round"], ["kettle", "axe", "iron_shield"],
 		["mantle", "iron_mace", "red_heater"], ["mantle", "steel_sword", "red_heater"],
+		["fur", "iron_mace", "heater"], ["fur", "steel_mace", "red_heater"],
 	],
 	"wk_crossbowman": [["kettle", "own", "own"], ["sergeant", "own", "own"], ["white_knight", "own", "own"], ["brown", "own", "own"], ["mantle", "own", "own"]],
-	"wk_cleanser": [["white_knight", "steel_sword", "own"], ["brown", "iron_sword", "own"], ["mantle", "iron_mace", "own"], ["brigandine", "steel_mace", "own"]],
+	"wk_cleanser": [["white_knight", "steel_sword", "own"], ["brown", "iron_sword", "own"], ["mantle", "iron_mace", "own"], ["brigandine", "steel_mace", "own"], ["fur", "iron_mace", "own"]],
 	"wk_recruit": [["recruit", "iron_sword", ""], ["levy", "axe", ""], ["sergeant", "iron_mace", ""], ["kettle", "iron_sword", ""]],
 }
 

@@ -13,11 +13,12 @@ extends RefCounted
 ##   kettle      wide-brimmed iron hat, red-and-ivory tabard, quilted sleeves, one pauldron
 ##   mantle      mail from crown to knee, face veiled, under a black shoulder mantle
 ##   levy        the poorest: iron hat, brown padded jack with a torn white collar, breeches
+##   fur         the sheet's northman variant: the white knight under a long fur cloak, sword at his hip
 
 const WK := preload("res://assets/characters/white_knight/white_knight.gd")
 const WMesh := preload("res://assets/characters/white_knight/wk_mesh.gd")
 
-const LOOKS := ["plate", "brigandine", "checker", "brown", "sergeant", "kettle", "mantle", "levy"]
+const LOOKS := ["plate", "brigandine", "checker", "brown", "sergeant", "kettle", "mantle", "levy", "fur"]
 const FACE_FROM := "res://assets/characters/bandit/BD_brute.scn"
 
 ## name: [albedo, normal map, colour, metallic, roughness, alpha cut, uv kind, tile size (m)]
@@ -39,6 +40,7 @@ const MATS := {
 	"wkv_hose": ["wkv_linen.png", "wkv_linen_n.png", Color(0.15, 0.18, 0.25), 0.0, 0.95, false, "box", 0.35],
 	"wkv_hide": ["wkv_hide.png", "wkv_hide_n.png", Color(0.21, 0.145, 0.10), 0.0, 0.75, false, "box", 0.3],
 	"wkv_void": ["", "", Color(0.008, 0.008, 0.01), 0.0, 1.0, false, "box", 1.0],
+	"wkv_fur": ["wkv_fur.png", "wkv_fur_n.png", Color.WHITE, 0.0, 0.96, false, "box", 0.34],
 }
 
 
@@ -170,6 +172,17 @@ static func build(look: String) -> Node3D:
 			_coif(m, true)
 			_kettle_hat(m, "wkv_iron")
 			face = true
+		"fur":
+			WK.hauberk(m)
+			WK.chausses(m)
+			WK.tabard(m, false)
+			WK.belts(m)
+			WK.gauntlets(m)
+			WK.boots(m)
+			_coif(m, true)
+			WK.helm(m)
+			_fur_cloak(m)
+			_scabbard(m)
 	WK.remap = {}
 	m.prepare()
 	var maps: Dictionary = WK._depth_maps(m)
@@ -332,6 +345,58 @@ static func _mantle(m, mat_: String, y_hem: float, tooth: float) -> void:
 			ring.append(Vector3(q.x, y, q.y))
 		rings.append(ring)
 	m.loft(_mat(mat_), rings, true, false, false)
+
+
+## The northman cloak of the owner's sheet: thick fur round the shoulders, falling long down the
+## back to below the knees, short at the front so the tabard's cross shows. Ragged hem.
+static func _fur_cloak(m) -> void:
+	m.set_bones([WK.seg("spine_03", "neck_01"), WK.seg("neck_01", "Head"), WK.seg("spine_02", "spine_03"),
+			WK.seg("pelvis", "spine_01"), WK.seg("clavicle_l", "upperarm_l"), WK.seg("clavicle_r", "upperarm_r")], 3.0, 2)
+	var fur := _mat("wkv_fur")
+	var n := 48
+	var rings: Array = []
+	for i in 15:
+		var t := float(i) / 14.0
+		var ring := PackedVector3Array()
+		for k in n:
+			var a := TAU * k / n
+			var back := clampf((-sin(a) - 0.15) / 0.7, 0.0, 1.0)
+			back = back * back * (3.0 - 2.0 * back)
+			var hem := lerpf(1.30, 0.60, back)
+			hem += 0.14 * clampf(sin(a), 0.0, 1.0) * clampf(1.0 - absf(cos(a)), 0.0, 1.0)
+			hem += (0.035 if k % 4 == 0 else (-0.035 if k % 4 == 2 else 0.0)) * (0.3 + 0.7 * back)
+			var y := lerpf(1.62, hem, pow(t, 0.9))
+			var d: Array = WK._cloth(clampf(y, 0.45, 1.62))
+			var grow := 0.028 + 0.05 * back * clampf((1.15 - y) / 0.53, 0.0, 1.0)
+			var rp := grow + 0.008 * t * sin(a * 11.0)
+			var q: Vector2 = WK._se(a, d[0] + rp, d[1] + rp, d[2] + rp, 2.3)
+			ring.append(Vector3(q.x, y, q.y))
+		rings.append(ring)
+	m.loft(fur, rings, true, false, false)
+	# a thick roll of fur round the neck, where the hood bunches on the white knight
+	var pts: Array = []
+	var radii: Array = []
+	for i in 29:
+		var th := TAU * i / 28
+		var s := sin(th)
+		pts.append(Vector3(cos(th) * 0.145, 1.60 - 0.05 * pow(maxf(0.0, s), 1.5), s * (0.125 if s > 0.0 else 0.145) + 0.005))
+		radii.append(0.055 + 0.008 * sin(th * 3.0 + 0.4) + 0.006 * sin(th * 7.0 + 1.0))
+	m.tube(fur, pts, radii, 9, true)
+
+
+## A sword in its scabbard at the left hip: the sheath hangs from the belt down and back beside
+## the thigh, the hilt showing above it. Worn with whatever is in the hand (a mace, say).
+static func _scabbard(m) -> void:
+	m.set_bones([WK.seg("pelvis", "spine_01"), WK.seg("spine_01", "spine_02"), WK.seg("thigh_l", "calf_l")], 4.0, 2)
+	var hide := _mat("wkv_hide")
+	var steel := _mat("wkv_steel")
+	var pts := [Vector3(0.205, 1.10, 0.03), Vector3(0.235, 0.92, -0.01), Vector3(0.255, 0.72, -0.06), Vector3(0.26, 0.54, -0.10)]
+	var radii := [0.034, 0.032, 0.026, 0.013]
+	m.tube(hide, pts, radii, 10, true, true, true, Vector2(0.62, 1.0))
+	m.box(hide, Vector3(0.20, 1.14, 0.02), Vector3(0.05, 0.09, 0.055))
+	m.tube(hide, [Vector3(0.205, 1.10, 0.03), Vector3(0.195, 1.20, 0.045)], [0.016, 0.018], 8, true, true, true)
+	m.box(steel, Vector3(0.198, 1.205, 0.047), Vector3(0.17, 0.022, 0.035))
+	m.sphere(steel, Vector3(0.192, 1.238, 0.05), 0.028, 10, 6)
 
 
 ## [half width, front, back] at height y, from rows ordered top to bottom.

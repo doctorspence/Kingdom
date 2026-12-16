@@ -557,7 +557,7 @@ static func _tab_hem(a: float, k: int) -> float:
 	return 0.425 + 0.01 * sin(a * 3.0 + 0.7) + (0.01 if k % 2 == 1 else 0.0)
 
 
-static func tabard(m) -> void:
+static func tabard(m, with_hood := true) -> void:
 	var cloth := mat("wk_cloth")
 	m.set_bones([seg("spine_01", "spine_02"), seg("spine_02", "spine_03"), seg("spine_03", "neck_01"), seg("clavicle_l", "upperarm_l"), seg("clavicle_r", "upperarm_r")], 4.0, 2)
 	var n := 32
@@ -584,7 +584,9 @@ static func tabard(m) -> void:
 	for c in [PI / 2, -PI / 2]:
 		_skirt(m, cloth, 0.0, 1.18, under, [c - 0.3, c + 0.3], [c - 0.32, c + 0.32], dims, -0.012, 0.0, 12, 6)
 	# hood round the shoulders: a capelet under the pauldrons, a bunched roll at the neck,
-	# and the hood itself hanging down the back
+	# and the hood itself hanging down the back (the fur variant wears a fur cloak instead)
+	if not with_hood:
+		return
 	m.set_bones([seg("spine_03", "neck_01"), seg("neck_01", "Head"), seg("clavicle_l", "upperarm_l"), seg("clavicle_r", "upperarm_r")], 3.0, 2)
 	var cape: Array = []
 	for lv in [[1.6, 0.118, 0.12, 0.13], [1.56, 0.17, 0.145, 0.16], [1.51, 0.205, 0.16, 0.19], [1.46, 0.218, 0.168, 0.2]]:

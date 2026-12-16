@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_fur.png" id="1_v4ui5"]
+[ext_resource type="Texture2D" path="res://assets/characters/white_knight/textures/wkv_fur_n.png" id="2_dmwuj"]
+
+[resource]
+resource_name = "wkv_fur"
+cull_mode = 2
+albedo_texture = ExtResource("1_v4ui5")
+metallic_specular = 0.3
+roughness = 0.96
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_dmwuj")
+texture_filter = 5

@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_tile("checker", _checker)
 	_tile("linen", _linen)
 	_tile("hide", _hide)
+	_tile("fur", _fur)
 	print("textures made")
 	quit()
 
@@ -186,3 +187,15 @@ func _hide(u: float, v: float) -> Array:
 	var crack := pow(1.0 - absf(_n(_b, u, v, 18, 18)), 10.0)
 	var l := 0.80 + broad * 0.25 + grain * 0.05 - crack * 0.12
 	return [Color(l, l, l), 0.5 + grain * 0.03 - crack * 0.06]
+
+
+## Fur: dark roots, grey-brown tips. Strands run down v (clumps across u, stretched along v),
+## so patched over a cloak it reads as hair hanging, not noise.
+func _fur(u: float, v: float) -> Array:
+	var strand := _n(_b, u, v, 120.0, 10.0)
+	var clump := _n(_a, u, v, 16.0, 3.0)
+	var streak := _n(_a, u, v, 36.0, 1.5)
+	var tip := smoothstep(-0.25, 0.55, clump + strand * 0.45)
+	var c := Color(0.13, 0.095, 0.065).lerp(Color(0.42, 0.36, 0.29), tip)
+	var l := 0.78 + strand * 0.34 + streak * 0.22
+	return [Color(c.r * l, c.g * l, c.b * l), 0.5 + strand * 0.22 + clump * 0.08]

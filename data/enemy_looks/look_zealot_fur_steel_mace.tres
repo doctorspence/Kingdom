@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyLook" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_g0lmw"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_xih4t"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="3_yr0ad"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="4_r8dy8"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_mace.tres" id="5_op6te"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_kite_shield.tres" id="6_dhyya"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_heater_shield_red.scn" id="7_ftkut"]
+[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_fur.scn" id="8_e64dy"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="9_6gunm"]
+
+[resource]
+script = ExtResource("9_6gunm")
+id = &"look_zealot_fur_steel_mace"
+outfit = ExtResource("8_e64dy")
+main_hand = ExtResource("5_op6te")
+off_hand = ExtResource("6_dhyya")
+off_hand_scene = ExtResource("7_ftkut")
+chest = ExtResource("1_g0lmw")
+hands = ExtResource("3_yr0ad")
+legs = ExtResource("4_r8dy8")
+feet = ExtResource("2_xih4t")
