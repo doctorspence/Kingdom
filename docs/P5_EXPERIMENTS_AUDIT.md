@@ -24,6 +24,12 @@ struggles, cut draw calls (batched dressing), not resolution.
 
 ## Character pipeline proof: the fur look
 
+**Correction (2026-12-16, same day):** the P5 pipeline test asked for was a *bandit*, not a
+White Knight. The fur look below is real work (an open sheet item) but it was the wrong
+character for that test — the bandit half is redone in the next section, and the White Knight
+pipeline was in any case already proven by the eight looks. Both are kept; neither is
+presented as the other.
+
 The production pipeline (owner sheet → code-built skinned outfit on the shared
 UAL1 skeleton → EnemyLook data → drops) was already proven by the eight looks
 landed 2026-12-15 (`wk_looks.gd`, `tools/build_wk_looks.gd`,
@@ -45,6 +51,31 @@ fur-cloak variant and a sword in a scabbard — is now built the same way:
 scabbards too (the `_scabbard()` helper is reusable)? I could not view the sheet
 or the screenshots from this session (no image input) — the build is verified by
 triangle counts, draw calls and checks, but the look itself awaits your eyes.
+
+## The bandit pipeline test, done on a bandit: the Poacher
+
+Bandits are code-built on the shared UAL1 skeleton (`tools/build_bandit.gd` from
+`bandit_body/clothes/armor/hair/paint.gd`, outfits in `bandit_outfits.gd`) — the
+downloaded `Bandit_Sword.glb` is the old source all outfits were first matched to.
+The pipeline proof is one *new* bandit taken end to end, not a re-skin:
+
+- **Concept:** the Poacher, a Gullet gate watcher — hood up and masked, torn cloak
+  over a grey fur mantle, quiver on his back, bound forearms; cold slate/green
+  against the marauders' rust red. No existing outfit combines hood + mask +
+  cloak + fur.
+- **Built:** outfit `"poacher"` in `bandit_outfits.gd`; `BD_poacher.scn` =
+  4,389 triangles (Body 704, Head 336, Clothing 2,481, Armor 868), own painted
+  texture + material.
+- **Rigged:** all four meshes' skin binds match the shared skeleton exactly
+  (65/65 bind names, printed by `tests/visual_poacher.gd`), and Idle / Walk /
+  Jog_Fwd / Hit_Chest / Death01 all play on it (`user://shots/poacher_*.png`,
+  copies in `reports/`).
+- **In the game:** third marauder look (`game/enemies/marauder.tscn`
+  `other_outfits`, picked by name hash like the other two). `bandit_check`
+  updated to expect three looks and passes; `enemy_check` passes.
+
+**Owner call needed:** same as the fur look — this session cannot view the
+screenshots, so the Poacher's read is yours to judge.
 
 ## Witch-Hunter (`levels/witch_hunter/`, branch `codex/witch-relief`)
 

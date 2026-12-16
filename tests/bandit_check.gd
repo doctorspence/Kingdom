@@ -156,7 +156,7 @@ func _looks(scene: Node) -> void:
 	print("--- marauder looks")
 	var seen := {}
 	var steady := true
-	for i in 8:
+	for i in 24:
 		var name_ := "Spawn_%d" % i
 		var mesh: Mesh = null
 		for again in 2:
@@ -174,7 +174,7 @@ func _looks(scene: Node) -> void:
 			e.free()
 			await _frames(2)
 		seen[mesh] = true
-	_check("marauders wear both looks (%d seen)" % seen.size(), seen.size() == 2)
+	_check("marauders wear all three looks (%d seen)" % seen.size(), seen.size() == 3)
 	_check("the same name always gets the same look", steady)
 
 

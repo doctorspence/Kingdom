@@ -12,6 +12,17 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **2026-12-16 (P5 correction, Kilo session): the pipeline bandit is a bandit — the Poacher.**
+  The first P5 pass built the fur-cloaked White Knight (real, kept, below) but the test asked
+  for was a bandit. Now done properly: new outfit `"poacher"` in `bandit_outfits.gd` (hood +
+  mask + torn cloak over a grey fur mantle, quiver, slate/green — a combo no existing outfit
+  has), built to `BD_poacher.scn` (4,389 triangles, own painted texture), skin binds matching
+  the shared 65-bone UAL1 skeleton on all four meshes, Idle/Walk/Jog/Hit/Death proven in
+  `tests/visual_poacher.gd` shots (`reports/poacher_*.png`), and wired in as the third
+  marauder look. `bandit_check` (now expects three marauder looks) and `enemy_check` pass.
+  `docs/P5_EXPERIMENTS_AUDIT.md` carries the correction. Owner to judge both looks from the
+  screenshots — this session cannot view images.
+
 - **2026-12-16 (P5, Kilo session): the fur-cloaked White Knight is built, FPS re-measured, and the
   Witch-Hunter/Hunter Atlas experiments audited (`docs/P5_EXPERIMENTS_AUDIT.md`).** Ninth look
   `"fur"` in `wk_looks.gd` (long fur cloak short at the front so the cross shows, sword in a
