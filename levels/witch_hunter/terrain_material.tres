@@ -3,3 +3,4 @@
 [resource]
 world_background = 0
 texture_filtering = 1
+projection_enabled = true

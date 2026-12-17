@@ -6,7 +6,7 @@ extends RefCounted
 
 const LAYOUT := preload("res://levels/witch_hunter/dressing_layout.gd")
 const KIT := preload("res://levels/witch_hunter/witch_hunter_kit.gd")
-const FALL_SHADER := preload("res://game/world/shaders/cave_waterfall.gdshader")
+const FALL_SHADER := preload("res://levels/witch_hunter/witch_hunter_falls.gdshader")
 const WATER_Y := 1.25
 const TREES := {"oak": "oak", "oak_ancient": "oak_ancient", "oak_dead": "oak_dead",
 	"birch": "birch", "yew": "yew", "pine": "pine", "dead_tree": "gallows"}
@@ -477,6 +477,8 @@ func _fall(fall: Array) -> void:
 	material.shader = FALL_SHADER
 	material.set_shader_parameter("noise_tex", noise)
 	material.set_shader_parameter("tint", Color(0.34, 0.44, 0.72))
+	material.set_shader_parameter("foam", Color(0.5, 0.57, 0.7))
+	material.set_shader_parameter("alpha_scale", 0.85)
 	var node := MeshInstance3D.new()
 	node.mesh = st.commit()
 	node.material_override = material
