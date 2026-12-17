@@ -77,6 +77,28 @@ func _ready() -> void:
 		_spawn_in(start)
 
 
+## Leaving the world (quitting, travelling to another map) while a zone is still loading: free what is
+## not in the tree. Parts waiting to be added, a zone not yet added, and the never-added copies would
+## otherwise stay in memory as detached scene trees for the rest of the session.
+func _exit_tree() -> void:
+	for id: String in _parts:
+		for part in _parts[id]:
+			if is_instance_valid(part) and (part as Node).get_parent() == null:
+				(part as Node).free()
+	_parts.clear()
+	for id: String in zones:
+		var z: Node = zones[id]
+		if is_instance_valid(z) and z.get_parent() == null:
+			z.free()
+	zones.clear()
+	_state.clear()
+	for id: String in _oracle:
+		var o: Node = _oracle[id]
+		if is_instance_valid(o) and o.get_parent() == null:
+			o.free()
+	_oracle.clear()
+
+
 func _instance(id: String) -> Node3D:
 	var root: Node3D = (load(Net.ZONES[id]) as PackedScene).instantiate()
 	root.position = Net.ZONE_ORIGINS[id]
