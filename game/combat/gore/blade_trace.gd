@@ -9,7 +9,7 @@ const BodyParts := preload("res://game/combat/gore/body_parts.gd")
 
 enum Edge { NONE, BLUNT, PIERCE, KNIFE, BLADE, GREAT }
 
-const SAMPLES := 14
+const SAMPLES := 36
 ## Looking this far before and after the hit window (clip seconds): the blade is already moving.
 const BEFORE := 0.07
 const AFTER := 0.12
@@ -121,6 +121,10 @@ static func trace(attacker: CharacterModel, attack: AttackData, t: float, victim
 			first = i
 	var k: int = best.k
 	var i: int = best.i
+	# Arc-based damage can register even when the steel misses all body segments.
+	# Keep the closest point for feedback, but require contact to sever anything.
+	if first < 0:
+		edge = Edge.NONE
 	var part := parts[k]
 	var blade := (tips[i] - hilts[i]).normalized()
 	var share := clampf(hilts[i].distance_to(best.on_blade) / maxf(hilts[i].distance_to(tips[i]), 0.01), 0.0, 1.0)

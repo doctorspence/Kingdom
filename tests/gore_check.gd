@@ -36,6 +36,7 @@ func _run() -> void:
 	var tally := {}
 	var swings := 0
 	var taken := 0
+	var mismatches := 0
 	var slowest := 0
 	for kind: String in ["bandit_sword", "wk_templar", "hound"]:
 		for weapon: String in ["iron_sword", "woodcutters_axe", "steel_2h_sword"]:
@@ -53,13 +54,18 @@ func _run() -> void:
 						slowest = maxi(slowest, Time.get_ticks_usec() - t)
 						swings += 1
 						tally[hit.part] = tally.get(hit.part, 0) + 1
-						if not CombatFx.limbs_taken(e.model, hit).is_empty():
+						var cuts := CombatFx.limbs_taken(e.model, hit)
+						var contact := Parts.find(e.model._skeleton, hit.part)
+						var expected: bool = contact != null and contact.limb and hit.edge in [Trace.Edge.BLADE, Trace.Edge.GREAT]
+						if expected != (not cuts.is_empty()) or (not cuts.is_empty() and cuts[0][0] != hit.part):
+							mismatches += 1
+						if not cuts.is_empty():
 							taken += 1
 					_clear()
 	print("      landed on: ", tally)
 	print("      %d of %d killing swings take something off; slowest trace %.2f ms" % [taken, swings, slowest / 1000.0])
 	_check("every swing lands somewhere on the body", not tally.has(&""))
-	_check("most killing swings with an edge take something off", taken > swings * 0.7)
+	_check("only contacted limbs come off, on the correct side", taken > 0 and mismatches == 0)
 	_check("...and not always the same thing", tally.size() >= 5)
 
 	# --- Cutting every limb off every sort of body ----------------------------------------
@@ -110,6 +116,7 @@ func _run() -> void:
 	e.receive_hit(hit)
 	_check("the blow kills", e.state == Enemy.State.DEAD)
 	await _seconds(1.0)
+	await _wait_for_pieces(2)
 	_check("the sword arm is off", CombatFx.LimbGore.is_severed(e.model) and _meshes(e) != mesh_before)
 	_check("...the piece and the sword it held are in the world", _bodies() == 2)
 	_check("...and the hand's sword is gone from the body", not (e.model._hand_items["r"] as Node3D).visible)
@@ -129,6 +136,7 @@ func _run() -> void:
 	_check("a rest right after the blow: still whole", _meshes(e) == mesh_before and _bodies() == 0)
 	e.receive_hit(_hit(e, &"head", Trace.Edge.BLADE))
 	await _seconds(0.8)
+	await _wait_for_pieces(1)
 	_check("...and killed again, it loses its head", CombatFx.LimbGore.is_severed(e.model) and _bodies() == 1)
 	_clear()
 
@@ -179,6 +187,13 @@ func _meshes(e: Enemy) -> Array:
 		if n is MeshInstance3D:
 			out.append((n as MeshInstance3D).mesh)
 	return out
+
+
+# Fixed FPS can advance simulation time faster than the worker finishes a mesh.
+func _wait_for_pieces(count: int) -> void:
+	var deadline := Time.get_ticks_msec() + 2500
+	while _bodies() < count and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 
 
 func _bodies() -> int:

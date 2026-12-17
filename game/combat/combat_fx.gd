@@ -139,8 +139,7 @@ func wound(model: CharacterModel, hit: HitInfo, chest: Vector3, away: Vector3, b
 
 ## What this killing blow takes off: a list for sever(), empty if nothing comes off.
 ## Swords and axes take the limb or head they landed on, two-handers also whatever the same cut
-## went on through, knives only a head or a forearm, and a mace breaks a skull. A blade stopped in
-## the trunk takes the neck or shoulder it landed beside.
+## went on through, knives only a head or a forearm, and a mace breaks a skull. Torso hits leave the limbs intact.
 func limbs_taken(model: CharacterModel, hit: HitInfo) -> Array:
 	if not hit.point.is_finite() or model == null or model._skeleton == null:
 		return []
@@ -153,11 +152,7 @@ func limbs_taken(model: CharacterModel, hit: HitInfo) -> Array:
 	match hit.edge:
 		Edge.BLADE, Edge.GREAT:
 			if not part.limb:
-				var near := _limb_beside(sk, hit.point)
-				if near.is_empty():
-					return []
-				id = near[0]
-				along = near[1]
+				return []
 		Edge.KNIFE:
 			if id != &"head" and not String(id).begins_with("forearm"):
 				return []
@@ -172,23 +167,6 @@ func limbs_taken(model: CharacterModel, hit: HitInfo) -> Array:
 		if not cut.is_empty():
 			cuts.append(cut)
 	return cuts
-
-
-## The limb whose cut place is nearest a blow in the trunk, if it is close enough to have gone
-## through it: [id, along].
-func _limb_beside(sk: Skeleton3D, at: Vector3) -> Array:
-	var best := []
-	var best_d := 0.30 * sk.global_transform.basis.get_scale().x
-	for p in BodyParts.of(sk):
-		if not p.limb:
-			continue
-		var seg := BodyParts.segment(sk, p)
-		var root := seg[0].lerp(seg[1], p.cut_from)
-		var d := Geometry3D.get_closest_point_to_segment(at, root, seg[1]).distance_to(at) - p.radius
-		if d < best_d:
-			best_d = d
-			best = [p.id, p.cut_from]
-	return best
 
 
 ## Cut these limbs (limbs_taken) off a body, on this machine.
