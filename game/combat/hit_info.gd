@@ -5,6 +5,8 @@ extends RefCounted
 
 enum Result { IGNORED, HIT, BLOCKED, PARRIED, DODGED, KILLED }
 
+const BladeTrace := preload("res://game/combat/gore/blade_trace.gd")
+
 var attacker: Node3D
 var attack: AttackData
 var damage := 0.0
@@ -28,6 +30,18 @@ var slow_time := 0.0
 var attacker_level := 1
 ## Extra damage if the target is Hexed (0.15 = +15%). Applied by the host (Hex lives there).
 var hexed_bonus := 0.0
+## Where the weapon really met the body (HitInfo.trace): the spot, the way it was moving, the way
+## the edge lay, and the part of the body, for blood and for what a killing blow takes off.
+## point stays INF when nothing is known (a spell, a burst): the chest is used.
+var point := Vector3.INF
+var dir := Vector3.ZERO
+var blade := Vector3.ZERO
+var edge := 0  # BladeTrace.Edge
+var part := &""
+var along := 0.5
+var more := []
+## Seconds until the blade is there, after any hit-stop: blood and cuts wait for it.
+var wait := 0.0
 ## Chance (0-1) to knock the target down (Shield Bash). Rolled by the host.
 var knockdown_chance := 0.0
 
@@ -36,7 +50,8 @@ var knockdown_chance := 0.0
 func to_dict() -> Dictionary:
 	return {"d": damage, "p": poise_damage, "c": is_crit, "r": is_riposte, "o": origin,
 			"hs": hit_stop, "s": status, "sa": status_amount, "t": threat_mult,
-			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "kd": knockdown_chance}
+			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "kd": knockdown_chance,
+			"pt": point, "dr": dir, "bl": blade, "ed": edge, "pa": part, "al": along, "mo": more, "wa": wait}
 
 
 static func from_dict(d: Dictionary) -> HitInfo:
@@ -55,7 +70,38 @@ static func from_dict(d: Dictionary) -> HitInfo:
 	h.attacker_level = d.get("l", 1)
 	h.hexed_bonus = d.get("hx", 0.0)
 	h.knockdown_chance = d.get("kd", 0.0)
+	h.point = d.get("pt", Vector3.INF)
+	h.dir = d.get("dr", Vector3.ZERO)
+	h.blade = d.get("bl", Vector3.ZERO)
+	h.edge = d.get("ed", 0)
+	h.part = d.get("pa", &"")
+	h.along = d.get("al", 0.5)
+	h.more = d.get("mo", [])
+	h.wait = d.get("wa", 0.0)
 	return h
+
+
+## Work out where this swing lands on `victim` (BladeTrace). `t` = the attack's clip time.
+func trace(attacker_model: CharacterModel, a: AttackData, t: float, victim: CharacterModel) -> void:
+	_landed(BladeTrace.trace(attacker_model, a, t, victim))
+
+
+## The same for something that flew there: an arrow at `at`, going `way`.
+func trace_shot(at: Vector3, way: Vector3, victim: CharacterModel) -> void:
+	_landed(BladeTrace.shot(at, way, victim))
+
+
+func _landed(r: Dictionary) -> void:
+	if r.is_empty():
+		return
+	point = r.point
+	dir = r.dir
+	blade = r.blade
+	edge = r.edge
+	part = r.part
+	along = r.along
+	more = r.more
+	wait = r.wait
 
 
 ## Armor reduction (DESIGN.md 5.12): armor ÷ (armor + 60 + 15 × attacker level), max 75%.

@@ -103,6 +103,8 @@ extends Resource
 @export_group("Look")
 @export var body_tint := Color(0.2, 0.07, 0.06)
 @export var scale := 1.12
+## Long dead: blows raise bone dust instead of blood (game/combat/gore).
+@export var dry_bones := false
 @export var weapon_scene: PackedScene
 ## Something in the left hand (a shield).
 @export var offhand_scene: PackedScene

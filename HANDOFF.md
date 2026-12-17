@@ -12,6 +12,16 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Real blood and dismemberment (2026-12-17, owner asked in chat):** `game/combat/gore/`. The hit
+  itself is still the old reach-and-arc check; `blade_trace.gd` then replays the attacker's swing to
+  find where and when the blade touches, and which body part. `blood_fx.gd` sprays from that point
+  along the cut: flying drops, torn sheets, mist, then marks, splats and pools on floors and walls.
+  On a killing blow `limb_cutter.gd` (worker thread) splits every mesh the enemy wears along the
+  blade's plane; `limb_gore.gd` puts the piece, the stump and the dropped weapon in the world, and
+  undoes it all when the enemy respawns. Which weapon takes what: DESIGN.md, "Blood". Gore Low = less blood, no
+  dismemberment; Off = none. A skeleton enemy needs `dry_bones = true` in its data file. Check:
+  `gore_check`; pictures: `visual_gore` (how to run is at the top of the file). `net_gore_check` (two copies)
+  shows a guest's cut on both screens.
 - **2026-12-16 (P5 correction, Kilo session): the pipeline bandit is a bandit — the Poacher.**
   The first P5 pass built the fur-cloaked White Knight (real, kept, below) but the test asked
   for was a bandit. Now done properly: new outfit `"poacher"` in `bandit_outfits.gd` (hood +

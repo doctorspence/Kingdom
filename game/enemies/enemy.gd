@@ -371,6 +371,7 @@ func _reset() -> void:
 	_unseen = 0.0
 	collision_layer = 4
 	_set_state(State.IDLE)
+	CombatFx.make_whole(model)
 	model.set_overlay("")
 	model.play(model.idle_anim, 0.2)
 	if post:
@@ -621,10 +622,10 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if state == State.DEAD:
 		return HitInfo.Result.IGNORED
 	if _is_host():
-		_show_hit(hit.damage, hit.is_crit, hit.origin)
-		_net_hit_fx.rpc(hit.damage, hit.is_crit, hit.origin, multiplayer.get_unique_id())
+		_show_hit(hit)
+		_net_hit_fx.rpc(_hit_look(hit), multiplayer.get_unique_id())
 		return _apply_hit(hit)
-	_show_hit(hit.damage, hit.is_crit, hit.origin)
+	_show_hit(hit)
 	_hitstop = maxf(_hitstop, hit.hit_stop)
 	_net_hit.rpc_id(1, hit.to_dict())
 	return HitInfo.Result.KILLED if health - hit.damage <= 0.0 else HitInfo.Result.HIT
@@ -638,18 +639,26 @@ func _net_hit(hit_data: Dictionary) -> void:
 	var hit := HitInfo.from_dict(hit_data)
 	hit.attacker = _player_of_peer(sender)
 	# Show it on the host's screen and everyone else's (the attacker already saw it).
-	_show_hit(hit.damage, hit.is_crit, hit.origin)
-	_net_hit_fx.rpc(hit.damage, hit.is_crit, hit.origin, sender)
+	_show_hit(hit)
+	_net_hit_fx.rpc(_hit_look(hit), sender)
 	_apply_hit(hit)
 
 
 @rpc("authority", "call_remote", "unreliable")
-func _net_hit_fx(damage: float, is_crit: bool, origin: Vector3, skip_peer: int) -> void:
+func _net_hit_fx(look_: Dictionary, skip_peer: int) -> void:
 	if multiplayer.get_unique_id() != skip_peer:
-		_show_hit(damage, is_crit, origin)
+		_show_hit(HitInfo.from_dict(look_))
 
 
-func _show_hit(damage: float, is_crit: bool, origin: Vector3) -> void:
+## The part of a hit other screens need to draw it.
+func _hit_look(hit: HitInfo) -> Dictionary:
+	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop}
+
+
+func _show_hit(hit: HitInfo) -> void:
+	var damage := hit.damage
+	var is_crit := hit.is_crit
+	var origin := hit.origin
 	var chest := global_position + Vector3.UP * 1.3 * data.scale
 	var away := global_position - origin
 	away.y = 0.0
@@ -660,7 +669,7 @@ func _show_hit(damage: float, is_crit: bool, origin: Vector3) -> void:
 		_bar_timer = HEALTH_BAR_SHOW_TIME
 		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
-	CombatFx.blood(chest, away.normalized(), 1.6 if is_crit else 1.0)
+	CombatFx.wound(model, hit, chest, away, not data.dry_bones)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	model.react(away, _react_strength(damage, is_crit), &"flesh")
 
@@ -760,6 +769,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		_apply_status(hit.status, hit.status_amount)
 	if health <= 0.0:
 		_die()
+		_take_limb(hit)
 		return HitInfo.Result.KILLED
 	if state == State.RIPOSTED:
 		return HitInfo.Result.HIT  # stays down for the rest of the knockdown
@@ -1068,7 +1078,12 @@ func _mirror(delta: float) -> void:
 		global_position = global_position.lerp(net_pos, 1.0 - exp(-18.0 * delta))
 	model.rotation.y = lerp_angle(model.rotation.y, net_yaw, 1.0 - exp(-18.0 * delta))
 	model.mirror(net_anim, net_anim_speed, net_anim_count)
+	var was := state
 	state = net_state as State
+	if state == State.DEAD and was != State.DEAD:
+		_bleed_out()
+	elif was == State.DEAD and state != State.DEAD:
+		CombatFx.make_whole(model)
 	if net_phase == 2 and not _tinted:
 		_tinted = true
 		model.set_tint(data.phase2_tint)
@@ -2107,6 +2122,7 @@ func _die() -> void:
 	collision_layer = 0
 	model.set_overlay("")
 	model.play_death()
+	_bleed_out()
 	died.emit()
 	if data.boss:
 		_set_engaged(false)
@@ -2123,6 +2139,38 @@ func _die() -> void:
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
 	# Killed by the other faction: the XP only goes to players who hurt it (loot still drops).
 	Loot.enemy_died(self, data.loot_table, data.xp, _hurt_by.keys() if _rival_blow else null)
+
+
+## Every machine: blood gathers under the body once it is down.
+func _bleed_out() -> void:
+	if not data.dry_bones:
+		CombatFx.bleed_out(self, model)
+
+
+## Host: the killing blow takes off what it landed on (game/combat/gore). Every machine cuts the
+## same way, if its player's gore setting is High.
+func _take_limb(hit: HitInfo) -> void:
+	var cuts := CombatFx.limbs_taken(model, hit)
+	if cuts.is_empty():
+		return
+	var crush := hit.edge == HitInfo.BladeTrace.Edge.BLUNT
+	var wait := hit.wait + hit.hit_stop
+	_lose_limb(cuts, hit.dir, crush, wait)
+	_net_lose_limb.rpc(cuts, hit.dir, crush, wait)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_lose_limb(cuts: Array, push: Vector3, crush: bool, wait: float) -> void:
+	_lose_limb(cuts, push, crush, wait)
+
+
+func _lose_limb(cuts: Array, push: Vector3, crush: bool, wait: float) -> void:
+	if CombatFx.gore < 2:
+		return
+	await CombatFx.sever(model, cuts, push, not data.dry_bones, crush, wait)
+	# Nobody stands on a leg that isn't there.
+	if state == State.DEAD and cuts.any(func(c: Array) -> bool: return String(c[0]).begins_with("thigh") or String(c[0]).begins_with("shin")):
+		model.set_speed(1.9)
 
 
 # --- Helpers ------------------------------------------------------------------

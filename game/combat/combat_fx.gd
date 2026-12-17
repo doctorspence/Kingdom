@@ -7,33 +7,23 @@ extends Node
 ## New kinds go at the end (WORD keeps its number).
 enum NumberKind { NORMAL, CRIT, HEAL, WORD, HURT }
 
-const MAX_DECALS := 60
-## Blood splatters fade out after this long (seconds).
-const DECAL_LIFETIME := 180.0
-
 ## Settings (toggled in-game for now; a settings menu comes later).
 var show_damage_numbers := true
 var show_enemy_health_bars := true
 ## Gore level: 0 = off, 1 = low, 2 = high.
 var gore := 2
 
-var _blood_texture: ImageTexture
-var _decals: Array[Decal] = []
-var _blood_mesh: SphereMesh
 var _spark_mesh: SphereMesh
 
 
 func _ready() -> void:
-	_blood_texture = _make_splat_texture()
-	_blood_mesh = SphereMesh.new()
-	_blood_mesh.radius = 0.03
-	_blood_mesh.height = 0.06
-	_blood_mesh.radial_segments = 6
-	_blood_mesh.rings = 3
-	var blood_mat := StandardMaterial3D.new()
-	blood_mat.albedo_color = Color(0.32, 0.01, 0.01)
-	blood_mat.roughness = 0.3
-	_blood_mesh.material = blood_mat
+	gore_fx = BloodFx.new()
+	gore_fx.name = "Blood"
+	add_child(gore_fx)
+	limbs = LimbGore.new()
+	limbs.name = "Limbs"
+	limbs.fx = gore_fx
+	add_child(limbs)
 	_spark_mesh = SphereMesh.new()
 	_spark_mesh.radius = 0.02
 	_spark_mesh.height = 0.04
@@ -93,42 +83,140 @@ func _float_text(where: Vector3, text: String, color: Color, size: int) -> void:
 
 # --- Blood --------------------------------------------------------------------
 
-## A spurt of blood droplets at `where`, flying roughly along `direction`.
-func blood(where: Vector3, direction: Vector3, amount := 1.0) -> void:
+const BloodFx := preload("res://game/combat/gore/blood_fx.gd")
+const LimbGore := preload("res://game/combat/gore/limb_gore.gd")
+const BodyParts := preload("res://game/combat/gore/body_parts.gd")
+const Edge := HitInfo.BladeTrace.Edge
+
+## Everything that bleeds: sprays, marks, pools (game/combat/gore/blood_fx.gd).
+var gore_fx: BloodFx
+## Limbs cut off and put back (game/combat/gore/limb_gore.gd).
+var limbs: LimbGore
+
+
+## Blood thrown from `where`, roughly along `direction`. `side` = the way the edge lay, so a cut
+## throws a fan and not a cone. `wait` = seconds until the blade is there (the sound doesn't wait).
+func blood(where: Vector3, direction: Vector3, amount := 1.0, side := Vector3.ZERO, wait := 0.0) -> void:
 	Audio.sfx(&"hit_crit" if amount > 1.2 else &"hit_flesh", where)
 	if gore == 0:
 		return
-	var count := int((18 if gore == 2 else 8) * amount)
-	_burst(where, direction, count, _blood_mesh, 2.0, 4.5, 0.7, Vector3(0, -9.8, 0))
-	# A splatter on the ground below.
-	var space := _world().get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(where, where + Vector3.DOWN * 4.0, 1)
-	var hit := space.intersect_ray(query)
-	if hit:
-		var spot: Vector3 = hit.position + Vector3(direction.x, 0, direction.z).normalized() * randf_range(0.2, 0.8)
-		_splat(spot, randf_range(0.6, 1.2) * amount)
+	if wait > 0.0:
+		await get_tree().create_timer(wait, false).timeout
+	gore_fx.spray(where, direction, side, amount, gore == 1)
 
 
-func _splat(where: Vector3, size: float) -> void:
-	var decal := Decal.new()
-	decal.texture_albedo = _blood_texture
-	decal.size = Vector3(size, 1.0, size)
-	decal.modulate = Color(1, 1, 1, 0.9)
-	decal.cull_mask = 1
-	_world().add_child(decal)
-	decal.global_position = where
-	decal.rotation.y = randf() * TAU
-	_decals.append(decal)
-	if _decals.size() > MAX_DECALS:
-		var old: Decal = _decals.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
-	var tween := decal.create_tween()
-	tween.tween_interval(DECAL_LIFETIME)
-	tween.tween_property(decal, "modulate:a", 0.0, 10.0)
-	tween.tween_callback(func() -> void:
-		_decals.erase(decal)
-		decal.queue_free())
+## A blow landed on a body: blood from the spot it really met, thrown the way the blade was going,
+## and a gash left on the body there. `chest` and `away` are used when the spot isn't known.
+func wound(model: CharacterModel, hit: HitInfo, chest: Vector3, away: Vector3, bleeds := true) -> void:
+	var where := chest
+	var way := away.normalized()
+	if hit.point.is_finite():
+		where = hit.point
+		way = (hit.dir + way * 0.45 + Vector3.UP * 0.12).normalized()
+	if not bleeds:
+		Audio.sfx(&"hit_crit" if hit.is_crit else &"hit_flesh", where)
+		if gore > 0:
+			gore_fx.dust(where, way, 1.5 if hit.is_crit else 1.0)
+		return
+	var amount := 1.6 if hit.is_crit else 1.0
+	if hit.edge == Edge.BLUNT or hit.edge == Edge.NONE:
+		amount *= 0.65  # bruises more than it opens
+	var wait := hit.wait + hit.hit_stop if hit.point.is_finite() and hit.edge != Edge.PIERCE else 0.0
+	blood(where, way, amount, hit.blade, wait)
+	if wait > 0.0:
+		await get_tree().create_timer(wait, false).timeout
+		if not is_instance_valid(model) or not model.is_inside_tree():
+			return
+	if gore == 2 and hit.point.is_finite():
+		var part := BodyParts.find(model._skeleton, hit.part)
+		if part:
+			var seg := BodyParts.segment(model._skeleton, part)
+			var inner := Geometry3D.get_closest_point_to_segment(where, seg[0], seg[1])
+			var edged := hit.edge in [Edge.KNIFE, Edge.BLADE, Edge.GREAT]
+			gore_fx.wound(model._skeleton, model._skeleton.find_bone(part.bone), where, where - inner,
+					hit.dir if edged else Vector3.ZERO, randf_range(0.2, 0.3) * (1.25 if hit.is_crit else 1.0))
+
+
+## What this killing blow takes off: a list for sever(), empty if nothing comes off.
+## Swords and axes take the limb or head they landed on, two-handers also whatever the same cut
+## went on through, knives only a head or a forearm, and a mace breaks a skull. A blade stopped in
+## the trunk takes the neck or shoulder it landed beside.
+func limbs_taken(model: CharacterModel, hit: HitInfo) -> Array:
+	if not hit.point.is_finite() or model == null or model._skeleton == null:
+		return []
+	var sk := model._skeleton
+	var part := BodyParts.find(sk, hit.part)
+	if part == null:
+		return []
+	var id := part.id
+	var along := hit.along
+	match hit.edge:
+		Edge.BLADE, Edge.GREAT:
+			if not part.limb:
+				var near := _limb_beside(sk, hit.point)
+				if near.is_empty():
+					return []
+				id = near[0]
+				along = near[1]
+		Edge.KNIFE:
+			if id != &"head" and not String(id).begins_with("forearm"):
+				return []
+		Edge.BLUNT:
+			if id != &"head":
+				return []
+		_:
+			return []
+	var cuts := []
+	for c in [[id, along]] + hit.more:
+		var cut := LimbGore.plan(model, c[0], c[1], hit.blade, hit.dir)
+		if not cut.is_empty():
+			cuts.append(cut)
+	return cuts
+
+
+## The limb whose cut place is nearest a blow in the trunk, if it is close enough to have gone
+## through it: [id, along].
+func _limb_beside(sk: Skeleton3D, at: Vector3) -> Array:
+	var best := []
+	var best_d := 0.30 * sk.global_transform.basis.get_scale().x
+	for p in BodyParts.of(sk):
+		if not p.limb:
+			continue
+		var seg := BodyParts.segment(sk, p)
+		var root := seg[0].lerp(seg[1], p.cut_from)
+		var d := Geometry3D.get_closest_point_to_segment(at, root, seg[1]).distance_to(at) - p.radius
+		if d < best_d:
+			best_d = d
+			best = [p.id, p.cut_from]
+	return best
+
+
+## Cut these limbs (limbs_taken) off a body, on this machine.
+func sever(model: CharacterModel, cuts: Array, push: Vector3, bleeds := true, crush := false, wait := 0.0) -> void:
+	if gore < 2 or model == null:
+		return
+	await limbs.sever(model, cuts, push, bleeds, crush, wait)
+
+
+## A body is down: in a moment blood spreads from under it.
+func bleed_out(who: Node3D, model: CharacterModel) -> void:
+	if gore == 0 or model == null or model._skeleton == null:
+		return
+	await get_tree().create_timer(2.6, false).timeout
+	if not is_instance_valid(who) or not is_instance_valid(model) or not who.is_inside_tree() or who.call(&"can_be_locked"):
+		return
+	if LimbGore.is_severed(model):
+		return  # the stump makes its own
+	var sk := model._skeleton
+	var chest := sk.find_bone("spine_02")
+	var at := (sk.global_transform * sk.get_bone_global_pose(maxi(chest, 0))).origin
+	gore_fx.pool(at, randf_range(0.8, 1.15) if gore == 2 else 0.5, 14.0)
+
+
+## An enemy stands up again at a rest: limbs and skin as they were.
+func make_whole(model: CharacterModel) -> void:
+	if model and limbs:
+		limbs.restore(model)
 
 
 # --- Sparks and glints --------------------------------------------------------
@@ -263,32 +351,3 @@ func world() -> Node3D:
 func _world() -> Node3D:
 	var scene := get_tree().current_scene
 	return scene as Node3D if scene is Node3D else get_tree().root.get_child(get_tree().root.get_child_count() - 1) as Node3D
-
-
-## Draw a blood splat picture once, at start-up (no image file needed).
-func _make_splat_texture() -> ImageTexture:
-	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var noise := FastNoiseLite.new()
-	noise.seed = 7
-	noise.frequency = 0.06
-	var center := Vector2(size, size) * 0.5
-	var droplets: Array[Vector3] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	for i in 10:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.3, 0.46) * size
-		droplets.append(Vector3(center.x + cos(a) * d, center.y + sin(a) * d, rng.randf_range(2.0, 5.0)))
-	for y in size:
-		for x in size:
-			var p := Vector2(x, y)
-			var r := p.distance_to(center) / (size * 0.5)
-			var edge := 0.55 + noise.get_noise_2d(x, y) * 0.35
-			var alpha := clampf((edge - r) * 6.0, 0.0, 1.0)
-			for dr in droplets:
-				if p.distance_to(Vector2(dr.x, dr.y)) < dr.z:
-					alpha = 1.0
-			var shade := 0.22 + noise.get_noise_2d(x * 3.0, y * 3.0) * 0.06
-			img.set_pixel(x, y, Color(shade, 0.01, 0.01, alpha * 0.92))
-	return ImageTexture.create_from_image(img)

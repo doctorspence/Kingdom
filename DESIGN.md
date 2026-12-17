@@ -249,7 +249,7 @@ The fight is a conversation: you strike, they answer, you deflect, you strike ag
 
 ### 5.6 Hit feel
 - **Hit-stop**: a tiny freeze on impact (0.05 s light, 0.09 s heavy, 0.15 s critical) plus camera shake.
-- **Blood**: spurts at the hit point and splatter decals on the ground and walls (they fade after a few minutes). A gore option in settings: Off / Low / High (default High). Dismemberment comes later.
+- **Blood**: spurts at the hit point and splatter decals on the ground and walls (they fade after a few minutes). A gore option in settings: Off / Low / High (default High). **Dismemberment** (High only, enemies only): a killing blow takes off the limb or head the weapon really lands on. Swords and axes take one; two-handers also take another limb in the same path; daggers only a head or forearm; maces only crush a head; spears, picks, arrows, fists and spells take nothing. A hand that comes off drops what it held. Rest puts enemies back whole. The Hollow Templar is old bone: dust, no blood.
 - **Floating damage numbers**, WoW-style: white (your damage), big yellow (crits), orange (status bursts), green (heals), gray words ("Blocked", "Deflect!", "Guarded", "Off balance!", "Flawless", "Steady", "Evaded", "Step-in!", "Interrupted"). Toggle in settings.
 - **Enemy names** show in text above their heads (within 30 m, when you can see them; named rares in gold).
 - **Enemy health bars** above heads appear once an enemy is hurt or targeted; once it has been hit the bar also shows its **hit points** ("162 / 200"). Toggle in settings (names stay).

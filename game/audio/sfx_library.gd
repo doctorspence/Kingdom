@@ -64,6 +64,11 @@ static func _build() -> void:
 	_add(&"swing_dash", swish_heavy, &"Effects", -4.0, 1.0, 1.2)
 	_add(&"hit_flesh", flesh + blades, &"Effects", -4.0)
 	_add(&"hit_crit", _nums("swords", "sword.", 1, 10, ".ogg", 1) + flesh, &"Effects", 0.0, 0.85, 0.95)
+	## A limb comes off: a deep wet chop with bone in it; then it lands.
+	_add(&"sever", _nums("swords", "sword.", 1, 10, ".ogg", 1), &"Effects", 2.0, 0.62, 0.72, [&"sever_flesh", &"sever_bone"])
+	_add(&"sever_flesh", flesh, &"Effects", 2.0, 0.55, 0.68)
+	_add(&"sever_bone", _nums("hits", "bfh1_breaking_", 1, 3), &"Effects", -5.0, 0.95, 1.15)
+	_add(&"limb_land", flesh, &"Effects", -7.0, 0.5, 0.62, [], 25.0)
 	_add(&"clang_block", metal + clash, &"Effects", -3.0)
 	_add(&"clang_parry", clash + _nums("rpg80", "metal_", 1, 3), &"Effects", 2.0, 1.05, 1.2)
 	_add(&"shield_bash", wood + stones, &"Effects", 0.0, 0.8, 0.95)

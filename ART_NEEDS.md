@@ -40,7 +40,7 @@ The art and sound shopping list, grouped by the phase that needs it. We use **gr
 | Training dummy | Wooden post with straw | Primitive is fine | | ⬜ |
 | Dark Ages Marauder | Big brute, black iron and rust, two-handed axe | Humanoid + outfit pieces | ⭐ textures | 🟨 rust-tinted mannequin |
 | Marauder animations | Idle, walk, run, 3 telegraphed axe attacks (one delayed), hit react, stagger, death | Using UAL sword animations slowed down; real two-handed axe swings wanted | | 🟨 borrowed |
-| Blood | 6–8 splatter decals, spurt particle sprites | Now: one splat drawn by code + droplet particles | ⭐ decals | 🟨 generated |
+| Blood | 6–8 splatter decals, spurt particle sprites | Now: splats, streaks, pools and drops painted by `tools/blood/bake_blood.gd` | ⭐ decals | 🟨 generated |
 | Hit sparks | Metal-on-metal sparks for blocks and parries | Now: glowing particles + flash of light | | 🟨 generated |
 | Shrine (test) | Stone pillar or altar with amber flame | Primitive, then kit piece (`game/world/shrine.tscn`) | ⭐ concept | 🟨 shapes |
 | **Sounds** | Sword swings ×3, flesh hits ×3, armor hits ×2, block thud, parry clang, footsteps (dirt, stone), roll, grunts (pain ×3, effort ×3, death ×2), drink flask, heavy axe whoosh | Freesound (CC0), Kenney Impact Sounds / RPG Audio | | ⬜ |

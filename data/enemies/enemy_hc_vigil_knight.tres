@@ -168,6 +168,7 @@ attacks = Array[ExtResource("1_bwde8")]([SubResource("Resource_1t85w"), SubResou
 calm_style = "disciplined"
 body_tint = Color(0, 0, 0, 0)
 scale = 1.4
+dry_bones = true
 weapon_scene = ExtResource("4_i4mli")
 boss = true
 phase2_at = 0.5

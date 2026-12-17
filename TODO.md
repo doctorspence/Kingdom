@@ -299,7 +299,7 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - More races (dwarves, elves), more magic
 - World bosses, New Game+
 - Server browser (maybe Steam), PvP
-- Dismemberment
+- [x] Dismemberment on killing blows, where the blade lands (2026-12-17, `game/combat/gore/`)
 - Key rebinding menu, full settings, accessibility options
 
 ---

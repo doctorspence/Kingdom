@@ -630,8 +630,16 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 
 	# Clean hit: the body is knocked away from the blow.
 	_react(-to_attacker, clampf(damage / 18.0, 0.45, 1.8), &"flesh")
-	CombatFx.blood(chest, -to_attacker.normalized())
-	_share_fx(0, chest, -to_attacker.normalized())
+	var wound := chest
+	var spurt := -to_attacker.normalized()
+	var foe := hit.attacker as Enemy
+	if foe and hit.attack and hit.attack.projectile_speed <= 0.0:
+		hit.trace(foe.model, hit.attack, foe._attack.t, model)
+		if hit.point.is_finite():
+			wound = hit.point
+			spurt = (hit.dir * 0.8 + spurt * 0.5).normalized()
+	CombatFx.blood(wound, spurt, 1.0, hit.blade, hit.wait)
+	_share_fx(0, wound, spurt)
 	camera_rig.add_shake(0.45 if damage >= 30.0 else 0.3)
 	freeze(hit.hit_stop)
 	caster.on_hit_taken()
@@ -2351,11 +2359,11 @@ func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: fl
 
 
 ## An arrow you shot reached something.
-func arrow_hit(target: Node3D, a: AttackData, charge: float) -> void:
-	_land_hit(target, a, charge)
+func arrow_hit(target: Node3D, a: AttackData, charge: float, at := Vector3.INF, way := Vector3.ZERO) -> void:
+	_land_hit(target, a, charge, at, way)
 
 
-func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0) -> void:
+func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := Vector3.INF, shot_way := Vector3.ZERO) -> void:
 	_attack_landed = true
 	if a == null:
 		a = _attack.attack
@@ -2372,6 +2380,12 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0) -> void:
 			hit.status_amount += amount
 	hit.attack = a
 	hit.is_riposte = _is_riposte
+	# Where on the body it lands (for blood, and what a killing blow takes off).
+	var body := target.get(&"model") as CharacterModel
+	if body and shot_at.is_finite():
+		hit.trace_shot(shot_at, shot_way, body)
+	elif body:
+		hit.trace(model, a, _attack.t, body)
 	var dmg := weapon_damage() * a.damage_mult
 	if weapon.is_heavy(a):
 		dmg *= stats.mod_mult("heavy_damage_mult")

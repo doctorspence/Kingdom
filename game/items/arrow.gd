@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 		var target := hit.collider as Node3D
 		if target and target.has_method("receive_hit"):
 			if is_instance_valid(shooter) and attack:
-				shooter.arrow_hit(target, attack, charge)
+				shooter.arrow_hit(target, attack, charge, hit.position, _velocity)
 			queue_free()
 		else:
 			_stuck = 0.0  # stuck in a wall

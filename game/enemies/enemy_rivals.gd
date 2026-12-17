@@ -179,6 +179,7 @@ func strike(index: int) -> void:
 		hit.poise_damage *= RIVAL_POISE
 		hit.status_amount *= RIVAL_DAMAGE
 		hit.slow = 0.0
+		hit.trace(enemy.model, hit.attack, enemy._attack.t, e.model)
 		e.receive_hit(hit)
 		# Struck by a rival it wasn't fighting: it turns on this one.
 		if e.state != Enemy.State.DEAD and e.rival == null and e.state == Enemy.State.IDLE:

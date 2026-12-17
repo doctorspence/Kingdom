@@ -15,7 +15,7 @@ Co-op PvE for 1–10 players on a host-and-play server, like Valheim. Combat is 
 - Style: Warhammer Online meets Champions of Norrath. Simple proportions early; armor gets bigger and more exaggerated at higher levels (spikes, skulls, chains, tattered banners).
 - Washed-out, dark palette. Mostly cloudy and foggy, with a day/night cycle and rain on and off.
 - Camera: over-the-shoulder third person with lock-on.
-- High gore: blood splatter and decals now, dismemberment later.
+- High gore: blood splatter and decals now, dismemberment on killing blows (built 2026-12-17).
 - Minimal Souls-style HUD: health, stamina, class resource, flask count, ability hotbar, party frames. WoW-style floating damage numbers. Enemy health bars above heads, toggleable.
 - Grid inventory and paperdoll like Champions of Norrath.
 - Ambient zone music like Elden Ring or WoW's forest zones. Heavy medieval sound effects.
