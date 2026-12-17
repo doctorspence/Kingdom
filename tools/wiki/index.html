@@ -281,13 +281,17 @@ function pageCharacters() {
       <div class="kicker" style="color:${esc(c.color)}">${esc(c.role)}</div><div class="ttl">${esc(c.name)}</div>
       <div class="sub">${esc(c.description)}</div></div></a>`).join("")}</div>
   <h2>Paths (subclasses, chosen at level 10)</h2>
-  <table><thead><tr><th>Path</th><th>Class</th><th>Identity</th><th>Weapons</th><th>Faction tie</th><th>State</th></tr></thead><tbody>
-  ${D.subclasses.map(s => `<tr><td><b>${esc(s.display_name)}</b><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
-    <td>${esc((D.classes.find(c => c.id === s.primary_class) || {}).name || s.primary_class)}</td>
-    <td class="read" style="font-size:14px">${esc(s.identity)}</td><td>${esc(s.weapon_specialties)}</td>
-    <td>${esc((D.factions.find(f => f.id === s.faction) || {}).display_name || "–")}</td>
-    <td>${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</td></tr>`).join("")}
-  </tbody></table>
+  ${D.classes.map(c => {
+    const subs = D.subclasses.filter(s => s.primary_class === c.id);
+    if (!subs.length) return "";
+    return `<h3 style="margin-top:22px"><a href="#/class/${esc(c.id)}" style="color:var(--ivory)">${esc(c.name)}</a> <span class="kicker" style="color:${esc(c.color)};margin-left:6px">${esc(c.role)}</span></h3>
+    <table><thead><tr><th style="width:150px">Path</th><th>Identity</th><th style="width:170px">Weapons</th><th style="width:120px">Faction tie</th><th style="width:80px">State</th></tr></thead><tbody>
+    ${subs.map(s => `<tr><td><b>${esc(s.display_name)}</b><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
+      <td class="read" style="font-size:14px">${esc(s.identity)}</td><td>${esc(s.weapon_specialties)}</td>
+      <td>${esc((D.factions.find(f => f.id === s.faction) || {}).display_name || "–")}</td>
+      <td>${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</td></tr>`).join("")}
+    </tbody></table>`;
+  }).join("")}
   <h2>People of the world</h2>
   <div class="cards">${D.content.people.map(p => `<div class="card"><div class="body">
       <div class="ttl">${esc(p.name)}</div><div class="sub">${esc(p.role)} ${statusTag(p.status)}</div>
