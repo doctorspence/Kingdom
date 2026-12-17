@@ -390,7 +390,7 @@ func _fail(reason: String) -> void:
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) == OK:
+	if cfg.load(settings_path) == OK:
 		player_name = cfg.get_value("player", "name", player_name)
 		join_address = cfg.get_value("network", "last_address", join_address)
 		world_name = cfg.get_value("network", "world_name", world_name)
@@ -399,18 +399,20 @@ func _load_settings() -> void:
 
 ## Automated checks turn this off so they don't overwrite your name and address.
 var save_settings_enabled := true
+## Checks that need real saving point this at a throw-away file.
+var settings_path := SETTINGS_PATH
 
 
 func _save_settings() -> void:
 	if not save_settings_enabled:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
+	cfg.load(settings_path)
 	cfg.set_value("player", "name", player_name)
 	cfg.set_value("player", "character", character)
 	cfg.set_value("network", "last_address", join_address)
 	cfg.set_value("network", "world_name", world_name)
-	cfg.save(SETTINGS_PATH)
+	cfg.save(settings_path)
 
 
 ## Testing helpers: "--host" / "--join=ADDRESS" / "--name=NAME" after "--".
