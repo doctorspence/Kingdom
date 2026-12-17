@@ -26,7 +26,7 @@ by `tools/build_wk_skeleton.gd`; worn by `wk_skeleton_model.gd`. Pictures: `test
 
 ## The fight (numbers in `tools/make_zone_enemies.gd`, `hc_vigil_knight`)
 - Moves of the Templar Champion (two-handed steel greatsword, no shield), slower and heavier than
-  Aldous: health 3000, armor 48, poise 340, level 11, scale 1.4, animation speed 0.88, no blocking.
+  Aldous: health 2300, damage x1.1 (was 3000 and x1.5; owner: a bit lower health and softer swings, still hard solo), armor 48, poise 340, level 11, scale 1.4, animation speed 0.88, no blocking.
 - Boss rules (`_make_boss`): boss bar, fog gate, second phase under half health ("He will not lie
   down!": +20% damage, faster), health x0.8 per extra player. No adds, no black-stone moves.
 - Loot: the named-boss table plus `data/loot/enemies/enemy_hc_vigil_knight.tres` (greatsword 50%,
