@@ -25,6 +25,14 @@ static func _path_for(dir: String, character_name: String) -> String:
 	var held := _read(path)
 	if not held.is_empty() and str(held.get("name", character_name)) != character_name:
 		path = dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
+	elif held.is_empty():
+		# The plain file is gone (deleted, or never made) but this character may already
+		# live in its hashed file: find it there, or exists() says "no" and a second
+		# character of the same name can be made beside the first.
+		var hashed := dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
+		var h := _read(hashed)
+		if not h.is_empty() and str(h.get("name", character_name)) == character_name:
+			path = hashed
 	return path
 
 
