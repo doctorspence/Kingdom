@@ -274,6 +274,11 @@ func start_connection() -> void:
 
 ## Leave the game and go back to the main menu.
 func leave(reason := "") -> void:
+	# Save the host's world first: once the scene is torn down its zones, sky and player are gone,
+	# and the mode and zone below are reset. (Guests and checks never write a world: save_world.)
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	if session:
+		session.call(&"save_world")
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

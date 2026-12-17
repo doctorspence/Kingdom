@@ -24,6 +24,7 @@ func _ready() -> void:
 	Net.save_settings_enabled = true
 	Net.world_scene = Net.REALM_SCENE  # the real open world, so world saving is exercised
 	Net.settings_path = root.path_join("settings.cfg")
+	Audio.settings_path = root.path_join("settings.cfg")
 	Net.player_name = "Host Check" if role == "host" else "Guest Check"
 	# A character on disk first, like a returning player: level 2 for both.
 	SaveSystem.save_character({"name": Net.player_name, "class": String(Classes.ALL[1].id), "level": 2})
