@@ -66,7 +66,7 @@ What a week costs: footage and voice are free; text is a few cents with Haiku/So
 1. **Now:** this plan + the clip recorder (done 2026-12-13).
 2. Record a starter pack: the cinematic in both shapes, 5-10 short scenic passes (Greenwood, Highcrown rain, the outpost at night).
 3. Install Whisper for subtitles; add a captions step to the recorder.
-4. Combat clips: the movie writer needs scripted fights (a test scene where the player fights an enemy on a script); that's a small task for the gameplay side.
+4. Combat clips: the movie writer needs scripted fights (a test scene where the player fights an enemy on a script); that's a small task for the gameplay side. **First version done 2026-12-17:** `tests/content_short.gd` stages a Knights-vs-bandits faction fight in the open world, films it from moving cameras, then the player runs in on an autopilot; `tools/content/make_short.ps1` records it (and the cinematic) straight in portrait 1080x1920; `tools/content/edit_short.ps1` cuts the first Short (`content/queue/2026-W51.md`).
 5. Create channel B accounts (you, since account creation needs your sign-in), and set up a scheduler if you want one.
 6. Steam page when a 60-90 s trailer exists.
 

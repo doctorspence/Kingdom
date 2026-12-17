@@ -12,6 +12,16 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **First YouTube Short made (2026-12-17, owner asked in chat: "create a viral video for the Kingdom game for youtube shorts"):**
+  `Videos\Kingdom content\KINGDOM_Rivals_9x16.mp4` (1080x1920, 28.4 s, -14 LUFS): White Knights and bandits fighting each
+  other on the Tithe Road, the player jumping in, a montage from the cinematic, the KINGDOM title; captions, a CC0 track and
+  two narrator lines. Not posted: title, description and hashtags wait for the owner in `content/queue/2026-W51.md`.
+  New tools: `tests/content_short.gd` (stages and films the faction fight, player on an autopilot; also the cinematic and
+  portrait stills), `tools/content/make_short.ps1` (records straight in portrait through an override.cfg it removes
+  again), `tools/content/edit_short.ps1` (the edit: shot and caption tables, beat-matched cuts). Footage in
+  `F:\KingdomCapture\short_work`. Known: the player's camera can push into the cottage wall late in a take (only the first
+  8 s of the player shot are used); the game's red "unblockable" glow and loot labels are hidden in these clips only.
+
 - **2026-12-16 (P5 correction, Kilo session): the pipeline bandit is a bandit — the Poacher.**
   The first P5 pass built the fur-cloaked White Knight (real, kept, below) but the test asked
   for was a bandit. Now done properly: new outfit `"poacher"` in `bandit_outfits.gd` (hood +
