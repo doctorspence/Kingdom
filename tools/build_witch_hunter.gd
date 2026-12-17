@@ -3,12 +3,24 @@ extends SceneTree
 ## levels/witch_hunter/source/ (made by F:/game assets/map/witch_hunter/make_heightmap.py).
 ## Run:  godot --headless --path . -s tools/build_witch_hunter.gd
 ## Rerun it after changing the heightmap; it overwrites the generated scene and data.
+## Add "-- ground" to rebuild only the ground data (heights and paint, levels/witch_hunter/terrain3d)
+## and switch on the material's steep-slope projection, leaving the scene and textures as they are.
 
 const DIR := "res://levels/witch_hunter"
 const RES := 505
 const SIZE := 360.0
 const STEP := SIZE / (RES - 1)
 const FULL_COLLISION := 3
+# Terrain3D regions are 256 vertices (182.9 m) square, so the four regions round the map reach
+# 4 vertices past its low edges and 3 past its high edges. Those strips used to stay at height 0,
+# a cliff "skirt" under every map edge with the road paint stretched down it. Fill them with the
+# edge heights instead: the import image is the map plus this border.
+const PAD_LO := 4
+const PAD_HI := 3
+const N := RES + PAD_LO + PAD_HI  # 512 = two regions
+# Roads are not painted on banks steeper than this (fading out from ROAD_STEEP - 8 degrees),
+# nor below the water line: they used to drape down the gorge walls at the bridge and over rocks.
+const ROAD_STEEP := 34.0
 
 # id, name, texture folder, tint, uv scale
 const LAYERS := [
@@ -35,20 +47,29 @@ func _build() -> void:
 	assert(bytes.size() == RES * RES * 4, "heightmap missing or wrong size")
 	heights = bytes.to_float32_array()
 	layout = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/source/layout.json"))
+	var ground_only := "ground" in OS.get_cmdline_user_args()
 	for sub in ["terrain3d", "textures"]:
 		DirAccess.make_dir_recursive_absolute(DIR + "/" + sub)
 
-	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
-	for id in LAYERS.size():
-		assets.set_texture_asset(id, _texture_asset(id))
-	ResourceSaver.save(assets, DIR + "/terrain_assets.tres")
-	assets.take_over_path(DIR + "/terrain_assets.tres")
-
-	var material: Resource = ClassDB.instantiate("Terrain3DMaterial")
-	material.set("world_background", 0)
-	material.set("auto_shader_enabled", false)
-	material.set("show_checkered", false)
-	material.set("texture_filtering", 1)  # nearest: chunky pixels
+	var assets: Resource
+	var material: Resource
+	if ground_only:
+		assets = load(DIR + "/terrain_assets.tres")
+		material = load(DIR + "/terrain_material.tres")
+	else:
+		assets = ClassDB.instantiate("Terrain3DAssets")
+		for id in LAYERS.size():
+			assets.set_texture_asset(id, _texture_asset(id))
+		ResourceSaver.save(assets, DIR + "/terrain_assets.tres")
+		assets.take_over_path(DIR + "/terrain_assets.tres")
+		material = ClassDB.instantiate("Terrain3DMaterial")
+		material.set("world_background", 0)
+		material.set("auto_shader_enabled", false)
+		material.set("show_checkered", false)
+		material.set("texture_filtering", 1)  # nearest: chunky pixels
+	# Faces steeper than 45 degrees take their texture from the side instead of from above,
+	# so cliffs no longer show long stretched streaks.
+	material.set("projection_enabled", true)
 	ResourceSaver.save(material, DIR + "/terrain_material.tres")
 	material.take_over_path(DIR + "/terrain_material.tres")
 
@@ -67,11 +88,21 @@ func _build() -> void:
 	await process_frame
 
 	var data: Object = terrain.get("data")
-	var image := Image.create_from_data(RES, RES, false, Image.FORMAT_RF, bytes)
-	data.import_images([image, null, null] as Array[Image], Vector3(-180, 0, -180), 0.0, 1.0)
+	var padded := PackedFloat32Array()
+	padded.resize(N * N)
+	for r in N:
+		for c in N:
+			padded[r * N + c] = _h(r, c)
+	var image := Image.create_from_data(N, N, false, Image.FORMAT_RF, padded.to_byte_array())
+	data.import_images([image, null, null] as Array[Image], Vector3(-PAD_LO * STEP - 180.0, 0, -PAD_LO * STEP - 180.0), 0.0, 1.0)
+	print("regions: ", data.get_region_count())
 	_paint(data)
 	data.update_maps(3, true, false)
 	data.save_directory(DIR + "/terrain3d")
+	if ground_only:
+		print("ground data saved")
+		quit()
+		return
 
 	for mark in layout.landmarks:
 		var marker := Marker3D.new()
@@ -162,26 +193,46 @@ func _load_square(path: String) -> Image:
 	return img
 
 
+## Height at padded grid row r, column c (row = +z, column = +x); outside the map, the nearest
+## edge height, sinking 0.25 m per step so the ground rolls off instead of ending flat.
+func _h(r: int, c: int) -> float:
+	var mr := r - PAD_LO
+	var mc := c - PAD_LO
+	var cr := clampi(mr, 0, RES - 1)
+	var cc := clampi(mc, 0, RES - 1)
+	return heights[cr * RES + cc] - 0.25 * (absi(mr - cr) + absi(mc - cc))
+
+
 func _world(x: float, y: float) -> Vector3:
 	return Vector3(x - SIZE / 2.0, 0.0, SIZE / 2.0 - y)
 
 
-## 0..1 per grid point: how much a road of one of these kinds covers it.
+## 0..1 per padded grid point: how much a road of one of these kinds covers it.
+## A road that reaches the map edge carries on straight out over the border.
 func _road_mask(kinds: Array, half_width: float) -> PackedFloat32Array:
 	var mask := PackedFloat32Array()
-	mask.resize(RES * RES)
+	mask.resize(N * N)
 	var reach := half_width + 1.2
 	for road in layout.roads:
 		if not road.kind in kinds:
 			continue
-		for point in road.points:
+		var points: Array = road.points.duplicate()
+		for end in [0, -1]:
+			var p: Array = points[end]
+			if p[0] <= 0.5 or p[1] <= 0.5 or p[0] >= SIZE - 0.5 or p[1] >= SIZE - 0.5:
+				var q: Array = points[1 if end == 0 else -2]
+				var out := (Vector2(p[0], p[1]) - Vector2(q[0], q[1])).normalized()
+				for k in range(1, 5):
+					var e := Vector2(p[0], p[1]) + out * k
+					points.append([e.x, e.y])
+		for point in points:
 			var px: float = point[0]
 			var py: float = point[1]
-			for r in range(maxi(0, int((SIZE - py - reach) / STEP)), mini(RES, int((SIZE - py + reach) / STEP) + 2)):
-				for c in range(maxi(0, int((px - reach) / STEP)), mini(RES, int((px + reach) / STEP) + 2)):
-					var d := Vector2(c * STEP - px, SIZE - r * STEP - py).length()
+			for r in range(maxi(0, int((SIZE - py - reach) / STEP) + PAD_LO), mini(N, int((SIZE - py + reach) / STEP) + 2 + PAD_LO)):
+				for c in range(maxi(0, int((px - reach) / STEP) + PAD_LO), mini(N, int((px + reach) / STEP) + 2 + PAD_LO)):
+					var d := Vector2((c - PAD_LO) * STEP - px, SIZE - (r - PAD_LO) * STEP - py).length()
 					var w := clampf((reach - d) / 1.2, 0.0, 1.0)
-					mask[r * RES + c] = maxf(mask[r * RES + c], w)
+					mask[r * N + c] = maxf(mask[r * N + c], w)
 	return mask
 
 
@@ -192,15 +243,23 @@ func _paint(data: Object) -> void:
 	noise.seed = 1717
 	noise.frequency = 0.06
 	var water: float = layout.water_level_m
-	for r in RES:
-		for c in RES:
-			var i := r * RES + c
-			var x := c * STEP
-			var y := SIZE - r * STEP
-			var h := heights[i]
-			var dx := (heights[r * RES + mini(c + 1, RES - 1)] - heights[r * RES + maxi(c - 1, 0)]) / (2.0 * STEP)
-			var dz := (heights[mini(r + 1, RES - 1) * RES + c] - heights[maxi(r - 1, 0) * RES + c]) / (2.0 * STEP)
+	for r in N:
+		for c in N:
+			var i := r * N + c
+			var x := (c - PAD_LO) * STEP
+			var y := SIZE - (r - PAD_LO) * STEP
+			var h := _h(r, c)
+			var dx := (_h(r, mini(c + 1, N - 1)) - _h(r, maxi(c - 1, 0))) / (2.0 * STEP)
+			var dz := (_h(mini(r + 1, N - 1), c) - _h(maxi(r - 1, 0), c)) / (2.0 * STEP)
 			var slope := rad_to_deg(atan(sqrt(dx * dx + dz * dz)))
+			# The border's roll-off is not a real bank: judge it by the edge it copies.
+			if r < PAD_LO or c < PAD_LO or r >= PAD_LO + RES or c >= PAD_LO + RES:
+				var er := clampi(r, PAD_LO + 1, PAD_LO + RES - 2)
+				var ec := clampi(c, PAD_LO + 1, PAD_LO + RES - 2)
+				dx = (_h(er, ec + 1) - _h(er, ec - 1)) / (2.0 * STEP)
+				dz = (_h(er + 1, ec) - _h(er - 1, ec)) / (2.0 * STEP)
+				slope = rad_to_deg(atan(sqrt(dx * dx + dz * dz)))
+				h = _h(er, ec)
 			var n := noise.get_noise_2d(x, y)
 
 			# Ground by area, then wet, steep and trodden ground laid over it.
@@ -230,15 +289,17 @@ func _paint(data: Object) -> void:
 				base = 4
 				over = 3
 				blend = clampf((slope - 33.0 + n * 6.0) / 8.0, 0.0, 1.0)
-			if dirt[i] > 0.05:
+			# Roads stay on walkable ground above the water.
+			var keep := clampf((ROAD_STEEP - slope) / 8.0, 0.0, 1.0) * clampf((h - water - 0.4) / 0.8, 0.0, 1.0)
+			if dirt[i] * keep > 0.05:
 				over = 7
-				blend = dirt[i]
-			if cobble[i] > 0.05:
+				blend = dirt[i] * keep
+			if cobble[i] * keep > 0.05:
 				over = 6
-				blend = cobble[i]
+				blend = cobble[i] * keep
 
 			# A quarter step inside the cell, so rounding never lands on the neighbour.
-			var at := Vector3((c - 252 + 0.25) * STEP, 0.0, (r - 252 + 0.25) * STEP)
+			var at := Vector3((c - PAD_LO - 252 + 0.25) * STEP, 0.0, (r - PAD_LO - 252 + 0.25) * STEP)
 			data.set_control_base_id(at, base)
 			data.set_control_overlay_id(at, over)
 			data.set_control_blend(at, blend)
@@ -246,7 +307,7 @@ func _paint(data: Object) -> void:
 
 
 func _add_water(zone: Node3D) -> void:
-	var material: Material = load("res://levels/common/materials/water.tres")
+	var material: Material = load(DIR + "/witch_hunter_water.tres")
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	var plane := PlaneMesh.new()

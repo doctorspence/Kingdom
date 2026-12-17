@@ -108,3 +108,34 @@ Newest entries at the bottom. Nothing here is committed unless an entry says so.
 ## 2026-12-11 — way in
 - Main menu (character select): new button 'Test: Enter Witch-Hunter World' under the World panel (debug runs only) opens witch_hunter_walk.tscn. The landscape-only button is now labelled 'Test: Bare Landscape'.
 - New launcher Play-WitchHunter.cmd in the project root opens the game straight into the world. Checked: menu screenshot, launcher starts the world.
+
+## 2026-12-17 — round 3 leftovers (owner: "fix the round 3 leftovers")
+Branch `claude/witch-hunter-r4`. Before/after shots were taken from the same spots (mood test one-off views).
+- Roads (tools/build_witch_hunter.gd `_paint`): road paint now fades out on banks steeper than 26-34 deg
+  and below the water line. The cobble no longer runs down the gorge walls under the Hollow bridge
+  (150,55) or down the bank by the monastery road (258,75); those faces now show rock.
+- South exit skirt: Terrain3D's four regions reach 4 vertices past the map's low edges and 3 past the high
+  edges, and that strip sat at height 0, so every edge was a cliff with the road stretched down it. The
+  import is now the map plus that border filled with the edge heights (sinking 0.25 m a step) and painted
+  like the edge, roads carried straight out. Still 4 regions. The gate doorway test no longer falls off the map.
+- Stretched rock: the terrain material's `projection_enabled` is on (Terrain3D's own option): faces
+  steeper than 45 deg take their texture from the side. Waterfall cliffs and the gorge read as rock now.
+  Faces of 33-45 deg still stretch a little (the plugin's fixed threshold).
+- Town-square hump (100,182): the bank between the square (10.5 m) and the Hunters Hall terrace (13.5 m)
+  is now one even grass slope, y 176-186, x 84-128 feathered (new tools/witch_hunter_ground_fixes.gd,
+  1152 heights in source/witch_hunter_height_m.f32). Rerunning make_heightmap.py on F: would undo it:
+  run the fixes tool again, then `build_witch_hunter.gd -- ground`.
+- New `-- ground` mode for tools/build_witch_hunter.gd: rebuilds only levels/witch_hunter/terrain3d and
+  the material, keeps the scene and textures.
+- Water (zone copies, the shared water.tres / water.gdshader / cave_waterfall.gdshader are untouched):
+  witch_hunter_water.tres + .gdshader (rougher 0.24, specular 0.32, darker cool sheen): no moon sparkle
+  field, the mire pools (24,220) read as dark water instead of pale discs. witch_hunter_falls.gdshader:
+  streaks fade to grey-blue foam (0.5,0.57,0.7) instead of white, 85% alpha.
+- Chapter House middle arch: the Monastery Cloister's south wall runs along the arch's centre line and
+  its end stood 1.5 m in front of it. Wall now ends at local x 4.5 (map 305.25), 4 m short of the door.
+- Checks: doorways 37, 4 stops (was 5; the rest are the raised-door test artefacts and the south map
+  edge); off-road 16 lines, 19 stops, 0 falls (same as before); walk 15 roads, the 2 known stuck points
+  at the south map edge (180,1)/(180,3) = walking into the map's edge wall, unchanged; landmarks 12/12 ok,
+  map opens. Load ~10 s, all shot views 170-240 fps.
+- Not done: puddle disc is still a disc shape (only its colour changed); some far grazing-angle water
+  still pale; 33-45 deg slopes still slightly streaky.
