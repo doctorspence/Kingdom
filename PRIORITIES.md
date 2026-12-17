@@ -27,7 +27,7 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
 - [x] **You: Answer the scale question now** ("make doors, corridors and props bigger against the player?"). *Decided 2026-11-25: new buildings are 1.3x real-world size (doors about 1.4 x 2.6 m); props and furniture stay real-world. You compared both sizes of the outpost cottage and left the pick to Claude Code (DESIGN.md 12.1, OUTPOST_PLAN.md). Still open: resize the Tithelands' existing buildings to match (P2).*
 - [x] **CC: Get the frame rate playable.** *(Done 2026-11-22: worst of the 10 spots 45 -> 72 FPS at 1920x1080 via terrain LODs, size-based prop draw distance and a shadow budget for point lights; tree LODs not needed, trees already batch and cull at 175 m. Measure again with `tests/perf_zone.gd`.)* Original note: The audit measured 22–28 FPS at the spawn and the farms. Hiding the underground Gullet has helped since then, but trees still have no distance versions (LODs). Trees, shrubs and boulders cost 1.5–4 M primitives in busy views, and the zone takes 8.7 s to load. Target 60 FPS at the spawn. Measure at the 10 fixed spots from ZONE1_OVERHAUL stage 7. Friends' PCs may be slower than yours.
 - [x] **CC: Re-export the friends build** *(2026-11-22, 176 MB)* (`build/Kingdom-windows.zip`). The current one is from before the camp, the environment pass, the new Gullet and the equipment system.
-- [ ] **You: The playtest round, solo.** In this order:
+- [x] **You: The playtest round, solo.** *(Done 2026-12-17: the owner played it; everything felt fine.)* In this order:
   1. Gullet from the camp to Harl (aim for about 10 minutes)
   2. A death-and-recover run
   3. The nine class abilities
@@ -37,8 +37,8 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
   7. The new inventory screen (I): drag, turn, sort, junk, tabs (added 2026-11-23)
 
   Note what's too loud, too hard, too empty or broken. All 15 🧪 lines are in `TODO.md`.
-- [ ] **CC: Fix what the playtest finds.** Nothing new until those are fixed.
-- [ ] **You + CC: Tune for 3 players.** Harl and Captain health and damage, add counts, raid length. Every number is still a first guess.
+- [x] **CC: Fix what the playtest finds.** *(2026-12-17: nothing found.)* Nothing new until those are fixed.
+- [x] ~~**You + CC: Tune for 3 players.**~~ *(Skipped by the owner 2026-12-17.)* Harl and Captain health and damage, add counts, raid length. Every number is still a first guess.
 - [ ] **You: Milestone run.** 3 friends clear the Tithelands and the Gullet over the internet.
 
 ## P2: Decisions only you can make (they block content, not code)
@@ -64,7 +64,7 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
 
 ## P4: Content and art (after the milestone)
 
-- [x] **White Knight character** *(2026-11-25)*: built from the owner's sheet, `assets/characters/white_knight/` (see HANDOFF). The White Knight Zealot wears it, with a red-cross shield. Open: a sword and scabbard, a helmless/hooded variant and the fur-cloak variant from the sheet are not made.
+- [x] **White Knight character** *(2026-11-25)*: built from the owner's sheet, `assets/characters/white_knight/` (see HANDOFF). The White Knight Zealot wears it, with a red-cross shield. *(2026-12-16: sword in a scabbard and the fur-cloak variant are now made — ninth look `"fur"`, `WK_fur.scn`, proof shots `tests/visual_wk_fur.gd`; a helmless/hooded variant is still not made. FPS re-measure and Witch-Hunter/Hunter Atlas audit: `docs/P5_EXPERIMENTS_AUDIT.md`.)*
 - [ ] **Art pipeline test.** Take one bandit from AI concept to a rigged model on the standard skeleton (`ART_NEEDS.md`, `GULLET_DESIGN.md` section 10). The world now looks detailed, but every character is still a mannequin. That's the biggest visual gap left.
 - [x] Tithelands polish: judge the foliage fade in a dense wood, add a mill race for the wheel, make the weir crossing readable, LODs for distant trees. (Round 5, 2026-12-12: fade judged fine, far trees end at 220 m, mill race and weir crossing built.)
 - [ ] Gullet look pass 2: only if you're not happy with pass 1.

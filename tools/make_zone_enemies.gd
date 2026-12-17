@@ -384,6 +384,7 @@ func _torch_scene() -> void:
 func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, extra := Callable()) -> void:
 	var d: EnemyData = load(base_data).duplicate(true)
 	d.id = StringName("enemy_" + id)
+	d.looks = []  # a copy of the Zealot doesn't dress like him: tools/make_wk_look_data.gd lists the looks
 	for key in ["display_name", "max_health", "level", "armor", "xp", "poise", "scale", "block_chance",
 			"combo_chance", "delay_chance", "guard_after_hits", "counter_chance", "walk_speed", "run_speed", "caller",
 			"call_range", "call_family", "perception", "sight_range", "hearing_range", "calm_style",

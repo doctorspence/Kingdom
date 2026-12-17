@@ -43,7 +43,11 @@ func enemy_died(enemy: Node3D, table: LootTable, xp: int, xp_peers: Variant = nu
 		return
 	var nearby := _players_near(enemy.global_position)
 	var data := enemy.get(&"data") as EnemyData
-	var carried := ItemDB.enemy_loot(data.id) if data else null
+	var carried: EnemyLoot = null
+	if enemy is Enemy:
+		carried = (enemy as Enemy).loot()   # what this very one holds and wears
+	elif data:
+		carried = ItemDB.enemy_loot(data.id)
 	var result: Dictionary
 	if carried:
 		result = ItemDB.roll_enemy(carried)

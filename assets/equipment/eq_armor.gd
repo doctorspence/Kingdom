@@ -487,7 +487,9 @@ static func leg(m, mat, side: float, t0: float, t1: float, r_hip: float, r_knee:
 			r += flare
 		pts.append(a)
 		radii.append(r)
+	m.side = int(side)
 	tube(m, mat, pts, radii, sides, true, false, cap_b, Vector2(1.0, 1.05))
+	m.side = 0
 
 
 ## The profile's plain leg radii, each shifted by d = [hip, knee, ankle].
@@ -579,7 +581,7 @@ static func chainmail_legs() -> Node3D:
 	var leather = Kit.get_mat("leather")
 	# hip band so the two legs join, then a leg each down to the boot top
 	_hip_band(m, mail, 0.024, [0.86, 0.95, 1.02])
-	var lr := _lr()
+	var lr := _lr([0.0, 0.010, 0.014])   # over the folded cuff of a boot
 	for s in [1.0, -1.0]:
 		leg(m, mail, s, 0.0, 1.0, lr[0], lr[1], lr[2], 10, false, 0.004)
 		# leather bands at the shin and ankle

@@ -106,6 +106,9 @@ extends Resource
 @export var weapon_scene: PackedScene
 ## Something in the left hand (a shield).
 @export var offhand_scene: PackedScene
+## Other ways it can be dressed and armed. With any listed, each one that spawns wears one of them,
+## chosen so that neighbours differ, and drops that look's own gear (EnemyLook).
+@export var looks: Array[EnemyLook] = []
 ## Height of the lock-on point and the health bar (meters, before scaling).
 @export var lock_height := 1.35
 @export var bar_height := 2.25

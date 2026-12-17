@@ -626,6 +626,8 @@ func _show_body() -> void:
 		_body_mesh_original.visible = not _body_slender and not covered
 
 
+const SHIELD_HOLD := preload("res://game/characters/shield_hold.gd")
+
 ## Put a weapon (or shield) in a hand. Weapons are built with the grip at their
 ## origin and the blade pointing up (+Y). `side` is "r" or "l".
 func attach_to_hand(item: Node3D, side: String) -> void:
@@ -636,6 +638,8 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 	_held.append(holder)
 	_hand_holders[side] = holder
 	_hand_items[side] = item
+	if SHIELD_HOLD.is_shield(item):
+		SHIELD_HOLD.fit(item)
 	_place_in_hand(item)
 
 
@@ -723,6 +727,10 @@ const STOW := {
 	"bow": [&"spine_03", Vector3(0.0, -0.1, -0.2), Vector3(0.6, 0.8, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a weapon slung diagonally across the back, grip over the right shoulder, outside the shield
 	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a long sword with no shield over it: close to the back, hilt over the right shoulder, point down
+	"back_sword": [&"spine_03", Vector3(0.0, -0.14, -0.2), Vector3(0.5, -0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a pointed shield: face backward like "back", point down (a held shield's point is its +Z)
+	"back_point": [&"spine_03", Vector3(0.0, -0.12, -0.285), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), true],
 }
 
 
@@ -846,6 +854,9 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 		spot -= basis * _middle_of(_hand_items[side])
 	var local := rest.affine_inverse() * Transform3D(basis, spot)
 	local.basis = local.basis.orthonormalized()
+	if side == "r" and (_hand_items[side] as Node).has_meta(&"blade_up_on_hip"):
+		# an axe: the blade turned up, so the head clears the ground
+		local *= Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	holder.set_meta(&"stow", local)
 	return holder
 
@@ -889,6 +900,11 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		var src := mi as MeshInstance3D
 		var n := MeshInstance3D.new()
 		n.name = "Armor_" + slot
+		if inst.get_meta("kit", "") == "hero":
+			n.set_meta(&"soft", true)
+		if src.name == &"Mantle":
+			n.set_meta(&"mantle", true)   # a hood's shoulder cape (tools/build_hero_armor.gd)
+		n.set_meta(&"covers", Outcast.Bare.covers(slot, scene.resource_path))
 		n.mesh = src.mesh
 		n.skin = src.skin
 		_skeleton.add_child(n)
@@ -900,6 +916,15 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		for n in made:
 			n.material_overlay = _overlay
 	_refresh_outfit()
+
+
+## Change the whole outfit an enemy is made with (EnemyLook). Kinds that can, override these two.
+func wear_outfit(_scene: PackedScene) -> void:
+	pass
+
+
+func outfit_path() -> String:
+	return ""
 
 
 func armor_in(slot: String) -> bool:
@@ -950,6 +975,12 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 
 
 func _refresh_outfit() -> void:
+	# a hood's shoulder cape goes over the leather and cloth chest pieces it was cut for: class clothes have
+	# a collar or cape there already, and mail and plate are thicker than it
+	var soft: bool = _armor.get("chest", []).any(func(c): return is_instance_valid(c) and c.has_meta(&"soft"))
+	for n in _armor.get("head", []):
+		if is_instance_valid(n) and n.has_meta(&"mantle"):
+			n.visible = _outfit.is_empty() or soft
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look)
 		for n in _outfit[piece]:

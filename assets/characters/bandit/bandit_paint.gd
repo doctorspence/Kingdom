@@ -14,6 +14,7 @@ const BRUSH := 0.007
 ## style: [family, base colour]
 const STYLES := {
 	"skin": ["skin", Color(0.63, 0.465, 0.325)],
+	"bare_torso": ["skin", Color(0.63, 0.465, 0.325)],   # a bare chest, with its muscles painted on
 	"hand": ["skin", Color(0.57, 0.41, 0.285)],
 	"finger": ["skin", Color(0.58, 0.42, 0.29)],
 	"face": ["face", Color(0.67, 0.495, 0.35)],
@@ -60,6 +61,7 @@ const STYLES := {
 	"hood_lining": ["flat", Color(0.075, 0.064, 0.044)],
 	"mask": ["cloth", Color(0.188, 0.118, 0.078)],
 	"cloak": ["cloth", Color(0.250, 0.238, 0.158)],
+	"robe_lining": ["cloth", Color(0.200, 0.190, 0.126)],   # the inner walls of a long robe (hero_armor.gd)
 	"quiver": ["leather", Color(0.330, 0.200, 0.105)],
 	"arrow_shaft": ["flat", Color(0.390, 0.280, 0.160)],
 	"fletch": ["flat", Color(0.610, 0.600, 0.555)],
@@ -74,6 +76,12 @@ const STYLES := {
 	"coat_trim": ["leather", Color(0.245, 0.175, 0.115)],
 	"mail": ["mail", Color(0.300, 0.295, 0.290)],
 	"mail_skirt": ["mail", Color(0.270, 0.262, 0.255)],
+	# the Vanguard (hero_vanguard.gd): oiled mail, kept steel, a stained undyed surcoat with grey edges
+	"hauberk": ["mail", Color(0.400, 0.402, 0.408)],
+	"steel": ["metal", Color(0.375, 0.382, 0.395)],
+	"brass": ["metal", Color(0.420, 0.320, 0.170)],
+	"surcoat": ["cloth", Color(0.520, 0.492, 0.425)],
+	"surcoat_trim": ["cloth", Color(0.290, 0.300, 0.320)],
 	"blackstone": ["blackstone", Color(0.042, 0.036, 0.052)],
 	"wax": ["flat", Color(0.720, 0.650, 0.470)],
 	"flame": ["flame", Color(1.000, 0.720, 0.260)],
@@ -94,11 +102,14 @@ const RUST := Color(0.400, 0.190, 0.080)
 ## `opts` (Harl): "dust" = hands black with mineral dust, "scars" = a scarred face, "marks" =
 ## how far the black marks have run up his left arm (1 = forearm, 2 = to the face), and
 ## "glow" = true to also paint what gives off light, returned in opts["glow_image"].
+## opts "ao_groups": {piece group: name} keeps those pieces' soft shadows apart from the rest, for
+## clothes that come off (else the body under them keeps their shadow painted on). "spots" (0..1) fades the dirt and red blotches on bare skin.
 static func bake(m, size: int, separate := false, colors := {}, patches := true, opts := {}) -> Image:
 	var occluders := {}
 	var points := {}
+	var apart: Dictionary = opts.get("ao_groups", {})
 	for c in m.charts:
-		var key: String = c.group if separate else "all"
+		var key: String = c.group if separate else apart.get(c.group, "all")
 		if not points.has(key):
 			points[key] = PackedVector3Array()
 		for t in c.tris:
@@ -121,10 +132,12 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 		light.resize(size * size * 4)
 	var nz := _Noise.new()
 	for c in m.charts:
-		var ao = occluders[c.group if separate else "all"]
+		var ao = occluders[c.group if separate else apart.get(c.group, "all")]
 		var style: Array = STYLES[c.style].duplicate()
 		if colors.has(c.style):
 			style[1] = colors[c.style]
+		# two linings lie against each other: baked shadow would turn them black, so they get an even one
+		var lining: bool = c.style == "robe_lining"
 		for t in c.tris:
 			var ua: Vector2 = c.org + t[0].uv * c.k
 			var ub: Vector2 = c.org + t[1].uv * c.k
@@ -163,7 +176,7 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 						w2 /= s
 					var p: Vector3 = t[0].p * w0 + t[1].p * w1 + t[2].p * w2
 					var uv: Vector2 = t[0].uv * w0 + t[1].uv * w1 + t[2].uv * w2
-					var col := _paint(c.style, style, p, nrm, uv, c.size, ao.occlusion(p, nrm), nz, patches, opts)
+					var col := _paint(c.style, style, p, nrm, uv, c.size, 0.8 if lining else ao.occlusion(p, nrm), nz, patches, opts)
 					var o := idx * 4
 					if glows:
 						var g := _glow(c.style, p, nz, opts)
@@ -266,10 +279,24 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 
 	match family:
 		"skin", "face":
+			var spots: float = opts.get("spots", 1.0) if family == "skin" else 1.0
 			col = col * (1.0 + 0.05 * soft + 0.025 * stroke)
-			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35)
+			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35 * spots)
 			var grime := smoothstep(0.35, 0.75, nz.blob(p, 0.03, 9.0))
-			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3))
+			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3 * spots))
+			if name_ == "bare_torso" and p.z > 0.0:
+				var b := Vector3(absf(p.x), p.y, p.z)
+				var shade := _line(b, Vector2(0.020, 1.505), Vector2(0.115, 1.520), 0.012) * 0.30   # under the collarbone
+				shade = maxf(shade, _line(b, Vector2(0.012, 1.318), Vector2(0.085, 1.308), 0.016) * 0.50)   # under the chest
+				shade = maxf(shade, _line(b, Vector2(0.085, 1.308), Vector2(0.140, 1.350), 0.016) * 0.50)
+				shade = maxf(shade, _line(b, Vector2(0.0, 1.440), Vector2(0.0, 1.060), 0.011) * 0.35)   # breastbone and belly line
+				shade = maxf(shade, _line(b, Vector2(0.030, 1.255), Vector2(0.095, 1.205), 0.013) * 0.28)   # the ribs' edge
+				shade = maxf(shade, _line(b, Vector2(0.0, 1.092), Vector2(0.0, 1.084), 0.010) * 0.75)   # navel
+				col = _mix(col, Color(0.36, 0.22, 0.145), shade)
+				var light := 1.0 - smoothstep(0.3, 1.0, Vector2((b.x - 0.075) / 0.070, (b.y - 1.385) / 0.050).length())
+				col = _mix(col, Color(0.76, 0.56, 0.40), light * 0.30)
+				var nip := 1.0 - smoothstep(0.006, 0.012, Vector2(b.x - 0.090, b.y - 1.350).length())
+				col = _mix(col, Color(0.42, 0.235, 0.165), nip * 0.75)
 			if name_ == "finger" or name_ == "hand":
 				# knuckles and dirty nails
 				var x := absf(p.x)
@@ -372,6 +399,10 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 					var edge := maxf(absf(pa.x) - 0.030, absf(pa.y) - 0.024)
 					if edge > 0.0 and fposmod(pa.x + pa.y, 0.013) < 0.006:
 						col = Color(0.60, 0.49, 0.30)
+			elif name_ == "surcoat":
+				# old washed-in grime: grey clouds, then brown road dirt climbing from the hem
+				col = _mix(col, Color(0.300, 0.295, 0.285), smoothstep(-0.05, 0.75, nz.blob(Vector3(p.x, p.y * 0.55, p.z), 0.17, 141.0)) * 0.62)
+				col = _mix(col, Color(0.245, 0.205, 0.150), smoothstep(0.62, 0.30, p.y + 0.07 * soft + 0.02 * dab) * 0.60)
 			elif name_ == "sleeve":
 				col = _mix(col, col * 0.62, smoothstep(size.y - 0.032, size.y, uv.y))
 				col = _mix(col, col * 1.35, _stitch(uv, size.y - 0.045) * 0.7)
@@ -402,7 +433,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			var ring := smoothstep(0.16, 0.30, d) * smoothstep(0.62, 0.46, d)
 			col = col * (1.0 + 0.08 * soft + 0.06 * stroke) * (0.42 + 0.80 * ring)
 			col = _mix(col, Color(0.66, 0.65, 0.62), ring * smoothstep(0.0, -0.35, q.y) * 0.55)
-			col = _mix(col, RUST * 0.9, smoothstep(0.3, 0.75, nz.blob(p, 0.05, 111.0)) * 0.55)
+			col = _mix(col, RUST * 0.9, smoothstep(0.3, 0.75, nz.blob(p, 0.05, 111.0)) * (0.12 if name_ == "hauberk" else 0.55))
 		"blackstone":
 			col = col * (1.0 + 0.18 * soft + 0.10 * stroke)
 			col = _mix(col, Color(0.20, 0.19, 0.25), smoothstep(0.35, 0.95, n.y * 0.6 + n.z * 0.5 + n.x * 0.2) * 0.75)
@@ -476,7 +507,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.10 * soft + 0.08 * stroke)
 			col = _mix(col, Color(0.74, 0.72, 0.66), smoothstep(0.55, 1.0, n.y + n.z * 0.25) * 0.32)
 			var rust := smoothstep(0.22, 0.62, nz.blob(p, 0.022, 51.0) + dab * 0.25 - n.y * 0.18)
-			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else 0.4))
+			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else (0.10 if name_ in ["steel", "brass"] else 0.4)))
 		"blade":
 			var x := absf(p.x)
 			col = col * (1.0 + 0.08 * soft + 0.04 * stroke)

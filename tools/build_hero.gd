@@ -13,8 +13,11 @@ const Paint := preload("res://assets/characters/bandit/bandit_paint.gd")
 const Parts := preload("res://assets/characters/hero/hero_parts.gd")
 const RIG_SCENE := "res://assets/characters/mannequin/UAL1_Standard.glb"
 ## Base looks: name -> [builder script, file name]. "-- mystic" builds the Mystic's monk robe
-## (hero_mystic.gd); with no argument it builds the Outcast and the armor weight source.
-const LOOKS := {"male": ["res://assets/characters/hero/hero_parts.gd", "hero_male"], "mystic": ["res://assets/characters/hero/hero_mystic.gd", "hero_mystic"]}
+## (hero_mystic.gd); "-- vanguard" the Vanguard's mail and surcoat
+## (hero_vanguard.gd); "-- bare" the bare body under every look (hero_bare.gd); with no argument it builds the Outcast and the armor weight source.
+const LOOKS := {"male": ["res://assets/characters/hero/hero_parts.gd", "hero_male"], "mystic": ["res://assets/characters/hero/hero_mystic.gd", "hero_mystic"],
+		"vanguard": ["res://assets/characters/hero/hero_vanguard.gd", "hero_vanguard"],
+		"bare": ["res://assets/characters/hero/hero_bare.gd", "hero_bare"]}
 
 ## Bigger than a bandit's 768: the player is the character seen closest, all game long.
 const ATLAS := 1024
@@ -37,7 +40,7 @@ func _run() -> void:
 	var m = Mesh_.new()
 	builder.build(m)
 	m.pack(ATLAS)
-	var img: Image = Paint.bake(m, ATLAS, false, colors, true)
+	var img: Image = Paint.bake(m, ATLAS, false, colors, true, {"ao_groups": builder.AO_GROUPS, "spots": 0.3} if look != "male" else {})
 	var tex_path := DIR + "textures/%s.png" % fname
 	img.save_png(tex_path)
 	print("painted in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))

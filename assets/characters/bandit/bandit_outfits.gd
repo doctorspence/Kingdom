@@ -72,6 +72,21 @@ const OUTFITS := {
 			"hair": Color(0.075, 0.058, 0.048), "beard": Color(0.085, 0.064, 0.050), "brow": Color(0.055, 0.040, 0.032),
 		},
 	},
+	# the Poacher (2026-12-16, the P5 pipeline bandit): a Gullet gate watcher who lives in the
+	# mire damp — hood up and masked, a torn cloak over a grey fur mantle, quiver on his back,
+	# bare wrapped forearms. Cold slate and green, against the marauders' rust red.
+	"poacher": {
+		"hair": "none", "beard": false, "hood": true, "mask": true, "cloak": true,
+		"cowl": "ragged", "vest": false, "laces": false, "straps": "cross", "fur": true,
+		"pauldrons": [], "forearms": {1.0: "wrap", -1.0: "wrap"}, "quiver": true,
+		"patches": true,
+		"colors": {
+			"tunic": Color(0.165, 0.195, 0.200), "tunic_skirt": Color(0.145, 0.170, 0.175), "sleeve": Color(0.185, 0.215, 0.210),
+			"trousers": Color(0.125, 0.135, 0.120), "cowl": Color(0.150, 0.175, 0.165), "hood": Color(0.200, 0.240, 0.205),
+			"cloak": Color(0.095, 0.115, 0.100), "fur": Color(0.300, 0.270, 0.220), "vest": Color(0.130, 0.115, 0.090),
+			"skin": Color(0.550, 0.470, 0.380), "hand": Color(0.580, 0.500, 0.410), "finger": Color(0.580, 0.500, 0.410),
+		},
+	},
 	# the Bandit Captain: iron cap and shoulder plates, fur, a long dark plum cloak
 	"captain": {
 		"hair": "none", "beard": true, "hood": false, "mask": false, "cloak": true, "helm": true,

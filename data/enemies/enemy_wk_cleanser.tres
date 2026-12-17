@@ -1,5 +1,11 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_cleanser_white_knight_steel_sword.tres" id="look_0"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_cleanser_brown_iron_sword.tres" id="look_1"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_cleanser_mantle_iron_mace.tres" id="look_2"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_cleanser_brigandine_steel_mace.tres" id="look_3"]
+[ext_resource type="Resource" path="res://data/enemy_looks/look_wk_cleanser_fur_iron_mace.tres" id="look_4"]
+[ext_resource type="Script" path="res://game/enemies/enemy_look.gd" id="look_script"]
 [ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_x30ie"]
 [ext_resource type="Resource" path="res://data/loot/loot_highcrown.tres" id="2_ueoqf"]
 [ext_resource type="PackedScene" path="res://game/enemies/torch_offhand.tscn" id="3_7hwym"]
@@ -130,3 +136,4 @@ scale = 1.05
 weapon_scene = ExtResource("5_v7bms")
 offhand_scene = ExtResource("3_7hwym")
 call_family = &"white_knights"
+looks = Array[ExtResource("look_script")]([ExtResource("look_0"), ExtResource("look_1"), ExtResource("look_2"), ExtResource("look_3"), ExtResource("look_4")])
