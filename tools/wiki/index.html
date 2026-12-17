@@ -285,10 +285,9 @@ function pageCharacters() {
     const subs = D.subclasses.filter(s => s.primary_class === c.id);
     if (!subs.length) return "";
     return `<h3 style="margin-top:22px"><a href="#/class/${esc(c.id)}" style="color:var(--ivory)">${esc(c.name)}</a> <span class="kicker" style="color:${esc(c.color)};margin-left:6px">${esc(c.role)}</span></h3>
-    <table><thead><tr><th style="width:150px">Path</th><th>Identity</th><th style="width:170px">Weapons</th><th style="width:120px">Faction tie</th><th style="width:80px">State</th></tr></thead><tbody>
+    <table><thead><tr><th style="width:150px">Path</th><th>Identity</th><th style="width:170px">Weapons</th><th style="width:80px">State</th></tr></thead><tbody>
     ${subs.map(s => `<tr><td><b>${esc(s.display_name)}</b><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
       <td class="read" style="font-size:14px">${esc(s.identity)}</td><td>${esc(s.weapon_specialties)}</td>
-      <td>${esc((D.factions.find(f => f.id === s.faction) || {}).display_name || "–")}</td>
       <td>${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</td></tr>`).join("")}
     </tbody></table>`;
   }).join("")}
@@ -459,7 +458,6 @@ function pageFactions() {
   return `<div class="kicker">The world</div><h1>Factions</h1>
   <p class="lede">Two hostile powers at war, and the Outcasts caught between them. Factions are lore and allegiance, never a class restriction.</p>
   ${D.factions.map(f => {
-    const subs = D.subclasses.filter(s => (f.subclasses || []).includes(s.id)).map(s => s.display_name);
     const famId = f.id.replace("faction_", "");
     const foes = D.enemies.filter(e => e.family === famId);
     return `<div class="panel" style="margin-top:16px;border-left:3px solid ${esc(f.color)}">
@@ -468,7 +466,7 @@ function pageFactions() {
       <table><tbody><tr><th style="width:140px">What they claim</th><td class="read" style="font-size:15px">${esc(f.claim)}</td></tr>
       <tr><th>The truth</th><td class="read" style="font-size:15px">${esc(f.truth)}</td></tr>
       <tr><th>Look</th><td>${esc(f.look)}</td></tr>
-      <tr><th>Paths tied to them</th><td>${esc(subs.join(", ") || "–")}</td></tr></tbody></table>
+</tbody></table>
       ${foes.length ? `<h3>Their fighters (${foes.length})</h3><div class="mgrid">${foes.map(monsterCard).join("")}</div>` : ""}
       <div class="src">Read from <code>${esc(f.file)}</code></div></div>`;
   }).join("")}
