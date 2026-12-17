@@ -243,8 +243,10 @@ def read_classes():
 
 def read_subclasses():
     out = []
+    defaults = gd_defaults('game/classes/subclass_data.gd')  # e.g. a blank primary_class means Martial
     for f in sorted(glob.glob(os.path.join(ROOT, 'data/subclasses/*.tres'))):
-        r = read_tres(f)['resource']
+        r = dict(defaults)
+        r.update(read_tres(f)['resource'])
         out.append({k: r.get(k, '') for k in ('id', 'display_name', 'primary_class', 'tagline', 'identity', 'weapon_specialties',
                                                'progression_direction', 'passive_name', 'passive_description', 'planned_abilities',
                                                'available', 'faction', 'initiation_title', 'initiation_story')}

@@ -256,12 +256,17 @@ func _bosses(zealot: String) -> void:
 	# The Hollow Templar, the optional boss at the south end of the Crypt Hall (docs/highcrown/VIGIL_KNIGHT.md):
 	# a White Knight's bones, slow and heavy, two-handed, no shield. Nothing about who he was is canon.
 	_enemy("hc_vigil_knight", ED + "enemy_wk_templar.tres", EN + "zealot.tscn", {
-		"display_name": "The Hollow Templar", "max_health": 3000.0, "level": 11, "armor": 48.0,
+		"display_name": "The Hollow Templar", "max_health": 2300.0, "level": 11, "armor": 48.0,
 		"xp": 4200, "loot": "loot_zone_named", "poise": 340.0, "scale": 1.4, "block_chance": 0.0,
-		"combo_chance": 0.5, "delay_chance": 0.4, "dmg": 1.5, "anim_speed": 0.88, "walk_speed": 1.3, "run_speed": 3.6,
+		"combo_chance": 0.5, "delay_chance": 0.4, "dmg": 1.1, "anim_speed": 0.88, "walk_speed": 1.3, "run_speed": 3.6,
 		"weapon": W + "TwoHandedSwords/steel_2h_sword.scn", "offhand_none": true,
 		"body_tint": Color(0, 0, 0, 0), "visual": "res://assets/characters/white_knight/wk_skeleton_model.gd",
-	}, _make_boss.bind(&"hc_vigil_killed", "He will not lie down!", "", 0, []))
+	}, func(d: EnemyData) -> void:
+		for a: AttackData in d.attacks:
+			if a.display_name.begins_with("Shield bash"):
+				a.display_name = "Pommel strike"  # no shield here
+		d.dry_bones = true  # bone dust instead of blood
+		_make_boss(d, &"hc_vigil_killed", "He will not lie down!", "", 0, []))
 
 
 ## Turn an enemy into a boss: boss bar, kill flag, a harder second phase. `extra` adds

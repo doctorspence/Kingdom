@@ -64,11 +64,23 @@ func _intro() -> void:
 	cin.build()
 	cin.start()
 	_mark("START")
+	# The game's own subtitles are hidden: the recorder draws them again, sized for each video shape
+	# (a long line would be cut off in a vertical crop). Each change is printed as
+	# "CAPTURE_SUB <frame> <text>" (empty text = the line ends).
+	var shown := ""
 	while is_instance_valid(cin) and cin.running:
 		var hint := cin.get(&"_hint") as Label
 		if hint:
 			hint.visible = false  # no "Space skip" in a video
+		var sub := cin.get(&"_subtitle") as Label
+		if sub:
+			sub.visible = false
+			if sub.text != shown:
+				shown = sub.text
+				print("CAPTURE_SUB %d %s" % [Engine.get_frames_drawn(), shown])
 		await get_tree().process_frame
+	if shown != "":
+		print("CAPTURE_SUB %d " % Engine.get_frames_drawn())
 	_mark("END")
 
 

@@ -43,7 +43,10 @@ func _run() -> void:
 		e._aggro(player, false)
 	var posed := {}
 	var most_swinging := 0
-	for i in 60 * 14:
+	for i in 60 * 60:
+		# 14 seconds, longer only if no taunt came up yet (which pose it picks is random)
+		if i >= 60 * 14 and (posed.has(EnemyFight.TAUNT_RAISE) or posed.has(EnemyFight.TAUNT_NO)):
+			break
 		await get_tree().physics_frame
 		player._iframe_timer = 1.0
 		player.health = player.max_health()
@@ -134,6 +137,12 @@ func _run() -> void:
 	for e in trio:
 		e._aggro(player, false)
 	await _seconds(1.5)
+	# Not in mid-swing: it would finish the blow first and only then hesitate.
+	for i in 600:
+		if trio[2].state == Enemy.State.CHASE:
+			break
+		player._iframe_timer = 1.0
+		await get_tree().physics_frame
 	trio[0].health = 0.0
 	trio[0]._die()
 	trio[1].health = 0.0

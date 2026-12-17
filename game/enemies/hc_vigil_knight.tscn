@@ -39,8 +39,11 @@ properties/8/replication_mode = 2
 properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
+properties/10/path = NodePath(".:net_look")
+properties/10/spawn = true
+properties/10/replication_mode = 2
 
-[node name="HcVigilKnight" type="CharacterBody3D" unique_id=1013122125]
+[node name="HcVigilKnight" type="CharacterBody3D" unique_id=218883682]
 collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.5
@@ -48,15 +51,15 @@ script = ExtResource("1_uypir")
 data = ExtResource("2_lxra8")
 patrol_points = PackedVector3Array()
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=632985706]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1299222241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node3D" parent="." unique_id=65976921]
+[node name="Visual" type="Node3D" parent="." unique_id=1668453113]
 script = ExtResource("3_ev2x4")
 idle_anim = &"Sword_Idle"
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=1841948572 instance=ExtResource("4_jdc4x")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=826660682 instance=ExtResource("4_jdc4x")]
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2012360883]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1520117904]
 replication_config = SubResource("Sync_config")
