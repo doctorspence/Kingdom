@@ -21,6 +21,12 @@ func _run() -> void:
 	enemy = scene.get_node("Enemies/Marauder") as Enemy
 	enemy2 = scene.get_node("Enemies/Marauder2") as Enemy
 	enemy2.global_position = Vector3(60, 0, 60)
+	# No lucky blocks or rolls: here they only have to take the hit (combat_check tests reflexes).
+	for e: Enemy in [enemy, enemy2]:
+		e.data = e.data.duplicate()
+		e.data.guard_after_hits = 0
+		e.data.reflex_block_chance = 0.0
+		e.data.dodge_roll_chance = 0.0
 
 
 	# --- XP and levels -------------------------------------------------------
@@ -85,8 +91,12 @@ func _run() -> void:
 	# --- Vanguard --------------------------------------------------------------------
 	await _setup("class_bulwark", 20)
 	_check("Vanguard has a shield and sword", player.shield != null and player.weapon.id == &"weapon_rusty_sword")
-	player.caster.try_use(0)  # Shield Bash
-	await _wait_state(Enemy.State.PARRIED, 1.2)
+	for i in 10:  # a 75% chance each time
+		player.caster.try_use(0)  # Shield Bash
+		await _wait_state(Enemy.State.PARRIED, 1.2)
+		if enemy.state == Enemy.State.PARRIED:
+			break
+		await _setup("class_bulwark", 20)
 	_check("Shield Bash knocks the Marauder off balance, open to a riposte (%s)" % Enemy.State.keys()[enemy.state], enemy.state == Enemy.State.PARRIED)
 	await _setup("class_bulwark", 20)
 	enemy.global_position = Vector3(0, 0, -6.0)
@@ -156,21 +166,28 @@ func _run() -> void:
 	player.stats.pick(keen)
 	_check("Keen Mind: Arcane Surge x1.25", absf(player.stats.mod_mult("arcane_bolt_damage_mult") - 1.25) < 0.01)
 	_check("Talent points: 3 at level 9, 1 left", player.stats.talent_points_total() == 3 and player.stats.talent_points_free() == 1)
-	await _setup("class_bulwark", 5)
-	await _tap("light_attack")
-	await _seconds(0.8)
-	var bulwark_threat: float = enemy.threat.get(1, 0.0)
-	await _setup("class_headsman", 5)
-	var crit_was := player.weapon.crit_chance
-	player.weapon.crit_chance = -10.0  # a random crit would spoil the comparison
-	await _tap("light_attack")
-	await _seconds(0.8)
-	var headsman_threat: float = enemy.threat.get(1, 0.0)
-	player.weapon.crit_chance = crit_was
-	_check("Vanguard makes far more threat per hit (%.0f vs %.0f)" % [bulwark_threat, headsman_threat], bulwark_threat > headsman_threat * 1.5)
+	var bulwark := await _light_hit_threat("class_bulwark")
+	var headsman := await _light_hit_threat("class_headsman")
+	# (Per hit the gap is smaller: the Martial's greatsword hits harder than the sword.)
+	_check("Vanguard makes far more threat for the same damage (%.1fx vs %.1fx)" % [bulwark.y, headsman.y],
+			bulwark.y > headsman.y * 2.0 and headsman.y > 0.0)
+	_check("...and more per hit, even against a greatsword (%.0f vs %.0f)" % [bulwark.x, headsman.x], bulwark.x > headsman.x)
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## One light attack, never a critical: x = the threat it made, y = threat per point of damage.
+func _light_hit_threat(class_id: String) -> Vector2:
+	await _setup(class_id, 5)
+	var crit_was := player.weapon.crit_chance
+	player.weapon.crit_chance = -10.0
+	var before := enemy.health
+	await _tap("light_attack")
+	await _seconds(0.8)
+	player.weapon.crit_chance = crit_was
+	var made: float = enemy.threat.get(1, 0.0)
+	return Vector2(made, made / maxf(before - enemy.health, 0.01))
 
 
 ## Put the second Marauder back out of the way, fresh.
