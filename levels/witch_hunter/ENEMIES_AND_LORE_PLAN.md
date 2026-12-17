@@ -1,0 +1,168 @@
+# Witch-Hunter Zone: enemies, where they stand, and the lore
+
+*Claude Code, 2026-12-17. Owner asked: "we need to start working on enemies and their location and the lore, think this through".*
+*Status: **everything here is PROPOSED** until the owner says yes. Nothing is built. Nothing is canon yet; approved parts go
+into `WORLD_BIBLE.md` with the right labels. Names marked (placeholder) are working names only.*
+
+Map coordinates are the zone's map metres (x east, y north, 0-360), the same in `levels/witch_hunter` and Codex's
+`levels/hunter_atlas`, so this plan works for either map.
+
+---
+
+## 1. Where we start from
+
+- The zone has ten dressed areas and 46 buildings, each with a one-line "story idea" in `BUILDINGS_PLAN.md`, but
+  **no enemies, no shrines, no way in from the real game** (only the debug menu button and `Play-WitchHunter.cmd`),
+  and **no lore in `WORLD_BIBLE.md`**.
+- The world so far runs Tithelands (zone 1, start) → Highcrown (zone 2, castle, levels 7-12) → Sallow Mire
+  (zone 3, swamp, levels 12-15). Zone 4 is still empty (the Barrow Fells were pushed to "4 or later").
+- Established lore that fits this zone almost too well: **the White Knights publicly condemn forbidden magic but
+  secretly use it** (`WORLD_BIBLE.md` 2 and 6). A valley ruled by witch hunters is that idea made into a place.
+- The game already has about 40 enemy types. Most of what this zone needs can **reuse existing fighters with new
+  data, levels and looks**, which is quick. Brand-new creatures (new models and animations) are slow; I keep those to
+  a minimum and list them separately.
+- The owner's goal (17 Dec): dark, deadly, old-school; any enemy can kill you; rare loot worth chasing on every enemy.
+
+## 2. The lore in one page (PROPOSED)
+
+**The valley (placeholder: Blackthorn Vale).** A farming valley that grew round a great abbey, Blackthorn Abbey.
+
+**What happened.** The monks kept something under the Abbey. *What* it is stays **OPEN** on purpose. One generation
+ago it was disturbed. The daughter house (the Forgotten Monastery) emptied first, then the Abbey itself. Sickness,
+bad harvests and strange deaths followed in the villages, and people began to say "witchcraft".
+
+**Who came.** The White Knights sent a hard-line chapter of witch hunters (placeholder: **the Ashen Chapter**). They
+sealed the Abbey gate, built the watchtower on the ridge, took the south gate's tolls, and turned the village into
+their town: a pyre in the square, a notice board of accusations, cages by the hall. They rule by fear and call it
+protection.
+
+**What the player can find out, piece by piece (environmental, no cutscenes):**
+1. **Most of the burned were not witches.** The notice board's accusations are petty (a quarrel over a field, a
+   widow who lived alone); the cages hold ordinary people; the cemetery has a corner of unmarked graves.
+2. **But real witches exist.** An old coven lives out in the Drowned Mire and the Blackwood. They are hostile and
+   dangerous, and they want the hunters gone, but they are not innocent either.
+3. **The hunters use what they seize.** The hunters' path ends at the Old Keep Ruins "as if they come to look at
+   something". It is where they keep and study the relics and books they take from the accused. This is the
+   White Knights' established hypocrisy, shown, not told.
+4. **The Abbey's undercroft is still sealed.** The hunters guard its gate from both sides. The way down becomes a
+   later dungeon. What is down there stays **OPEN**.
+
+**Stays OPEN (not decided, not hinted as fact):** what lies under the Abbey; whether it is blackstone or tied to the
+green crypt glow; whether the Hollow's hermit is a witch; who first accused whom.
+
+**Why this works for the game:** the player (an Outcast, a third party) is hunted by the hunters as a likely witch
+and attacked by the coven as a hunter's dog. Both sides are hostile, which matches the brief's "players caught
+between two factions", and the truth sits in the places, not in dialogue.
+
+## 3. The enemies (PROPOSED)
+
+Zone level **15-20** (after the Sallow Mire). Every type below gets its own data file at zone level; "reuses" means
+it borrows an existing fighter's moves and model, with a new look where noted.
+
+### The Ashen Chapter (witch hunters, a White Knights chapter)
+| Enemy | Tier | Reuses | What it does | New look needed |
+|---|---|---|---|---|
+| Witch-Hunter | 1 | Zealot (sword and shield) | the backbone: patrols, gate guards, searches houses | yes: dark cloak and tall hat over White Knight kit |
+| Hunter Crossbowman | 1 | WK Crossbowman | walls, towers, the ridge | the same cloak |
+| Pyre-keeper | 1 | Cleanser (torch, burning ground) | tends the pyre and the braziers, sets the ground alight | soot-black apron, hood |
+| Chapter Hound + Handler | 1 | War Dog + Recruit | tracking packs at Marshwatch and the Blackwood edge | dog: none; handler: cloak |
+| Chapter Acolyte | 1 | WK Acolyte (caster) | the Old Keep's secret "scholars" | grey robes, no insignia (they hide what they are) |
+| Bell-ringer | 1 | Bell-ringer | rings the Hunters' Hall bell and calls every hunter near | none |
+| The Inquisitor | 2 (rare) | WK Inquisitor | rules the Hunters' Hall | none |
+| Templar Champion / The Executioner | 2 (rare) | as is | hold the Abbey gate and the Old Keep | none |
+| **Witchfinder (placeholder name)** | **zone boss** | Executioner or Templar moveset, new attacks | the chapter's master, at the Abbey gate | **yes: unique model** |
+
+### The coven and the woken things
+| Enemy | Tier | Reuses | What it does | New look needed |
+|---|---|---|---|---|
+| Mire Witch | 1 | Mire Witch (poison caster) | in the Drowned Mire and the Blackwood clearings, often in twos and threes | no |
+| Drowned | 1 | Drowned (hidden until 7 m) | under the Drowned Mire's pools | no |
+| Mire Hound | 1 | Mire Hound | the coven's beasts, packs in the Blackwood | no |
+| Bog Brute | 2 (rare) | Bog Brute | the Drowned Mire's deep end | no |
+| **Coven Mother (placeholder)** | **named** | Mire Witch moves, stronger, summons hounds | the Blackwood's deepest clearing | yes: bigger witch look |
+| **The Last Brother (placeholder)** | **named, night only** | Bell-ringer moves, slower, heavier | the Forgotten Monastery bell tower: "some say the bell still rings". At night it does | yes: monk's robe (the Mystic robe is the quality bar) |
+
+### Only if wanted later (new models, slow)
+Grave-risen dead for the Cemetery at night; a wolf or a great elk for the Blackwood. I would not start with these.
+
+## 4. Where they stand, area by area (PROPOSED)
+
+Group sizes are starting values for playtests. "Post" means what they are doing before they see you
+(`ENEMY_LIFE_PLAN.md`: posts, idle tasks, alert ladder).
+
+| # | Area (map x, y) | Who | Post, what they are doing | Shrine |
+|---|---|---|---|---|
+| 1 | **Southern Exit** (180, 12): the way in | 2 Witch-Hunters at the gate, 1 Crossbowman on the wall | checking a cart at the toll | **yes**, just outside the gate: the arrival point |
+| 2 | **The Hollow** (200, 105): optional, waterfall and lake | 3 Mire Hounds by the water; the hermit's hut (see 5.4) | hounds drinking at the pool | no |
+| 3 | **Marshwatch Outpost** (35, 100) | 3 Witch-Hunters, 2 Crossbowmen on the platform, 1 Handler + 2 Hounds | poling out after quarry; the horn on the gallery is an alarm that wakes the Drowned Mire's edge | no |
+| 4 | **Drowned Mire** (25, 190) | 4-6 Drowned in the pools, 2-3 Mire Witches, rare Bog Brute (12%) | witches at a fire on the far bank; Drowned hidden | no |
+| 5 | **Witch-Hunter Settlement** (105, 175): the hunters' town | 6-8 Witch-Hunters, 2 Pyre-keepers at the pyre, 2 Crossbowmen, 1 Bell-ringer, the Inquisitor (rare, 12%) in the Hall | searching houses, guarding cages, feeding the pyre. The bell calls the whole town: you sneak or you run | **yes**, at the edge (an old wayside shrine the hunters ignore) |
+| 6 | **Cemetery Hill** (170, 220) | 2 Witch-Hunters digging, 1 Pyre-keeper | burying the burned in the unmarked corner | no |
+| 7 | **Ridge Camp + Hunter's Ridge** (55, 280 / 85, 325) | 4 Witch-Hunters at the camp, 2 Crossbowmen on the tower, 1 Handler + 2 Hounds | the camp sleeps and eats; the tower watches the valley. Its signal brazier is lore for now, not a mechanic | no |
+| 8 | **Blackwood** (305, 225) | Mire Hound packs (2-3), Mire Witches at the moonlit clearings, the **Coven Mother** at the deepest one | witches standing in the moon shafts | **yes**, at the wood's edge on the path |
+| 9 | **Forgotten Monastery** (295, 95) | 2-3 Dark Ages Raiders looting (they came for what the monks left); **The Last Brother** in the tower at night | raiders prising up floor slabs | no |
+| 10 | **Old Keep Ruins** (310, 320): the secret | 3 Chapter Acolytes, 2 Witch-Hunters, Templar Champion (rare, 12%) | acolytes reading at lecterns among seized relics; one lit candle circle | no |
+| 11 | **Blackthorn Abbey** (215, 270): the end of the zone | 4 Witch-Hunters on the walls, the Executioner (rare) in the forecourt, the **Witchfinder** at the sealed undercroft gate | the boss stands over the sealed door; beating him opens the way down (the later dungeon) | **yes**, before the boss (outside the gatehouse) |
+
+About **55-70 enemies** in all, plus rares and named. Idle far-off enemies already sleep (`enemy_sleep.gd`); the
+frame rate gets measured in round 2 before adding more.
+
+**Routes this creates:** in by the south gate → the road splits west (Marshwatch, Drowned Mire, a hard swamp) or
+north (the hunters' town) → Cemetery → the ridge or the Blackwood → the Abbey. The Old Keep and the Hollow are
+optional and hold the best secrets and loot. Four shrines (gate, town, Blackwood edge, Abbey).
+
+**Day and night:** the zone already has night, dusk and day. At night the hunters carry torches (easier to see,
+harder to sneak past), the Drowned and the witches hit harder, and the Last Brother appears. This would come after
+the basic enemies work.
+
+## 5. Lore you find, not read (PROPOSED)
+
+Short notes, item descriptions and set dressing, in the style the bible asks for (`WORLD_BIBLE.md` 7):
+1. **The notice board** (settlement junction): five accusations. Four are petty or spiteful; one is true.
+2. **The cages** beside the Hunters' Hall hold villagers (set dressing, not enemies).
+3. **The unmarked corner** on Cemetery Hill: fresh graves, no names, one small wooden toy.
+4. **The Hollow's hermit**: an old woman's hut with herbs and small skulls, nobody home. Her one note could be
+   read either way. Stays OPEN.
+5. **The Old Keep's ledger**: the hunters' own list of what they seized, and what they "put to use".
+6. **The Monastery**: the floor slabs the raiders prised up show steps going down, filled with rubble.
+7. **Item descriptions** on each enemy's rare drop carry most of the rest (section 6).
+
+## 6. Loot worth chasing (PROPOSED, depends on the open loot decision)
+
+Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec review proposed a small
+"pouch" exception for rare finds; that is still the owner's call. With either rule, each enemy type here gets
+**one signature rare** at old-school odds (1 in 256 to 1 in 1,000) with its own line of lore, for example:
+- Witch-Hunter: **Pricker's Needle**, a long thin dagger. *"Used to find the mark that proves a witch. It always found one."*
+- Mire Witch: **Bog-hag's Charm**, a bone and hair amulet.
+- The Inquisitor: **Chapter Brand**, a branding iron used as a mace.
+- Witchfinder (boss): **Witchfinder's Hat**, wide-brimmed and black; guaranteed the first time, the rest of his
+  table rare.
+
+## 7. Build order (after approval; small rounds, each committed)
+
+1. **Hook the zone into the game:** walk from the Sallow Mire to the south gate, the four shrines, the zone at level
+   15-20. Keep the debug button.
+2. **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
+   Marshwatch, using today's looks. Then the cloak-and-hat look.
+3. **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
+4. **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
+5. **The Witchfinder** (needs his own model) and the sealed undercroft door.
+6. **Lore dressing and items** from sections 5 and 6, then night behaviour.
+
+Each round: walk tests, enemy checks, 3-player network check, screenshots.
+
+## 8. Decisions for the owner
+
+1. **Where does the valley sit?** I recommend **zone 4, after the Sallow Mire**, reached by a road out of the
+   swamp to the south gate. (Alternative: a side zone off the Tithelands.)
+2. **Are the witch hunters White Knights?** I recommend **yes, a hard-line chapter** (cheaper to build, and it shows
+   the Knights' established hypocrisy). The alternative is their own order with their own emblem.
+3. **Are the witches real?** I recommend **both**: most of the burned were innocent, and a real, hostile coven also
+   lives in the mire and the wood.
+4. **Is the hunters' town hostile?** I recommend **yes**, like Highcrown, with shrines outside it. (Alternative: a
+   tense safe hub with a trader, where the hunters only attack if you break their rules. That needs new systems.)
+5. **Which map gets the enemies first?** The game's Terrain3D map (`levels/witch_hunter`) has the real player,
+   menu, map screen and tests, so I recommend that one. Codex's Hunter Atlas has the same layout, so the plan
+   carries over if it later becomes the main map.
+6. **Names:** the valley (placeholder Blackthorn Vale), the chapter (placeholder the Ashen Chapter) and the
+   Witchfinder's name. Change any you like.
