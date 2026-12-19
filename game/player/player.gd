@@ -39,6 +39,8 @@ signal respawned
 signal menu_requested(kind: StringName, source: Node)
 ## You found a shrine for the first time (in this world).
 signal shrine_discovered(shrine_name: String)
+## A streamed destination couldn't be reached after the map closed.
+signal travel_failed(reason: String)
 
 enum State { MOVE, AIR, ROLL, LANDING, ATTACK, DRINK, CAST, CLIMB, STAGGER, GUARD_BREAK, DOWNED, DEAD }
 
@@ -258,6 +260,7 @@ func _ready() -> void:
 	Net.names_changed.connect(func() -> void: player_name = Net.name_of(get_multiplayer_authority()))
 	_spawn_pos = net_pos
 	if is_multiplayer_authority():
+		add_to_group(&"local_player")
 		var choice := Net.character
 		net_class = choice.get("class", default_class.id)
 		net_body = choice.get("body", 0)
@@ -269,7 +272,6 @@ func _ready() -> void:
 			_set_class(Classes.by_id(net_class))
 			_give_starting_gear()
 			save_character()
-		add_to_group(&"local_player")
 		get_tree().create_timer(AUTOSAVE_INTERVAL, false).timeout.connect(_autosave)
 		var explore_timer := Timer.new()
 		explore_timer.wait_time = 0.5
@@ -1228,8 +1230,7 @@ func travel_to(shrine: Shrine) -> String:
 
 
 
-## Fast travel to a shrine you found in another zone: the whole party goes
-## (like walking through a zone exit), arriving at that shrine. Returns "" or why not.
+## Realm shrines move only this player. Leaving the realm requires the host.
 func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
 	if not is_multiplayer_authority():
 		return "Not yours"
@@ -1263,9 +1264,17 @@ func _travel_when_loaded(realm: Node, zone_id: String, shrine_id: String) -> voi
 	while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
 		await get_tree().create_timer(0.1).timeout
 		waited += 0.1
+	if not realm.call(&"is_loaded", zone_id):
+		travel_failed.emit("The destination took too long to load. Try again.")
+		return
 	var s := Shrine.by_id(get_tree(), StringName(shrine_id))
-	if s and is_instance_valid(self):
-		jump_to(s.spawn_transform())
+	if not s:
+		travel_failed.emit("That shrine is unavailable.")
+		return
+	# Combat, discovery and player state may have changed while loading.
+	var why := travel_to(s)
+	if why != "":
+		travel_failed.emit(why)
 
 
 ## Step straight to a spot in this same world (Net._net_jump: travel within the open world).
@@ -1306,7 +1315,9 @@ func _start_at_last_shrine() -> void:
 
 
 func save_character() -> void:
-	if not is_multiplayer_authority() or stats == null or not Net.save_settings_enabled:
+	# The peer ID is unavailable after a disconnect. Only the player that
+	# loaded this machine's character may write it back during teardown.
+	if not is_in_group(&"local_player") or stats == null or not Net.save_settings_enabled:
 		return
 	SaveSystem.save_character({
 		"name": Net.player_name,
@@ -1346,11 +1357,6 @@ func _autosave() -> void:
 	save_character()
 	if is_inside_tree():
 		get_tree().create_timer(AUTOSAVE_INTERVAL, false).timeout.connect(_autosave)
-		var explore_timer := Timer.new()
-		explore_timer.wait_time = 0.5
-		explore_timer.autostart = true
-		explore_timer.timeout.connect(_explore)
-		add_child(explore_timer)
 
 
 func _exit_tree() -> void:
@@ -2994,6 +3000,10 @@ func _update_stamina(delta: float) -> void:
 var _lantern: OmniLight3D
 var _lantern_glow := 0.0
 const LANTERN_POWER := 1.5
+## Underground (the Gullet, the quarry descent) the lantern is all you have: brighter and further (round 7, 2026-12-14).
+const LANTERN_CAVE_POWER := 2.0
+const LANTERN_RANGE := 11.0
+const LANTERN_CAVE_RANGE := 14.0
 
 
 ## A small lantern on your belt that glows at night (everyone sees each other's).
@@ -3002,7 +3012,7 @@ func _make_lantern() -> void:
 	_lantern.name = "Lantern"
 	_lantern.position = Vector3(0.0, 1.1, 0.0)  # fixed on the player, so it never swings or shimmers as you move
 	_lantern.light_color = Color(1.0, 0.74, 0.5)
-	_lantern.omni_range = 11.0
+	_lantern.omni_range = LANTERN_RANGE
 	_lantern.omni_attenuation = 1.0
 	# No glow in the volumetric fog: the fog blends each frame with the last ones (temporal
 	# reprojection, on by default), so a light moving fast (sprinting) left smeared, flashing
@@ -3023,7 +3033,9 @@ func _update_lantern(delta: float) -> void:
 	_lantern_glow = move_toward(_lantern_glow, want, delta * 1.5)
 	_lantern.visible = _lantern_glow > 0.01
 	# Steady glow: no flicker (it read as a flashing light while moving at night).
-	_lantern.light_energy = _lantern_glow * LANTERN_POWER
+	var under := smoothstep(0.2, 0.8, DayNight.cave)
+	_lantern.light_energy = _lantern_glow * lerpf(LANTERN_POWER, LANTERN_CAVE_POWER, under)
+	_lantern.omni_range = lerpf(LANTERN_RANGE, LANTERN_CAVE_RANGE, under)
 
 
 ## ID of the armor worn in a slot ("head", "chest", "legs", "hands", "feet", "cloak") that has a 3D model, or empty.

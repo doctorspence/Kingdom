@@ -140,6 +140,8 @@ func _hall_dressing(h: Array) -> void:
 	var open := extras.has("open")
 	var door_pts: Array = works._door_points(c, w, d, doors)
 	var dedicated := DEDICATED.has(h[0])
+	if h[0] == "Chapel":
+		_chapel(Vector3(c.x, floor_y, c.y), w, d, hh)
 	for e: String in extras:
 		if dedicated and e in ["tables", "throne", "carpet", "chandeliers", "banners"]:
 			continue   # built by the room's own function (_great_hall)
@@ -187,6 +189,9 @@ func _hall_dressing(h: Array) -> void:
 						if works._near_any(Vector2(at.x + sx * w * 0.16, at.z), door_pts, 2.6) or works._near_any(Vector2(at.x, at.z), door_pts, 3.0):
 							continue
 						_box(WOOD, Transform3D(basis, at), Vector3(w * 0.32, 0.12, 0.5), true)
+						for end: float in [-1.0, 1.0]:
+							_box(WOOD, Transform3D(basis, at + Vector3(end * w * 0.135, -0.255, 0)), Vector3(0.18, 0.4, 0.47), false)
+							_box(PLANK, Transform3D(basis, at + Vector3(end * w * 0.154, 0.26, 0)), Vector3(0.13, 0.52, 0.54), false)
 						_box(WOOD, Transform3D(basis, at + Vector3(0, 0.45, 0.25)), Vector3(w * 0.32, 0.8, 0.1), false)
 			"candles":
 				for k in 14:
@@ -196,7 +201,8 @@ func _hall_dressing(h: Array) -> void:
 			"altar":
 				_box(STONE, Transform3D(basis, Vector3(c.x + 4.0, floor_y + 0.6, c.y - d * 0.5 + 3.0)), Vector3(3.0, 1.2, 1.4), true)
 				_box(CLOTH, Transform3D(basis, Vector3(c.x + 4.0, floor_y + 1.22, c.y - d * 0.5 + 3.0)), Vector3(3.1, 0.04, 1.5), false)
-				_box(RED, Transform3D(basis, Vector3(c.x + 4.0, floor_y + 3.6, c.y - d * 0.5 + 0.62)), Vector3(1.6, 4.5, 0.05), false)
+				if h[0] != "Chapel":
+					_box(RED, Transform3D(basis, Vector3(c.x + 4.0, floor_y + 3.6, c.y - d * 0.5 + 0.62)), Vector3(1.6, 4.5, 0.05), false)
 			"bunks":
 				for sx: float in [-1.0, 1.0]:
 					for k in int(d / 3.0):
@@ -207,6 +213,8 @@ func _hall_dressing(h: Array) -> void:
 						if works._near_any(bp, door_pts, 3.0):
 							continue
 						_box(PLANK, Transform3D(basis, Vector3(bp.x, floor_y + 0.45, bp.y)), Vector3(2.0, 0.25, 1.0), true)
+						for end: float in [-0.78, 0.78]:
+							_box(WOOD, Transform3D(basis, Vector3(bp.x + end, floor_y + 0.16, bp.y)), Vector3(0.17, 0.34, 0.9), false)
 			"stalls":
 				for k in int(d / 4.0) + 1:
 					var sz := c.y - d * 0.5 + k * 4.0
@@ -251,6 +259,81 @@ func _tunnel_torches(pts: Array, width: float, height: float) -> void:
 			var at := a.lerp(b, (k + 0.5) / (int(len_ / 9.0) + 1))
 			if at.y < _h(at.x, at.z) - 1.0:
 				_torch(at + Vector3.UP * (height - 1.2) + Vector3(-dir.y, 0, dir.x) * (hw - 0.15), D.TORCH_COLOR, 10.0)
+
+
+## The nave frames the existing crypt stair. All trim uses the room's static
+## batches. Nothing spans the stair opening at floor level.
+func _chapel(c: Vector3, w: float, d: float, height: float) -> void:
+	var north := c.z - d * 0.5 + 0.78
+	var span := w * 0.5 - 0.83
+	var run := 16.8
+	var aisle := c + Vector3(0, 0.041, 3.6)
+	_box(RUG_RED, Transform3D(Basis(), aisle), Vector3(2.32, 0.022, run), false)
+	for side: float in [-1.0, 1.0]:
+		_box(_gold(), Transform3D(Basis(), aisle + Vector3(side * 1.03, 0.013, 0)), Vector3(0.046, 0.009, run), false)
+		_stained_window(Vector3(c.x + side * 4.85, c.y + 7.8, north), Vector2.DOWN, 1.65, 4.2, 0)
+		_banner(Basis(), Vector3(c.x + side * 4.85, c.y + 5.45, north + 0.1), 1.5, 3.75)
+		for bay in 5:
+			var base := c + Vector3(side * span, 0, -11.6 + bay * 5.55)
+			# The last east rib sits above the entrance, on a wall bracket.
+			if side > 0.0 and bay == 4:
+				_box(DARK_STONE, Transform3D(Basis(), base + Vector3(0.4, 4.8, 0)), Vector3(0.9, 0.8, 0.78), false)
+			else:
+				var pier := base + Vector3(side * 0.16, 0, 0)
+				_box(DARK_STONE, Transform3D(Basis(), pier + Vector3.UP * 2.21), Vector3(0.65, 4.42, 0.68), false)
+				for y in [0.24, 4.3]:
+					_box(MARBLE, Transform3D(Basis(), pier + Vector3.UP * y), Vector3(0.93, 0.48, 0.94), false)
+			_box(DARK_STONE, Transform3D(Basis(), base + Vector3(0, 5.45, 0)), Vector3(0.6, 2.1, 0.78), false)
+			for tier in 3:
+				_box(MARBLE, Transform3D(Basis(), base + Vector3(0, 6.15 + tier * 0.18, 0)), Vector3(0.68 + tier * 0.18, 0.18, 0.94 + tier * 0.15), false)
+			var prev := base + Vector3.UP * 6.6
+			for j in range(1, 13):
+				var t := j * PI / 24.0
+				var pt := Vector3(c.x + side * span * cos(t), c.y + 6.6 + (height - 6.95) * sin(t), base.z)
+				_k_beam(DARK_STONE, prev, pt, 0.51)
+				_k_beam(MARBLE, prev + Vector3.DOWN * 0.25, pt + Vector3.DOWN * 0.25, 0.21)
+				prev = pt
+			if bay < 4:
+				_stained_window(base + Vector3(side * 0.1, 6.65, 2.78), Vector2(-side, 0), 2.2, 4.4, bay % 3)
+	# Two candle wheels, hanging from the transverse ribs.
+	for bay in [1, 3]:
+		var hub := c + Vector3(0, 6.9, -11.6 + bay * 5.55)
+		_k_beam(IRON, hub + Vector3.UP * 2.3, hub + Vector3.UP * (height - 6.9), 0.075)
+		for i in 16:
+			var a := i * TAU / 16.0
+			var b := (i + 1) * TAU / 16.0
+			var point := hub + Vector3(cos(a), 0, sin(a)) * 1.5
+			_k_beam(IRON, point, hub + Vector3(cos(b), 0, sin(b)) * 1.5, 0.14)
+			if i % 4 == 0:
+				_k_beam(IRON, point, hub + Vector3.UP * 2.3, 0.04)
+			_candle(point + Vector3.UP * 0.06, 0.27)
+		_light(hub + Vector3.UP * 0.4, Color(1.0, 0.58, 0.26), 2.5, 9.0)
+	_chapel_rose(Vector3(c.x, c.y + 7.4, north))
+
+
+## Leaded wheel of glass above the stair, facing south.
+func _chapel_rose(center: Vector3) -> void:
+	var blue := _glass(D.GLASS_BLUE)
+	var red := _glass(D.GLASS_RED)
+	var amber := _glass(D.GLASS_GOLD)
+	for i in 48:
+		var a := TAU * i / 48.0
+		var b := TAU * (i + 1) / 48.0
+		var r := Vector3(cos(a), sin(a), 0)
+		var s := Vector3(cos(b), sin(b), 0)
+		var inner := 2.15 + 0.59 * cos(12.0 * a)
+		var outer := 2.15 + 0.59 * cos(12.0 * b)
+		_tri(_st(amber, center), center, center + r * 0.76, center + s * 0.76)
+		_quad(_st(red, center), center + r * 0.76, center + r * inner, center + s * outer, center + s * 0.76)
+		_quad(_st(blue, center), center + r * inner, center + r * 3.1, center + s * 3.1, center + s * outer)
+		var front := center + Vector3.BACK * 0.05
+		_k_beam(_gold(), front + r * inner, front + s * outer, 0.065)
+		_k_beam(IRON, front + r * 0.76, front + s * 0.76, 0.085)
+		_k_beam(MARBLE, front + r * 3.18, front + s * 3.18, 0.24)
+		if i % 4 == 2:
+			_k_beam(IRON, front + r * 0.76, front + r * 3.1, 0.11)
+	_pattee(Transform3D(Basis(), center + Vector3.BACK * 0.08), 1.25, DARK_STONE)
+	_light(center + Vector3.BACK * 1.1, Color(0.28, 0.47, 1.0), 3.0, 8.0)
 
 
 func _braziers() -> void:

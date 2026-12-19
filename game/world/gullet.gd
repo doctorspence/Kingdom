@@ -94,7 +94,6 @@ const SHAFT_NIGHT_COLOR := Color(0.45, 0.6, 0.95)
 var _shaft_lights: Array = []  # [Light3D, day energy]
 var _shaft_mat: ShaderMaterial
 var _shaft_haze: Array = []
-var _shaft_motes: Array = []
 var _mote_mat: StandardMaterial3D
 
 ## Ceiling holes: [x, z, radius, ceiling y at that spot]
@@ -247,7 +246,7 @@ void vertex() { vy = clamp(VERTEX.y / height + 0.5, 0.0, 1.0); }
 void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	f = f * f * f;
-	float fade = smoothstep(0.0, 0.25, vy) * (0.35 + 0.65 * smoothstep(1.0, 0.45, vy));
+	float fade = smoothstep(0.0, 0.25, vy) * (1.0 - smoothstep(0.45, 1.0, vy));
 	ALBEDO = tint.rgb;
 	ALPHA = f * fade * amount;
 }
@@ -260,6 +259,7 @@ void fragment() {
 	mote_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mote_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mote_mat.albedo_color = Color(0.9, 0.92, 0.95, 0.5)
+	mote_mat.albedo_texture = _soft_dot()
 	mote_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_mote_mat = mote_mat
 	for s in SHAFTS:
@@ -288,7 +288,7 @@ void fragment() {
 		cone.position = Vector3(s[0], top * 0.5, s[1])
 		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(cone)
-		# Dust motes drifting slowly down through the light.
+		# One layer of round motes per opening, dimmed with the shaft at night.
 		var gp := GPUParticles3D.new()
 		gp.amount = 36
 		gp.lifetime = 9.0
@@ -314,7 +314,6 @@ void fragment() {
 		q.material = mote_mat
 		gp.draw_pass_1 = q
 		add_child(gp)
-		_shaft_motes.append(gp)
 
 
 ## The roof holes follow the sky: bright and blue by day, barely there at night.
@@ -1391,39 +1390,6 @@ func _tint_colors(verts: PackedVector3Array, is_floor: bool) -> PackedColorArray
 	return out
 
 
-func _dust(pos: Vector3, extents: Vector3, amount: int) -> void:
-	var gp := GPUParticles3D.new()
-	gp.amount = amount
-	gp.lifetime = 9.0
-	gp.preprocess = 9.0
-	gp.position = pos
-	gp.visibility_aabb = AABB(-extents - Vector3.ONE, extents * 2.0 + Vector3.ONE * 2.0)
-	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = extents
-	pm.gravity = Vector3(0.0, -0.01, 0.0)
-	pm.direction = Vector3(0.3, -0.2, 0.1)
-	pm.spread = 180.0
-	pm.initial_velocity_min = 0.03
-	pm.initial_velocity_max = 0.14
-	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 0.25
-	gp.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.022, 0.022)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(0.8, 0.88, 1.0, 0.14)
-	mat.albedo_texture = _soft_dot()
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	q.material = mat
-	gp.draw_pass_1 = q
-	add_child(gp)
-
-
 func _build_realism() -> void:
 	# This was a quarry, not a natural cave: no dripstone in the worked rooms. Three small ones stay
 	# in the deep chamber, the one natural fissure. The random draw is kept so later placements
@@ -1436,9 +1402,6 @@ func _build_realism() -> void:
 	# A few damp puddles.
 	for p in [[-48.0, 20.0], [-33.0, 22.0], [12.0, -9.0], [26.0, 2.0], [45.0, -12.0], [20.0, 30.0], [50.0, 37.0]]:
 		_asset("Cave_Geometry/water_pool", Vector3(p[0], 0.0, p[1]), randf() * TAU, false, 0.8)
-	# Dust drifting in every shaft of daylight.
-	for sh in SHAFTS:
-		_dust(Vector3(sh[0], sh[3] * 0.5, sh[1]), Vector3(sh[2] * 0.8, sh[3] * 0.5, sh[2] * 0.8), 90)
 
 
 ## Soft round sprite so particles are blobs, not squares.

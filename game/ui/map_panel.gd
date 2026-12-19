@@ -277,7 +277,8 @@ func _build_travel_list() -> void:
 		if id == here or found.is_empty():
 			continue
 		var zone_label := Label.new()
-		zone_label.text = _zone_name(id) + " (the whole party goes):"
+		var personal := Net.REALM_ZONES.has(id) and get_tree().has_group(&"realm")
+		zone_label.text = _zone_name(id) + (" (only you):" if personal else " (the whole party goes):")
 		zone_label.modulate = Color(0.85, 0.78, 0.6)
 		_travel_buttons.add_child(zone_label)
 		for sid: String in found:

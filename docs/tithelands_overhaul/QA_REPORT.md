@@ -526,3 +526,105 @@ Climbing the TailraceLadder and the lookout at game speed with a controller; how
 **Approved with nits.** Every phase-1 failure is fixed and re-verified with the real player (doors, trench ladder, lookout, crest) and the static checks (props, lights, ladders). Import clean, 0 SCRIPT ERROR; overhaul, zone, posts, outpost, camp, realm, task posts and all round 5/6 checks pass; raids match round 5; nothing new floats; other zones unchanged; no spot slower beyond noise. Open: the HamletCottage boards keep-out nit (issue 3), and the network surge failure (issue 7), which comes from another session's uncommitted enemy work, not round 6. Do not commit that `enemy.gd` work with round 6.
 
 Files from QA this round: `tests/qa_tithe_r6.gd`, `tests/qa_tithe_r6_walk.gd`, `tests/qa_tithe_r6_tasks.gd`, updates to `tests/qa_tithe_r5.gd` and `tests/qa_tithe_r5_race.gd`, this section, shots `docs/tithelands_overhaul/shots/round6_qa_*.png` (20).
+
+## Round 7 (qa-engineer, 2026-12-14)
+Reviewed against `ROUND7_PLAN.md` and the diffs of every round-7 file (W weather, N sync, S sightline finding). "Before" (B) = worktree `.claude/worktrees/tithelands-r5` at 41b303f (round 5; the plan allows it). A fresh worktree at HEAD `bcd736f` was created as asked, but drive C: had only ~0.5 GB free, so its import cache could not be written; it was removed again with `git worktree remove` (no trace left). So B also lacks round 6 and the other sessions' uncommitted work. The owner's editor (PID 5864, main menu, idle) stayed open the whole time; no other Godot ran beside my own copies, one at a time (port 31499).
+
+### Scope (git diff)
+Round-7 edits stay inside the plan's lists: `day_night.gd` (weather), `zone_audio.gd` and `mist.gd` (one storm read each), `hud.gd` (F6 help line and key only, host-guarded), `net_check.gd` (weather lines and a test-side DayNight in the arena), `run_net_check.ps1` (one expected string), new `weather_check.gd`, `visual_weather.gd`, `qa_tithe_r7_sightline.gd`. `tithelands_land.gd` untouched (S changed no game file). The other uncommitted files (`gullet.gd`, `gullet_camp.gd`, `plant_scatter.gd`, `castle_dressing.gd`, `enemy_sleep.gd`, `character_model.gd`, `levels/sallow_mire/*`, `tools/make_zone_scenes.gd`) are other sessions' and were not touched.
+
+### Checks
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Import | PASS | exit 0, 0 SCRIPT ERROR |
+| 2 | `weather_check` | PASS | 32 ok lines, `WEATHER_CHECK PASS (0 failures)`; settled values: break sun 1.188 / overcast 0.950 / drizzle 0.760 / rain 0.570 / storm 0.502; fog 0.0058 / 0.0078 / 0.0092 / 0.0105 / 0.0142; largest half-second step: sun 0.0114, rain 0.025 |
+| 3 | `zone_check` | PASS | `PASS: 0 problem(s)` (first run) |
+| 4 | `realm_check` | PASS | `PASS: 0 problem(s)` |
+| 5 | `tithe_overhaul_check` | PASS | `ITEMS dressing=131 solid=7 lights=16`, `CHECKSUM 1977456378` twice, raids 0/4, 4/4, 1/4, 3/4 = baseline = round 6 |
+| 6 | `qa_tithe_r6` | PASS | `QA_R6 PASS: 0 failure(s)` |
+| 7 | `qa_tithe_r7_sightline` (headless and windowed) | PASS, test flaw | Rays from the deck hit the ground at x -45..-47 (y 7.5 / 12.9); one ray (dz -0.6) reaches the mill house roof at 102 m. But the tree part prints `TREES Woods: 0 placed`: it reads `ForestScatter._trees`, which is empty when the trees load from the baked scene, so it counted nothing (issue 6). Also prints the PASS line before its own `_fail` |
+| 8 | New `qa_tithe_r7 trees` (windowed, multimesh points) | confirms S | `TREES Woods: 2926 trees; 0 within 3.5 m of the line, 2 within 6 m`: (-37.7, 7.8) 4.8 m off, its ground 13.2 m is above the eye line (11.8 m); (-63.7, -1.3) 4.9 m off, ground 13.8 under the line (15.6), so its crown is likely the next thing in the way if the rim were ever cut |
+| 9 | New `qa_tithe_r7 cave` (headless): the cave look in overcast, storm, break | **FAIL 1** | `CAVE overcast exposure 1.1200`, `CAVE storm exposure 1.2880`, `CAVE break exposure 1.1200`; ambient, fog, vol fog, brightness, contrast, sun equal. `FAIL in a cave the exposure differs in the storm: 1.2880 vs 1.1200 overcast (+15.0 %)`. Issue 1 |
+| 10 | 3-player network check, 3 runs | FAIL 2 of 3, see issues 2-3 | All 3 runs: `weather_synced=true (weather 4)` for host, a and b; 70 RESULT lines; surge `host_first_enemy_exact_primary=PASS lost 63.250` (round 6's issue 7 is gone). Run 1: `FAIL [net_check host]` and `[net_check a] ERROR: 2 resources still in use at exit`. Run 2: the same on a, plus `Expected got_coins=true` on a and b. Run 3: exit 0, everything passes |
+| 11 | Other zones unchanged, `visual_world_terrain` 10 views, A / B / A | PASS | Mean difference A vs B (A vs A noise), /255: h01 0.19 (0.02), h03 0.55 (0.41), h06 2.27 (1.38), h08 0.13 (0.03), m01 0.76 (0.44), m02 0.07 (0.02); Tithelands t01 1.28 (0.15), t02 0.76 (0.27), t09 17.5 (13.9, animated water fills the frame), t10 6.72 (0.13, the round-6 buildings, checked by eye: same light, different geometry). Same scale as round 6 (h06 1.54, m01 0.13); B lacks round 6 and the other sessions' Highcrown and Mire work, so small differences there are expected. Overcast is the old look by construction too: with storm 0 and thin_cloud 0 every new factor is exactly 1 and every new term 0, and `weather_check` compares the settled values with the zone's `_day` values |
+| 12 | Code review | see issues 4-5 | Clients never pick weather (timer only under `is_server()`, F6 host-guarded, `_net_sync` authority-only, clamps the state); old saves load (`"raining"` only -> rain/overcast; checked in `weather_check`); `DayNight.raining`, `rain_amount`, `wet_ground`, `set_rain` keep working (intro cinematic, keep_daylight, r4_life, outpost `FX12_rain_splash` comment only, tests); no per-frame allocations (the rain process material and mesh are only touched when storm moves by > 0.02; the rest is value types) |
+
+### Performance (perf_zone, 1920x1080, all 17 spots; A = round 7 in the main folder, B = round 5 worktree, S = A in a settled storm via new `tests/qa_tithe_r7_perf.gd`; order B0 A0 A1 B1 S1 A2 B2 S2, warm-ups B0/A0 left out)
+| Spot | A1 / A2 FPS | B1 / B2 FPS | S1 / S2 FPS | A vs B | storm vs A | Draw calls A / B / S | Primitives A / B / S |
+|---|---|---|---|---|---|---|---|
+| spawn_north | 96.0 / 91.5 | 99.5 / 96.1 | 84.5 / 94.4 | -4 % | -5 % | 2359-2383 / 2317-2341 / 2394-2409 | 3.36 / 3.35 / 3.44 M |
+| spawn_south | 130.6 / 134.5 | 138.8 / 126.6 | 134.9 / 131.1 | 0 % | 0 % | 759-761 / 758-760 / 759-761 | 1.61 / 1.61 / 1.63 M |
+| farms | 105.8 / 124.1 | 105.9 / 106.0 | 118.2 / 117.8 | +8 % | +3 % | 1353-1374 / 1346-1348 / 1375-1389 | 2.18 / 2.02 / 2.15 M |
+| river_bank | 102.3 / 112.3 | 106.3 / 106.0 | 109.5 / 95.9 | +1 % | -4 % | 1688-1724 / 1702-1711 / 1682-1734 | 1.67 / 1.68 / 1.59 M |
+| mill | 97.0 / 110.5 | 96.7 / 116.8 | 95.2 / 101.8 | -3 % | -5 % | 1709-1716 / 1525-1558 / 1737-1756 | 2.58 / 2.16 / 2.62 M |
+| hobb_camp | 90.0 / 98.5 | 90.2 / 96.4 | 90.4 / 91.2 | +1 % | -4 % | 1875-1931 / 1872-1905 / 1894-1952 | 2.49 / 2.52 / 2.49 M |
+| raider_camp | 108.4 / 99.6 | 99.8 / 103.7 | 97.0 / 112.0 | +2 % | 0 % | 1154-1345 / 1152-1156 / 1367-1369 | 3.69 / 2.69 / 3.72 M |
+| road_checkpoint | 84.8 / 96.9 | 82.7 / 88.9 | 87.1 / 84.3 | +6 % | -6 % | 1694-1769 / 1695-1736 / 1753-1782 | 1.81 / 1.82 / 1.80 M |
+| east_woods | 112.1 / 112.1 | 104.0 / 118.9 | 97.9 / 103.7 | +1 % | -10 % | 1565-1611 / 1567-1604 / 1579-1630 | 2.12 / 2.16 / 2.11 M |
+| camp_hearth | 106.9 / 108.9 | 107.0 / 128.2 | 98.4 / 113.5 | -8 % (B2 high) | -2 % | 1200 / 1185-1197 / 1332-1338 | 2.52 / 2.34 / 3.48 M |
+| deep_woods | 97.6 / 102.3 | 95.9 / 88.5 | 87.3 / 83.9 | +8 % | -14 % | 1891-1901 / 1883-1889 / 1918-1922 | 3.36 / 3.37 / 3.39 M |
+| quarry_floor | 109.4 / 111.1 | 91.6 / 97.5 | 117.3 / 111.3 | +17 % | +4 % | 1069-1074 / 1073-1079 / 1063-1067 | 1.34 / 1.39 / 1.34 M |
+| barrow | 133.5 / 126.0 | 122.2 / 124.1 | 125.8 / 121.0 | +5 % | -5 % | 676-677 / 715 / 677 | 2.40 / 2.71 / 2.41 M |
+| lane_weir | 103.7 / 98.9 | 97.7 / 106.7 | 100.0 / 97.2 | -1 % | -3 % | 1647-1683 / 1667-1669 / 1660-1675 | 2.02 / 2.05 / 1.99 M |
+| lane_mid | 112.9 / 103.9 | 100.2 / 117.2 | 105.3 / 100.3 | 0 % | -5 % | 1480-1492 / 1451-1471 / 1449-1478 | 1.82 / 1.86 / 1.78 M |
+| lane_late | 85.7 / 87.5 | 87.2 / 83.1 | 89.9 / 83.8 | +2 % | 0 % | 1566-1570 / 1555-1565 / 1764-1793 | 1.77 / 1.83 / 2.45 M |
+| clearing | 93.0 / 95.1 | 83.0 / 90.1 | 103.7 / 89.3 | +9 % | +3 % | 1324-1334 / 1314-1328 / 1530-1538 | 1.56 / 1.63 / 2.23 M |
+
+Dry: A within noise of B everywhere (average 105.4 vs 103.1 FPS; one run to the next moves a spot by up to 21 FPS). Storm: average 102.2 FPS vs 105.4 dry, **+0.3 ms per frame**; the measured GPU time is unchanged at the woods spots (east_woods 4.8 / 4.8 ms, deep_woods 7.3-7.4 / 7.4 ms dry / storm), so deep_woods (-14 %) and east_woods (-10 %) are the lowest but both storm runs sit inside the dry runs' spread on the GPU. Storm costs little. Info: in the storm, camp_hearth, lane_late and clearing draw ~140-210 more calls and up to 0.95 M more primitives (something in the zone reacts to rain); FPS did not move. Zone load 9.0-9.4 s in all runs.
+
+### Weather look (the 21 `round7_weather_*` shots, brightness measured; plus `round7_qa_transition_*`)
+- **Overcast** = the old dry look (check 11 and `weather_check`).
+- **Break**: a modest step lighter (frame mean bridge 40.9 vs overcast 34.0, village 62.9 vs 55.1), grey-green, never warm or golden; at night it is the same as overcast (54.0 vs 54.5). Good.
+- **Drizzle / rain / storm** by day get darker in order (bridge 25.0 / 16.2 / 14.1, village 44.3 / 34.5 / 35.7). **Storm by day at the bridge (14.1) is darker than a dry night at the same spot (16.8)**, and rain by day (16.2) is about the same as that dry night: the far banks become a flat dark wall past ~15 m, the river and the near bank still read. Owner asked for "mostly dark", so this is the owner's call; if it is too dark, the lever is the storm's extra fog (`1 + 0.35 * storm`), not more light. In the village the storm reads better (lamps light the road).
+- Night storm reads (lamp pools, wet road shine), rain streaks barely visible at night (as before).
+- **Gradual**: overcast -> rain at the bridge by day: rain 0 -> 1 in a straight line over ~21 s, sun 0.950 -> 0.570, fog 0.0078 -> 0.0105, frame mean 32.7, 28.4, 23.6, 18.5, 15.7, 15.7, 15.7 at 0, 6, ..., 36 s (largest step between shots 5.1/255). Streaks start thin at 2 s. No jumps.
+- Gullet in a storm: no rain, no storm fog (but see issue 1, exposure).
+- Suspected (lighting, not verified): in `rain_day_village` and `storm_day_village` a straight horizontal edge crosses the sky top right (dark fog below, cloud above). Probably the volumetric fog's far edge, likely already there in rain before round 7. Owner to look in a real game.
+
+### Lantern in the Gullet (owner: "yes but test it"; new `qa_tithe_r7 lantern`)
+Day, settled overcast, cave 1.00, every enemy frozen, same camera per spot; the lantern is set test-side after the player's own update. new = the game now (1.5, 11 m, colour (1.0, 0.74, 0.5)); old = round 5 (2.2, 15 m, (1.0, 0.68, 0.38)); prop = 2.0, 14 m, new colour. In a cave the glow is 1.36, so the light energy is 2.04 / 2.99 / 2.72. Frame mean and lower-third (floor) mean, /255:
+
+| Spot | new | old | prop | Reads? |
+|---|---|---|---|---|
+| camp (lamps, fire) | 35.5 / 38.8 | 35.7 / 40.4 | 33.7 / 34.9 | the same; the camp's own light dominates |
+| tunnel (wall torch) | 46.9 / 47.4 | 50.8 / 52.6 | 53.6 / 55.4 | fine in all three |
+| dig (lit) | 28.1 / 28.2 | 31.2 / 32.2 | 31.8 / 33.4 | fine in all three |
+| fight_hall (enemies at 2.5 and 7.5 m, hall lamps) | 33.6 / 37.2, enemy 24.6 | 36.9 / 39.1, enemy 20.0 | 37.9 / 38.9, enemy 17.9 | both enemies' bodies and weapons read in all three |
+| fight_dig (captain at 6 m) | 28.4 / 34.5, enemy 17.2 | 31.3 / 39.2, enemy 19.1 | 31.7 / 40.2, enemy 19.9 | reads in all three, a silhouette against the lit dig |
+| hidden niche (unlit, walls 2-3 m) | 26.4 / 36.5 | 35.7 / 47.8 | 37.3 / 49.5 | walls and floor read in all; new is 24 % darker on the floor |
+| chamber (unlit room) | 12.8 / 24.9 | 14.9 / 29.8 | 15.2 / 31.0 | new: floor to ~4 m, the pillars at 6-8 m almost black, the figure in the far doorway (~9 m) a bare silhouette; old and prop show the pillars dimly and light the figure |
+
+**Verdict:** the softer lantern is fine wherever the Gullet has its own lights (camp, tunnel, dig, hall: every real fight spot I found), and the player can still fight at 3-6 m there. In the unlit side rooms it is 17-24 % darker on the floor and, because the light stops dead at 11 m from the hip (8 m in front of the camera), walls, ledges and enemies beyond ~6-8 m are lost where round 5 still showed them. Not a blocker, but cheap to restore. **Proposal (for the technical director, `game/player/player.gd`, no shadows, no cost):** a cave value blended by the same cave term:
+```gdscript
+const LANTERN_POWER := 1.5
+const LANTERN_CAVE_POWER := 2.0   # underground: the lantern is your only light in the unlit rooms
+const LANTERN_RANGE := 11.0
+const LANTERN_CAVE_RANGE := 14.0
+# in _make_lantern():  _lantern.omni_range = LANTERN_RANGE
+# in _update_lantern(), replacing the last line:
+	var under := smoothstep(0.2, 0.8, DayNight.cave)
+	_lantern.light_energy = _lantern_glow * lerpf(LANTERN_POWER, LANTERN_CAVE_POWER, under)
+	_lantern.omni_range = lerpf(LANTERN_RANGE, LANTERN_CAVE_RANGE, under)
+```
+Shots `round7_qa_lantern_<spot>_prop.png` show it: about the round-5 reach (floor 31 vs 30 in the chamber, 50 vs 48 in the niche) with the new, less orange colour; the surface at night is unchanged (cave 0).
+
+### Sightline (S)
+Confirmed. From the bridge deck (eye 6.1 m) the wheel and most of the mill are under the south valley rim (~12.9 m at x -45); the eye line to the wheel runs up to 6 m under the ground (x -64). No scattered tree stands within 3.5 m of the line (check 8; S's own count read nothing, issue 6). One tree at (-63.7, -1.3), 4.9 m off the line, would be next in the way if the rim were ever lowered. The before shots (`round7_sightline_deck_*`) show the river bend between grassy banks and trees on the banks, no mill.
+
+### Issues
+1. **Bug (verified, lighting-atmosphere-artist, `day_night.gd`)**: in a cave, a storm raises the exposure 15 % (`CAVE storm exposure 1.2880` vs `1.1200`): `_env.tonemap_exposure *= 1.0 + 0.15 * storm` is not scaled by `(1.0 - cave)`, so the Gullet gets brighter whenever it storms outside. One-line fix: `*= 1.0 + 0.15 * storm * (1.0 - cave)`. `weather_check`'s "a cave looks the same in a storm and when dry" only compares the fog density; it should compare the exposure too (`qa_tithe_r7 cave` does and fails today).
+2. **Bug (verified, multiplayer-engineer, `tests/net_check.gd`)**: the 3-player check failed 2 of 3 runs on `ERROR: 2 resources still in use at exit` (host and a in run 1, a in run 2; also `WARNING: 4 ObjectDB instances were leaked`). Cause by reading: net_check now adds a DayNight to the arena, which builds the static colour grade `DayNight._grade` (ImageTexture3D, `palette_grade()`); a static resource is never freed at exit and the runner treats every `ERROR` line as a failure. Not seen before round 7 (the arena had no DayNight). Fix on the test side (e.g. clear `DayNight._grade` / free the DayNight before `quit`), or a cleanup in `day_night.gd` `_exit_tree`.
+3. Flaky (unassigned, not weather-related as far as I can see): run 2 `Expected got_coins=true` on a and b; runs 1 and 3 passed it. Rerun before blaming round 7.
+4. Nit (suspected, lighting-atmosphere-artist / TD): the intro cinematic saves `DayNight.raining` (a bool) and restores it with `set_rain()`, so a world that was in drizzle, storm or break before the intro comes back as rain or overcast; and `set_rain(true)` during drizzle keeps drizzle, so the intro's "pouring" fades to a drizzle within ~10 s. Only matters if the intro plays on a world that is not overcast.
+5. Nit (lighting-atmosphere-artist): `rain_chance = 0` (used by `visual_tithe_overhaul`, `visual_tithe_crows`, `qa_tithe_r4_perf` to keep pictures steady) still lets the weather step to the break after the first hold (4-9 min), so a long picture run can change look half-way. Either let 0 also stop the break, or have those tests hold `_weather_timer`.
+6. Test flaw (environment-artist, `tests/qa_tithe_r7_sightline.gd`): the tree count reads `_trees`, which is empty when the trees come from the baked scene (`0 placed`), and the PASS summary is printed before the last `_fail`. Use the multimesh instances (as `qa_tithe_r6` and `qa_tithe_r7 trees` do).
+7. Info: the storm by day at the bridge is darker than a dry night there (see "Weather look"). Owner's call.
+8. Info: disk C: is nearly full (1.9 GB free at the end). Another worktree import will not fit.
+
+### Not tested (owner playtest)
+How the weather feels over a full session (time shares, holds, how often a storm comes); the rain and wind sound in a storm; storm by day at the bridge and in the woods with enemies about (too dark?); the F6 key; a real 2-PC game (does a guest who joins in a storm see it at once); the lantern in the Gullet's unlit rooms in motion, with and without the proposed cave value; the sky edge in rain (suspected above).
+
+### Verdict
+**Approved with nits, after issue 1.** Import clean, every listed check passes (weather, zone, realm, overhaul, round 6, sightline), the weather syncs to all three players, other zones and the dry look are unchanged, and the storm costs ~0.3 ms. Fix before commit: issue 1 (cave exposure in a storm, one line) and issue 2 (the network check's exit leak, 2 of 3 runs red). The lantern is acceptable as is; the cave value above is recommended.
+
+Files from QA this round: `tests/qa_tithe_r7.gd` (parts `lantern`, `transition`, `trees`, `cave`), `tests/qa_tithe_r7_perf.gd` (perf_zone with a held weather), `tests/qa_tithe_r7_diff.gd` (picture difference and brightness), this section, shots `docs/tithelands_overhaul/shots/round7_qa_*.png` (21 lantern, 7 transition).

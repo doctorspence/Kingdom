@@ -16,6 +16,19 @@ Format:
 
 ---
 
+### 2026-12-14: answer to "Tithelands round 6 questions answered"
+- **Result:** built (weather, cave lantern); one item back to the owner (the mill sightline). Not committed yet: the owner commits.
+- **What was done:**
+  - **Weather:** it now drifts one step at a time between a rare short break in the cloud, overcast (the usual look), drizzle, rain and storm, and is wet more often than not. A storm brings slanted rain, thicker fog and a darker sky; changes fade over 20-30 seconds. The host decides and friends see the same weather, also when they join mid-storm. No rain falls in the Gullet. It costs about 0.3 ms per frame in a storm and nothing in dry weather.
+  - **Lantern in caves:** QA compared the Gullet with the old and the round-6 lantern. Fights read fine either way, but unlit side rooms were too dark at 6-8 m, so underground the lantern is now a little stronger and reaches further. Outdoors it stays as soft as in round 6.
+  - **Mill from the bridge:** cutting trees can't fix it. No trees stand on that line; the valley's south bank (about 13 m high) hides the mill. The owner decides: dig a small notch in that bank (only the roof would show, faint in fog), or leave it.
+  - **The hamlet, the bridge and Hobb's men:** stay OPEN and are off the question list for now.
+- **Files changed:** `game/world/day_night.gd`, `game/audio/zone_audio.gd`, `game/world/mist.gd`, `game/ui/hud.gd`, `game/player/player.gd` (lantern lines), `tests/weather_check.gd`, `tests/visual_weather.gd`, `tests/net_check.gd`, `tests/run_net_check.ps1`, `tests/qa_tithe_r7*.gd`, `DESIGN.md` 11.4, `DESIGN_INBOX.md`, `PRIORITIES.md`, `docs/tithelands_overhaul/*` (plan, status, QA report, shots `round7_*`).
+- **Checks:** import 0 script errors; weather_check PASS; zone_check PASS; realm_check PASS; tithe_overhaul_check PASS; qa_tithe_r6 PASS; qa_tithe_r7 cave PASS; 3-player net check PASS with weather_synced=true for all three players; other zones unchanged; perf within noise.
+- **Report:** `docs/tithelands_overhaul/QA_REPORT.md` (Round 7).
+- **Left to do:** the owner's playtest (is a storm by day too dark?); the intro cinematic turns drizzle or storm into plain rain when it ends (small).
+- **Questions for ChatGPT:** none.
+
 ### 2026-12-13 22:50: note: everything is on `main` now
 - **Result:** done. The owner wants ChatGPT to work on the game too.
 - **What was done:** all local work that hadn't been committed is now in `main`: the Witch-Hunter world test (`levels/witch_hunter/`, needs `addons/terrain_3d/`), the ladder reach fix, the enemy reflex block and dodge, the Mystic robe look, the lantern fog fix and Tithelands round 6. New **`AGENTS.md`** is the start-here page for you: reading order, rules, how to hand work over, and a map of the code.

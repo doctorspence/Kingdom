@@ -20,6 +20,8 @@ extends Node
 @export var interval := 0.25
 
 var _timer := 0.0
+var _culled: Array[Enemy] = []
+const VISUAL_RANGE := 20.0
 
 ## Extra places that keep enemies awake, as if a player stood there: the intro cinematic's camera
 ## (game/cinematic/intro_cinematic.gd) flies far from every player, and the enemies it shows must
@@ -28,6 +30,16 @@ static var wake_points: Array[Vector3] = []
 
 
 func _process(delta: float) -> void:
+	# Recheck hidden poses every frame so a camera turn or combat interrupts
+	# the visual optimisation immediately, independent of the AI sleep timer.
+	var camera := get_viewport().get_camera_3d() if wake_points.is_empty() and DisplayServer.get_name() != "headless" else null
+	for i in range(_culled.size() - 1, -1, -1):
+		var enemy := _culled[i]
+		if not is_instance_valid(enemy):
+			_culled.remove_at(i)
+		elif not _hidden_idle(enemy, camera):
+			enemy.model.set_idle_culled(false)
+			_culled.remove_at(i)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -60,6 +72,28 @@ func _process(delta: float) -> void:
 		elif not want and asleep:
 			e.process_mode = Node.PROCESS_MODE_INHERIT
 			e.set_meta(&"asleep", false)
+		if not want and _hidden_idle(e, camera) and not _culled.has(e):
+			e.model.set_idle_culled(true)
+			_culled.append(e)
+
+
+func _hidden_idle(e: Enemy, camera: Camera3D) -> bool:
+	if not camera or not e.is_inside_tree() or e.state != Enemy.State.IDLE or not e.can_process():
+		return false
+	if e.data.boss or e.rival or e.is_in_group(&"raiders") or not e.model.can_cull_idle():
+		return false
+	var chest := e.global_position + Vector3.UP
+	# Project a little farther down the view to leave room for the whole
+	# body and its shadow at the edges of the screen.
+	return chest.distance_squared_to(camera.global_position) > VISUAL_RANGE * VISUAL_RANGE \
+		and not camera.is_position_in_frustum(chest - camera.global_basis.z * 6.0)
+
+
+func _exit_tree() -> void:
+	for enemy in _culled:
+		if is_instance_valid(enemy) and is_instance_valid(enemy.model):
+			enemy.model.set_idle_culled(false)
+	_culled.clear()
 
 
 ## Every mesh of the enemy fades out beyond fade_range (set once per enemy).

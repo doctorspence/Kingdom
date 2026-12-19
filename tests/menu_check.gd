@@ -9,8 +9,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var menu: Control = load("res://game/ui/main_menu.tscn").instantiate()
-	get_tree().root.add_child(menu)
+	get_tree().change_scene_to_file(Net.MENU_SCENE)
+	await get_tree().scene_changed
+	var menu := get_tree().current_scene as Control
 	await _frames(10)
 	var ok := true
 	# A name you already use is refused.
@@ -30,6 +31,12 @@ func _run() -> void:
 	if player:
 		ok = _check(ok, Net.player_name == "Menu Check", "with the typed name")
 		ok = _check(ok, player.stats.class_data.id == Classes.ALL[1].id, "and the chosen class")
+	# Exercise the actual return path and let queued nodes leave the tree.
+	if Net.mode == Net.Mode.HOST:
+		Net.leave()
+		await get_tree().scene_changed
+		await _frames(30)
+		ok = _check(ok, get_tree().current_scene.scene_file_path == Net.MENU_SCENE and Net.mode == Net.Mode.OFFLINE, "returned to the menu")
 	print("MENU CHECK: ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
 

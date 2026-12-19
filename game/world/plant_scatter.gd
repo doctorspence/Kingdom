@@ -46,6 +46,12 @@ const OverlookViews := preload("res://game/world/overlook_views.gd")
 @export var cap_near_paths := false
 const NEAR_PATH_CAP_DIST := 4.5
 const NEAR_PATH_CAP_HEIGHT := 1.1
+## Wide clumps can span a ledge even where the ground at the root is flat.
+## Sample just inside the tips of the foliage, in fractions of its footprint.
+const CLUMP_RIM := [
+	Vector2(-0.45, 0), Vector2(0.45, 0), Vector2(0, -0.45), Vector2(0, 0.45),
+	Vector2(-0.4, -0.4), Vector2(-0.4, 0.4), Vector2(0.4, -0.4), Vector2(0.4, 0.4),
+]
 
 var placed := 0
 var _parts: Array = []  # [mesh, Transform3D (part to base-centered), size Vector3]
@@ -205,6 +211,7 @@ func _place(land: Object) -> Dictionary:
 	var groups := {}
 	var dens_cache := {}
 	var cols: Array = []
+	var check_rim := _tithelands() and layer in ["bracken", "bramble", "ferns"]
 	var count := 0
 	var z := -half
 	while z < half:
@@ -277,6 +284,8 @@ func _place(land: Object) -> Dictionary:
 				base = h - part_h * 0.45  # outcrop: bedded about halfway into the slope
 			var pos := Vector3(p.x, base, p.y)
 			var xf: Transform3D = Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * s), pos) * (part[1] as Transform3D)
+			if check_rim and _overhangs_bank(xf * (part[0] as Mesh).get_aabb()):
+				continue
 			if cliff > 0.0:
 				# Lie along the slope instead of standing out of it: up = the ground's normal, bedded in
 				# along that normal, so the rock reads as part of the cliff and never as a floating fin.
@@ -303,6 +312,16 @@ func _place(land: Object) -> Dictionary:
 			buf.append_array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z])
 		bufs[key] = buf
 	return {"groups": bufs, "cols": cols, "placed": count}
+
+
+## Only during placement, after size, rotation and all random draws are final.
+func _overhangs_bank(box: AABB) -> bool:
+	var center := box.get_center()
+	for offset: Vector2 in CLUMP_RIM:
+		var ground := terrain.height_at(center.x + offset.x * box.size.x, center.z + offset.y * box.size.z)
+		if box.position.y - ground > 1.2:
+			return true
+	return false
 
 
 ## Every mesh part of every model, moved so its base center sits at the origin.
