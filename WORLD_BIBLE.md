@@ -133,6 +133,24 @@ The companion concept image illustrates the intended emotional range: a lone adv
 ### Other named regions — consult zone documentation
 - Greenwood and Barrow Fells appear in current zone planning. Their precise world-history relationships should be taken from ZONES_DESIGN.md and their dedicated plans, not invented here.
 
+### Blackthorn Vale (working name), the witch hunters' valley: zone 4
+*Recorded 2026-12-20 from the owner's answers to `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` section 8. The map is
+`levels/witch_hunter` (buildings and areas: its `BUILDINGS_PLAN.md`).*
+- **Where it is: ESTABLISHED.** Zone 4 lies east of the Sallow Mire. You leave the Mire on its east side and come into
+  the valley on its west side (owner, 2026-12-20).
+- **Who rules it: ESTABLISHED.** A chapter of the White Knights, witch hunters, "hard and evil" in the owner's words:
+  cruel by intent, not misguided. They rule the valley's town by fear (pyre, accusations, cages). Working name for the
+  chapter: **the Ashen Chapter** (placeholder, not final).
+- **Are the witches real? ESTABLISHED: both.** Most of the people the hunters burned were innocent, and a real,
+  hostile coven also lives in the valley's mire and woods. The coven is not good either.
+- **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
+- **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.
+  The chapter's master, the Witchfinder, has no name yet.
+- **PROPOSED:** the monks kept something under the Abbey that was disturbed a generation ago; the hunters keep and use
+  the relics they seize, at the Old Keep (this would show the White Knights' established hypocrisy, section 6).
+- **OPEN:** what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the Hollow's
+  hermit is a witch; who first accused whom.
+
 ## 4. Old shrines, death and return
 
 ### Established placeholder

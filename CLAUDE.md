@@ -32,6 +32,7 @@ Before working on an area, read its doc:
 | ChatGPT ⇄ Claude bridge: inbox entry types, approval rule, outbox, game reports with screenshots, the scheduled check | `CHATGPT_BRIDGE.md` + `CLAUDE_OUTBOX.md` + `reports/LATEST.md` |
 | The opening cinematic (camera flight from the crypt to the player's shoulder; route, timing, voice-over) | `docs/INTRO_CINEMATIC.md` + `game/cinematic/intro_route.gd` |
 | Highcrown (castle, zone 2), the Sallow Mire (swamp, zone 3), zone travel, the faction tiers, the new enemies | `CASTLE_SWAMP_PLAN.md` |
+| Blackthorn Vale, the witch hunters' valley (zone 4, east of the Mire): its enemies, where they stand, its lore and build rounds | `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` + `levels/witch_hunter/BUILDINGS_PLAN.md` |
 
 ## How to work (from SPEC.md)
 - The owner has no coding experience. Explain in plain language.

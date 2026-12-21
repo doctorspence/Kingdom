@@ -1,8 +1,9 @@
 # Witch-Hunter Zone: enemies, where they stand, and the lore
 
 *Claude Code, 2026-12-17. Owner asked: "we need to start working on enemies and their location and the lore, think this through".*
-*Status: **everything here is PROPOSED** until the owner says yes. Nothing is built. Nothing is canon yet; approved parts go
-into `WORLD_BIBLE.md` with the right labels. Names marked (placeholder) are working names only.*
+*Status: the owner answered the six decisions on 2026-12-20 (section 8). Those answers are **decided**; the rest of the
+plan (enemy list, placements, lore pieces, loot) is the agreed starting point, tuned in playtests. What stays OPEN is
+marked OPEN. Names marked (placeholder) are working names the owner accepted for now.*
 
 Map coordinates are the zone's map metres (x east, y north, 0-360), the same in `levels/witch_hunter` and Codex's
 `levels/hunter_atlas`, so this plan works for either map.
@@ -23,7 +24,7 @@ Map coordinates are the zone's map metres (x east, y north, 0-360), the same in 
   a minimum and list them separately.
 - The owner's goal (17 Dec): dark, deadly, old-school; any enemy can kill you; rare loot worth chasing on every enemy.
 
-## 2. The lore in one page (PROPOSED)
+## 2. The lore in one page (frame decided 20 Dec; details PROPOSED)
 
 **The valley (placeholder: Blackthorn Vale).** A farming valley that grew round a great abbey, Blackthorn Abbey.
 
@@ -54,7 +55,7 @@ green crypt glow; whether the Hollow's hermit is a witch; who first accused whom
 and attacked by the coven as a hunter's dog. Both sides are hostile, which matches the brief's "players caught
 between two factions", and the truth sits in the places, not in dialogue.
 
-## 3. The enemies (PROPOSED)
+## 3. The enemies (agreed starting point)
 
 Zone level **15-20** (after the Sallow Mire). Every type below gets its own data file at zone level; "reuses" means
 it borrows an existing fighter's moves and model, with a new look where noted.
@@ -85,14 +86,15 @@ it borrows an existing fighter's moves and model, with a new look where noted.
 ### Only if wanted later (new models, slow)
 Grave-risen dead for the Cemetery at night; a wolf or a great elk for the Blackwood. I would not start with these.
 
-## 4. Where they stand, area by area (PROPOSED)
+## 4. Where they stand, area by area (agreed starting point)
 
 Group sizes are starting values for playtests. "Post" means what they are doing before they see you
 (`ENEMY_LIFE_PLAN.md`: posts, idle tasks, alert ladder).
 
 | # | Area (map x, y) | Who | Post, what they are doing | Shrine |
 |---|---|---|---|---|
-| 1 | **Southern Exit** (180, 12): the way in | 2 Witch-Hunters at the gate, 1 Crossbowman on the wall | checking a cart at the toll | **yes**, just outside the gate: the arrival point |
+| 0 | **West Way-in** (8, 128): the arrival from the Sallow Mire | nobody at the arrival; Marshwatch's crossbowmen can see the track | the first view: the outpost south, the mire north | **yes**: the arrival point |
+| 1 | **Southern Exit** (180, 12): the valley's far end | 2 Witch-Hunters at the gate, 1 Crossbowman on the wall | checking a cart at the toll | no |
 | 2 | **The Hollow** (200, 105): optional, waterfall and lake | 3 Mire Hounds by the water; the hermit's hut (see 5.4) | hounds drinking at the pool | no |
 | 3 | **Marshwatch Outpost** (35, 100) | 3 Witch-Hunters, 2 Crossbowmen on the platform, 1 Handler + 2 Hounds | poling out after quarry; the horn on the gallery is an alarm that wakes the Drowned Mire's edge | no |
 | 4 | **Drowned Mire** (25, 190) | 4-6 Drowned in the pools, 2-3 Mire Witches, rare Bog Brute (12%) | witches at a fire on the far bank; Drowned hidden | no |
@@ -107,9 +109,11 @@ Group sizes are starting values for playtests. "Post" means what they are doing 
 About **55-70 enemies** in all, plus rares and named. Idle far-off enemies already sleep (`enemy_sleep.gd`); the
 frame rate gets measured in round 2 before adding more.
 
-**Routes this creates:** in by the south gate → the road splits west (Marshwatch, Drowned Mire, a hard swamp) or
-north (the hunters' town) → Cemetery → the ridge or the Blackwood → the Abbey. The Old Keep and the Hollow are
-optional and hold the best secrets and loot. Four shrines (gate, town, Blackwood edge, Abbey).
+**Routes this creates (owner, 20 Dec: the way in is from the west):** out of the Sallow Mire's east side → in on the
+valley's **west edge** between Marshwatch and the Drowned Mire (shrine at the arrival) → south past Marshwatch, or
+north through the Drowned Mire, or east up the road to the hunters' town → Cemetery → the ridge or the Blackwood →
+the Abbey. The south gate is now the far end of the valley (it can lead on to a later zone). The Old Keep and the Hollow are
+optional and hold the best secrets and loot. Four shrines (west way-in, town, Blackwood edge, Abbey).
 
 **Day and night:** the zone already has night, dusk and day. At night the hunters carry torches (easier to see,
 harder to sneak past), the Drowned and the witches hit harder, and the Last Brother appears. This would come after
@@ -140,8 +144,8 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 
 ## 7. Build order (after approval; small rounds, each committed)
 
-1. **Hook the zone into the game:** walk from the Sallow Mire to the south gate, the four shrines, the zone at level
-   15-20. Keep the debug button.
+1. **Hook the zone into the game:** walk east out of the Sallow Mire into the valley's west edge, the four shrines,
+   the zone at the hardest fighting skill (enemy levels come with the enemies in round 2). Keep the debug button.
 2. **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
    Marshwatch, using today's looks. Then the cloak-and-hat look.
 3. **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
@@ -151,18 +155,18 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 
 Each round: walk tests, enemy checks, 3-player network check, screenshots.
 
-## 8. Decisions for the owner
+## 8. The owner's decisions (2026-12-20)
 
-1. **Where does the valley sit?** I recommend **zone 4, after the Sallow Mire**, reached by a road out of the
-   swamp to the south gate. (Alternative: a side zone off the Tithelands.)
-2. **Are the witch hunters White Knights?** I recommend **yes, a hard-line chapter** (cheaper to build, and it shows
-   the Knights' established hypocrisy). The alternative is their own order with their own emblem.
-3. **Are the witches real?** I recommend **both**: most of the burned were innocent, and a real, hostile coven also
-   lives in the mire and the wood.
-4. **Is the hunters' town hostile?** I recommend **yes**, like Highcrown, with shrines outside it. (Alternative: a
-   tense safe hub with a trader, where the hunters only attack if you break their rules. That needs new systems.)
-5. **Which map gets the enemies first?** The game's Terrain3D map (`levels/witch_hunter`) has the real player,
-   menu, map screen and tests, so I recommend that one. Codex's Hunter Atlas has the same layout, so the plan
-   carries over if it later becomes the main map.
-6. **Names:** the valley (placeholder Blackthorn Vale), the chapter (placeholder the Ashen Chapter) and the
-   Witchfinder's name. Change any you like.
+1. **Where the valley sits: zone 4, EAST of the Sallow Mire.** You travel east out of the Mire and come in on the
+   valley's west side (owner's words: "in the swamp zone, you would travel east out of that zone to enter west side
+   of witch hunter zone"). Not the south gate, as first proposed.
+2. **The witch hunters are White Knights, "but like hard and evil"**: a hard-line chapter of the order, cruel by
+   intent, not misguided.
+3. **The witches are real, and the burned were mostly innocent** (both), as recommended.
+4. **The hunters' town is hostile**, with shrines outside it, as recommended.
+5. **The enemies go on the Terrain3D map (`levels/witch_hunter`) first**, as recommended.
+6. **Names:** Blackthorn Vale, Blackthorn Abbey and the Ashen Chapter are kept as working names (placeholders).
+   The Witchfinder's name is still to be chosen.
+
+Still OPEN: what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the
+Hollow's hermit is a witch; who first accused whom; the loot "pouch" rule (section 6).
