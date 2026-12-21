@@ -139,3 +139,37 @@ Branch `claude/witch-hunter-r4`. Before/after shots were taken from the same spo
   map opens. Load ~10 s, all shot views 170-240 fps.
 - Not done: puddle disc is still a disc shape (only its colour changed); some far grazing-angle water
   still pale; 33-45 deg slopes still slightly streaky.
+
+## 2026-12-20 — Blackthorn Vale round 1: joined to the game (owner: "travel east out of that zone to enter west side")
+Owner's decisions are in `ENEMIES_AND_LORE_PLAN.md` section 8 and `WORLD_BIBLE.md` (Blackthorn Vale).
+- **A real zone:** `witch_hunter_play.tscn` / `.gd` (extends the test walk's script) is `Net.ZONES["witch_hunter"]`,
+  its own map with a loading screen (Terrain3D ground, so it is not in the open world). Saved like any zone,
+  friends can join (player and enemy spawners), map name "Blackthorn Vale". Enemies fight at the Mire's
+  hardest skill (`enemy.gd _skill`). F9 test key cycles to it after the Mire. The debug button's test walk
+  (`witch_hunter_walk.tscn`) is unchanged: nothing saved, whole map shown, Page Up/Down jumps.
+- **The way in:** the Mire's new east track (`sallow_mire_land.gd` ROADS) leaves the cutters' track at (112, 14),
+  passes south of the raiders' war camp and climbs out through a cut in the east rim (the rim is 40% as high
+  within 5 m of the track, back to full by 14 m; steepest metre 8 deg) to the exit box `Exits/ToBlackthornVale`
+  at (188, 2). Back: `Arrivals/from_witch_hunter` at (175-180, 2), facing west. Both also in
+  `tools/make_zone_scenes.gd`.
+- **In the Vale:** a new west track (layout.json road 15, a path) from the west edge (0, 133) to the Marshwatch
+  path at (53, 108), clear of the willow, wrecked boat and the stilt hut; ground repainted with
+  `build_witch_hunter.gd -- ground` (only the south-west region changed). Arrival at map (6-11, 130-135)
+  facing east; the way back is `Exits/ToSallowMire` at (2.2, 133).
+- **Four shrines** (ids are saved, never change; listed in `source/layout.json` "shrines", so the tree planting
+  keeps 5 m clear of them): West Track `wh_west_track` (23.1, 132.8, 14 m in from the arrival), Town Road
+  `wh_town_road` (81.1, 118, on the road below the town), Blackwood Edge `wh_blackwood_edge` (264.7, 219, where
+  the path enters the wood), Abbey Road `wh_abbey_road` (204.1, 222.8, at the foot of the Abbey hill: the last
+  stretch to the gatehouse is a steep zig-zag with no flat ground beside it). Each stands 4.5 m off its road on
+  ground under 8 deg. First tries stood in the Blackwood path and on the Abbey bank; moved after the pictures.
+- Side effect: the new track and the shrine gaps change which random tree lands where north of y 108 (the
+  planting is seeded, same density, different spots).
+- Zone levels 15-20 come with the enemies (round 2): today's enemies have no per-zone level, only the skill.
+- Checks: new `tests/vale_travel_check.gd` (Mire east track walked by a body: steepest metre 8 deg, 0 stuck;
+  exit, arrival, shrines on the ground, map, way back into the open world, fast travel from the Mire to a Vale
+  shrine) passes; new two-copy `tests/net_vale_check.gd` (a friend joins the host in the Vale, the party goes back
+  to the Mire together) passes; `zone_travel_check` and the two-copy `net_travel_check` pass; walk 16 roads,
+  4 stuck = the 2 known south-edge points plus the same artefact at the new track's west end (1-3, 133: the
+  test walks into the map's edge wall). `tests/f9_travel_check.gd` is out of date (it still expects the Mire as
+  its own map) and times out, before and after this change. Pictures: `tests/visual_vale_way_in.gd`.
+

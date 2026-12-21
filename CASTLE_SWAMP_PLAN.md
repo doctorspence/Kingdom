@@ -61,3 +61,6 @@ Sallow Mire: **Drowned** (hidden until you come within 7 m, bleeds), **Mire Witc
 
 ## Back slope (2026-12-06)
 The owner found the walk from the North Postern to the Mire too long and the back ramp too steep. The Postern Stair (a 91 m ramp, 14 degrees) is gone: Highcrown's north ground now falls evenly from the inner castle (y 24) to y 10.3 at its north edge (6 to 8 degrees), and the Mire sits at y 13 in the world (Net.ZONE_ORIGINS) with its causeway starting at its south edge. Arrival is at Mire z 176, the first enemies at z 150 and 118. Constants: NORTH_EDGE_Y in highcrown_layout.gd. realm_check walks it.
+
+## East track to Blackthorn Vale (2026-12-20)
+Owner: zone 4, the witch hunters' valley, lies east of the Mire. A new east track leaves the cutters' track at (112, 14), passes south of the raiders' war camp and climbs out through a cut in the east rim to the exit `Exits/ToBlackthornVale` at (188, 2) (own map, loading screen); the way back arrives at `Arrivals/from_witch_hunter`. See `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` and its `WORK_LOG.md`.

@@ -131,6 +131,9 @@ func _clear(x: float, y: float, road: float, pad: float) -> bool:
 		return false  # the way in
 	if Vector2(x - 150.0, y - 55.0).length() < 14.0:
 		return false  # the bridge
+	for s: Dictionary in _layout.get("shrines", []):
+		if Vector2(x - s.x, y - s.y).length() < 5.0:
+			return false  # a shrine (witch_hunter_play.gd)
 	if _buildings and _buildings.blocks(x, y):
 		return false
 	return _road_distance(x, y) > road and not _on_pad(x, y, pad) and not _dressing.occupied(x, y)

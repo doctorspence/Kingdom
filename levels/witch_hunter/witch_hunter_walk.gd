@@ -68,11 +68,12 @@ func _ready() -> void:
 	_players = Node3D.new()
 	_players.name = "Players"
 	add_child(_players)
+	_add_zone_nodes(zone)
 	var points := Node3D.new()
 	points.name = "SpawnPoints"
 	add_child(points)
 	var spawn := Marker3D.new()
-	spawn.position = SPAWN
+	spawn.position = _spawn_at()
 	points.add_child(spawn)
 	var session := GameSession.new()
 	session.name = "GameSession"
@@ -85,6 +86,22 @@ func _ready() -> void:
 	# Landmark numbers and names, drawn on top of the game's own map.
 	_map = hud.get("_map_panel")
 	(_map.get("_drawing") as Control).draw.connect(_draw_landmarks)
+
+
+## Where a fresh start puts you (the real zone uses its west way-in).
+func _spawn_at() -> Vector3:
+	return SPAWN
+
+
+## The real zone (witch_hunter_play.gd) adds its spawners, arrivals, exits and shrines here,
+## before the GameSession starts. The test walk has none.
+func _add_zone_nodes(_zone: ZoneTerrain) -> void:
+	pass
+
+
+## True for this test walk (nothing saved, whole map shown, Page Up/Down landmark jumps).
+func _is_test() -> bool:
+	return true
 
 
 ## The game's own grass, in moonlit colours.
@@ -126,17 +143,17 @@ func _process(_delta: float) -> void:
 		get_node("WitchHunter/Terrain").set_camera(camera)
 		_camera_given = true
 	var player := _player()
-	if player and not _map_revealed:
+	if player and not _map_revealed and _is_test():
 		# A test walk: show the whole map straight away (nothing is saved).
 		(player as Player).exploration.reveal((player as Player).world_key(), Vector3.ZERO, 600.0, 360.0)
 		_map_revealed = true
 	if player and player.global_position.y < -20.0:
-		_put(player, SPAWN)
+		_put(player, _spawn_at())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if not key or not key.pressed or key.echo or _marks.is_empty():
+	if not key or not key.pressed or key.echo or _marks.is_empty() or not _is_test():
 		return
 	var step := 1 if key.keycode == KEY_PAGEUP else (-1 if key.keycode == KEY_PAGEDOWN else 0)
 	var player := _player()

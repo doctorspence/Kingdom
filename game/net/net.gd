@@ -105,6 +105,9 @@ const ZONES := {
 	"tithelands": "res://levels/tithelands/tithelands.tscn",
 	"highcrown": "res://levels/highcrown/highcrown.tscn",
 	"sallow_mire": "res://levels/sallow_mire/sallow_mire.tscn",
+	## Blackthorn Vale (working name), zone 4: east of the Mire, its own map (Terrain3D ground,
+	## so not in the open world yet): you walk out of the Mire's east side and load in here.
+	"witch_hunter": "res://levels/witch_hunter/witch_hunter_play.tscn",
 }
 ## Where each zone sits in the one world (realm metres: x east, y up, z south), so the zones
 ## join up: the Tithelands' village road runs straight on into Highcrown's war camp, and

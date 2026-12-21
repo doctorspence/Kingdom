@@ -104,7 +104,7 @@ Group sizes are starting values for playtests. "Post" means what they are doing 
 | 8 | **Blackwood** (305, 225) | Mire Hound packs (2-3), Mire Witches at the moonlit clearings, the **Coven Mother** at the deepest one | witches standing in the moon shafts | **yes**, at the wood's edge on the path |
 | 9 | **Forgotten Monastery** (295, 95) | 2-3 Dark Ages Raiders looting (they came for what the monks left); **The Last Brother** in the tower at night | raiders prising up floor slabs | no |
 | 10 | **Old Keep Ruins** (310, 320): the secret | 3 Chapter Acolytes, 2 Witch-Hunters, Templar Champion (rare, 12%) | acolytes reading at lecterns among seized relics; one lit candle circle | no |
-| 11 | **Blackthorn Abbey** (215, 270): the end of the zone | 4 Witch-Hunters on the walls, the Executioner (rare) in the forecourt, the **Witchfinder** at the sealed undercroft gate | the boss stands over the sealed door; beating him opens the way down (the later dungeon) | **yes**, before the boss (outside the gatehouse) |
+| 11 | **Blackthorn Abbey** (215, 270): the end of the zone | 4 Witch-Hunters on the walls, the Executioner (rare) in the forecourt, the **Witchfinder** at the sealed undercroft gate | the boss stands over the sealed door; beating him opens the way down (the later dungeon) | **yes**, before the boss (built: Abbey Road Shrine at the foot of the Abbey hill, 204, 223) |
 
 About **55-70 enemies** in all, plus rares and named. Idle far-off enemies already sleep (`enemy_sleep.gd`); the
 frame rate gets measured in round 2 before adding more.
@@ -144,7 +144,7 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 
 ## 7. Build order (after approval; small rounds, each committed)
 
-1. **Hook the zone into the game:** walk east out of the Sallow Mire into the valley's west edge, the four shrines,
+1. **DONE 2026-12-20 (WORK_LOG.md). Hook the zone into the game:** walk east out of the Sallow Mire into the valley's west edge, the four shrines,
    the zone at the hardest fighting skill (enemy levels come with the enemies in round 2). Keep the debug button.
 2. **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
    Marshwatch, using today's looks. Then the cloak-and-hat look.

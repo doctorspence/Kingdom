@@ -206,11 +206,11 @@ func _exit_tree() -> void:
 
 
 ## Test key (editor and debug builds only): F9 takes the whole party to the next zone,
-## Tithelands -> Highcrown -> the Sallow Mire -> back to the Tithelands.
+## Tithelands -> Highcrown -> the Sallow Mire -> Blackthorn Vale -> back to the Tithelands.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("debug_zone") or not multiplayer.is_server():
 		return
-	var order := ["tithelands", "highcrown", "sallow_mire"]
+	var order := ["tithelands", "highcrown", "sallow_mire", "witch_hunter"]
 	var here := order.find(_party_zone())
 	var next: String = order[(here + 1) % order.size()]
 	Net.system_message("Travelling to %s (F9 test key)." % next)

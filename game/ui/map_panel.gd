@@ -25,6 +25,7 @@ const ZONE_NAMES := {
 	"tithelands": "The Tithelands",
 	"highcrown": "Highcrown",
 	"sallow_mire": "The Sallow Mire",
+	"witch_hunter": "Blackthorn Vale",
 }
 ## The realm view: zone id -> [centre x, centre z, size] in realm metres, as in
 ## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's

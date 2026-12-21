@@ -1,0 +1,118 @@
+extends "res://levels/witch_hunter/witch_hunter_walk.gd"
+## Blackthorn Vale (working name), zone 4, as a real zone: the same ground, buildings and
+## weather as the test walk, but in Net.ZONES, saved like any zone, and reached on foot.
+## You leave the Sallow Mire on its east side and come in here on the valley's west edge
+## (owner, 2026-12-20; levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md).
+##
+## The test walk (witch_hunter_walk.tscn, the debug menu button) is unchanged: nothing
+## saved, whole map shown, Page Up / Page Down landmark jumps.
+##
+## Positions are the zone's map metres (x east, y north, 0-360), the same as layout.json;
+## world = (x - 180, ground, 180 - y).
+
+## The way in from the Sallow Mire: the end of the west track, on the valley's west edge.
+const WEST_ARRIVAL := [Vector2(6, 132.5), Vector2(8, 130), Vector2(9, 134.5), Vector2(11, 132)]
+## Where the arrivals face (east along the track, towards Marshwatch and the town road).
+const WEST_LOOK := Vector2(28, 126)
+## The way back: a box across the track's end at the west edge.
+const WEST_EXIT := Vector2(2.2, 133)
+## The four shrines are in source/layout.json ("shrines": node, title, permanent id (never change),
+## map x, y and the map point it faces), so the tree planting keeps clear of them too.
+const SHRINE_SCENE := preload("res://game/world/shrine.tscn")
+const EXIT_SCRIPT := preload("res://game/world/zone_exit.gd")
+## Every enemy the game has (the next rounds place them here; joining friends need the list).
+const ENEMY_DIR := "res://game/enemies/"
+
+
+func _enter_tree() -> void:
+	pass  # a real zone: saving stays on and Net.world_scene is already this map
+
+
+func _exit_tree() -> void:
+	pass
+
+
+func _is_test() -> bool:
+	return false
+
+
+func _spawn_at() -> Vector3:
+	return _world(WEST_ARRIVAL[0], 0.1)
+
+
+func _add_zone_nodes(zone: ZoneTerrain) -> void:
+	zone.zone_name = "Blackthorn Vale"
+	_terrain = zone
+	# Friends see every character and enemy: the same spawners every zone has.
+	var players := MultiplayerSpawner.new()
+	players.name = "PlayerSpawner"
+	add_child(players)
+	players.spawn_path = players.get_path_to(_players)
+	players.add_spawnable_scene("res://game/player/player.tscn")
+	var enemies := Node3D.new()
+	enemies.name = "Enemies"
+	add_child(enemies)
+	var enemy_spawner := MultiplayerSpawner.new()
+	enemy_spawner.name = "EnemySpawner"
+	add_child(enemy_spawner)
+	enemy_spawner.spawn_path = enemy_spawner.get_path_to(enemies)
+	for f in DirAccess.get_files_at(ENEMY_DIR):
+		f = f.trim_suffix(".remap")  # exported builds list "x.tscn.remap"
+		if f.ends_with(".tscn"):
+			enemy_spawner.add_spawnable_scene(ENEMY_DIR + f)
+	# Arriving from the Sallow Mire.
+	var arrivals := Node3D.new()
+	arrivals.name = "Arrivals"
+	add_child(arrivals)
+	var from_mire := Node3D.new()
+	from_mire.name = "from_sallow_mire"
+	arrivals.add_child(from_mire)
+	for i in WEST_ARRIVAL.size():
+		var m := Marker3D.new()
+		m.name = "A%d" % i
+		from_mire.add_child(m)
+		m.global_transform = _facing(WEST_ARRIVAL[i], WEST_LOOK, 0.1, true)
+	# The way back west.
+	var exits := Node3D.new()
+	exits.name = "Exits"
+	add_child(exits)
+	var back := Node3D.new()
+	back.name = "ToSallowMire"
+	back.set_script(EXIT_SCRIPT)
+	back.set(&"to_zone", "sallow_mire")
+	back.set(&"arrival", "from_witch_hunter")
+	back.set(&"place_name", "The Sallow Mire")
+	back.set(&"size", Vector3(4, 5, 10))
+	exits.add_child(back)
+	back.global_position = _world(WEST_EXIT, 0.0)
+	# The shrines.
+	var places := Node3D.new()
+	places.name = "Places"
+	add_child(places)
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ZONE_SCRIPT.DIR + "layout.json"))
+	for s: Dictionary in layout.get("shrines", []):
+		var shrine := SHRINE_SCENE.instantiate()
+		shrine.name = s.node
+		shrine.set(&"shrine_name", s.title)
+		shrine.set(&"shrine_id", StringName(s.id))
+		places.add_child(shrine)
+		shrine.global_transform = _facing(Vector2(s.x, s.y), Vector2(s.face[0], s.face[1]), 0.0)
+
+
+var _terrain: ZoneTerrain
+
+
+## A map point (map metres) as a world position on the ground, `lift` metres up.
+func _world(p: Vector2, lift: float) -> Vector3:
+	var x := p.x - 180.0
+	var z := 180.0 - p.y
+	return Vector3(x, _terrain.height_at(x, z) + lift, z)
+
+
+## Standing at `p`, facing `look`: its +Z towards it (a shrine's front), or its -Z when
+## `forward` (a character's, so an arrival marker faces where you'll walk).
+func _facing(p: Vector2, look: Vector2, lift: float, forward := false) -> Transform3D:
+	var at := _world(p, lift)
+	var to := _world(look, lift)
+	var yaw := atan2(to.x - at.x, to.z - at.z) + (PI if forward else 0.0)
+	return Transform3D(Basis(Vector3.UP, yaw), at)

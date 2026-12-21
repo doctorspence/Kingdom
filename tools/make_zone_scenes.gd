@@ -284,6 +284,9 @@ func _sallow_mire() -> void:
 	var arrivals := _arrivals()
 	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 176), Vector3(-4, 0, 174), Vector3(4, 0, 174), Vector3(0, 0, 170)], 0.0)
 	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 194), Vector3(8, 5, 4), r.terrain)  # at the south edge
+	# Blackthorn Vale (zone 4) lies east: the east track climbs out through a cut in the rim (owner, 2026-12-20).
+	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(180, 0, 2), Vector3(178, 0, -1), Vector3(178, 0, 5), Vector3(175, 0, 2)], 90.0)
+	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(188, 0, 2), Vector3(4, 5, 10), r.terrain)  # at the east edge
 
 	_spawns(r.spawns, [
 		["Causeway", 4.0, 150.0, "spawn_sm_drowned", {}],

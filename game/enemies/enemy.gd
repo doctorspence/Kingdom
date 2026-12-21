@@ -245,7 +245,7 @@ func _is_host() -> bool:
 
 
 ## How hard this zone makes enemies fight, 0 to 1: the Tithelands are the gentle start,
-## Highcrown is harder, the Sallow Mire hardest. Scales chase speed, swing speed, pause
+## Highcrown is harder, the Sallow Mire and Blackthorn Vale (zone 4) hardest. Scales chase speed, swing speed, pause
 ## between swings, reflex block and dodge odds, and how often it flanks. Worked out once
 ## from where it spawned (dungeons and anywhere unknown sit in the middle).
 func _skill() -> float:
@@ -258,7 +258,7 @@ func _skill() -> float:
 			_skill_cache = 0.0
 		"highcrown":
 			_skill_cache = 0.55
-		"sallow_mire":
+		"sallow_mire", "witch_hunter":
 			_skill_cache = 1.0
 		_:
 			_skill_cache = 0.45
