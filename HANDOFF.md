@@ -12,6 +12,16 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **New 12th-century chests (2026-12-20, owner asked in chat: "make new and better chests in the game, make them like
+  12th century"):** every loot chest now uses one of four period chest types from `game/world/chest_models.gd`: a
+  plank-and-stile chest (uprights that are also the feet, chip-carved six-petal roses and arcading, strap hinges with
+  curled ends), a dug-out chest (one hollowed oak log, wrapped iron bands, two locks), an iron-bound coffer (iron straps
+  ending in ram's-horn scrolls, studs, three hasps and three locks) and a gabled ark (house-shaped lid, faded red-ochre
+  boards, iron ridge). `LootChest.style` picks one (Auto = dug-out in the Gullet, plank-and-stile elsewhere); in
+  Highcrown the Smuggler's and Sunken chests are dug-outs, the two Coffers are iron-bound, the Reliquary Vault is the
+  ark. The lid now swings open instead of snapping (it used to open downward into the box). Pictures:
+  `visual_chests` (how to run is at the top of the file). The decorative, non-opening chests in Highcrown's rooms
+  (`castle_dressing.gd`) are still the old plain boxes.
 - **Real blood and dismemberment (2026-12-17, owner asked in chat):** `game/combat/gore/`. The hit
   itself is still the old reach-and-arc check; `blade_trace.gd` then replays the attacker's swing to
   find where and when the blade touches, and which body part. `blood_fx.gd` sprays from that point
