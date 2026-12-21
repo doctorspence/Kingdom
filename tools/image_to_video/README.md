@@ -5,7 +5,7 @@ free open-source **LTX-Video** model. Nothing is uploaded anywhere; no account, 
 
 ## What you need
 - An **NVIDIA** graphics card with **8 GB+** video memory (12 GB+ is comfortable).
-- **16 GB+** normal memory (32 GB is better), about **25 GB** free disk space.
+- **24 GB+** normal memory (32 GB is best; 16 GB may be too little on older cards), about **25 GB** free disk space.
 - **Python 3.12** from python.org (tick "Add python.exe to PATH" when installing).
 
 ## Use it
@@ -14,6 +14,11 @@ free open-source **LTX-Video** model. Nothing is uploaded anywhere; no account, 
 3. Add a picture, describe the motion, press **Make video**.
    The very first time it downloads the model (~20 GB) into `models/`.
    Finished videos are saved in `outputs/`.
+
+## Older cards (GTX 1080 Ti and other GTX 10xx)
+They work, but they lack the fast maths newer cards have, so the tool runs them in
+full precision (float32). Expect several minutes per clip at Fast size, more at Normal.
+Normal (704) is the most a 1080 Ti should try; skip High.
 
 ## Tips
 - Describe the movement, not the picture: "torches flicker, mist drifts, the camera slowly pushes in".

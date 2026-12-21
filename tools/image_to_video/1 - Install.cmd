@@ -27,7 +27,13 @@ set "VPY=.venv\Scripts\python.exe"
 "%VPY%" -m pip install --upgrade pip
 echo.
 echo Installing PyTorch with NVIDIA support (about 3 GB)...
-"%VPY%" -m pip install torch --index-url https://download.pytorch.org/whl/cu128 || (echo PyTorch install failed & pause & exit /b 1)
+rem cu126 builds still include older cards (GTX 10xx / Pascal); cu128+ builds dropped them.
+"%VPY%" -m pip install torch --index-url https://download.pytorch.org/whl/cu126 || (echo PyTorch install failed & pause & exit /b 1)
+"%VPY%" -c "import torch,sys; sys.exit(0 if torch.cuda.is_available() and torch.ones(1,device='cuda').sum().item()==1 else 1)" >nul 2>nul
+if errorlevel 1 (
+  echo That PyTorch does not support this card. Installing an older version that does...
+  "%VPY%" -m pip install "torch==2.7.1" --index-url https://download.pytorch.org/whl/cu126 || (echo PyTorch install failed & pause & exit /b 1)
+)
 echo.
 echo Installing the rest...
 "%VPY%" -m pip install -r requirements.txt || (echo Install failed & pause & exit /b 1)

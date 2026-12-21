@@ -18,6 +18,7 @@ import gradio as gr
 import torch
 from diffusers import LTXImageToVideoPipeline
 from diffusers.utils import export_to_video
+from transformers import T5EncoderModel
 
 MODEL_ID = "Lightricks/LTX-Video"
 FPS = 24
@@ -25,6 +26,14 @@ NEGATIVE = "worst quality, inconsistent motion, blurry, jittery, distorted"
 
 _pipe = None
 _low_vram = None
+_text_encoder = None
+
+
+def gpu_dtype():
+    """Newer cards (RTX 30xx and later) are fast in bfloat16. Older ones such as the
+    GTX 10xx series have no fast bfloat16/float16 maths, so they run in float32."""
+    major, _ = torch.cuda.get_device_capability(0)
+    return torch.bfloat16 if major >= 8 else torch.float32
 
 
 def get_pipe(low_vram: bool):
@@ -36,7 +45,8 @@ def get_pipe(low_vram: bool):
         raise gr.Error("No NVIDIA graphics card found by PyTorch. Re-run '1 - Install.cmd' and check the README.")
     _pipe = None
     torch.cuda.empty_cache()
-    pipe = LTXImageToVideoPipeline.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16)
+    # The text reader (T5) is huge, so it runs separately on the processor (see encode()).
+    pipe = LTXImageToVideoPipeline.from_pretrained(MODEL_ID, text_encoder=None, torch_dtype=gpu_dtype())
     if low_vram:
         pipe.enable_sequential_cpu_offload()  # slowest, smallest memory use
     else:
@@ -44,6 +54,19 @@ def get_pipe(low_vram: bool):
     pipe.vae.enable_tiling()
     _pipe, _low_vram = pipe, low_vram
     return pipe
+
+
+def encode(pipe, text: str):
+    """Turn the words into numbers on the processor (CPU), keeping the graphics card free."""
+    global _text_encoder
+    if _text_encoder is None:
+        _text_encoder = T5EncoderModel.from_pretrained(MODEL_ID, subfolder="text_encoder", torch_dtype=torch.bfloat16)
+        _text_encoder.eval()
+    tok = pipe.tokenizer(text, padding="max_length", max_length=128, truncation=True,
+                         add_special_tokens=True, return_tensors="pt")
+    with torch.no_grad():
+        emb = _text_encoder(tok.input_ids)[0]
+    return emb.to("cuda", gpu_dtype()), tok.attention_mask.bool().to("cuda")
 
 
 def fit_size(img, long_side: int):
@@ -67,6 +90,9 @@ def generate(image, prompt, seconds, quality, steps, seed, low_vram, progress=gr
 
     progress(0, desc="Loading the model (first time: big download)...")
     pipe = get_pipe(low_vram)
+    progress(0, desc="Reading your description...")
+    pos, pos_mask = encode(pipe, prompt or "the scene comes to life with gentle natural motion")
+    neg, neg_mask = encode(pipe, NEGATIVE)
 
     def on_step(p, i, t, kw):
         progress((i + 1) / steps, desc=f"Making video: step {i + 1} of {steps}")
@@ -74,8 +100,10 @@ def generate(image, prompt, seconds, quality, steps, seed, low_vram, progress=gr
 
     result = pipe(
         image=image,
-        prompt=prompt or "the scene comes to life with gentle natural motion",
-        negative_prompt=NEGATIVE,
+        prompt_embeds=pos,
+        prompt_attention_mask=pos_mask,
+        negative_prompt_embeds=neg,
+        negative_prompt_attention_mask=neg_mask,
         width=w,
         height=h,
         num_frames=frames,
@@ -105,10 +133,10 @@ with gr.Blocks(title="Image to Video") as demo:
                 lines=3,
                 placeholder="e.g. a knight slowly raises his sword, torches flicker, mist drifts across the ground, the camera pushes in",
             )
-            seconds = gr.Slider(1, 6, value=4, step=1, label="Length (seconds)")
-            quality = gr.Radio(["Fast (512)", "Normal (704)", "High (960, needs 16 GB+)"], value="Normal (704)", label="Size")
+            seconds = gr.Slider(1, 6, value=3, step=1, label="Length (seconds)")
+            quality = gr.Radio(["Fast (512)", "Normal (704)", "High (960, needs 16 GB+)"], value="Fast (512)", label="Size")
             with gr.Accordion("More settings", open=False):
-                steps = gr.Slider(10, 60, value=40, step=1, label="Steps (more = better but slower)")
+                steps = gr.Slider(10, 60, value=30, step=1, label="Steps (more = better but slower)")
                 seed = gr.Number(value=-1, precision=0, label="Seed (-1 = random; reuse a seed to repeat a result)")
                 low_vram = gr.Checkbox(value=False, label="Low memory mode (tick this if you get 'out of memory'; much slower)")
             go = gr.Button("Make video", variant="primary")
