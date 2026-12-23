@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Face concepts (2026-12-23, owner asked in chat; concept only, nothing in the game changed):** `docs/faces/concept_kit/index.html`,
+  an interactive 3D page: 24 sample faces, 102 swappable parts in 10 groups, 12 expressions, all on the shared head's real
+  measurements (`bandit_body.gd` HEAD). Rule: one exaggerated feature per head. Waiting for the owner to pick favourites
+  before anything is built into the game. The names on the page are labels, not canon.
+
 - **Video pipeline page (2026-12-23, owner asked in chat):** the team dashboard has a **Videos** tab
   (`tools/dashboard/Start dashboard.cmd`, then http://localhost:8765/videos). Columns: Ideas, Chosen, Title locked,
   Shot and edited, Your OK, Scheduled, Posted. The page is `tools/pipeline/index.html`, the board is

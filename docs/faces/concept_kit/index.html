@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kingdom face kit</title>
+<meta name="claude:search" content="Interactive 3D concept sheet for simple low-poly medieval game faces. Browse a wall of finished characters, then swap head shapes, brows, eyes, noses, mouths, chins, ears, hair, beards and marks on a live head, and see it in twelve expressions. A character face mixer with chunky, flat-shaded, old-school heads on dyed-cloth colours.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#d6d2c6;--ink:#211e1a;--soft:#4d4840;--red:#8f332d;--blue:#4b6676;--yel:#c2973a;--moss:#747a58;--wool:#a99d88}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,60px)}h2{font-size:clamp(32px,4vw,44px)}
+h3{font-size:20px;font-weight:800;margin:0 0 8px}
+p{margin:8px 0 0;max-width:66ch}
+.band{padding:clamp(24px,4vw,52px) max(16px,calc((100% - 1240px)/2))}
+.top{padding-bottom:20px}
+canvas{display:block;width:100%;height:auto}
+button{font:700 16px/1.15 "Alegreya Sans",Candara,sans-serif;color:inherit;border:0;cursor:pointer;border-radius:0}
+button:focus-visible,#live:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#wall{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+#wall button{padding:0 0 10px;color:#fff;text-align:left}
+#wall button:hover canvas,.tray button:hover canvas{transform:scale(1.05)}
+#wall b,#wall i{display:block;padding:0 10px;text-shadow:0 1px 2px #0006}
+#wall i{font:500 14px/1.2 "Alegreya Sans",sans-serif;margin-top:2px}
+#wall button,.tray button{overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}.tray button{align-items:center;text-align:center}#wall .y{color:var(--ink)}#wall .y *{text-shadow:none}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:22px}
+.steps div{background:var(--blue);color:#fff}.steps div:first-child{background:#77736a}.steps div:last-child{background:var(--red)}
+.steps p{padding:0 12px 14px;margin:0;font-size:16px;line-height:1.3}.steps b{display:block;font-size:18px}
+.mix{display:grid;grid-template-columns:minmax(280px,400px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:22px}
+.stick{position:sticky;top:12px;z-index:2}
+.stage{background:var(--moss);position:relative}
+#live{touch-action:pan-y;cursor:grab;aspect-ratio:1/1.05;width:100%}
+.far{position:absolute;right:10px;top:10px;display:flex;gap:8px}
+.far div{background:var(--bg);width:52px;font-size:13px;line-height:1.1;text-align:center;padding:4px 2px}
+.far canvas{width:40px;margin:auto}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.acts button{background:var(--ink);color:#fff;min-height:44px}
+.acts button:first-child{background:var(--red)}
+.swat{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.swat button{width:44px;height:36px;border:1px solid #0004}.swat .on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+#say{font-size:15px;margin-top:8px;color:var(--soft);min-height:1.5em}
+section{margin-bottom:28px}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:6px}
+.tray button{background:var(--wool);padding:0 0 8px;overflow:hidden;font-size:15px;min-height:44px}
+.tray .on{background:var(--yel);box-shadow:inset 0 0 0 3px var(--ink)}
+.mood{background:var(--red);color:#fff}
+.mood .tray{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:20px}
+.mood .tray button{background:#a9554c;color:#fff}.mood .tray .on{background:#5d1f1b;box-shadow:inset 0 0 0 3px #fff}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:18px}
+.facts b{font-size:20px}.facts p{margin-top:4px}
+@media(max-width:1000px){#wall{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.mix{grid-template-columns:minmax(0,1fr)}.stick{top:0;background:var(--bg);padding-bottom:8px;box-shadow:0 10px 10px -8px #0005}#live{aspect-ratio:1.5}.mood .tray{grid-template-columns:repeat(3,minmax(0,1fr))}.facts{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:460px){#wall{grid-template-columns:repeat(3,minmax(0,1fr))}#wall b,#wall i{padding:0 6px}}
+</style></head><body>
+<header class="band top"><h1>Kingdom face kit</h1><p>Every head here is the same simple mesh with a few flat shapes on it. What makes each one a person is a single feature pushed much too far. Tap a face to open it in the mixer.</p></header>
+<div id="wall"></div>
+<div class="band"><h2>How a plain head gets its flavour</h2><div class="steps" id="steps"></div></div>
+<div class="band" id="mixer" style="padding-top:0"><h2>Mix your own</h2><p>Drag the head to turn it. Tap any part to put it on. “Surprise me” keeps most parts quiet and makes one loud.</p>
+<div class="mix"><div class="stick"><div class="stage"><canvas id="live" tabindex="0" aria-label="Live 3D head. Left and right arrow keys turn it."></canvas>
+<div class="far"><div><canvas id="tiny" width="40" height="40"></canvas>Far away</div><div><canvas id="sil" width="80" height="80"></canvas>Outline</div></div></div>
+<div class="acts"><button id="rnd">Surprise me</button><button id="undo">Undo</button><button id="copy">Copy recipe</button></div>
+<div class="swat" id="skins" aria-label="Skin"></div><div class="swat" id="hairs" aria-label="Hair colour"></div><div id="say" role="status"></div></div>
+<div id="parts"></div></div></div>
+<div class="band mood"><h2>Expressions</h2><p>This is the face from your mixer. Only the brows, eyelids and mouth move, so one set of expressions works on every head.</p><div class="tray" id="moods"></div></div>
+<div class="band"><h2>Rules to keep it simple</h2><div class="facts">
+<p><b>One loud part per head.</b><br>Everything else stays quiet. Two loud parts start to look like a cartoon.</p>
+<p><b>Never quite even.</b><br>A bent nose, one low brow or one ear bigger than the other. A mirrored face looks like a mannequin.</p>
+<p><b>Read it from far away.</b><br>If the outline alone doesn't tell you who it is, change the shape before adding any detail.</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),C=h=>[(h>>16)/255,(h>>8&255)/255,(h&255)/255],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),mul=(a,k)=>a.map(v=>v*k),lerp=(a,b,t)=>a+(b-a)*t,cl=t=>Math.max(0,Math.min(1,t)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+// The game's own head: height, half width, front, back, flat-face half width (cm from eye level). From bandit_body.gd.
+const HEAD=[[-13.4,2.8,6.6,0,1.8],[-11.4,4.8,9,-4,2.6],[-8.8,6.2,9.6,-7.4,3.4],[-6,7,9.8,-9.4,4],[-3.2,7.7,9.4,-10.6,4.6],[-.8,8,9,-11.2,5],[1.2,8.1,10,-11.6,5.2],[4.8,8.2,9.7,-12,5],[8,7.7,8.7,-11.6,4.4],[10.4,6.4,6.8,-10,3.6],[12.2,4,4,-6.6,2.2],[13,1.4,1.2,-3,.8]];
+const BASE={w:1,d:1,crown:1,long:1,jaw:1,cheek:0,temple:0,slope:0,ridge:1,fat:0,neck:1,
+chin:0,chinW:0,drop:0,cleft:0,dbl:0,
+bIn:.4,bMid:.9,bOut:.4,bW:1,bW2:.7,bLen:6,bLift:.5,bGap:.9,bT:.7,
+eW:1,eH:1,eT:0,eX:3.2,lid:.25,bag:.25,dark:0,iris:0x3a2a1c,look:0,
+nTop:0,nLen:6.3,nOut:2,nW:2,nB:.5,hump:0,tip:.5,nDrop:0,bent:0,nRed:.12,
+mW:2.5,mC:0,mO:0,lU:.5,lL:.65,lOut:.45,mS:0,teeth:1,mY:-8.3,
+ear:1,earOut:0,earBad:0,
+hair:[8,7.6,4,-1,-7,-9],vol:1,peak:0,jag:.5,band:0,flare:0,bald:0,cloth:0,knot:0,braid:0,
+beard:null,bdM:1,taper:.75,fork:0,mous:0,mDrop:0,mLen:3,stub:.1,
+ruddy:.12,pale:0,scar:0,patch:0,wart:0,freck:0,blind:0,soot:0,wrink:0,
+aB:0,aE:1,skin:0xc79670,hc:0x4a3020,top:0x5c6044,yaw:.45};
+function build(p){
+ p={...BASE,...p};const pos=[],col=[];let n=0;
+ const V=(x,y,z)=>[x,y,z];
+ const T=(a,b,c,k,inn=[0,0,-1])=>{const u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  if(Math.hypot(...N)<1e-5)return;const m=a.map((q,i)=>(q+b[i]+c[i])/3-inn[i]);if(N[0]*m[0]+N[1]*m[1]+N[2]*m[2]<0)[b,c]=[c,b];
+  n++;const h=Math.abs(Math.sin(n*12.9898)*43758.5)%1;k=mul(k,.97+h*.06);for(const q of[a,b,c]){pos.push(...q);col.push(...k)}};
+ const Q=(a,b,c,d,k,i)=>{T(a,b,c,k,i);T(a,c,d,k,i)};
+ const skin=mix(C(p.skin),[.83,.82,.76],p.pale),hc=C(p.hc),dk=mul(skin,.72);
+ // shape the head
+ const rows=HEAD.map(([y,w,f,b,fw])=>{const lo=1-ss(-9.5,-2,y),ch=1-ss(-12,-6.5,y),up=ss(2,12,y);
+  const ck=Math.exp(-(((y+3.4)/3.2)**2)),tp=Math.exp(-(((y-5)/3.5)**2)),ft=1-ss(-12,1,y);
+  w*=p.w*lerp(1,p.jaw,lo);w+=p.cheek*ck-p.temple*tp+p.fat*ft;fw=fw*p.w*lerp(1,p.jaw,lo)+p.cheek*ck*.7+p.chinW*ch+p.fat*ft*.4;
+  f=f*p.d+p.chin*ch-p.slope*up*3+p.fat*ft*.15;if(y===1.2)f+=(p.ridge-1)*.9;if(y===-13.4)f+=p.dbl*2,w+=p.dbl*1.6,fw+=p.dbl;
+  b*=p.d;w=Math.max(w,fw+.2);y=y>0?y*p.crown:y*lerp(1,p.long,ss(0,8,-y))-(p.drop+p.mO*.55)*ch;return[y,w,f,b,fw]});
+ const at=y=>{y=Math.max(rows[0][0],Math.min(rows[11][0],y));let i=0;while(i<10&&rows[i+1][0]<y)i++;const a=rows[i],b=rows[i+1],t=(y-a[0])/(b[0]-a[0]);return a.map((v,j)=>lerp(v,b[j],t))};
+ const ring=(r,m=0)=>{const w=r[1]+m,f=r[2]+m,b=r[3]-m,fw=r[4]+m*.6,R=[[0,b],[w*.62,b*.88],[w*.94,b*.42],[w,f*.08],[w*.9,f*.6],[fw,f*.91],[0,f]];return[...R,...R.slice(1,6).reverse().map(([x,z])=>[-x,z])]};
+ const fz=(x,y)=>{const r=ring(at(y)),a=Math.abs(x);return a<=r[5][0]?lerp(r[6][1],r[5][1],a/r[5][0]):lerp(r[5][1],r[4][1],cl((a-r[5][0])/(r[4][0]-r[5][0])))};
+ const S=(x,y,o)=>V(x,y,fz(x,y)+o);
+ const zone=(i,y)=>{let k=skin;const front=i>=4&&i<=7;if(front&&y>-3.5&&y<1)k=mul(k,.9);if((i===4||i===7)&&y>-9&&y<-3)k=mix(k,mul(skin,.78),.5);
+  if((i===5||i===6||i===4||i===7)&&y>-7&&y<-1)k=mix(k,[.72,.27,.2],p.ruddy);if(i>=3&&i<=8&&y<-5.5)k=mix(k,mul(hc,.9),p.stub);if(p.soot&&(i*7+Math.round(y)*3)%5<2)k=mix(k,[.16,.14,.12],p.soot);return k};
+ for(let j=0;j<11;j++){const a=ring(rows[j]),b=ring(rows[j+1]),y0=rows[j][0],y1=rows[j+1][0];for(let i=0;i<12;i++){const k=(i+1)%12;Q(V(a[i][0],y0,a[i][1]),V(a[k][0],y0,a[k][1]),V(b[k][0],y1,b[k][1]),V(b[i][0],y1,b[i][1]),zone(i,(HEAD[j][0]+HEAD[j+1][0])/2),[0,(y0+y1)/2,-1])}}
+ {const y=rows[11][0],r=ring(rows[11]);for(let i=0;i<12;i++)T(V(r[i][0],y,r[i][1]),V(r[(i+1)%12][0],y,r[(i+1)%12][1]),V(0,y+.2,-1),skin,[0,0,-1])}
+ // neck and collar
+ const loft=(L,k)=>{for(let j=0;j<L.length-1;j++)for(let i=0;i<8;i++){const g=(r,a)=>V(Math.sin(a*Math.PI/4+.39)*r[1],r[0],Math.cos(a*Math.PI/4+.39)*r[2]+r[3]);Q(g(L[j],i),g(L[j],i+1),g(L[j+1],i+1),g(L[j+1],i),k,[0,(L[j][0]+L[j+1][0])/2,L[j][3]])}};
+ const nk=p.neck;loft([[-22,6.2*nk,6*nk,-3],[-9,5.6*nk,5.6*nk,-3]],mul(skin,.82));
+ const cloth=C(p.top);loft([[-30,25,13,-3],[-22.5,19,11,-3],[-18.6,9.6*nk,8.8*nk,-3],[-16.6,8.6*nk,8.2*nk,-3],[-17.5,6.8*nk,6.8*nk,-3]],cloth);
+ // two-part raised bar (brows, moustache)
+ const bar=(P,W,th,k)=>{const s=P.map((q,i)=>{const[x,y]=q,w=W[i]/2,z=fz(x,y);return[V(x,y+w,z-.4),V(x,y+w,z+th*.7),V(x,y-w,z+th),V(x,y-w,z-.4)]});
+  for(let i=0;i<s.length-1;i++)for(let j=0;j<3;j++)Q(s[i][j],s[i][j+1],s[i+1][j+1],s[i+1][j],k,[(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2,0]);
+  for(const e of[0,s.length-1])Q(...s[e],k,[(P[1][0]),P[1][1],s[e][0][2]])};
+ for(const s of[1,-1]){
+  const asy=s>0?p.aB:0,es=s>0?p.aE:1;
+  // eye
+  const w=1.55*p.eW,h=.82*p.eH*es,ex=p.eX,ey=-1.15,til=x=>x*p.eT,pt=(x,y,o)=>S(s*(ex+x),ey+y+til(x),o);
+  const eye=[[-w,-.05],[-w*.45,h],[w*.4,h*.92],[w,.1],[w*.35,-h*.8],[-w*.5,-h*.75]];
+  const blind=p.blind&&s>0,ew=p.dark?C(0x17120f):C(0xddd2ba),E=eye.map(([x,y])=>pt(x,y,.18));
+  if(p.patch&&s>0){const q=[[-2.1,1.3],[2,1.5],[2.2,-.9],[.2,-2.4],[-1.9,-1]].map(([x,y])=>S(s*(ex+x),ey+y,.75));for(let i=1;i<4;i++)T(q[0],q[i],q[i+1],C(0x1f1a17));
+   for(const[a,b]of[[[-3,3.4],[-9,6.6]]]){const c=[S(1.6,.4,.6),S(1.6,1,.6),S(-3,3.9,.6),S(-3,3.2,.6)];Q(...c,C(0x1f1a17));Q(S(-3,3.2,.6),S(-3,3.9,.6),S(-6.6,6.2,.7),S(-6.6,5.5,.7),C(0x1f1a17))}}
+  else{for(let i=1;i<5;i++)T(E[0],E[i],E[i+1],ew);
+   const iw=Math.min(.62,w*.42),ih=Math.min(h,.95),lx=p.look*s;if(!p.dark)Q(pt(lx-iw,ih*.9,.27),pt(lx+iw,ih*.9,.27),pt(lx+iw*.9,-ih*.72,.27),pt(lx-iw*.9,-ih*.72,.27),blind?C(0xb9c2bd):C(p.iris));
+   const L=p.lid,lk=mul(skin,.74);// upper lid: hangs over the eye
+   const e2=[[-w*1.08,-.02],[-w*.45,h-L*h*1.7],[w*.4,h*.92-L*h*1.7],[w*1.12,.04]],t2=[[-w*1.08,.3],[-w*.45,h+.42],[w*.4,h*.92+.42],[w*1.12,.42]];
+   for(let i=0;i<3;i++)Q(pt(...e2[i],.42),pt(...e2[i+1],.42),pt(...t2[i+1],.2),pt(...t2[i],.2),lk);
+   if(p.bag>.05){const b=p.bag;for(const[a,c]of[[[-w*.9,-.15],[-w*.4,-h*.8]],[[-w*.4,-h*.8],[w*.4,-h*.85]],[[w*.4,-h*.85],[w*.95,-.05]]])Q(pt(a[0],a[1],.2),pt(c[0],c[1],.2),pt(c[0],c[1]-b*1.6,.12),pt(a[0],a[1]-b*1.1,.12),mix(skin,[.38,.22,.22],.22+b*.3))}}
+  // brow
+  if(p.bW>0){const g=p.bGap,l=Math.min(p.bLen,ring(at(p.bOut))[5][0]+.7),m=(g+l)/2+.4;bar([[s*g,p.bIn+asy],[s*m,p.bMid+asy],[s*l,p.bOut+asy*.6]],[p.bW,(p.bW+p.bW2)/2+.1,p.bW2*.7],p.bT,mul(hc,.8))}
+  // ear
+  const q=p.ear*(s<0?1:1+p.earBad*.25),r=at(-2.6)[1]-.3,o=p.earOut,A=[[0,3,1.2],[1.6+o,3.4,-1.6],[1.9+o*1.3,.8,-2.7],[1-(p.earBad&&s>0?.9:0)+o*.7,-1.4,-2.2],[.2,-3,-.2],[0,-1.2,1.4]].map(([x,y,z])=>V(s*(r+x*q),-2.4+y*q,-1.6+z*q)),mid=V(s*(r+.3*q+o*.4),-2.2,-2*1);
+  for(let i=0;i<6;i++){T(A[i],A[(i+1)%6],mid,i<3?mul(skin,.92):mul(skin,.78),[0,-2,-1]);T(A[i],A[(i+1)%6],V(s*(r-1),-2.4,-3),mul(skin,.75),[s*r,-2,2])}
+ }
+ // nose: three cross-sections, ridge can hump, bend, droop or bulge
+ {const y0=.1+p.nTop,y2=y0-p.nLen,ys=[y0,lerp(y0,y2,.45),y2+.5],nz=[-.1,p.nOut*.55+p.hump,p.nOut],nb=[.7,lerp(.8,p.nW,.45),p.nW],nr=[p.nB*.7,p.nB,p.tip],xs=[0,p.bent,p.bent*.35];
+  const sec=ys.map((y,i)=>{const z=fz(0,y);return[V(xs[i]*.5-nb[i],y-(i===2?.35:0),fz(nb[i],y)-.15),V(xs[i]-nr[i],y-(i===2?p.nDrop:0),z+nz[i]),V(xs[i]+nr[i],y-(i===2?p.nDrop:0),z+nz[i]),V(xs[i]*.5+nb[i],y-(i===2?.35:0),fz(nb[i],y)-.15)]});
+  const nk2=mix(skin,[.68,.22,.17],p.nRed);
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++)Q(sec[i][j],sec[i][j+1],sec[i+1][j+1],sec[i+1][j],i?nk2:mix(skin,nk2,.4),[0,(ys[i]+ys[i+1])/2,0]);
+  const u=y2-.25-p.nDrop*.6,uz=p.nOut*.62,U=[V(sec[2][0][0]*.8,u+.1,fz(1,u)-.1),V(xs[2]-p.tip*.8,u,fz(0,u)+uz),V(xs[2]+p.tip*.8,u,fz(0,u)+uz),V(sec[2][3][0]*.8,u+.1,fz(1,u)-.1)];
+  for(let j=0;j<3;j++)Q(sec[2][j],sec[2][j+1],U[j+1],U[j],mul(nk2,.9),[0,u+.5,0]);Q(...U,mul(nk2,.45),[0,u+3,4])}
+ // mouth
+ {const X=[-1,-.5,0,.5,1],my=p.mY*lerp(1,p.long,.8),mid=t=>my+p.mC*Math.abs(t)**1.5+p.mS*t,up=t=>mid(t)+p.mO*.45*(1-t*t),dn=t=>mid(t)-p.mO*(1-t*t);
+  const lip=mix(skin,[.5,.2,.17],.45);
+  for(let i=0;i<4;i++){const a=X[i],b=X[i+1],x=t=>t*p.mW,U=t=>p.lU*(1-Math.abs(t)*.75),L=t=>p.lL*(1-Math.abs(t)*.8),o=t=>p.lOut*(1-Math.abs(t)*.6);
+   Q(S(x(a),up(a),o(a)),S(x(b),up(b),o(b)),S(x(b),up(b)+U(b),.12),S(x(a),up(a)+U(a),.12),mul(lip,.85));
+   Q(S(x(a),dn(a),o(a)),S(x(b),dn(b),o(b)),S(x(b),dn(b)-L(b),.12),S(x(a),dn(a)-L(a),.12),lip);
+   const g=.1;Q(S(x(a),up(a)+g,.05+o(a)*(p.mO>.2?.35:1.08)),S(x(b),up(b)+g,.05+o(b)*(p.mO>.2?.35:1.08)),S(x(b),dn(b)-g,.05+o(b)*(p.mO>.2?.35:1.08)),S(x(a),dn(a)-g,.05+o(a)*(p.mO>.2?.35:1.08)),C(0x2a1310));
+   if(p.mO>.35&&p.teeth&&!(p.teeth===2&&i===2)){const h=Math.min(.75,p.mO*.55),a2=a*.86,b2=b*.86-.03;Q(S(x(a2),up(a2),.34+o(a2)*.5),S(x(b2),up(b2),.34+o(b2)*.5),S(x(b2),Math.max(up(b2)-h,dn(b2)),.4+o(b2)*.5),S(x(a2),Math.max(up(a2)-h,dn(a2)),.4+o(a2)*.5),C(0xcfc096))}}
+  if(p.cleft){const y=rows[1][0];T(S(-.4,y+1.3,.1),S(.4,y+1.3,.1),S(0,y-.3,.12),mul(skin,.62))}}
+ // hair or linen shell
+ const colI=i=>Math.min(5,Math.abs(i-6)),hk=p.cloth?C(p.cloth):hc;
+ if(!p.bald){const H=p.hair,topY=p.band||12.2*p.crown,K=5,P=(i,k)=>{const j=(i&1?1:-1)*p.jag,bot=H[colI(i)]+(p.cloth?0:j),t=k/(K-1),y=lerp(bot,topY,t);
+   const r=at(Math.max(y,-4)),m=(.55+.75*p.vol*Math.sin(Math.min(1,.25+t*.75)*Math.PI*.8))+(y<-4?p.flare*(-4-y)/8:0),q=ring(r,m)[i];return V(q[0],y+(k===K-1?p.vol*.5:0),q[1])};
+  const inn=[0,1,-1];for(let i=0;i<12;i++){const e=(i+1)%12;for(let k=0;k<K-1;k++)Q(P(i,k),P(e,k),P(e,k+1),P(i,k+1),mul(hk,i%3===0?.86:k===3?1.1:1),[0,Math.min(P(i,k)[1],9),-1]);
+   const a=P(i,0),b=P(e,0),k2=v=>V(v[0]*.86,v[1]+.3,v[2]*.86);Q(a,b,k2(b),k2(a),mul(hk,.55),[0,a[1]+4,-1]);
+   const c=P(i,K-1),d=P(e,K-1);if(p.band)Q(c,d,V(d[0]*.8,d[1]-.4,d[2]*.8),V(c[0]*.8,c[1]-.4,c[2]*.8),mul(hk,1.1),[0,0,-1]);else T(c,d,V(0,topY+1.1+p.vol*.9+p.peak,-1-p.peak*.4),mul(hk,1.12),[0,0,-1])}
+  if(p.knot){const y=topY+1+p.vol,z=-3,R=1.9*p.knot;for(let i=0;i<5;i++){const a=i*1.2566,b=a+1.2566,g=(a,r,y)=>V(Math.sin(a)*r,y,z+Math.cos(a)*r);Q(g(a,R*.6,y-1),g(b,R*.6,y-1),g(b,R,y+1.5),g(a,R,y+1.5),hk,[0,y,z]);T(g(a,R,y+1.5),g(b,R,y+1.5),V(0,y+3.2*p.knot,z-.6),mul(hk,1.1),[0,y,z])}}
+  if(p.braid)for(const s of[1,-1])for(let j=0;j<5;j++){const y=-6-j*2.7,x=s*(8.2+j*.25),z=1+j*.9,r=1.5-j*.12,O=[x,y,z],c=[V(x+r,y,z),V(x,y,z+r),V(x-r,y,z),V(x,y,z-r)];for(let i=0;i<4;i++){T(c[i],c[(i+1)%4],V(x,y+1.7,z),hk,O);T(c[i],c[(i+1)%4],V(x,y-1.7,z),mul(hk,.8),O)}}}
+ // beard shell
+ if(p.beard){const[tp,bt]=p.beard,K=4,P=(i,k)=>{const c=Math.abs(i-6),t=k/(K-1),lg=y=>y<-6?y*p.long-p.drop*ss(6,12,-y):y;let y=lerp(lg(tp[c]),lg(bt[c]),t);if(p.fork&&c===0&&k===K-1)y+=p.fork;
+   const q=ring(at(Math.max(y,rows[1][0]+.3)),p.bdM*(k?1:.18))[i],ov=cl((rows[1][0]-y)/8),s=lerp(1,p.taper,ov);return V(q[0]*s,y,q[1]-ov*1.2)};
+  for(let i=3;i<9;i++){if(tp[Math.max(Math.abs(i-6),Math.abs(i-5))]===null||tp[Math.min(Math.abs(i-6),Math.abs(i-5))]===null)continue;
+   for(let k=0;k<K-1;k++)Q(P(i,k),P(i+1,k),P(i+1,k+1),P(i,k+1),mul(hc,.92+(i%2)*.14+(k===1?.08:0)),[0,P(i,k)[1],0]);T(P(i,K-1),P(i+1,K-1),V(0,P(i,K-1)[1]+2,3),mul(hc,.6),[0,0,3])}}
+ if(p.mous)for(const s of[1,-1])bar([[s*.1,-6.7*p.long],[s*p.mLen*.55,-6.95*p.long],[s*p.mLen,-7.3*p.long-p.mDrop]],[p.mous,p.mous*1.05,p.mous*.35],1,mul(hc,.95));
+ // marks
+ const patch=(P,k,o=.16)=>{for(let i=1;i<P.length-1;i++)T(S(...P[0],o),S(...P[i],o),S(...P[i+1],o),k)};
+ if(p.scar===1){const k=mix(skin,[.85,.55,.5],.6);patch([[-4.6,3.6],[-4,3.6],[-3.4,1.4],[-3.9,1.4]],k,1.2);patch([[-3.5,-2.6],[-2.9,-2.6],[-2.6,-6],[-2.9,-6]],k)}
+ if(p.scar===2){const k=mix(skin,[.55,.2,.18],.65);patch([[2.3,-7.2],[2.6,-7.9],[4.6,-5.2],[4.5,-4.5]],k);for(const x of[3,3.8])patch([[x-.5,-5.9+(x-3)],[x-.3,-5.7+(x-3)],[x+.6,-7+(x-3)*1.1],[x+.4,-7.2+(x-3)*1.1]],mul(k,.7),.2)}
+ if(p.wart){const x=-3.3,y=-5.2,z=fz(x,y);for(let i=0;i<4;i++){const a=i*Math.PI/2,b=a+Math.PI/2;T(V(x+Math.cos(a)*.75,y+Math.sin(a)*.75,z),V(x+Math.cos(b)*.75,y+Math.sin(b)*.75,z),V(x,y,z+.95),mix(skin,[.45,.2,.16],.5),[x,y,z-1])}}
+ if(p.freck)for(const[x,y]of[[2.4,-3.4],[3.4,-4],[4.3,-3.3],[3,-4.9],[-2.5,-3.5],[-3.5,-3.9],[-4.2,-3.2],[-3.1,-4.9]])patch([[x,y+.25],[x+.28,y],[x,y-.25],[x-.28,y]],mix(skin,[.45,.22,.12],.6));
+ if(p.wrink){const k=mul(skin,.76);for(const y of[3.4,5])patch([[-3.4,y-.3],[0,y+.18],[3.4,y-.3],[0,y-.1]],k,.12);for(const s of[1,-1])patch([[s*2.2,-5],[s*2.55,-5],[s*3.4,-7.6],[s*3.1,-7.6]],k,.14)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();g.userData=n;return g}
+// ---- the parts. Third value 1 = loud
+const O=[8,7.6,4,-1,-7,-9],P={
+shape:['Head shape',.35,[['Plain',{}],['Long horse face',{long:1.32,w:.88,jaw:.95,crown:1.06},1],['Round and full',{fat:1.7,w:1.04,long:.92},1],['Square block',{jaw:1.34,w:1.02,crown:.88,temple:-.4},1],['Upside-down pear',{jaw:.66,w:1.08,temple:-.9,crown:1.1},1],['Heavy jowls',{jaw:1.36,temple:1,fat:.7,crown:.95},1],['Gaunt',{cheek:.9,jaw:.76,temple:1,w:.94,long:1.08},1],['Low brow',{ridge:2.4,slope:1.1,crown:.84,jaw:1.15},1],['Tall egg',{crown:1.42,w:.94,jaw:.85},1],['Narrow hatchet',{w:.78,d:1.08,long:1.1}],['Wide cheeks',{cheek:1.2,jaw:.88,long:.94}]]],
+brow:['Eyebrows',.2,[['Plain',{}],['One slab',{bGap:0,bIn:.5,bMid:.6,bOut:.3,bW:1.7,bW2:1.5,bT:1.4},1],['Bushy hedge',{bW:2.1,bW2:2,bT:1.7,bIn:.6,bMid:1.2,bOut:.5},1],['Hawk',{bIn:-.1,bMid:1.4,bOut:2.4,bW:1.2,bW2:.8},1],['Sad slope',{bIn:1.9,bMid:1.1,bOut:-.3,bW:1}],['High arch',{bIn:1.3,bMid:2.8,bOut:1.2,bW:.6,bW2:.5},1],['One raised',{aB:1.7,bIn:.1,bMid:.7},1],['Thin and mean',{bIn:.1,bMid:.7,bOut:1.2,bW:.5,bW2:.4}],['Little stubs',{bLen:3.8,bIn:1,bMid:1.2,bOut:1,bW:1.3,bW2:1.5},1],['Low and flat',{bIn:0,bMid:.1,bOut:.1,bW:1.2,bW2:1.1}],['None',{bW:0}]]],
+eyes:['Eyes',.2,[['Plain',{}],['Wide open',{eH:1.75,lid:.05,eW:1.1,bag:.1},1],['Heavy lids',{lid:.72,eH:1.25,bag:.4},1],['Beady',{eW:.55,eH:.85,eX:2.6,dark:1,lid:.1,bag:.1},1],['Dark squint',{dark:1,eH:.6,lid:.2}],['Close together',{eX:2.35,eW:.8,eH:1.1}],['Far apart',{eX:4.2,eW:.95,eH:1.1},1],['Drooping',{eT:-.32,eH:1.15,lid:.4,bag:.5}],['Sharp slant',{eT:.3,eH:.95,lid:.3}],['Sleepless bags',{bag:1.1,lid:.4,eH:1.05},1],['One squinting',{aE:.42,eH:1.4,lid:.12},1],['Pale stare',{iris:0x7c97a0,eH:1.25,lid:.05}]]],
+nose:['Nose',.75,[['Plain',{}],['Big hook',{nOut:3.7,hump:1.5,nDrop:1.2,nLen:6.4,tip:.4},1],['Potato',{nOut:3.4,tip:1.45,nW:3,nB:.9,nLen:5.8,nRed:.35},1],['Broken',{bent:1.35,hump:.9,nOut:2.4,nW:2.3},1],['Long spike',{nOut:5.6,nDrop:.3,nLen:6.4,tip:.25,nW:1.7},1],['Snub',{nLen:4.7,nOut:2.2,nDrop:-.7,tip:.7}],['Flat and wide',{nOut:1.3,nW:3.3,tip:1.3,nB:1,nLen:6},1],['Roman',{hump:1.3,nOut:2.4,nTop:.7,nLen:7}],['Drooping',{nLen:7,nDrop:1.7,nOut:3,tip:.8,nW:2.2},1],['Tiny button',{nLen:4.2,nOut:1.3,nW:1.3,tip:.5}],['Drinker’s red',{nOut:2.8,tip:1.1,nW:2.7,nRed:.8,ruddy:.4},1],['Straight blade',{nOut:2.8,nW:1.35,tip:.25,nB:.25,nLen:6.8}]]],
+mouth:['Mouth',.25,[['Plain',{}],['Thin line',{lU:.15,lL:.2,lOut:.2,mW:2.9}],['Big lips',{lU:1,lL:1.25,lOut:1.2,mW:2.6},1],['Wide frog',{mW:4,lU:.35,lL:.5,mC:-.3},1],['Tiny purse',{mW:1.25,lU:.6,lL:.7,lOut:.8},1],['Permanent frown',{mC:-1.3,mW:2.8,lL:.5}],['Crooked',{mS:.65,mW:2.7}],['Gap teeth',{mO:1,teeth:2,mC:.4,mW:2.7},1],['Underbite',{lOut:.5,lL:1.2,lU:.2,chin:1.3,mC:-.4},1]]],
+chin:['Chin',.8,[['Plain',{}],['Lantern jaw',{chin:2.3,chinW:1.4,drop:1.7,jaw:1.16},1],['No chin',{chin:-2.9,chinW:-.5,drop:-.6},1],['Pointed',{chinW:-1.5,chin:1.1,drop:2,jaw:.82},1],['Cleft block',{chinW:1.3,chin:1,cleft:1,jaw:1.12}],['Double chin',{dbl:1.5,fat:.7,chin:-.3},1],['Upturned witch',{chin:3.6,chinW:-1.1,drop:.9,jaw:.88},1],['Wide and flat',{chinW:2,chin:.3,drop:-.4,jaw:1.2}]]],
+ears:['Ears',0,[['Plain',{}],['Jug handles',{ear:1.35,earOut:2.1},1],['Huge lobes',{ear:1.65,earOut:.4},1],['Tiny',{ear:.62}],['Chewed',{ear:1.1,earOut:.6,earBad:1}]]],
+hair:['Hair and headwear',.55,[['Short crop',{}],['Bald',{bald:1}],['Monk’s ring',{band:6.8,hair:[3.6,3.6,2.6,-.5,-6,-8],vol:.9,jag:.2},1],['Bowl cut',{hair:[3.6,3.4,2.4,1,.6,.2],vol:1.8,jag:0},1],['Receding',{hair:[11.2,9.4,7.6,-1,-7,-9],vol:.5}],['Side tufts',{band:4.8,hair:[4.6,4.6,3.4,-1.5,-6,-8],vol:1.9,jag:.5,hollowFront:1},1],['Long and lank',{hair:[9,7,.5,-15,-17,-18],vol:.7,flare:.6,jag:1}],['Wild mop',{hair:[5.4,5,1,-5,-9,-11],vol:3,jag:1.4,peak:.8},1],['Widow’s peak',{hair:[5.6,8.8,6,-1,-7,-9],vol:.7,jag:0}],['Topknot',{hair:[8.6,8,5,1,-4,-7],vol:.4,knot:1.1},1],['Long braids',{hair:[8.8,6.6,1.4,-5,-9,-10],vol:1.1,jag:0,braid:1}],['Linen coif',{hair:[7.2,6.8,3.6,-9,-10,-10],vol:.6,cloth:0xb8ad94,jag:0}],['Headscarf',{hair:[7.4,6.4,1,-13,-17,-19],vol:1.2,cloth:0x6b4a45,flare:.9,jag:0}]]],
+beard:['Beard',.4,[['Clean',{}],['Stubble',{stub:.42}],['Moustache',{mous:1.5,mLen:3.7,mDrop:.5}],['Walrus',{mous:2.5,mLen:4.4,mDrop:2.4},1],['Full beard',{beard:[[-10.3,-6.8,-5,-.5],[-16,-15,-12,-7]],mous:1.4,bdM:1.3,mLen:3.6,mDrop:.6}],['Down to the chest',{beard:[[-10.3,-6.8,-5,-.5],[-25,-22,-14,-7]],mous:1.7,bdM:1.7,taper:.5,mLen:3.8,mDrop:1},1],['Forked',{beard:[[-10.3,-6.8,-5,-1],[-17,-22,-12,-6]],mous:1.3,bdM:1.2,taper:1.05,fork:1.5,mDrop:.8},1],['Mutton chops',{beard:[[null,-7.5,-4.4,-.3],[null,-10.6,-11.6,-7.5]],bdM:1.7,mous:1.2,mLen:3.8,mDrop:.8},1],['Goatee',{beard:[[-10.2,-9.6,null,null],[-17,-14,null,null]],bdM:.9,taper:.35,mous:.9,mDrop:.9}],['Chin curtain',{beard:[[-11.4,-10.8,-8,-1],[-15.5,-15,-13,-7]],bdM:1.4}]]],
+marks:['Marks and wear',-.25,[['None',{}],['Eye scar',{scar:1}],['Stitched cheek',{scar:2}],['Eyepatch',{patch:1},1],['Blind eye',{blind:1,scar:1},1],['Wart',{wart:1},1],['Freckles',{freck:1}],['Wrinkles',{wrink:1}],['Soot',{soot:.4}],['Wind-burned',{ruddy:.55,nRed:.45}],['Sickly',{pale:.45,bag:.8,ruddy:0,nRed:0}]]]};
+const MOODS=[['Calm',{}],['Angry',{bIn:-.9,bMid:-.1,bOut:.6,e:.75,mC:-.9,lid:.1}],['Battle roar',{bIn:-1,bOut:.7,e:.9,mO:2.3,mC:-.4,mW:.3}],['Afraid',{bIn:1.5,bMid:1,bOut:-.2,e:1.6,lid:-.3,mO:.7,mC:-.8,mW:-.2}],['Sad',{bIn:1.3,bMid:.4,bOut:-.8,e:.85,lid:.2,mC:-1.2}],['Grinning',{bMid:.6,e:.75,mC:1.3,mO:.8,mW:.8}],['Smug',{aB:1.2,lid:.25,mC:.4,mS:.65,look:.25}],['Suspicious',{bIn:-.5,bMid:-.3,aB:.7,e:.55,look:.55,mS:-.3}],['Shocked',{bIn:1.7,bMid:1.9,bOut:1.4,e:1.75,lid:-.4,mO:2,mW:-1}],['Disgusted',{bIn:-.6,bOut:.3,aB:.5,e:.7,mC:-1,mS:.6,nLen:-.5,lU:.35}],['Exhausted',{bIn:.6,bOut:-.5,lid:.5,bag:.6,mO:.35,mC:-.4}],['In pain',{bIn:.5,bMid:-.4,bOut:-.4,e:.3,lid:.2,mO:.9,mC:-.5,mW:.7}]];
+const SK=[0xe0b394,0xc79670,0xb07a55,0x8a5a3c,0x5e3d2a,0xb8ab8d],HC=[0x241c18,0x4a3020,0x7a4a26,0x9c4a22,0xb99255,0x8d8a83,0xd4d0c4];
+const F=(name,why,sk,hc,top,o)=>({name,why,sk,hc,top,o});// o: category -> variant index
+const CAST=[
+F('Tax collector','A hook you could hang a coat on',0,0,0x3f2a30,{nose:1,shape:6,brow:7,hair:8,mouth:1}),
+F('Miller’s wife','Cheeks like two loaves',1,2,0x66705a,{shape:2,hair:11,marks:9,nose:9}),
+F('Old soldier','One slab of brow',2,5,0x5d4b36,{brow:1,shape:3,nose:3,beard:1,marks:1}),
+F('Hedge friar','The haircut says it all',0,2,0x4a3a2a,{hair:2,shape:2,nose:5,brow:4}),
+F('Poacher','All nose, no chin',1,2,0x515a3a,{chin:2,nose:4,eyes:5,hair:6}),
+F('Gravedigger','Has not slept since harvest',0,5,0x35332f,{eyes:9,shape:1,marks:10,hair:6,mouth:5}),
+F('Blacksmith','A chin like an anvil',3,0,0x4d3b2c,{chin:1,shape:3,marks:8,hair:1,brow:9}),
+F('Marsh widow','Chin comes up to meet the nose',0,6,0x47423f,{chin:6,nose:8,hair:12,marks:7,brow:7}),
+F('Innkeeper','Buys the second round himself',1,3,0x7a5a34,{nose:10,beard:3,hair:4,shape:5}),
+F('Squire','Ears caught the wind',0,4,0x4f5f6b,{ears:1,hair:3,marks:6,brow:4}),
+F('Outlaw','One eye, twice as watchful',2,0,0x5a3b28,{marks:3,beard:8,hair:7,brow:3}),
+F('Abbess','One eyebrow does the talking',3,0,0x2f3338,{brow:6,hair:12,mouth:1,nose:7}),
+F('Woodcutter','Mostly beard',1,3,0x6e3a2e,{beard:5,brow:2,nose:2,hair:0}),
+F('Village fool','Four good teeth and proud of them',0,4,0x75683d,{mouth:7,eyes:6,hair:7,ears:3}),
+F('Bailiff','Neck went missing years ago',1,1,0x4b2f33,{chin:5,shape:5,beard:7,hair:4,brow:9}),
+F('Shepherd','A face as long as winter',2,2,0x7b7462,{shape:1,brow:4,eyes:7,hair:11,beard:9}),
+F('Deserter','Whites of the eyes',0,1,0x545a4a,{eyes:1,shape:6,beard:1,hair:6,marks:2}),
+F('Fishwife','Heard three villages over',1,3,0x55676b,{mouth:3,hair:10,marks:9,brow:8}),
+F('Scribe','Room for a lot of thinking',4,0,0x3d3b45,{shape:8,hair:4,eyes:3,mouth:4}),
+F('Ditch brute','Forehead left early',2,0,0x4f3f30,{shape:7,brow:9,nose:6,hair:1,marks:4,mouth:8}),
+F('Horse trader','Never pays the asking price',2,1,0x6a4d2c,{eyes:2,beard:2,nose:7,mouth:6,hair:4}),
+F('Wise woman','Older than the well',0,6,0x59473b,{marks:5,nose:1,chin:3,hair:6,brow:2}),
+F('Wandering fighter','Hair up, sleeves up',3,0,0x5b4030,{hair:9,brow:3,shape:10,marks:2,eyes:8}),
+F('Old hermit','Eyebrows with their own weather',1,6,0x5f5a4c,{brow:2,beard:6,hair:5,eyes:5,nose:3})];
+const toP=s=>{const p={skin:SK[s.sk],hc:HC[s.hc],top:s.top||0x5c6044};for(const k in P)Object.assign(p,P[k][2][s.o[k]||0][1]);
+ // parts that share a number add up instead of overwriting
+ for(const f of['jaw','drop','fat','chin']){let v=f==='jaw'?1:0;for(const k in P){const q=P[k][2][s.o[k]||0][1][f];if(q!==undefined)v=f==='jaw'?v*q:v+q}p[f]=v}p.drop=Math.max(-1,p.drop);return p};
+const mood=(p,m)=>{p={...BASE,...p};for(const k in m)if(k==='e')p.eH*=m.e;else p[k]=p[k]+m[k];p.lid=cl(p.lid);p.mW=Math.max(1,p.mW);p.aE=m.e<.6?1:p.aE;return p};
+if(!self.THREE)$('say').textContent='The 3D library did not load. Reload the page.';
+else{
+const scene=()=>{const s=new THREE.Scene;s.add(new THREE.HemisphereLight(0xdfe6ee,0x5a4a3c,.62));const d=new THREE.DirectionalLight(0xfff0d8,.72);d.position.set(-5,6,7);s.add(d);const m=new THREE.Mesh(new THREE.BufferGeometry,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));s.add(m);return{s,m}};
+const cam=(d=74,y=-1.8,x=0)=>{const c=new THREE.PerspectiveCamera(26,1,1,300);c.position.set(x,y+2.8*d/74,d);c.lookAt(x,y,0);return c};
+const mk=(o)=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,...o});r.setClearColor(0,0);return r};
+const R=mk();R.setPixelRatio(1);R.setSize(260,260,false);const A=scene(),near=cam(68),wide=cam(82);const black=new THREE.MeshBasicMaterial({color:0x211e1a,side:THREE.DoubleSide});
+const shot=(cv,p,yaw,c=near,sil)=>{const old=A.m.geometry,mat=A.m.material;A.m.geometry=build(p);old.dispose();A.m.rotation.y=yaw;if(sil)A.m.material=black;R.render(A.s,c);A.m.material=mat;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.drawImage(R.domElement,0,0,cv.width,cv.height);return A.m.geometry.userData};
+const close={brow:cam(47,-.5,1.5),eyes:cam(44,-1.5,1.5),nose:cam(48,-3,4.5),mouth:cam(48,-7,2),chin:cam(58,-6.5,3),marks:cam(52,-2,-1)};
+const cv='<canvas width="260" height="260"></canvas>',dye=['--red','--yel','--blue','--moss'];
+let S={...CAST[0],o:{...CAST[0].o}},M=0,hist=[],yaw=.45,spin=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+// wall
+$('wall').innerHTML=CAST.map((c,i)=>`<button data-i="${i}" class="${(i+(i>>3)*2+(i>>2))%4===1?'y':''}" style="background:var(${dye[(i+(i>>3)*2+(i>>2))%4]})">${cv}<b>${c.name}</b><i>${c.why}</i></button>`).join('');
+$('wall').querySelectorAll('button').forEach((b,i)=>{shot(b.firstChild,toP(CAST[i]),i%2?-.42:.42,wide);b.onclick=()=>{set({...CAST[i],o:{...CAST[i].o}});$('mixer').scrollIntoView({behavior:spin?'smooth':'auto'})}});
+// steps
+const plain={skin:SK[1],hc:HC[1]},now={...plain,dark:1,eH:.62,bIn:0,bMid:.3,bOut:.5,bW:1,bW2:1,nOut:2,nW:2.3,tip:.1,nB:.1,...P.beard[2][4][1],hair:[8,7,1,-11,-13,-14]};
+const s1={...plain,jaw:1.1,long:1.1,...P.nose[2][2][1],nOut:4},s2={...s1,bent:1.1,aB:1.1,earBad:1,earOut:.8,mS:.4},s3={...s2,ruddy:.4,nRed:.65,bag:.7,stub:.35,wrink:1,hc:HC[3]};
+const ST=[['Today','Close to the head bandits and the player share now.',now],['Push one part','Same mesh, giant nose.',s1],['Tilt it','Bent nose, one brow up, uneven ears.',s2],['Paint it','Red nose, tired eyes, stubble. No new shape needed.',s3],['Give it a mood','Brows, lids and mouth.',mood(s3,MOODS[6][1])]];
+$('steps').innerHTML=ST.map(s=>`<div>${cv}<p><b>${s[0]}</b>${s[1]}</p></div>`).join('');$('steps').querySelectorAll('canvas').forEach((c,i)=>shot(c,ST[i][2],.42));
+// parts
+$('parts').innerHTML=Object.entries(P).map(([k,[t,,v]])=>`<section><h3>${t}</h3><div class="tray">${v.map((x,i)=>`<button data-k="${k}" data-i="${i}">${cv}${x[0]}</button>`).join('')}</div></section>`).join('');
+const PB=[...$('parts').querySelectorAll('button')];
+PB.forEach(b=>{const{k,i}=b.dataset,h=k==='hair'||k==='beard'||k==='ears'?{}:{hair:[9.5,8.8,6,1,-6,-8],vol:.4};shot(b.firstChild,{...plain,...h,...P[k][2][i][1]},P[k][1],close[k]||near);b.onclick=()=>set({...S,name:'',o:{...S.o,[k]:+i}})});
+$('moods').innerHTML=MOODS.map((m,i)=>`<button data-i="${i}">${cv}${m[0]}</button>`).join('');const MB=[...$('moods').children];MB.forEach((b,i)=>b.onclick=()=>{M=i;draw()});
+$('skins').innerHTML=SK.map((c,i)=>`<button aria-label="Skin ${i+1}" style="background:#${c.toString(16).padStart(6,0)}"></button>`).join('');$('hairs').innerHTML=HC.map((c,i)=>`<button aria-label="Hair colour ${i+1}" style="background:#${c.toString(16).padStart(6,0)}"></button>`).join('');
+[...$('skins').children].forEach((b,i)=>b.onclick=()=>set({...S,sk:i}));[...$('hairs').children].forEach((b,i)=>b.onclick=()=>set({...S,hc:i}));
+// live head
+const L=mk({canvas:$('live')}),B=scene(),lc=cam(82);L.setPixelRatio(Math.min(2,devicePixelRatio));
+const paint=()=>{B.m.rotation.y=yaw;L.render(B.s,lc)};
+const size=()=>{const e=$('live'),w=e.clientWidth,h=e.clientHeight;L.setSize(w,h,false);lc.aspect=w/h;lc.updateProjectionMatrix();paint()};
+function draw(){const p=toP(S),g=build(mood(p,MOODS[M][1]));B.m.geometry.dispose();B.m.geometry=g;paint();
+ shot($('tiny'),mood(p,MOODS[M][1]),.42,wide);shot($('sil'),p,.75,wide,1);MB.forEach((b,i)=>{shot(b.firstChild,mood(p,MOODS[i][1]),.3);b.classList.toggle('on',i===M)});
+ PB.forEach(b=>b.classList.toggle('on',(S.o[b.dataset.k]||0)==b.dataset.i));[...$('skins').children].forEach((b,i)=>b.classList.toggle('on',i===S.sk));[...$('hairs').children].forEach((b,i)=>b.classList.toggle('on',i===S.hc));
+ $('say').textContent=`${S.name?S.name+'. ':''}${g.userData} triangles, with hair and collar.`}
+function set(n){hist.push(S);S=n;draw()}
+$('undo').onclick=()=>{if(hist.length){S=hist.pop();draw()}};
+const pick=a=>a[Math.random()*a.length|0];
+$('rnd').onclick=()=>{const ks=Object.keys(P),loud=pick(ks),o={};for(const k of ks){const v=P[k][2].map((x,i)=>[x[2],i]);o[k]=pick(v.filter(x=>k===loud?x[0]:!x[0]))[1]}if(Math.random()<.6&&loud!=='marks')o.marks=0;
+ set({name:'Loud part: '+P[loud][0].toLowerCase(),sk:Math.random()*5|0,hc:Math.random()*7|0,top:pick(CAST).top,o})};
+$('copy').onclick=async()=>{const t=`Face${S.name?' ('+S.name+')':''}: `+Object.entries(P).map(([k,v])=>v[0]+' = '+v[2][S.o[k]||0][0]).join(', ')+`, Skin = ${S.sk+1}, Hair colour = ${S.hc+1}, Expression = ${MOODS[M][0]}`;try{await navigator.clipboard.writeText(t);$('say').textContent='Recipe copied. Paste it in chat to pick this face.'}catch{$('say').textContent=t}};
+let dx=null;const lv=$('live');lv.onpointerdown=e=>{dx=e.clientX;spin=false;lv.setPointerCapture(e.pointerId)};lv.onpointermove=e=>{if(dx!==null){yaw+=(e.clientX-dx)*.012;dx=e.clientX;paint()}};lv.onpointerup=lv.onpointercancel=()=>dx=null;
+lv.onkeydown=e=>{const d={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(d){e.preventDefault();spin=false;yaw+=d;paint()}};
+const ro=new ResizeObserver(size);ro.observe(lv);
+const tick=t=>{if(spin){yaw=Math.sin(t/2200)*.65;paint();requestAnimationFrame(tick)}};
+const start=d=>{if(d&&d.S){S=d.S;M=d.M|0}draw();requestAnimationFrame(tick)};
+const hot=self.claude?.hot;hot?.snapshot?.(()=>({S,M}));hot?.ready?hot.ready(start):start(hot?.data);
+self.kit={P,CAST,MOODS};
+}}</script></body></html>
