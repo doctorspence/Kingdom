@@ -1,7 +1,8 @@
 extends Node
-## Portraits for the game wiki (tools/wiki): one square picture of every enemy in data/enemies,
+## Portraits for the game wiki (tools/wiki): one square picture of every enemy in data/enemies and
+## of every playable class (data/classes) in its starting gear,
 ## photographed in the combat test arena against a dark backdrop. Not a pass/fail check. Windowed.
-##   Godot --path . --resolution 640x640 --script res://tests/run.gd -- visual_wiki_portraits [enemy_id ...]
+##   Godot --path . --resolution 640x640 --script res://tests/run.gd -- visual_wiki_portraits [enemy or class id ...]
 ## Saves tools/wiki/portraits/<enemy file name>.png (e.g. enemy_bandit_sword.png). With no ids it does them all.
 
 const OUT := "res://tools/wiki/portraits"
@@ -41,35 +42,42 @@ func _run() -> void:
 	key.omni_range = 14.0
 	key.shadow_enabled = false
 	world.add_child(key)
-	for f in DirAccess.get_files_at("res://data/enemies"):
+	var files := Array(DirAccess.get_files_at("res://data/enemies")) + Array(DirAccess.get_files_at("res://data/classes"))
+	for f: String in files:
 		if not f.ends_with(".tres"):
 			continue
 		var id := f.get_basename()
 		if not only.is_empty() and not only.has(id):
 			continue
-		var scene_path := _scene_for(id)
-		if scene_path == "":
-			print("no scene for ", id)
-			continue
-		var e: Node3D = (load(scene_path) as PackedScene).instantiate()
-		e.name = "Portrait"
-		e.position = SPOT
-		e.rotation.y = PI
-		world.add_child(e)
+		var is_class := id.begins_with("class_")
+		var facing := 0.0 if is_class else PI  # enemies look down -Z, a bare character model down +Z
+		var e: Node3D
+		if is_class:
+			e = _class_model(load("res://data/classes/" + f), world)
+		else:
+			var scene_path := _scene_for(id)
+			if scene_path == "":
+				print("no scene for ", id)
+				continue
+			e = (load(scene_path) as PackedScene).instantiate()
+			e.name = "Portrait"
+			e.position = SPOT
+			e.rotation.y = facing
+			world.add_child(e)
 		# No thinking: it stays where it is put, in its idle pose, facing the camera.
 		e.set_physics_process(false)
 		e.set_process(false)
 		for k in 45:
 			await get_tree().process_frame
 		e.global_position = SPOT
-		e.rotation.y = PI + float(OS.get_environment("WIKI_TURN") if OS.get_environment("WIKI_TURN") != "" else "0.6")  # fighting stances stand side-on: turn the chest toward the camera
+		e.rotation.y = facing + float(OS.get_environment("WIKI_TURN") if OS.get_environment("WIKI_TURN") != "" else "0.6")  # fighting stances stand side-on: turn the chest toward the camera
 		for k in 3:
 			await get_tree().process_frame
 		_hide_overlays(world)
 		var box := _bounds(e)
 		# Some models (the hounds) face the other way: turn them round if the head is away from the camera.
 		var head := _head(e)
-		if head != Vector3.INF and head.z < box.get_center().z - 0.05:
+		if not is_class and head != Vector3.INF and head.z < box.get_center().z - 0.05:
 			e.rotation.y += PI
 			e.reset_physics_interpolation()
 			for k in 3:
@@ -110,6 +118,27 @@ func _run() -> void:
 		e.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+## A class as a new player starts: its base look, starting armor and weapon.
+func _class_model(c: ClassData, world: Node) -> Node3D:
+	var cm := CharacterModel.new()
+	cm.add_child((load("res://assets/characters/mannequin/UAL1_Standard.glb") as PackedScene).instantiate())
+	cm.position = SPOT
+	world.add_child(cm)
+	cm.set_body(false)
+	cm.set_outfit(true, false, preload("res://assets/equipment/eq_outcast.gd").look_for(c.id))
+	var slots := {ItemData.Slot.HEAD: "head", ItemData.Slot.SHOULDERS: "shoulders", ItemData.Slot.CHEST: "chest",
+			ItemData.Slot.HANDS: "hands", ItemData.Slot.LEGS: "legs", ItemData.Slot.FEET: "feet", ItemData.Slot.CLOAK: "cloak"}
+	for it in c.starting_items:
+		if it.weapon:
+			cm.attach_to_hand(it.weapon.visual_scene.instantiate(), "r")
+		elif it.shield:
+			cm.attach_to_hand(it.shield.visual_scene.instantiate(), "l")
+		elif it.model_scene and slots.has(it.slot):
+			cm.set_armor(slots[it.slot], it.model_scene)
+	cm.play(&"Sword_Idle", 0.0)
+	return cm
 
 
 func _scene_for(id: String) -> String:

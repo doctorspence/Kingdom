@@ -131,7 +131,7 @@ def _parse_block(text, ext, sub):
 
 
 def read_tres(path):
-    with open(path, encoding='utf-8') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:
         lines = f.read().splitlines()
     sections, cur = [], None
     for line in lines:

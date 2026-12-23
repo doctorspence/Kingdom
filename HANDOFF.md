@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Game wiki improved (2026-12-23, owner asked in chat):** new **Items** pages (all 88 items with icon, numbers and every place
+  they come from; a tick box lists the ones no monster, chest or merchant is set to give), true drop chances on every monster
+  (worked out like `ItemDB.roll_enemy`, now with the bosses' special drops and the White Knights' different looks), the chests
+  in each zone, a page per path, class portraits, ability cooldowns and costs, a contents list on long documents, and a phone
+  layout. New class and White Knight pictures come from `visual_wiki_portraits`.
 - **Darker, dirtier chests (2026-12-23, owner asked in chat: "way more realistic ... more subtle woodgrain and more dart and
   dirtied"):** quieter grain, much darker oak, grime (greasy blotches, muck in the joints, water runs, scratches, dust on
   top, mud at the feet) and new aged iron (`chest_iron.gdshader`: rust, pitting, hammer marks; chests only). Cost: up to

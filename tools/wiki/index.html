@@ -16,7 +16,8 @@
     --mono: "IBM Plex Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html { color-scheme: dark; scrollbar-color: var(--line2) var(--bg); }
+  html { height: 100%; } body { min-height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); display: grid; grid-template-columns: 220px 1fr; }
   a { color: var(--gold2); text-decoration: none; }
   a:hover { text-decoration: underline; }
@@ -145,6 +146,34 @@
   .pending { display: flex; align-items: center; gap: 10px; }
   .pending b { color: var(--amber); }
   #toast { position: fixed; right: 24px; bottom: 24px; background: var(--panel2); border: 1px solid var(--gold); color: var(--text); padding: 10px 16px; border-radius: 8px; display: none; max-width: 420px; z-index: 20; }
+  /* ---- items ---- */
+  .ico { width: 38px; height: 38px; border-radius: 6px; border: 1px solid var(--line2); background: #121115; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; vertical-align: middle; font-family: var(--display); font-size: 12px; color: #17161a; }
+  .ico img { width: 100%; height: 100%; object-fit: contain; }
+  .ico.big { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 10px; font-size: 48px; }
+  .ico.big img { padding: 8%; }
+  .itl { display: flex; align-items: center; gap: 10px; }
+  .scroll { overflow-x: auto; }
+  tbody tr:hover > td { background: rgba(255,255,255,.018); }
+  .r-Uncommon { color: #7fc86f; } .r-Rare { color: #7da4f0; } .r-Epic { color: #bd8be8; } .r-Legendary { color: #f0a04b; }
+  .find { background: var(--panel); border: 1px solid var(--line2); color: var(--text); border-radius: 14px; padding: 4px 12px; font: inherit; font-size: 12px; width: 170px; }
+  select.find { width: auto; }
+  .pn { display: flex; justify-content: space-between; gap: 12px; margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+  .card .img.face { height: 210px; background-position: center top; }
+  .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 0 0 18px; max-width: 900px; font-size: 13px; }
+  .toc summary { cursor: pointer; color: var(--muted); }
+  .toc a { display: block; padding: 2px 0; } .toc a.l3 { padding-left: 16px; color: var(--muted); }
+  #menu { display: none; }
+  @media (max-width: 820px) {
+    body { display: block; }
+    aside { position: fixed; z-index: 15; left: 0; width: 240px; transform: translateX(-100%); visibility: hidden; }
+    body.menu aside { transform: none; visibility: visible; box-shadow: 0 0 60px #000; }
+    #menu { display: inline-block; }
+    .top { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+    .search { width: 100%; } .search input { width: 100%; } #results { left: 0; width: 100%; }
+    main { padding: 18px 14px 50px; }
+    .cards.three { grid-template-columns: 1fr; }
+    .hero .in { padding: 26px 22px; } .hero h1 { font-size: 28px; }
+  }
   /* ---- markdown ---- */
   .md { font-family: var(--read); font-size: 16.5px; line-height: 1.6; color: #d8d1c2; max-width: 900px; }
   .md h1, .md h2, .md h3, .md h4 { font-family: var(--display); }
@@ -172,8 +201,9 @@
 </aside>
 <div class="wrap">
   <div class="top">
+    <button class="btn" id="menu" aria-label="Open the menu">☰</button>
     <div class="crumbs" id="crumbs"></div>
-    <div class="ws"><a href="/">Team</a><a href="/wiki" class="on">Game wiki</a><a href="/videos">Videos</a></div>
+    <div class="ws"><a href="/">Team</a><a href="/wiki" class="on">Game wiki</a></div>
     <div class="search"><input id="q" placeholder="Search the game…  ( / )" autocomplete="off"><div id="results"></div></div>
   </div>
   <main id="main"><div class="loading">Reading the game files…</div></main>
@@ -190,6 +220,7 @@ const NAV = [
   ["Discover", [["#/", "◈", "Overview"]]],
   ["The world", [["#/characters", "♜", "Characters", () => D && (D.classes.length + D.content.people.length)],
                  ["#/monsters", "☠", "Monsters", () => D && D.enemies.length],
+                 ["#/items", "⚒", "Items", () => D && D.items.length],
                  ["#/locations", "⌖", "Locations", () => D && D.content.zones.length],
                  ["#/factions", "⚑", "Factions", () => D && D.factions.length]]],
   ["Game design", [["#/matrix", "▦", "Attribute matrix"],
@@ -207,7 +238,7 @@ function drawNav() {
   const here = location.hash || "#/";
   document.getElementById("nav").innerHTML = NAV.map(([h, items]) =>
     `<div class="navh">${esc(h)}</div>` + items.map(([href, ic, label, n]) => {
-      const kids = { "#/monsters": ["#/monster/", "#/matrix"], "#/locations": ["#/location/"], "#/characters": ["#/class/"] }[href] || [];
+      const kids = { "#/monsters": ["#/monster/", "#/matrix"], "#/locations": ["#/location/"], "#/characters": ["#/class/", "#/path/"], "#/items": ["#/item/"] }[href] || [];
       const on = here === href || kids.some(k => here.startsWith(k) && !(k === "#/matrix" && href === "#/monsters"));
       const count = n ? n() : null;
       return `<a href="${href}" class="${on ? "on" : ""}"><span class="i">${ic}</span>${esc(label)}${count ? `<span class="n">${count}</span>` : ""}</a>`;
@@ -233,6 +264,21 @@ function portrait(e, big) {
   const inner = e.portrait ? `<img src="${file(e.portrait)}" alt="" loading="lazy">` : `<span class="ph">${esc(initials)}</span>`;
   return `<div class="port">${inner}<div class="sw" style="background:${esc(fam(e.family).color)}"></div></div>`;
 }
+// A drop chance the way players say it: "35%", and "1 in 128" once it gets rare.
+const odds = c => c == null ? "–" : c <= 0 ? "never" : c >= 0.1 ? Math.round(c * 100) + "%" : `1 in ${Math.round(1 / c).toLocaleString()}`;
+const range = r => !r ? "–" : r[0] === r[1] ? n(r[0]) : `${n(r[0])}–${n(r[1])}`;
+const rarity = r => r && r !== "Common" ? ` <span class="r-${esc(r)}" style="font-size:11.5px">${esc(r)}</span>` : "";
+function icon(it, big) {
+  const inner = it.icon ? `<img src="${file(it.icon)}" alt="" loading="lazy">` : esc(it.name.replace(/^The /, "").split(" ").slice(0, 2).map(w => w[0]).join(""));
+  return `<span class="ico${big ? " big" : ""}"${it.icon ? "" : ` style="background:${esc(it.color || "#808080")}"`}>${inner}</span>`;
+}
+const itemLink = (it, extra) => `<div class="itl">${icon(it)}<div>${it.id ? `<a href="#/item/${esc(it.id)}">${esc(it.name)}</a>` : esc(it.name)}${extra || ""}</div></div>`;
+function prevNext(list, id, base) {
+  const i = list.findIndex(x => x.id === id), a = list[i - 1], b = list[i + 1];
+  return `<div class="pn"><span>${a ? `<a href="${base}${esc(a.id)}">← ${esc(a.name)}</a>` : ""}</span><span>${b ? `<a href="${base}${esc(b.id)}">${esc(b.name)} →</a>` : ""}</span></div>`;
+}
+const byLevel = (a, b) => (a.stats.level - b.stats.level) || a.name.localeCompare(b.name);
+const FAMILIES = ["bandits", "beasts", "white_knights", "dark_ages", "mire", "old_gullet"];
 const srcLinks = list => list.map(s => `<a href="#/doc/${esc(s)}">${esc(s)}</a>`).join(", ");
 
 // ---------------- pages ----------------
@@ -259,6 +305,7 @@ function pageOverview() {
   <div class="panel read">${o.premise.map(p => `<p style="margin:4px 0">${esc(p)}</p>`).join("")}<div class="src">Source: ${esc(o.premise_source)}</div></div>
   <h2>The rules behind the world</h2>
   <div class="cards three">
+    ${row("#/items", "⚒", "Items", `${D.items.length} weapons, armor pieces and other things, and where each one drops.`)}
     ${row("#/matrix", "▦", "Attribute matrix", "Every enemy's numbers side by side. Edit one to propose a change.")}
     ${row("#/factions", "⚑", "Factions", "White Knights, Dark Ages, Outcasts: what they claim and what is true.")}
     ${row("#/doc/DESIGN.md", "✎", "Game design", "Combat, classes, stats, loot, death and art direction.")}
@@ -277,7 +324,7 @@ function pageCharacters() {
   return `<div class="kicker">The world</div><h1>Characters</h1>
   <p class="lede">The Outcasts you play, the paths they can take, and the people and named foes they meet.</p>
   <h2>Playable classes</h2>
-  <div class="cards three">${D.classes.map(c => `<a class="card" href="#/class/${esc(c.id)}"><div class="body">
+  <div class="cards three">${D.classes.map(c => `<a class="card" href="#/class/${esc(c.id)}">${c.portrait ? `<div class="img face" style="background-image:url('${file(c.portrait)}')"></div>` : ""}<div class="body">
       <div class="kicker" style="color:${esc(c.color)}">${esc(c.role)}</div><div class="ttl">${esc(c.name)}</div>
       <div class="sub">${esc(c.description)}</div></div></a>`).join("")}</div>
   <h2>Paths (subclasses, chosen at level 10)</h2>
@@ -286,7 +333,7 @@ function pageCharacters() {
     if (!subs.length) return "";
     return `<h3 style="margin-top:22px"><a href="#/class/${esc(c.id)}" style="color:var(--ivory)">${esc(c.name)}</a> <span class="kicker" style="color:${esc(c.color)};margin-left:6px">${esc(c.role)}</span></h3>
     <table><thead><tr><th style="width:150px">Path</th><th>Identity</th><th style="width:170px">Weapons</th><th style="width:80px">State</th></tr></thead><tbody>
-    ${subs.map(s => `<tr><td><b>${esc(s.display_name)}</b><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
+    ${subs.map(s => `<tr><td><a href="#/path/${esc(s.id)}"><b>${esc(s.display_name)}</b></a><div class="muted" style="font-size:12px">${esc(s.tagline)}</div></td>
       <td class="read" style="font-size:14px">${esc(s.identity)}</td><td>${esc(s.weapon_specialties)}</td>
       <td>${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</td></tr>`).join("")}
     </tbody></table>`;
@@ -294,9 +341,21 @@ function pageCharacters() {
   <h2>People of the world</h2>
   <div class="cards">${D.content.people.map(p => `<div class="card"><div class="body">
       <div class="ttl">${esc(p.name)}</div><div class="sub">${esc(p.role)} ${statusTag(p.status)}</div>
-      <p class="read" style="font-size:15px;margin:8px 0 0">${esc(p.text)}</p><div class="src">${esc(p.source)}</div></div></div>`).join("")}</div>
+      <p class="read" style="font-size:15px;margin:8px 0 0">${esc(p.text)}</p>${vendorStock(p.name)}<div class="src">${esc(p.source)}</div></div></div>`).join("")}</div>
   <h2>Named foes and bosses</h2>
   <div class="mgrid">${named.map(monsterCard).join("")}</div>`;
+}
+
+function vendorStock(name) {
+  const v = D.vendors.find(x => x.name === name);
+  if (!v) return "";
+  return `<div class="muted" style="font-size:12.5px;margin-top:10px">${v.always.length ? `Always sells ${v.always.map(i => `<a href="#/item/${esc(i.id)}">${esc(i.name)}</a>`).join(", ")}. ` : ""}Also ${v.gear_count} random pieces of gear (item level ${range(v.gear_item_level)}) for ${esc(v.currency)}, new each time you rest.${v.buys ? " Buys your things." : ""}</div>`;
+}
+
+function abilityTable(list, resource) {
+  return `<div class="scroll"><table><thead><tr><th>Ability</th><th>What it does</th><th class="num">Level</th><th class="num">Cooldown</th><th class="num">Cost</th></tr></thead><tbody>
+  ${list.map(a => `<tr><td><div class="itl">${a.icon ? `<span class="ico"><img src="${file(a.icon)}" alt=""></span>` : ""}<b>${esc(a.name)}</b></div></td><td class="read" style="font-size:14.5px">${esc(a.text)}</td>
+    <td class="num">${n(a.level)}</td><td class="num">${a.cooldown ? n(a.cooldown) + " s" : "–"}</td><td class="num">${a.cost ? `${n(a.cost)} ${esc(resource)}` : "–"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function pageClass(id) {
@@ -304,23 +363,40 @@ function pageClass(id) {
   if (!c) return notFound();
   crumbs([["Characters", "#/characters"], [c.name]]);
   const subs = D.subclasses.filter(s => s.primary_class === c.id);
-  return `<div class="kicker" style="color:${esc(c.color)}">${esc(c.role)} class</div><h1>${esc(c.name)}</h1>
+  const rows = [1, 2, 3].map(r => c.talents.filter(t => t.row === r));
+  return `<div class="detail"><div>${c.portrait ? `<div class="port"><img src="${file(c.portrait)}" alt="${esc(c.name)}"><div class="sw" style="background:${esc(c.color)}"></div></div>` : ""}
+    <h3>Starts with</h3>${c.start_gear.map(i => `<div style="margin-bottom:6px">${itemLink(i)}</div>`).join("") || '<span class="muted">Nothing</span>'}</div>
+  <div><div class="kicker" style="color:${esc(c.color)}">${esc(c.role)} class</div><h1>${esc(c.name)}</h1>
   <p class="lede">${esc(c.description)}</p>
   <h2>Starting attributes</h2>
-  <div class="kv">${Object.entries(c.stats).map(([k, v]) => `<div><b>${n(v)}</b><span>${esc(k)} (+${n(c.per_level[k])}/level)</span></div>`).join("")}</div>
-  <h2>Passive: ${esc(c.passive.name)}</h2><p class="read">${esc(c.passive.text)}</p>
-  <h2>Abilities</h2>
-  <table><thead><tr><th>Ability</th><th>Level</th><th>What it does</th></tr></thead><tbody>
-  ${c.abilities.map(a => `<tr><td><b>${esc(a.name)}</b></td><td class="num">${n(a.level)}</td><td class="read" style="font-size:14.5px">${esc(a.text)}</td></tr>`).join("")}</tbody></table>
-  ${c.talents.length ? `<h2>Talents</h2><table><tbody>${c.talents.map(t => `<tr><td style="width:200px"><b>${esc(t.name)}</b></td><td>${esc(t.text)}</td></tr>`).join("")}</tbody></table>` : ""}
-  <h2>Paths</h2><div class="cards">${subs.map(s => `<div class="card"><div class="body"><div class="ttl">${esc(s.display_name)}</div><div class="sub">${esc(s.tagline)}</div>
-    <p class="read" style="font-size:14.5px;margin:8px 0">${esc(s.progression_direction)}</p>
-    <div class="muted" style="font-size:12px"><b>Passive:</b> ${esc(s.passive_name)}: ${esc(s.passive_description)}</div>
-    ${s.initiation_title ? `<div class="muted" style="font-size:12px;margin-top:6px"><b>Initiation:</b> ${esc(s.initiation_title)}. ${esc(s.initiation_story)}</div>` : ""}</div></div>`).join("")}</div>
-  <div class="src">Start gear: ${esc(c.start_gear.join(", ") || "–")} · Read from <code>${esc(c.file)}</code></div>`;
+  <div class="kv">${Object.entries(c.stats).map(([k, v]) => `<div><b>${n(v)}</b><span>${esc(k[0].toUpperCase() + k.slice(1))} (+${n(c.per_level[k])} a level)</span></div>`).join("")}</div>
+  <h2>Passive: ${esc(c.passive.name)}</h2><p class="read">${esc(c.passive.text)}</p></div></div>
+  <h2>Abilities</h2>${abilityTable(c.abilities, c.resource)}
+  ${c.talents.length ? `<h2>Talents</h2><div class="cards three">${rows.map((r, i) => r.length ? `<div class="panel"><div class="kicker">Row ${i + 1}</div>${r.map(t => `<div style="margin-top:9px"><b>${esc(t.name)}</b><div class="muted" style="font-size:13px">${esc(t.text)}</div></div>`).join("")}</div>` : "").join("")}</div>` : ""}
+  <h2>Paths, chosen at level 10</h2><div class="cards three">${subs.map(s => `<a class="card" href="#/path/${esc(s.id)}"><div class="body"><div class="ttl">${esc(s.display_name)} ${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</div>
+    <div class="sub">${esc(s.tagline)}</div><p class="read" style="font-size:14.5px;margin:8px 0 0">${esc(s.identity)}</p></div></a>`).join("")}</div>
+  <div class="src">Read from <code>${esc(c.file)}</code></div>`;
 }
 
-let monsterFilter = { zone: "", q: "" };
+function pagePath(id) {
+  const s = D.subclasses.find(x => x.id === id);
+  if (!s) return notFound();
+  const c = D.classes.find(x => x.id === s.primary_class) || { id: "", name: "?", color: "#888", resource: "" };
+  crumbs([["Characters", "#/characters"], [c.name, "#/class/" + c.id], [s.display_name]]);
+  const mates = D.subclasses.filter(x => x.primary_class === s.primary_class).map(x => ({ id: x.id, name: x.display_name }));
+  return `<div class="kicker" style="color:${esc(c.color)}">${esc(c.name)} path</div>
+  <h1>${esc(s.display_name)} ${s.available ? '<span class="tag est">playable</span>' : '<span class="tag open">planned</span>'}</h1>
+  <p class="lede">${esc(s.tagline)}</p><p class="read">${esc(s.identity)}</p>
+  <div class="cards"><div class="panel"><div class="kicker">Weapons</div>${esc(s.weapon_specialties) || "–"}</div>
+    <div class="panel"><div class="kicker">Passive: ${esc(s.passive_name) || "–"}</div>${esc(s.passive_description)}</div></div>
+  ${s.progression_direction ? `<h2>How it grows</h2><p class="read">${esc(s.progression_direction)}</p>` : ""}
+  ${s.abilities.length ? `<h2>Abilities</h2>${abilityTable(s.abilities, c.resource)}` : ""}
+  ${s.planned_abilities ? `<h2>Planned, not built yet</h2><p class="read">${esc(s.planned_abilities)}</p>` : ""}
+  ${s.initiation_title ? `<h2>Initiation: ${esc(s.initiation_title)}</h2><p class="read">${esc(s.initiation_story)}</p>` : ""}
+  ${prevNext(mates, s.id, "#/path/")}<div class="src">Read from <code>${esc(s.file)}</code></div>`;
+}
+
+let monsterFilter = { zone: "", q: "", sort: "level" };
 function monsterCard(e) {
   const tags = (e.boss ? '<span class="tag boss">Boss</span>' : e.named ? '<span class="tag named">Named</span>' : "");
   return `<a class="mcard" href="#/monster/${esc(e.id)}">${portrait(e)}<div class="body">
@@ -330,19 +406,22 @@ function monsterCard(e) {
 function pageMonsters() {
   crumbs([["Monsters"]]);
   const zones = [...new Set(D.enemies.flatMap(e => e.zones))];
-  const list = D.enemies.filter(e => (!monsterFilter.zone || (monsterFilter.zone === "-" ? !e.zones.length : e.zones.includes(monsterFilter.zone))));
-  const order = ["bandits", "beasts", "white_knights", "dark_ages", "mire", "old_gullet"];
-  const byFam = order.map(f => [f, list.filter(e => e.family === f).sort((a, b) => (a.stats.level - b.stats.level) || a.name.localeCompare(b.name))]).filter(x => x[1].length);
+  const list = D.enemies.filter(e => (!monsterFilter.zone || (monsterFilter.zone === "-" ? !e.zones.length : e.zones.includes(monsterFilter.zone))) &&
+    (!monsterFilter.q || e.name.toLowerCase().includes(monsterFilter.q.toLowerCase())));
+  const sorts = { level: byLevel, name: (a, b) => a.name.localeCompare(b.name), health: (a, b) => b.stats.max_health - a.stats.max_health };
+  const byFam = FAMILIES.map(f => [f, list.filter(e => e.family === f).sort(sorts[monsterFilter.sort])]).filter(x => x[1].length);
   return `<div class="kicker">The world</div><h1>Monsters</h1>
   <p class="lede">Every enemy in the game, read from <code>data/enemies/</code>. Pictures come from <code>tools/wiki/portraits/</code>.</p>
   <div class="filters"><span class="muted" style="font-size:12px;margin-right:4px">Where:</span>
     <button class="chip ${!monsterFilter.zone ? "on" : ""}" data-zone="">All</button>
     ${zones.map(z => `<button class="chip ${monsterFilter.zone === z ? "on" : ""}" data-zone="${esc(z)}">${esc(zoneName(z))}</button>`).join("")}
     <button class="chip ${monsterFilter.zone === "-" ? "on" : ""}" data-zone="-">Not placed</button>
+    <input class="find" id="monq" placeholder="Find a monster" value="${esc(monsterFilter.q)}">
+    <select class="find" id="monsort" aria-label="Sort by">${[["level", "Lowest level first"], ["health", "Most health first"], ["name", "A to Z"]].map(([v, t]) => `<option value="${v}" ${monsterFilter.sort === v ? "selected" : ""}>${t}</option>`).join("")}</select>
     <a class="btn" style="margin-left:auto" href="#/matrix">Compare numbers ▦</a></div>
   ${byFam.map(([f, es]) => `<div class="famhead"><span class="famdot" style="background:${esc(fam(f).color)}"></span><h2>${esc(fam(f).name)}</h2><span class="muted">${es.length}</span></div>
     <div class="muted" style="margin:-4px 0 12px;font-size:13px">${esc(fam(f).text)}</div>
-    <div class="mgrid">${es.map(monsterCard).join("")}</div>`).join("")}`;
+    <div class="mgrid">${es.map(monsterCard).join("")}</div>`).join("") || '<p class="muted">No monster matches.</p>'}`;
 }
 
 function pageMonster(id) {
@@ -372,13 +451,90 @@ function pageMonster(id) {
       ${e.attacks.map(a => `<tr><td>${esc(a.name || "(unnamed)")}${a.phase2 ? ' <span class="tag boss">phase 2</span>' : ""}</td><td class="num">${n(a.damage)}</td><td class="num">${n(a.poise)}</td><td class="num">${n(a.reach)}</td><td class="num">${n(a.telegraph)}</td></tr>`).join("")}
       </tbody></table>
       <h2>Loot</h2>
-      ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${esc((L.coins || []).join("–") || "–")} · Souls ${esc((L.souls || []).join("–") || "–")} · Item level ${esc((L.item_level || []).join("–") || "–")}</div>
-        <table><thead><tr><th>Item</th><th>Where from</th><th class="num">Chance</th></tr></thead><tbody>
-        ${L.worn.map(w => `<tr><td>${esc(w.name)}</td><td class="muted">worn: ${esc(w.slot)}</td><td class="num muted">rule</td></tr>`).join("")}
-        ${L.drops.map(d => `<tr><td>${esc(d.name)}${d.count ? ` <span class="muted">×${esc(d.count.join("–"))}</span>` : ""}<div class="dim" style="font-size:12px;font-family:var(--read)">${esc(d.flavor)}</div></td><td class="muted">${esc(d.group)}</td><td class="num">${pct(d.chance)}</td></tr>`).join("")}
-        </tbody></table><div class="src">Worn pieces drop by the shared rule in <code>data/balance/enemy_loot_rules.tres</code>. Loot file: <code>${esc(L.file)}</code></div>`
+      ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${L.coins ? `${range(L.coins)}${L.coins_chance < 1 ? ` (${odds(L.coins_chance)} of the time)` : ""}` : "none"} · Souls ${range(L.souls)} · Item level ${range(L.item_level)}</div>
+        ${L.drops.length ? lootTable(L.drops) : ""}
+        ${L.worn.length && L.gear_chance ? `<h3>Its own gear</h3><div class="muted" style="font-size:13px;margin-bottom:8px">${odds(L.gear_chance)} chance that one piece of what it wears or holds drops${L.uncommon_chance ? `; ${odds(L.uncommon_chance)} that it is an Uncommon one` : ""}.${L.outfits > 1 ? ` It comes in ${L.outfits} looks with different gear, so these chances are the average over all of them.` : ""}</div>${lootTable(L.worn)}` : ""}
+        <div class="src">Loot file: <code>${esc(L.file)}</code> · shared chances: <code>data/balance/enemy_loot_rules.tres</code></div>`
       : '<div class="muted">No loot file.</div>'}
-    </div></div>`;
+    </div></div>
+    ${prevNext(FAMILIES.flatMap(f => D.enemies.filter(x => x.family === f).sort(byLevel)), e.id, "#/monster/")}`;
+}
+const WHENCE = { special: "special drop", always: "always", materials: "material", consumables: "supplies" };
+function lootTable(list) {
+  return `<table><thead><tr><th>Item</th><th></th><th class="num">Chance</th></tr></thead><tbody>${list.map(d => `<tr>
+    <td>${itemLink(d, (d.count && d.count[1] > 1 ? ` <span class="muted">×${range(d.count)}</span>` : "") + rarity(d.rarity))}</td>
+    <td class="muted">${esc(d.slot || WHENCE[d.group] || d.group)}</td><td class="num" title="${n(d.chance * 100)}%">${odds(d.chance)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// ---------------- items ----------------
+const CATS = [["weapons", "Weapons"], ["shields", "Shields"], ["armor", "Armor"], ["jewelry", "Jewelry"], ["consumables", "Food and potions"], ["materials", "Materials and trophies"]];
+const RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary"];
+const STAT_NAMES = { strength: "Strength", agility: "Agility", intellect: "Intellect", vitality: "Vitality", poise: "Poise" };
+const statText = o => Object.entries(o).map(([k, v]) => `+${n(v)} ${STAT_NAMES[k] || k.replace(/_/g, " ")}`).join(", ");
+const useText = i => ({ cure_poison: "Cures poison", cure_frost: "Cures frost", heal: `Heals ${n(i.use_amount)}`, heal_percent: `Heals ${pct(i.use_amount)} of your health` }[i.use] || "");
+let itemFilter = { cat: "", q: "", src: "" };
+const fixedSource = i => i.sources.length > 0;
+function whereShort(i) {
+  const foes = [...new Set(i.sources.filter(s => s.kind === "enemy").map(s => s.id))].length, out = [];
+  if (foes) out.push(`${foes} monster${foes === 1 ? "" : "s"}`);
+  if (i.sources.some(s => s.kind === "chest")) out.push("chest");
+  if (i.sources.some(s => s.kind === "vendor")) out.push("merchant");
+  if (i.sources.some(s => s.kind === "start")) out.push("starting gear");
+  return out.length ? esc(out.join(", ")) : i.random_gear ? '<span class="dim">random gear only</span>' : '<span class="dim">nowhere yet</span>';
+}
+function pageItems() {
+  crumbs([["Items"]]);
+  const q = itemFilter.q.toLowerCase();
+  const list = D.items.filter(i => (!itemFilter.cat || i.category === itemFilter.cat) && (!q || (i.name + " " + i.tier + " " + i.slot).toLowerCase().includes(q)) && (!itemFilter.src || !fixedSource(i)));
+  const cols = {
+    weapons: [["Hands", i => i.slot === "Two-handed" ? "two" : "one"], ["Damage", i => n(i.weapon.damage), 1], ["Poise dmg", i => n(i.weapon.poise_damage), 1], ["Speed", i => i.weapon.speed || "–"], ["Effect", i => i.weapon.status || "–"]],
+    shields: [["Blocks", i => pct(i.shield.block_reduction), 1], ["Stamina per damage", i => n(i.shield.stamina_per_damage), 1], ["Parry window s", i => n(i.shield.parry_window), 1]],
+    armor: [["Slot", i => i.slot], ["Armor", i => n(i.armor), 1], ["Bonus", i => statText(i.stats) || "–"]],
+    jewelry: [["Slot", i => i.slot], ["Armor", i => i.armor ? n(i.armor) : "–", 1], ["Bonus", i => statText(i.stats) || (i.legendary ? "special" : "–")]],
+    consumables: [["What it does", i => useText(i) || "–"]], materials: [],
+  };
+  return `<div class="kicker">The world</div><h1>Items</h1>
+  <p class="lede">Everything you can carry, and where it comes from. Numbers are for item level 1, at the lowest rarity a thing comes in.</p>
+  <div class="filters"><button class="chip ${!itemFilter.cat ? "on" : ""}" data-cat="">All (${D.items.length})</button>
+    ${CATS.map(([id, t]) => `<button class="chip ${itemFilter.cat === id ? "on" : ""}" data-cat="${id}">${t}</button>`).join("")}
+    <input class="find" id="itemq" placeholder="Find an item" value="${esc(itemFilter.q)}">
+    <label class="muted" style="font-size:12px"><input type="checkbox" id="itemsrc" ${itemFilter.src ? "checked" : ""}> Only things no monster, chest or merchant is set to give</label></div>
+  ${CATS.map(([id, title]) => {
+    const its = list.filter(i => i.category === id).sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name));
+    if (!its.length) return "";
+    const lvl = its.some(i => i.level > 1);
+    return `<div class="famhead"><h2>${title}</h2><span class="muted">${its.length}</span></div><div class="scroll"><table><thead><tr><th style="min-width:220px">Item</th>${cols[id].map(c => `<th class="${c[2] ? "num" : ""}">${c[0]}</th>`).join("")}${lvl ? '<th class="num">Level</th>' : ""}<th class="num">Sells for</th><th>Comes from</th></tr></thead><tbody>
+      ${its.map(i => `<tr><td>${itemLink(i, rarity(RARITIES[i.min_rarity]))}</td>${cols[id].map(c => `<td class="${c[2] ? "num" : ""}">${c[1](i)}</td>`).join("")}${lvl ? `<td class="num">${n(i.level)}</td>` : ""}<td class="num">${n(i.sells)}</td><td class="muted">${whereShort(i)}</td></tr>`).join("")}</tbody></table></div>`;
+  }).join("") || '<p class="muted">No item matches.</p>'}`;
+}
+
+function pageItem(id) {
+  const i = D.items.find(x => x.id === id);
+  if (!i) return notFound();
+  const cat = CATS.find(c => c[0] === i.category)[1], w = i.weapon, sh = i.shield;
+  crumbs([["Items", "#/items"], [i.name]]);
+  const box = (v, label) => `<div><b>${v}</b><span>${esc(label)}</span></div>`;
+  const foes = i.sources.filter(s => s.kind === "enemy").sort((a, b) => b.chance - a.chance), other = i.sources.filter(s => s.kind !== "enemy");
+  const scale = w ? [["Strength", w.scaling_strength], ["Agility", w.scaling_agility], ["Intellect", w.scaling_intellect]].filter(x => x[1]) : [];
+  return `<div class="detail"><div>${icon(i, true)}<div style="margin-top:10px"><span class="tag">${esc(i.slot)}</span>${i.tier ? `<span class="tag">${esc(i.tier)}</span>` : ""}${i.min_rarity ? `<span class="tag r-${RARITIES[i.min_rarity]}">${RARITIES[i.min_rarity]}</span>` : ""}</div>
+    <div class="src">Data: <code>${esc(i.file)}</code></div></div>
+  <div><div class="kicker">${esc(cat)}</div><h1>${esc(i.name)}</h1>${i.flavor ? `<p class="lede" style="font-style:italic">${esc(i.flavor)}</p>` : ""}
+    ${i.legendary ? `<div class="panel r-Legendary" style="margin-bottom:12px">${esc(i.legendary)}</div>` : ""}
+    <div class="kv">${w ? box(n(w.damage), "Damage") + box(n(w.poise_damage), "Poise damage") + (w.speed ? box(esc(w.speed), "Swing speed") : "") + box(pct(w.crit_chance), "Crit chance") + box("×" + n(w.crit_multiplier), "Crit damage") + box("×" + n(w.sneak_multiplier), "Sneak attack") + box(pct(w.block_reduction), "Blocks") + (w.armor_pierce ? box(pct(w.armor_pierce), "Ignores armor") : "") + (w.status ? box(n(w.status_amount), w.status + " per hit") : "") : ""}
+      ${sh ? box(pct(sh.block_reduction), "Blocks") + box(n(sh.stamina_per_damage), "Stamina per damage") + box(n(sh.parry_window) + " s", "Parry window") : ""}
+      ${i.armor ? box(n(i.armor), "Armor") : ""}${Object.entries(i.stats).map(([k, v]) => box("+" + n(v), STAT_NAMES[k] || k.replace(/_/g, " "))).join("")}
+      ${i.level > 1 ? box(n(i.level), "Level needed") : ""}${box(n(i.weight), "Weight")}${box(n(i.sells), "Sells for (coins)")}${i.stack > 1 ? box(n(i.stack), "Most in one stack") : ""}</div>
+    ${useText(i) ? `<p class="read">${esc(useText(i))}.</p>` : ""}
+    ${scale.length ? `<p class="muted">Grows with ${scale.map(x => `${x[0]} (${n(x[1])})`).join(", ")}.</p>` : ""}
+    <h2>Where it comes from</h2>
+    ${other.length ? `<ul>${other.map(o => `<li>${o.kind === "vendor" ? `Sold by <a href="#/characters">${esc(o.name)}</a> for ${n(o.price)} ${esc(o.currency)}` : o.kind === "start" ? `The <a href="#/class/${esc(o.id)}">${esc(o.name)}</a> starts with it` : `Chest “${esc(o.name)}” in <a href="#/location/${esc(o.zone)}">${esc(zoneName(o.zone))}</a>: ${odds(o.chance)}${rarity(o.rarity)}`}</li>`).join("")}</ul>` : ""}
+    ${foes.length ? `<div class="scroll"><table><thead><tr><th>Dropped by</th><th>Where</th><th class="num">Level</th><th class="num">Chance per kill</th></tr></thead><tbody>${foes.map(f => {
+      const e = D.enemies.find(x => x.id === f.id);
+      return `<tr><td><div class="itl"><span class="ico">${e.portrait ? `<img src="${file(e.portrait)}" alt="" loading="lazy">` : ""}</span><div><a href="#/monster/${esc(e.id)}">${esc(e.name)}</a>${rarity(f.rarity)}${foes.some(x => x !== f && x.id === f.id) ? `<div class="dim" style="font-size:12px">${esc(WHENCE[f.how] || f.how)}</div>` : ""}</div></div></td><td class="muted">${e.zones.map(z => esc(zoneName(z))).join(", ") || "not placed"}</td><td class="num">${n(e.stats.level)}</td><td class="num" title="${n(f.chance * 100)}%">${odds(f.chance)}</td></tr>`;
+    }).join("")}</tbody></table></div>` : ""}
+    ${i.random_gear ? `<p class="muted">${i.sources.length ? "It can also" : "Nothing is set to give this one. It can only"} turn up by luck as random gear: in Highcrown's chests, from camp raids and in the merchants' changing stock.</p>` : i.sources.length ? "" : '<p class="muted">Nothing in the game gives this yet.</p>'}
+  </div></div>
+  ${prevNext(CATS.flatMap(([c]) => D.items.filter(x => x.category === c).sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name))), i.id, "#/item/")}`;
 }
 
 const MATRIX_ROWS = [
@@ -441,16 +597,18 @@ function pageLocation(id) {
   if (!z) return notFound();
   crumbs([["Locations", "#/locations"], [z.name]]);
   const here = D.enemies.filter(e => e.zones.includes(z.id)).sort((a, b) => a.stats.level - b.stats.level);
-  const pics = z.gallery.slice(z.map ? 0 : 0);
+  const pics = z.gallery, chests = D.chests.filter(c => c.zone === z.id);
   return `${z.gallery[0] ? `<div class="hero" style="min-height:220px;background-image:url('${file(z.gallery[0])}')"><div class="in"><div class="kicker">${esc(z.zone)} · levels ${esc(z.levels)}</div><h1>${esc(z.name)}</h1><div>${statusTag(z.status)} <span class="tag">${esc(z.built)}</span></div></div></div>`
     : `<div class="kicker">${esc(z.zone)} · levels ${esc(z.levels)}</div><h1>${esc(z.name)}</h1><div>${statusTag(z.status)} <span class="tag">${esc(z.built)}</span></div>`}
   <p class="read" style="font-size:17px;margin-top:16px">${esc(z.summary)}</p>
   ${z.lore_note ? `<div class="panel muted" style="font-size:13px">⚠ ${esc(z.lore_note)}</div>` : ""}
   ${z.places.length ? `<h2>Places</h2><div>${z.places.map(p => `<span class="tag" style="font-size:12px;padding:3px 10px">${esc(p)}</span>`).join("")}</div>` : ""}
   ${here.length ? `<h2>Who you meet here</h2><div class="mgrid">${here.map(monsterCard).join("")}</div>` : ""}
+  ${chests.length ? `<h2>Chests (${chests.length})</h2><div class="scroll"><table><thead><tr><th>Chest</th><th>Set contents</th><th>Random gear</th><th class="num">Item level</th><th class="num">Coins</th><th class="num">Souls</th></tr></thead><tbody>${chests.map(c => `<tr><td>${esc(c.name)}</td>
+    <td>${c.drops.map(d => `<a href="#/item/${esc(d.id)}">${esc(d.name)}</a> <span class="muted">${odds(d.chance)}</span>`).join("<br>") || '<span class="dim">–</span>'}</td><td>${c.random_chance ? `${range(c.random_count)} pieces${c.random_chance < 1 ? ` (${odds(c.random_chance)})` : ""}` : '<span class="dim">–</span>'}</td><td class="num">${range(c.item_level)}</td><td class="num">${range(c.coins)}${c.coins_chance < 1 ? ` (${odds(c.coins_chance)})` : ""}</td><td class="num">${range(c.souls)}</td></tr>`).join("")}</tbody></table></div>` : ""}
   ${z.map ? `<h2>Map</h2><a href="${file(z.map)}" target="_blank"><img class="mapimg" src="${file(z.map)}" alt="Map of ${esc(z.name)}"></a>` : ""}
   ${pics.length > 1 ? `<h2>Pictures</h2><div class="gallery">${pics.map(p => `<a href="${file(p)}" target="_blank"><img src="${file(p)}" loading="lazy" alt=""></a>`).join("")}</div>` : ""}
-  <div class="src">Sources: ${srcLinks(z.sources)}. "Who you meet here" is worked out from which level and spawn files use each enemy.</div>`;
+  <div class="src">Sources: ${srcLinks(z.sources) || "none yet"}. "Who you meet here" is worked out from which level and spawn files use each enemy.</div>`;
 }
 
 function pageFactions() {
@@ -486,12 +644,19 @@ async function pageDoc(path) {
   crumbs([["Documents", "#/docs"], [d ? d.title : path]]);
   const r = await fetch(file(path));
   if (!r.ok) return `<h1>Not found</h1><p class="muted">${esc(path)}</p>`;
-  return `<div class="src" style="margin:0 0 10px"><code>${esc(path)}</code></div><div class="md">${md(await r.text(), path)}</div>`;
+  const text = await r.text();
+  return `<div class="src" style="margin:0 0 10px"><code>${esc(path)}</code></div>${toc(text)}<div class="md">${md(text, path)}</div>`;
 }
 
 const notFound = () => `<h1>Not found</h1><p class="muted">That page doesn't exist (any more).</p>`;
 
 // ---------------- small markdown renderer ----------------
+const slug = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");  // the way GitHub names headings
+function toc(src) {
+  const heads = src.replace(/\r/g, "").replace(/^```[\s\S]*?^```/gm, "").split("\n").map(l => l.match(/^(#{2,3})\s+(.*)$/)).filter(Boolean);
+  if (heads.length < 4) return "";
+  return `<details class="toc"><summary>On this page (${heads.length})</summary>${heads.map(h => `<a href="#" class="l${h[1].length}" data-goto="${esc(slug(h[2]))}">${esc(h[2].replace(/[*`]/g, ""))}</a>`).join("")}</details>`;
+}
 function md(src, base) {
   const dir = base.includes("/") ? base.slice(0, base.lastIndexOf("/") + 1) : "";
   const link = (href) => {
@@ -502,7 +667,7 @@ function md(src, base) {
   const inline = s => esc(s)
     .replace(/`([^`]+)`/g, (m, c) => `<code>${c}</code>`)
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, h) => `<img alt="${a}" src="${link(h.replace(/&amp;/g, "&"))}">`)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, h) => `<a href="${link(h.replace(/&amp;/g, "&"))}">${t}</a>`)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, h) => h.startsWith("#") ? `<a href="#" data-goto="${h.slice(1)}">${t}</a>` : `<a href="${link(h.replace(/&amp;/g, "&"))}">${t}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
   const lines = src.replace(/\r/g, "").split("\n");
   let out = [], i = 0;
@@ -510,7 +675,7 @@ function md(src, base) {
     const l = lines[i];
     if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue; }
     const h = l.match(/^(#{1,4})\s+(.*)$/);
-    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (h) { out.push(`<h${h[1].length} id="h-${esc(slug(h[2]))}">${inline(h[2])}</h${h[1].length}>`); i++; continue; }
     if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
     if (/^\|/.test(l)) {
       const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
@@ -542,8 +707,9 @@ let hits = [], sel = 0;
 function searchIndex() {
   return [].concat(
     D.enemies.map(e => ({ t: e.name, s: "Monster · " + fam(e.family).name, h: "#/monster/" + e.id, k: e.name + " " + e.id + " " + e.zones.join(" ") })),
+    D.items.map(i => ({ t: i.name, s: "Item · " + i.slot, h: "#/item/" + i.id, k: i.name + " " + i.tier + " " + i.slot })),
     D.classes.map(c => ({ t: c.name, s: "Class · " + c.role, h: "#/class/" + c.id, k: c.name + " " + c.role + " " + c.abilities.map(a => a.name).join(" ") })),
-    D.subclasses.map(s => ({ t: s.display_name, s: "Path · " + s.tagline, h: "#/class/" + s.primary_class, k: s.display_name + " " + s.tagline })),
+    D.subclasses.map(s => ({ t: s.display_name, s: "Path · " + s.tagline, h: "#/path/" + s.id, k: s.display_name + " " + s.tagline + " " + s.abilities.map(a => a.name).join(" ") })),
     D.content.zones.map(z => ({ t: z.name, s: "Location · " + z.zone, h: "#/location/" + z.id, k: z.name + " " + z.places.join(" ") })),
     D.content.people.map(p => ({ t: p.name, s: "Character · " + p.role, h: "#/characters", k: p.name + " " + p.role })),
     D.factions.map(f => ({ t: f.display_name, s: "Faction", h: "#/factions", k: f.display_name })),
@@ -552,7 +718,9 @@ function searchIndex() {
 function runSearch() {
   const q = document.getElementById("q").value.trim().toLowerCase(), box = document.getElementById("results");
   if (!q || !D) { box.style.display = "none"; return; }
-  hits = searchIndex().filter(x => x.k.toLowerCase().includes(q)).slice(0, 14); sel = 0;
+  // Names that start with what was typed come first, then names containing it, then everything else.
+  const rank = x => { const t = x.t.toLowerCase(); return t.startsWith(q) ? 0 : t.includes(" " + q) ? 1 : t.includes(q) ? 2 : 3; };
+  hits = searchIndex().filter(x => x.k.toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 14); sel = 0;
   box.innerHTML = hits.length ? hits.map((x, i) => `<a href="${esc(x.h)}" class="${i === sel ? "sel" : ""}">${esc(x.t)}<small>${esc(x.s)}</small></a>`).join("") : `<a class="dim">Nothing found</a>`;
   box.style.display = "block";
 }
@@ -597,6 +765,9 @@ async function render(keepScroll) {
     if (h === "/" || h === "") html = pageOverview();
     else if (h === "/characters") html = pageCharacters();
     else if (h.startsWith("/class/")) html = pageClass(h.slice(7));
+    else if (h.startsWith("/path/")) html = pagePath(h.slice(6));
+    else if (h === "/items") html = pageItems();
+    else if (h.startsWith("/item/")) html = pageItem(h.slice(6));
     else if (h === "/monsters") html = pageMonsters();
     else if (h.startsWith("/monster/")) html = pageMonster(h.slice(9));
     else if (h === "/matrix") html = pageMatrix();
@@ -607,12 +778,18 @@ async function render(keepScroll) {
     else if (h.startsWith("/doc/")) html = await pageDoc(h.slice(5));
     else html = notFound();
   } catch (err) { html = `<div class="err">This page broke: ${esc(err.message)}</div>`; console.error(err); }
+  if (h !== decodeURIComponent((location.hash || "#/").slice(1))) return;  // another page was opened while this one loaded
   main.innerHTML = html;
   if (keepScroll) { window.scrollTo(0, y); const w = document.querySelector(".mx-wrap"); if (w && mxScroll) [w.scrollLeft, w.scrollTop] = mxScroll; }
   else window.scrollTo(0, 0);
 }
 
 document.addEventListener("click", ev => {
+  if (ev.target.id === "menu") { document.body.classList.toggle("menu"); return; }
+  if (!ev.target.closest("aside") || ev.target.closest("nav a")) document.body.classList.remove("menu");
+  const g = ev.target.closest("[data-goto]");
+  if (g) { ev.preventDefault(); const el = document.getElementById("h-" + g.dataset.goto); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector(".top").offsetHeight - 10); return; }
+  const c = ev.target.closest("[data-cat]"); if (c) { itemFilter.cat = c.dataset.cat; render(true); return; }
   const z = ev.target.closest("[data-zone]"); if (z) { monsterFilter.zone = z.dataset.zone; render(true); return; }
   const f = ev.target.closest("[data-fam]"); if (f) { matrixFilter.fam = f.dataset.fam; render(true); return; }
   const d = ev.target.closest("[data-drop]"); if (d) { ev.preventDefault(); proposals.splice(+d.dataset.drop, 1); saveProposals(); render(true); return; }
@@ -622,10 +799,13 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("change", ev => {
   if (ev.target.matches(".mx td input")) propose(ev.target.dataset.id, ev.target.dataset.f, ev.target.value);
+  if (ev.target.id === "monsort") { monsterFilter.sort = ev.target.value; render(true); }
+  if (ev.target.id === "itemsrc") { itemFilter.src = ev.target.checked; render(true); }
   if (ev.target.id === "mxch") { matrixFilter.changed = ev.target.checked; render(true); }
 });
 document.addEventListener("input", ev => {
-  if (ev.target.id === "mxq") { matrixFilter.q = ev.target.value; clearTimeout(render.t); render.t = setTimeout(() => { render(true); const q = document.getElementById("mxq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); }
+  const box = { mxq: matrixFilter, monq: monsterFilter, itemq: itemFilter }[ev.target.id];
+  if (box) { const id = ev.target.id; box.q = ev.target.value; clearTimeout(render.t); render.t = setTimeout(async () => { if (!document.getElementById(id)) return; await render(true); const q = document.getElementById(id); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); }
   if (ev.target.id === "q") runSearch();
 });
 document.addEventListener("keydown", ev => {
@@ -638,7 +818,7 @@ document.addEventListener("keydown", ev => {
     if (ev.key === "Escape") { document.getElementById("results").style.display = "none"; ev.target.blur(); }
   }
 });
-window.addEventListener("hashchange", () => render());
+window.addEventListener("hashchange", () => { document.body.classList.remove("menu"); render(); });
 
 (async () => {
   try {

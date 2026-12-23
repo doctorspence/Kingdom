@@ -73,8 +73,8 @@
       "sources": ["ZONES_DESIGN.md", "CASTLE_SWAMP_PLAN.md"]
     },
     {
-      "id": "witch_hunter", "name": "Witch-Hunter zone", "zone": "In progress", "levels": "?", "status": "open", "built": "Being built",
-      "summary": "A new zone being built in another session (not committed yet). Owner's mood, 2026-12-07: dark fantasy and nostalgic, cool and dim, violet skies, black crooked trees, small lanterns.",
+      "id": "witch_hunter", "name": "Witch-Hunter zone", "zone": "Not decided", "levels": "?", "status": "open", "built": "Test version",
+      "summary": "A test of a new zone, kept apart from the main world and reached from the main menu's test buttons. Owner's mood, 2026-12-07: dark fantasy and nostalgic, cool and dim, violet skies, black crooked trees, small lanterns.",
       "places": [],
       "map": null,
       "gallery": [],
