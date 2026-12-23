@@ -88,3 +88,9 @@ Godot_console --headless --path . --script res://docs/highcrown/yards/dump_layou
 python docs/highcrown/yards/yards_plan.py layout.json
 ```
 Pictures of the yards in the game: `tests/visual_yards.gd` (how to run is at the top of the file).
+
+## Preview pictures (rough stand-ins, not in the game)
+
+`preview/` holds before and after pictures. `tests/yards_preview.gd` puts rough versions of this plan into the castle only while
+`tests/visual_yards.gd` runs with `preview`; the game never loads it. It reads `yards_plan.json`, exported from `yards_plan.py`.
+The pictures are brightened, and the ones from above have the fog switched off. Enemies are removed.
