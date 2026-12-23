@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Darker, dirtier chests (2026-12-23, owner asked in chat: "way more realistic ... more subtle woodgrain and more dart and
+  dirtied"):** quieter grain, much darker oak, grime (greasy blotches, muck in the joints, water runs, scratches, dust on
+  top, mud at the feet) and new aged iron (`chest_iron.gdshader`: rust, pitting, hammer marks; chests only). Cost: up to
+  about 0.7 ms of graphics time close up. In Highcrown's darkest rooms the chests read almost black.
 - **Face concepts (2026-12-23, owner asked in chat; concept only, nothing in the game changed):** `docs/faces/concept_kit/index.html`,
   an interactive 3D page: 24 sample faces, 102 swappable parts in 10 groups, 12 expressions, all on the shared head's real
   measurements (`bandit_body.gd` HEAD). Rule: one exaggerated feature per head. Waiting for the owner to pick favourites

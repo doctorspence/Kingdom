@@ -4,6 +4,7 @@ extends RefCounted
 ## and its dark iron. Built once per kind and shared by every chest of that kind.
 ## The wood is realistic, not hand-painted like the rest of the world (owner, 2026-12-23): class Oak below gives
 ## each board its own grain direction and edges, and chest_oak.gdshader / chest_carve.gdshader draw it.
+## The iron has its own aged look too (chest_iron.gdshader).
 ##   BOARDED  a plank-and-stile chest: two wide uprights at each end run down to the floor as its feet, the
 ##            boards are pegged between them, the flat lid has end clamps and strap hinges with curled ends,
 ##            and the front is chip-carved with compass-drawn six-petal roses. The common household and
@@ -54,6 +55,7 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 	var c_i := PackedInt32Array()
 	static var _oak: ShaderMaterial
 	static var _cut: ShaderMaterial
+	static var _iron: ShaderMaterial
 
 	static func oak_material() -> ShaderMaterial:
 		if _oak == null:
@@ -64,6 +66,8 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 			_oak.set_shader_parameter(&"scan_rough", load("res://assets/textures/wood/rough.jpg"))
 			_cut = ShaderMaterial.new()
 			_cut.shader = load("res://game/world/chest_carve.gdshader")
+			_iron = ShaderMaterial.new()
+			_iron.shader = load("res://game/world/chest_iron.gdshader")
 		return _oak
 
 	func vert(p: Vector3, n: Vector3, t: Vector3, uv: Vector2, seed: float, f: Vector4, col: Color, mode: float) -> void:
@@ -136,6 +140,9 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 	func to_mesh() -> ArrayMesh:
 		var mesh := super()
 		oak_material()
+		for i in mesh.get_surface_count():   # the chests' iron is aged; the Gullet's own stays as it was
+			if mesh.surface_get_material(i) == material(&"iron"):
+				mesh.surface_set_material(i, _iron)
 		var arr := []
 		if not w_v.is_empty():
 			arr.resize(Mesh.ARRAY_MAX)

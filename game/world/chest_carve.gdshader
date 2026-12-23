@@ -1,7 +1,7 @@
 shader_type spatial;
 // Knife-cut grooves in the chests' oak (game/world/chest_models.gd). Each groove is a flat strip on the board,
 // shaded as a V cut. UV.x = metres along the cut, UV.y = -1 to 1 across it.
-uniform vec3 wood : source_color = vec3(0.25, 0.185, 0.125);
+uniform vec3 wood : source_color = vec3(0.19, 0.14, 0.098);
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
