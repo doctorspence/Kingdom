@@ -435,6 +435,36 @@ function Send-ProjectFile($ctx, [string]$relPath) {
     $ctx.Response.OutputStream.Close()
 }
 
+# ---- Video pipeline (tools/pipeline) ----
+# The page is tools/pipeline/index.html and the board is tools/pipeline/pipeline.json.
+# X-Rev is the file's save time: a page holding an older copy can't overwrite newer changes.
+$videoPage = Join-Path $root "tools\pipeline\index.html"
+$videoData = Join-Path $root "tools\pipeline\pipeline.json"
+
+function Get-VideoRev { if (Test-Path $videoData) { "$((Get-Item $videoData).LastWriteTimeUtc.Ticks)" } else { "0" } }
+
+function Save-Videos($ctx, [string]$text) {
+    if ($ctx.Request.Headers["X-Rev"] -ne (Get-VideoRev)) { Send-Response $ctx 409 "text/plain" "The board changed since this page loaded it."; return }
+    $parsed = $null
+    try { $parsed = ConvertFrom-Json $text } catch {}
+    if ($text.Length -gt 2000000 -or $null -eq $parsed -or $parsed.cards -isnot [array]) { Send-Response $ctx 400 "text/plain" "Not a video board."; return }
+    $tmp = "$videoData.tmp"
+    [IO.File]::WriteAllText($tmp, $text, (New-Object Text.UTF8Encoding $false))
+    if (Test-Path $videoData) { [IO.File]::Replace($tmp, $videoData, [NullString]::Value) } else { [IO.File]::Move($tmp, $videoData) }
+    $ctx.Response.Headers["X-Rev"] = Get-VideoRev
+    Send-Response $ctx 200 "application/json" '{"ok":true}'
+}
+
+function Open-Video($ctx, [string]$text) {
+    # Plays a card's video in the normal player. Only .mp4/.mov files on this PC's drives.
+    $id = "$((ConvertFrom-Json $text).id)"
+    $board = ConvertFrom-Json ([IO.File]::ReadAllText($videoData))
+    $file = "$(($board.cards | Where-Object { $_.id -eq $id } | Select-Object -First 1).file)"
+    if ($file -notmatch '^[A-Za-z]:[\\/].+\.(mp4|mov)$' -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { Send-Response $ctx 404 "text/plain" "Can't find that video file."; return }
+    Invoke-Item -LiteralPath $file
+    Send-Response $ctx 200 "application/json" '{"ok":true}'
+}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Prefixes.Add("http://127.0.0.1:$Port/")
@@ -478,6 +508,19 @@ while ($listener.IsListening) {
         } elseif ($req.HttpMethod -eq "GET" -and $path -eq "/api/wiki/proposals") {
             $json = if (Test-Path $wikiProposals) { [IO.File]::ReadAllText($wikiProposals) } else { "[]" }
             Send-Response $ctx 200 "application/json; charset=utf-8" $json
+        } elseif ($req.HttpMethod -eq "GET" -and ($path -eq "/videos" -or $path -eq "/videos/")) {
+            Send-Response $ctx 200 "text/html; charset=utf-8" ([IO.File]::ReadAllText($videoPage).Replace("__TOKEN__", $token))
+        } elseif ($req.HttpMethod -eq "GET" -and $path -eq "/api/videos") {
+            $ctx.Response.Headers["X-Rev"] = Get-VideoRev
+            $json = if (Test-Path $videoData) { [IO.File]::ReadAllText($videoData) } else { '{"cards":[]}' }
+            Send-Response $ctx 200 "application/json; charset=utf-8" $json
+        } elseif ($req.HttpMethod -eq "POST" -and ($path -in @("/api/videos", "/api/videos/open"))) {
+            $origin = $req.Headers["Origin"]
+            if ($req.Headers["X-Token"] -ne $token -or ($origin -and $origin -notmatch "^http://(localhost|127\.0\.0\.1):$Port$")) {
+                Send-Response $ctx 403 "text/plain" "Not allowed. Reload the page."; continue
+            }
+            $text = (New-Object IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8)).ReadToEnd()
+            if ($path -eq "/api/videos") { Save-Videos $ctx $text } else { Open-Video $ctx $text }
         } elseif ($req.HttpMethod -eq "GET" -and $path.StartsWith("/files/")) {
             Send-ProjectFile $ctx ([Uri]::UnescapeDataString($path.Substring(7)))
         } elseif ($req.HttpMethod -eq "POST" -and $path -eq "/api/wiki/proposals") {

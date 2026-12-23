@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KINGDOM video pipeline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17161a; --panel: #211f25; --line: #34313a; --text: #e6e0d2; --muted: #a39c90;
+    --accent: #c3a45b; --red: #ef8a8e; --green: #8fbb79; --amber: #d39a45;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .08em; color: var(--accent); }
+  .ws { display: flex; gap: 6px; }
+  .ws a { font-size: 12px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); text-decoration: none; }
+  .ws a.on { border-color: #5c5133; color: var(--accent); }
+  .ws a:hover { border-color: var(--accent); }
+  #summary { padding: 10px 20px; }
+  #summary b { color: var(--accent); }
+  #summary .warn { color: var(--amber); font-weight: 600; }
+  #msg { margin-left: auto; font-size: 12px; color: var(--muted); }
+  #msg.err { color: var(--red); font-weight: 600; }
+  button, input, textarea, select { font: inherit; color: var(--text); background: #141317; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.main { background: var(--accent); color: #17161a; font-weight: 600; border-color: var(--accent); }
+  button.danger { color: var(--red); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #board { flex: 1; min-height: 0; display: flex; gap: 12px; overflow-x: auto; padding: 4px 20px 16px; }
+  .col { flex: 0 0 264px; display: flex; flex-direction: column; background: #1c1a20; border: 1px solid var(--line); border-radius: 8px; min-height: 200px; }
+  .col.over { border-color: var(--accent); }
+  .col h2 { margin: 0; padding: 10px 12px 0; font-size: 14px; display: flex; justify-content: space-between; }
+  .col h2 span { color: var(--muted); font-weight: 400; }
+  .col > p { margin: 2px 12px 8px; font-size: 12px; color: var(--muted); }
+  .list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+  .card:hover { border-color: #5c5133; }
+  .card .row { display: flex; gap: 10px; }
+  .card img { width: 54px; height: 96px; object-fit: cover; border-radius: 4px; flex: none; background: #000; }
+  .card .t { font-weight: 600; overflow-wrap: anywhere; }
+  .card .s { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .card .s.date { color: var(--green); }
+  .card .s.fix { color: var(--amber); }
+  .card select { width: 100%; margin-top: 8px; font-size: 12px; padding: 3px 6px; color: var(--muted); }
+  .empty { padding: 14px 8px; color: var(--muted); font-size: 13px; }
+  .add, .more { width: 100%; background: transparent; color: var(--muted); border-style: dashed; }
+  dialog { width: min(720px, 94vw); max-height: 92vh; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+  dialog input:not([type=radio]), dialog textarea, dialog select { width: 100%; }
+  textarea { min-height: 76px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+  .opt { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .opt input[type=text] { flex: 1; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .btns .sp { flex: 1; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>KINGDOM · VIDEOS</h1>
+  <nav class="ws"><a href="/">Team</a><a href="/wiki">Game wiki</a><a href="/videos" class="on">Videos</a></nav>
+  <button class="main" id="new">+ New idea</button>
+  <span id="msg" role="status"></span>
+</header>
+<div id="summary"></div>
+<div id="board"></div>
+<dialog id="dlg"><form id="f" method="dialog"></form></dialog>
+<script>
+const TOKEN = "__TOKEN__";
+const STAGES = [
+  ["idea", "1. Ideas", "Concepts, each with a few titles to choose from"],
+  ["chosen", "2. Chosen", "Concepts worth making"],
+  ["title", "3. Title locked", "Final title and shot plan, ready to film"],
+  ["edited", "4. Shot and edited", "Video exists, still needs something"],
+  ["approve", "5. Your OK", "Finished. Watch it and say yes or no"],
+  ["scheduled", "6. Scheduled", "Has a date and is set up on YouTube"],
+  ["posted", "7. Posted", "Live, with views to learn from"]
+];
+let data = { cards: [] }, rev = "", showAll = false, dragId = null;
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const say = (t, err) => { $("#msg").textContent = t; $("#msg").className = err ? "err" : ""; };
+const when = d => new Date(d.length > 10 ? d : d + "T12:00").toLocaleString([], d.length > 10 ? { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
+
+async function load() {
+  const r = await fetch("/api/videos");
+  if (!r.ok) return say("Couldn't load the board: " + await r.text(), true);
+  rev = r.headers.get("X-Rev"); data = await r.json(); draw();
+}
+// Saves are queued so two quick changes can't race each other.
+let queue = Promise.resolve();
+function save() { queue = queue.then(doSave).catch(() => say("Not saved: is the dashboard still running?", true)); return queue; }
+async function doSave() {
+  say("Saving...");
+  const r = await fetch("/api/videos", { method: "POST", headers: { "X-Token": TOKEN, "X-Rev": rev, "Content-Type": "application/json" }, body: JSON.stringify(data, null, 1) });
+  if (r.status === 409) { await load(); return say("The board was changed somewhere else, so it was reloaded. Please redo your last change.", true); }
+  if (!r.ok) return say("Not saved: " + await r.text(), true);
+  rev = r.headers.get("X-Rev"); say("Saved");
+}
+
+function move(id, stage) {
+  const c = data.cards.find(x => x.id === id);
+  if (!c || c.stage === stage) return draw();
+  if (stage === "scheduled" && !c.date) { draw(); return edit(c, stage); }
+  c.stage = stage;
+  data.cards = data.cards.filter(x => x !== c); data.cards.unshift(c);
+  draw(); save();
+}
+
+function card(c) {
+  const sel = el("select", { ariaLabel: "Move " + c.title, onclick: e => e.stopPropagation(), onchange: e => move(c.id, e.target.value) },
+    ...STAGES.map(([k, n]) => el("option", { value: k, textContent: n, selected: k === c.stage })));
+  const n = (c.titles || []).length;
+  const line = (t, cls = "") => t ? el("div", { className: "s " + cls, textContent: t }) : null;
+  const e = el("div", { className: "card", draggable: true, tabIndex: 0, onclick: () => edit(c),
+      onkeydown: k => { if (k.key === "Enter" && k.target === e) edit(c); },
+      ondragstart: d => { dragId = c.id; d.dataTransfer.setData("text/plain", c.id); } },
+    el("div", { className: "row" },
+      c.thumb ? el("img", { src: "/files/tools/pipeline/thumbs/" + c.thumb, alt: "", loading: "lazy" }) : null,
+      el("div", {}, el("div", { className: "t", textContent: c.title }),
+        line(c.stage === "idea" && n > 1 ? n + " title options" : ""),
+        line(["idea", "chosen", "title"].includes(c.stage) ? c.concept : ""),
+        line(c.fix, "fix"),
+        line(c.stage === "scheduled" && c.date ? when(c.date) : "", "date"),
+        line(c.stage === "approve" && c.suggest ? "Suggested: " + when(c.suggest) : ""),
+        line(c.stage === "posted" ? [c.date && when(c.date), c.views != null ? c.views.toLocaleString() + " views" : ""].filter(Boolean).join(" · ") : ""))),
+    sel);
+  return e;
+}
+
+function draw() {
+  const by = k => data.cards.filter(c => c.stage === k);
+  const sched = by("scheduled").sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const s = $("#summary"); s.textContent = "";
+  if (sched.length) s.append("Next up: ", el("b", { textContent: sched[0].title }), " on " + when(sched[0].date) + ". ");
+  else s.append(el("span", { className: "warn", textContent: "Nothing is scheduled. " }));
+  s.append(by("approve").length + " waiting for your OK, " + by("title").length + " ready to film, " + by("idea").length + " ideas.");
+  if (data.viewsChecked) s.append(" Views checked " + when(data.viewsChecked) + ".");
+  const b = $("#board"), x = b.scrollLeft; b.textContent = "";
+  for (const [k, name, hint] of STAGES) {
+    let cs = k === "scheduled" ? sched : by(k);
+    if (k === "posted") cs.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const total = cs.length, list = el("div", { className: "list" });
+    if (k === "posted" && !showAll) cs = cs.slice(0, 12);
+    list.append(...cs.map(card));
+    if (!total) list.append(el("div", { className: "empty", textContent: k === "scheduled" ? "Drag a finished video here and give it a date." : "Nothing here yet." }));
+    if (total > cs.length || (k === "posted" && showAll)) list.append(el("button", { className: "more", textContent: showAll ? "Show fewer" : "Show all " + total, onclick: () => { showAll = !showAll; draw(); } }));
+    if (k === "idea") list.append(el("button", { className: "add", textContent: "+ Add idea", onclick: add }));
+    const col = el("section", { className: "col", ondragover: e => { e.preventDefault(); col.classList.add("over"); }, ondragleave: () => col.classList.remove("over"),
+      ondrop: e => { e.preventDefault(); col.classList.remove("over"); if (dragId) move(dragId, k); dragId = null; } },
+      el("h2", {}, name, el("span", { textContent: total })), el("p", { textContent: hint }), list);
+    b.append(col);
+  }
+  b.scrollLeft = x;
+}
+
+function add() { edit({ id: "c" + Date.now().toString(36), stage: "idea", title: "", titles: [""], isNew: true }); }
+
+function edit(c, toStage) {
+  const f = $("#f"); f.textContent = "";
+  const field = (label, node) => { node.id = "f_" + label.replace(/\W/g, ""); return el("div", {}, el("label", { textContent: label, htmlFor: node.id }), node); };
+  const area = v => el("textarea", { value: v || "" });
+  const opts = el("div");
+  const addOpt = (t, on) => opts.append(el("div", { className: "opt" },
+    el("input", { type: "radio", name: "pick", checked: on, ariaLabel: "Use this title" }), el("input", { type: "text", value: t, placeholder: "Title option", ariaLabel: "Title option", maxLength: 100 })));
+  const all = [...new Set([c.title, ...(c.titles || [])].filter(Boolean))];
+  (all.length ? all : [""]).forEach((t, i) => addOpt(t, i === 0));
+  const stage = el("select", {}, ...STAGES.map(([k, n]) => el("option", { value: k, textContent: n, selected: k === (toStage || c.stage) })));
+  const date = el("input", { type: "datetime-local", value: c.date ? (c.date.length > 10 ? c.date : c.date + "T12:00") : (toStage && c.suggest) || "" });
+  const concept = area(c.concept), plan = area(c.plan), post = area(c.post), notes = area(c.fix);
+  const file = el("input", { type: "text", value: c.file || "", placeholder: "Full path to the .mp4" }), link = el("input", { type: "url", value: c.link || "", placeholder: "https://youtube.com/shorts/..." });
+  const err = el("div", { className: "s", style: "color:var(--red);margin-top:10px" }); err.setAttribute("role", "alert");
+  const oldDate = date.value;
+  f.append(el("label", { textContent: "Titles: pick the one to use" }), opts, el("button", { type: "button", textContent: "+ Another title", onclick: () => addOpt("", false) }),
+    el("div", { className: "two" }, field("Stage", stage), field("Post date and time", date)),
+    field("Concept", concept), field("Shot plan", plan), field("Description and pinned comment", post), field("Still to do", notes),
+    el("div", { className: "two" }, field("Video file", file), field("YouTube link", link)), err,
+    el("div", { className: "btns" },
+      el("button", { className: "main", type: "submit", textContent: "Save" }),
+      c.file ? el("button", { type: "button", textContent: "Watch video", onclick: async () => {
+        const r = await fetch("/api/videos/open", { method: "POST", headers: { "X-Token": TOKEN }, body: JSON.stringify({ id: c.id }) }).catch(() => null);
+        err.textContent = r && r.ok ? "" : r ? await r.text() : "The dashboard isn't running."; } }) : null,
+      el("button", { type: "button", textContent: "Copy post text", onclick: async e => {
+        try { await navigator.clipboard.writeText(picked() + "\n\n" + post.value); e.target.textContent = "Copied"; } catch { err.textContent = "Couldn't copy. Select the text and press Ctrl+C."; } } }),
+      /^https:\/\//.test(c.link || "") ? el("a", { href: c.link, target: "_blank", rel: "noopener", textContent: "Open on YouTube", style: "align-self:center" }) : null,
+      el("span", { className: "sp" }),
+      c.isNew ? null : el("button", { type: "button", className: "danger", textContent: "Delete", onclick: () => {
+        if (!confirm("Delete this card from the board? The video file is kept.")) return;
+        data.cards = data.cards.filter(x => x !== c); $("#dlg").close(); draw(); save(); } }),
+      el("button", { type: "button", textContent: "Cancel", onclick: () => $("#dlg").close() })));
+  const rows = () => [...opts.children].map(o => ({ on: o.children[0].checked, t: o.children[1].value.trim() })).filter(o => o.t);
+  const picked = () => { const r = rows(); return (r.find(o => o.on) || r[0] || { t: "" }).t; };
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!picked()) return err.textContent = "Give it at least one title.";
+    if (stage.value === "scheduled" && !date.value) return err.textContent = "Pick the date and time it goes out.";
+    const isNew = c.isNew; delete c.isNew;
+    Object.assign(c, { title: picked(), titles: rows().map(o => o.t), stage: stage.value, concept: concept.value, plan: plan.value, post: post.value, fix: notes.value, file: file.value.trim(), link: link.value.trim() });
+    if (date.value !== oldDate || toStage) c.date = date.value;
+    if (isNew) data.cards.unshift(c);
+    $("#dlg").close(); draw(); save();
+  };
+  $("#dlg").showModal();
+}
+$("#new").onclick = add;
+load().catch(() => say("Couldn't reach the dashboard.", true));
+</script>
+</body>
+</html>

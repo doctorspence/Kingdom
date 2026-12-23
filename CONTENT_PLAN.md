@@ -52,6 +52,8 @@ Other AI tools worth knowing, only if a need shows up: a video editor with auto-
 
 ## 4. The weekly machine
 
+**Track every video on the board:** the Videos tab of the team dashboard (`tools/pipeline/`, 2026-12-23).
+
 1. **Capture (Monday, automatic, no AI):** `tools/content/capture_clip.ps1` records clips from the live game: the cinematic, camera passes over new areas, enemies idling. Each comes out as a 16:9 video for YouTube and a 9:16 vertical one for Shorts/Reels/TikTok.
 2. **What's new:** the git log and `HANDOFF.md` say what changed this week; that is the dev channel's story for free.
 3. **Write (Haiku/Sonnet):** titles, hooks, captions and hashtags for each clip, per platform, into `content/queue/<week>.md`.

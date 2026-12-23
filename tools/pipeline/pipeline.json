@@ -1,0 +1,963 @@
+{
+ "viewsChecked": "2026-12-23",
+ "cards": [
+  {
+   "id": "i-wolves",
+   "stage": "idea",
+   "title": "Can 30 Wolves Take Down 1 Knight? 🐺",
+   "titles": [
+    "Can 30 Wolves Take Down 1 Knight? 🐺",
+    "1 Knight vs 30 Wolves",
+    "How Many Wolves Does It Take?"
+   ],
+   "concept": "Versus battle with a new attacker. Same count-up format as the 20 bandits."
+  },
+  {
+   "id": "i-tiny",
+   "stage": "idea",
+   "title": "We Made the Boss Tiny. Bad Idea. 💀",
+   "titles": [
+    "We Made the Boss Tiny. Bad Idea. 💀",
+    "What If the Final Hit Came From a 2 Foot Boss?",
+    "Tiny Boss, Full Damage"
+   ],
+   "concept": "Hollow Templar at a quarter size with full damage. The opposite of the 4x sword."
+  },
+  {
+   "id": "i-swap",
+   "stage": "idea",
+   "title": "What If Armor Weighed Nothing? 🛡️",
+   "titles": [
+    "What If Armor Weighed Nothing? 🛡️",
+    "Full Plate, Zero Weight",
+    "We Deleted Armor Weight"
+   ],
+   "concept": "Break one rule: heavy armor with a light, fast roll. Before and after, same fight."
+  },
+  {
+   "id": "i-speed",
+   "stage": "idea",
+   "title": "This Fight Gets 10% Faster Every Kill ⚡",
+   "titles": [
+    "This Fight Gets 10% Faster Every Kill ⚡",
+    "Every Kill Speeds Up the Game",
+    "How Fast Is Too Fast?"
+   ],
+   "concept": "Follow-up to the growing knight, with speed in place of size."
+  },
+  {
+   "id": "i-boss2",
+   "stage": "idea",
+   "title": "We Cloned the Boss. Now Fight Both. 💀",
+   "titles": [
+    "We Cloned the Boss. Now Fight Both. 💀",
+    "2 Hollow Templars. 1 Player.",
+    "Boss vs Boss: Who Wins?"
+   ],
+   "concept": "Two Hollow Templars: first against each other, then together."
+  },
+  {
+   "id": "i-spot",
+   "stage": "idea",
+   "title": "Can You Spot the Bandit? 👀",
+   "titles": [
+    "Can You Spot the Bandit? 👀",
+    "There Are 3 Bandits in This Shot",
+    "You Walked Right Past Him"
+   ],
+   "concept": "Hide-and-find in a dark Greenwood shot. Gives people a reason to comment and rewatch."
+  },
+  {
+   "id": "i-night",
+   "stage": "idea",
+   "title": "Same Road. Day vs Night. 🌙",
+   "titles": [
+    "Same Road. Day vs Night. 🌙",
+    "Never Take This Road at Night",
+    "What Happens to This Road After Dark"
+   ],
+   "concept": "One matched camera move along the Tithe Road, noon cutting to midnight."
+  },
+  {
+   "id": "i-swamp",
+   "stage": "idea",
+   "title": "We Built a Swamp You Should Not Enter",
+   "titles": [
+    "We Built a Swamp You Should Not Enter",
+    "Would You Walk In Here Alone?",
+    "Welcome to the Sallow Mire"
+   ],
+   "concept": "A slow walk into the Sallow Mire. Mood first, one line of text."
+  },
+  {
+   "id": "i-chest",
+   "stage": "idea",
+   "title": "Would You Open This Chest? 🗝️",
+   "titles": [
+    "Would You Open This Chest? 🗝️",
+    "4 Chests. Pick One.",
+    "We Made 4 Chests From the 12th Century"
+   ],
+   "concept": "Shows the four new chest types. Viewers pick one before they open."
+  },
+  {
+   "id": "i-coop",
+   "stage": "idea",
+   "title": "4 Friends vs 1 Boss. Nobody Listened.",
+   "titles": [
+    "4 Friends vs 1 Boss. Nobody Listened.",
+    "Things Your Co-op Partner Will Do",
+    "Who Is Reviving Who?"
+   ],
+   "concept": "Real co-op chaos with friends. Needs a real session, and their OK to be in it."
+  },
+  {
+   "id": "c-crossbow",
+   "stage": "chosen",
+   "title": "20 Crossbows vs 1 Shield 🛡️",
+   "titles": [
+    "20 Crossbows vs 1 Shield 🛡️",
+    "Can One Shield Stop 20 Crossbows?",
+    "How Many Bolts Can He Block?"
+   ],
+   "concept": "Knight walks at a firing line. Counter for blocks and hits.",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "c-dragon2",
+   "stage": "chosen",
+   "title": "The Dragon Is Back. We Sent 100 Knights. 🐉",
+   "titles": [
+    "The Dragon Is Back. We Sent 100 Knights. 🐉",
+    "Can 100 Knights Kill 1 Dragon?",
+    "Round 2: Dragon vs 100 Knights"
+   ],
+   "concept": "Sequel to 50 knights vs 1 dragon. Asks viewers to guess first.",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "c-dave2",
+   "stage": "chosen",
+   "title": "We Hired New Daves. Find the Old One.",
+   "titles": [
+    "We Hired New Daves. Find the Old One.",
+    "Original Dave Is Hiding Again",
+    "Every Bandit Is Now Kevin"
+   ],
+   "concept": "Second Dave joke, with the same find-him ending.",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "c-limb",
+   "stage": "chosen",
+   "title": "We Made Every Hit Land for Real ⚔️",
+   "titles": [
+    "We Made Every Hit Land for Real ⚔️",
+    "The Sword Decides What Comes Off",
+    "Our Combat Was Too Polite"
+   ],
+   "concept": "The new hit and blood system. Before and after of one killing blow.",
+   "fix": "Suggested pick, not decided yet. Keep the gore mild: YouTube can age-limit it."
+  },
+  {
+   "id": "t-war",
+   "stage": "title",
+   "title": "100 Knights vs 100 Bandits. Who Wins? ⚔️",
+   "titles": [
+    "100 Knights vs 100 Bandits. Who Wins? ⚔️",
+    "The Biggest Fight in Our Game So Far",
+    "200 Fighters. 1 Road."
+   ],
+   "concept": "The big version of the versus series.",
+   "plan": "0-2 s: both lines face each other, title on screen, \"Pick a side.\"\n2-6 s: the charge, low camera.\n6-22 s: the fight with a live count for each side. Cut wide, close, wide.\n22-27 s: last five standing, slow down.\n27-30 s: winner, then \"What should they fight next?\"\n\nTest first: check the frame rate with 200 fighters. If it struggles, use 50 vs 50 and change the title.",
+   "post": "100 White Knights. 100 bandits. The game decides the winner, not us. Guess before the end. 👇\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: Who did you pick?",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "t-parry",
+   "stage": "title",
+   "title": "What If You Could ONLY Parry? 🛡️",
+   "titles": [
+    "What If You Could ONLY Parry? 🛡️",
+    "No Attacks. Only Parries.",
+    "Beating the Boss Without Swinging"
+   ],
+   "concept": "A player beats the Hollow Templar using only parries and ripostes.",
+   "plan": "0-2 s: boss swings, clang, \"No attacks allowed.\"\n2-8 s: the rule, two clean parries, counter starts.\n8-20 s: misses, health drops, counter climbs.\n20-27 s: last sliver of health on both sides.\n27-30 s: result, then \"Which rule next?\"",
+   "post": "One rule: no attacking. Only parries and the ripostes they open. Can the Hollow Templar be beaten? 👇\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: What rule should we break next?",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "t-gate",
+   "stage": "title",
+   "title": "How Long Can 1 Player Hold This Gate? ⏱️",
+   "titles": [
+    "How Long Can 1 Player Hold This Gate? ⏱️",
+    "1 Gate. 1 Player. Endless Bandits.",
+    "Hold the Gate"
+   ],
+   "concept": "Last-stand with a timer. Easy to repeat with other classes.",
+   "plan": "0-2 s: gate shut behind the player, timer starts, first bandits run in.\n2-15 s: waves of 2, then 4, then 6. Timer always visible.\n15-25 s: guard breaks, stamina gone.\n25-30 s: death, final time, \"Could you beat it?\"",
+   "post": "One gate, one player, and the bandits keep coming. Guess the time before the end. ⏱️\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: Which class should hold it next?",
+   "fix": "Suggested pick, not decided yet"
+  },
+  {
+   "id": "e-templar",
+   "stage": "edited",
+   "title": "Can You Beat the Hollow Templar Alone? 💀",
+   "titles": [
+    "Can You Beat the Hollow Templar Alone? 💀",
+    "He Fought the Boss Alone. It Went Badly.",
+    "1 Player vs the Hollow Templar"
+   ],
+   "file": "C:/Users/reals/Videos/Kingdom content/hollow_templar_ai_solo_fight.mp4",
+   "concept": "22.7 s solo boss fight that ends in a death.",
+   "fix": "Widescreen with the game HUD on. Needs a vertical cut and captions.",
+   "thumb": "e-templar.jpg"
+  },
+  {
+   "id": "e-cine",
+   "stage": "edited",
+   "title": "One Shot. The Whole Kingdom. 🎬",
+   "titles": [
+    "One Shot. The Whole Kingdom. 🎬",
+    "From the Crypt to Your Shoulder",
+    "Our Opening Has No Cuts"
+   ],
+   "file": "C:/Users/reals/Videos/Kingdom content/opening_cinematic_9x16.mp4",
+   "concept": "The full opening cinematic with narrator, vertical. A widescreen version is next to it.",
+   "fix": "Close to \"This Isn't a Cutscene\" (already posted). Trim it and open on a stronger shot.",
+   "thumb": "e-cine.jpg"
+  },
+  {
+   "id": "e-mill",
+   "stage": "edited",
+   "title": "Who Burned Mill Lane? 🔥",
+   "titles": [
+    "Who Burned Mill Lane? 🔥",
+    "Three Houses Burned. One Still Stands.",
+    "Someone Did This"
+   ],
+   "file": "F:/KingdomShorts/Final/03 - Who burned Mill Lane.mp4",
+   "concept": "Short mystery about the burned hamlet. Leaves the answer open.",
+   "post": "Three homes burned. One survived. The marauders are here now, but who got here first?\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: What would you search first?",
+   "fix": "The first shots are lost in grey fog. Re-film them brighter.",
+   "thumb": "e-mill.jpg"
+  },
+  {
+   "id": "a-rivals",
+   "stage": "approve",
+   "title": "What Happens When You Join Someone Else's War? ⚔️",
+   "titles": [
+    "What Happens When You Join Someone Else's War? ⚔️",
+    "Knights vs Bandits. Then We Jumped In. 💀",
+    "The Enemies in This Game Fight Each Other"
+   ],
+   "file": "C:/Users/reals/Videos/Kingdom content/KINGDOM_Rivals_9x16.mp4",
+   "suggest": "2026-12-23T18:30",
+   "concept": "Knights and bandits fight each other, then the player runs in.",
+   "post": "White Knights and bandits hate each other. When they meet, they fight. Watch, pick a side, or fight them all.\n\nMusic: \"Epic Boss Battle\" by Juhani Junkala (CC0)\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: Knights or bandits: whose side are you on?",
+   "thumb": "a-rivals.jpg"
+  },
+  {
+   "id": "a-good",
+   "stage": "approve",
+   "title": "Those Are the Good Guys, Right?",
+   "titles": [
+    "Those Are the Good Guys, Right?",
+    "The White Knights Keep the Peace",
+    "White Armour. Holy Vows. One Problem."
+   ],
+   "file": "F:/KingdomShorts/Final/02 - The good guys.mp4",
+   "suggest": "2026-12-24T18:30",
+   "concept": "13 s joke about the White Knights.",
+   "post": "The White Knights keep the peace. You are disturbing it.\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: What gave them away?",
+   "thumb": "a-good.jpg"
+  },
+  {
+   "id": "a-cam",
+   "stage": "approve",
+   "title": "Can You Spot the Exact Moment Gameplay Starts?",
+   "titles": [
+    "Can You Spot the Exact Moment Gameplay Starts?",
+    "Where Does the Cutscene End?",
+    "Watch the Camera"
+   ],
+   "file": "F:/KingdomShorts/Final/01 - Where does the cutscene end.mp4",
+   "suggest": "2026-12-26T18:30",
+   "concept": "13 s camera trick from the crypt to the player.",
+   "post": "KINGDOM's camera travels through the game world and lands behind your character.\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: What timestamp did you pick?",
+   "thumb": "a-cam.jpg"
+  },
+  {
+   "id": "a-turn",
+   "stage": "approve",
+   "title": "Your Turn When He Dies. It's Been 20 Years.",
+   "titles": [
+    "Your Turn When He Dies. It's Been 20 Years.",
+    "One Controller. One Life Each.",
+    "Waiting for Player 2"
+   ],
+   "file": "F:/KingdomShorts/Final/04 - My turn when you die.mp4",
+   "suggest": "2026-12-27T18:30",
+   "concept": "10 s sibling joke over the boss fight.",
+   "post": "Your older brother gets one life. Somehow that's the entire weekend.\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy\n\nPinned comment: What was the controller rule in your house?",
+   "thumb": "a-turn.jpg"
+  },
+  {
+   "id": "a-devlog",
+   "stage": "approve",
+   "title": "3 Weeks Ago, None of This Existed | KINGDOM",
+   "titles": [
+    "3 Weeks Ago, None of This Existed | KINGDOM",
+    "We Built All of This in 3 Weeks"
+   ],
+   "file": "F:/Kingdom-YouTube/episodes/devlog01/devlog01_short.mp4",
+   "suggest": "2026-12-28T18:30",
+   "concept": "Trailer Short for Devlog #1.",
+   "post": "The full devlog is on the channel.\n\nKINGDOM is a co-op dark fantasy RPG in development for PC. Subscribe to follow the build.\n\n#shorts #gaming #indiegame #gamedev #darkfantasy",
+   "fix": "\"3 weeks\" was true on Dec 11. Change the title if it goes out later than this.",
+   "thumb": "a-devlog.jpg"
+  },
+  {
+   "id": "yt-beXACOhGqgw",
+   "stage": "posted",
+   "title": "What Happens When Bandits Get Friendly Fire? 💀 #shorts",
+   "titles": [
+    "What Happens When Bandits Get Friendly Fire? 💀 #shorts"
+   ],
+   "date": "2026-12-20T22:30",
+   "views": 987,
+   "file": "F:/Kingdom-YouTube/episodes/afterhours/friendly/Friendly_Fire.mp4",
+   "link": "https://youtube.com/shorts/beXACOhGqgw",
+   "thumb": "yt-beXACOhGqgw.jpg"
+  },
+  {
+   "id": "yt-dVDNsLW90Bo",
+   "stage": "posted",
+   "title": "What If Enemies Had No Attack Cooldown? 🔥 #shorts",
+   "titles": [
+    "What If Enemies Had No Attack Cooldown? 🔥 #shorts"
+   ],
+   "date": "2026-12-20T20:30",
+   "views": 1000,
+   "file": "F:/Kingdom-YouTube/episodes/afterhours/rush/Zero_Cooldown.mp4",
+   "link": "https://youtube.com/shorts/dVDNsLW90Bo",
+   "thumb": "yt-dVDNsLW90Bo.jpg"
+  },
+  {
+   "id": "yt-7wfyD6cq3yA",
+   "stage": "posted",
+   "title": "We Gave the Boss a 4x Bigger Sword ⚔️ #shorts",
+   "titles": [
+    "We Gave the Boss a 4x Bigger Sword ⚔️ #shorts"
+   ],
+   "date": "2026-12-20T18:30",
+   "views": 375,
+   "file": "F:/Kingdom-YouTube/episodes/afterhours/reach/Four_Times_The_Sword.mp4",
+   "link": "https://youtube.com/shorts/7wfyD6cq3yA",
+   "thumb": "yt-7wfyD6cq3yA.jpg"
+  },
+  {
+   "id": "yt-iQSDnob5iNk",
+   "stage": "posted",
+   "title": "In This Game, Block Is Not A Button 🛡️ #shorts",
+   "titles": [
+    "In This Game, Block Is Not A Button 🛡️ #shorts"
+   ],
+   "date": "2026-12-17T20:00",
+   "views": 981,
+   "file": "F:/Kingdom-YouTube/episodes/combat/c03_shield/block_is_not_a_button.mp4",
+   "link": "https://youtube.com/shorts/iQSDnob5iNk",
+   "thumb": "yt-iQSDnob5iNk.jpg"
+  },
+  {
+   "id": "yt-n572ZPEo9yU",
+   "stage": "posted",
+   "title": "Every Kill Makes This Knight Bigger ⚔️ #shorts",
+   "titles": [
+    "Every Kill Makes This Knight Bigger ⚔️ #shorts"
+   ],
+   "date": "2026-12-17T18:00",
+   "views": 775,
+   "file": "F:/Kingdom-YouTube/episodes/grow/g01/growing_knight.mp4",
+   "link": "https://youtube.com/shorts/n572ZPEo9yU",
+   "thumb": "yt-n572ZPEo9yU.jpg"
+  },
+  {
+   "id": "yt-dIObSq2Ijhg",
+   "stage": "posted",
+   "title": "This Sword Has No Attack Animations ⚔️ #shorts",
+   "titles": [
+    "This Sword Has No Attack Animations ⚔️ #shorts"
+   ],
+   "date": "2026-12-17T16:00",
+   "views": 1000,
+   "file": "F:/Kingdom-YouTube/episodes/combat/c02_no_animations/no_attack_animations.mp4",
+   "link": "https://youtube.com/shorts/dIObSq2Ijhg",
+   "thumb": "yt-dIObSq2Ijhg.jpg"
+  },
+  {
+   "id": "yt-r-tJJjvAg30",
+   "stage": "posted",
+   "title": "Every Knight in Our Game Was Dave #shorts",
+   "titles": [
+    "Every Knight in Our Game Was Dave #shorts"
+   ],
+   "date": "2026-12-17T14:00",
+   "views": 707,
+   "file": "F:/Kingdom-YouTube/episodes/stories/s05/every_knight_was_dave.mp4",
+   "link": "https://youtube.com/shorts/r-tJJjvAg30",
+   "thumb": "yt-r-tJJjvAg30.jpg"
+  },
+  {
+   "id": "yt-QhEFIYk7-RY",
+   "stage": "posted",
+   "title": "1 Knight vs 5 Raiders. He Is Not Worried 🛡️ #shorts",
+   "titles": [
+    "1 Knight vs 5 Raiders. He Is Not Worried 🛡️ #shorts"
+   ],
+   "date": "2026-12-17T12:00",
+   "views": 995,
+   "file": "F:/Kingdom-YouTube/episodes/combat/c01_aura/one_knight_vs_five.mp4",
+   "link": "https://youtube.com/shorts/QhEFIYk7-RY",
+   "thumb": "yt-QhEFIYk7-RY.jpg"
+  },
+  {
+   "id": "yt-GlHYt7e8Nfo",
+   "stage": "posted",
+   "title": "Can 50 Knights Kill 1 Dragon? 🐉 #shorts",
+   "titles": [
+    "Can 50 Knights Kill 1 Dragon? 🐉 #shorts"
+   ],
+   "date": "2026-12-17",
+   "views": 142,
+   "file": "F:/Kingdom-YouTube/episodes/versus/v02/dragon_vs_knights.mp4",
+   "link": "https://youtube.com/shorts/GlHYt7e8Nfo",
+   "thumb": "yt-GlHYt7e8Nfo.jpg"
+  },
+  {
+   "id": "yt-9erBhtK7h9Q",
+   "stage": "posted",
+   "title": "1 Hollow Templar vs 20 Bandits. Who Wins? ⚔️ #shorts",
+   "titles": [
+    "1 Hollow Templar vs 20 Bandits. Who Wins? ⚔️ #shorts"
+   ],
+   "date": "2026-12-15",
+   "views": 242,
+   "file": "F:/Kingdom-YouTube/episodes/versus/v01/templar_vs_bandits.mp4",
+   "link": "https://youtube.com/shorts/9erBhtK7h9Q",
+   "thumb": "yt-9erBhtK7h9Q.jpg"
+  },
+  {
+   "id": "yt-tPI_6LOExVA",
+   "stage": "posted",
+   "title": "How We Made Our First Boss | KINGDOM",
+   "titles": [
+    "How We Made Our First Boss | KINGDOM"
+   ],
+   "date": "2026-12-09",
+   "views": 477,
+   "file": "F:/Kingdom-YouTube/episodes/stories/s04/s04_short.mp4",
+   "link": "https://youtube.com/shorts/tPI_6LOExVA",
+   "thumb": "yt-tPI_6LOExVA.jpg"
+  },
+  {
+   "id": "yt-e7n4uq8IoVE",
+   "stage": "posted",
+   "title": "Never Walk Into This Outpost Alone | KINGDOM",
+   "titles": [
+    "Never Walk Into This Outpost Alone | KINGDOM"
+   ],
+   "date": "2026-12-09",
+   "views": 54,
+   "file": "F:/Kingdom-YouTube/episodes/stories/s03/s03_short.mp4",
+   "link": "https://youtube.com/shorts/e7n4uq8IoVE",
+   "thumb": "yt-e7n4uq8IoVE.jpg"
+  },
+  {
+   "id": "yt-t3zoAe5_2Bo",
+   "stage": "posted",
+   "title": "Our Castle Had No Lights. So We Set It on Fire | KINGDOM",
+   "titles": [
+    "Our Castle Had No Lights. So We Set It on Fire | KINGDOM"
+   ],
+   "date": "2026-12-09",
+   "views": 468,
+   "file": "F:/Kingdom-YouTube/episodes/stories/s02/s02_short.mp4",
+   "link": "https://youtube.com/shorts/t3zoAe5_2Bo",
+   "thumb": "yt-t3zoAe5_2Bo.jpg"
+  },
+  {
+   "id": "yt-qbSI2eRRRpw",
+   "stage": "posted",
+   "title": "We Rebuilt Our Entire Dungeon | KINGDOM",
+   "titles": [
+    "We Rebuilt Our Entire Dungeon | KINGDOM"
+   ],
+   "date": "2026-12-09",
+   "views": 278,
+   "file": "F:/Kingdom-YouTube/episodes/stories/s01/s01_short.mp4",
+   "link": "https://youtube.com/shorts/qbSI2eRRRpw",
+   "thumb": "yt-qbSI2eRRRpw.jpg"
+  },
+  {
+   "id": "yt-tMWbsCrhMhw",
+   "stage": "posted",
+   "title": "Day 18 of Building Our Co-op RPG: Dusk | KINGDOM",
+   "titles": [
+    "Day 18 of Building Our Co-op RPG: Dusk | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 39,
+   "file": "F:/Kingdom-YouTube/episodes/days/d18/d18_short.mp4",
+   "link": "https://youtube.com/shorts/tMWbsCrhMhw",
+   "thumb": "yt-tMWbsCrhMhw.jpg"
+  },
+  {
+   "id": "yt-BGxOGmCagzQ",
+   "stage": "posted",
+   "title": "Day 17 of Building Our Co-op RPG: Storms | KINGDOM",
+   "titles": [
+    "Day 17 of Building Our Co-op RPG: Storms | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 16,
+   "file": "F:/Kingdom-YouTube/episodes/days/d17/d17_short.mp4",
+   "link": "https://youtube.com/shorts/BGxOGmCagzQ",
+   "thumb": "yt-BGxOGmCagzQ.jpg"
+  },
+  {
+   "id": "yt-Fi5p1-mA-qk",
+   "stage": "posted",
+   "title": "Day 16 of Building Our Co-op RPG: Deeper into the Gullet | KINGDOM",
+   "titles": [
+    "Day 16 of Building Our Co-op RPG: Deeper into the Gullet | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 11,
+   "file": "F:/Kingdom-YouTube/episodes/days/d16/d16_short.mp4",
+   "link": "https://youtube.com/shorts/Fi5p1-mA-qk",
+   "thumb": "yt-Fi5p1-mA-qk.jpg"
+  },
+  {
+   "id": "yt-DhfuhhiU5hI",
+   "stage": "posted",
+   "title": "Day 15 of Building Our Co-op RPG: The Keep by Night | KINGDOM",
+   "titles": [
+    "Day 15 of Building Our Co-op RPG: The Keep by Night | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 7,
+   "file": "F:/Kingdom-YouTube/episodes/days/d15/d15_short.mp4",
+   "link": "https://youtube.com/shorts/DhfuhhiU5hI",
+   "thumb": "yt-DhfuhhiU5hI.jpg"
+  },
+  {
+   "id": "yt--X_BsyXZrq0",
+   "stage": "posted",
+   "title": "Day 14 of Building Our Co-op RPG: The Look Overhaul | KINGDOM",
+   "titles": [
+    "Day 14 of Building Our Co-op RPG: The Look Overhaul | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 3,
+   "file": "F:/Kingdom-YouTube/episodes/days/d14/d14_short.mp4",
+   "link": "https://youtube.com/shorts/-X_BsyXZrq0",
+   "thumb": "yt--X_BsyXZrq0.jpg"
+  },
+  {
+   "id": "yt-rBmHB7Q6Ksg",
+   "stage": "posted",
+   "title": "Day 13 of Building Our Co-op RPG: Rain | KINGDOM",
+   "titles": [
+    "Day 13 of Building Our Co-op RPG: Rain | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 6,
+   "file": "F:/Kingdom-YouTube/episodes/days/d13/d13_short.mp4",
+   "link": "https://youtube.com/shorts/rBmHB7Q6Ksg",
+   "thumb": "yt-rBmHB7Q6Ksg.jpg"
+  },
+  {
+   "id": "yt-4AqWEnWtrgg",
+   "stage": "posted",
+   "title": "Day 12 of Building Our Co-op RPG: One World, No Loading | KINGDOM",
+   "titles": [
+    "Day 12 of Building Our Co-op RPG: One World, No Loading | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 5,
+   "file": "F:/Kingdom-YouTube/episodes/days/d12/d12_short.mp4",
+   "link": "https://youtube.com/shorts/4AqWEnWtrgg",
+   "thumb": "yt-4AqWEnWtrgg.jpg"
+  },
+  {
+   "id": "yt-f2y8C3FmWlk",
+   "stage": "posted",
+   "title": "Day 11 of Building Our Co-op RPG: Highcrown | KINGDOM",
+   "titles": [
+    "Day 11 of Building Our Co-op RPG: Highcrown | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 9,
+   "file": "F:/Kingdom-YouTube/episodes/days/d11/d11_short.mp4",
+   "link": "https://youtube.com/shorts/f2y8C3FmWlk",
+   "thumb": "yt-f2y8C3FmWlk.jpg"
+  },
+  {
+   "id": "yt-STv6shFIETs",
+   "stage": "posted",
+   "title": "Day 10 of Building Our Co-op RPG: Enemies Drop What They Carry | KINGDOM",
+   "titles": [
+    "Day 10 of Building Our Co-op RPG: Enemies Drop What They Carry | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 763,
+   "file": "F:/Kingdom-YouTube/episodes/days/d10/d10_short.mp4",
+   "link": "https://youtube.com/shorts/STv6shFIETs",
+   "thumb": "yt-STv6shFIETs.jpg"
+  },
+  {
+   "id": "yt-BMgEjz0TwZw",
+   "stage": "posted",
+   "title": "Day 9 of Building Our Co-op RPG: Hand-Painted | KINGDOM",
+   "titles": [
+    "Day 9 of Building Our Co-op RPG: Hand-Painted | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 199,
+   "file": "F:/Kingdom-YouTube/episodes/days/d09/d09_short.mp4",
+   "link": "https://youtube.com/shorts/BMgEjz0TwZw",
+   "thumb": "yt-BMgEjz0TwZw.jpg"
+  },
+  {
+   "id": "yt-goTvA0558Go",
+   "stage": "posted",
+   "title": "Day 8 of Building Our Co-op RPG: Stamina | KINGDOM",
+   "titles": [
+    "Day 8 of Building Our Co-op RPG: Stamina | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 29,
+   "file": "F:/Kingdom-YouTube/episodes/days/d08/d08_short.mp4",
+   "link": "https://youtube.com/shorts/goTvA0558Go",
+   "thumb": "yt-goTvA0558Go.jpg"
+  },
+  {
+   "id": "yt-GlY6l8LGXBw",
+   "stage": "posted",
+   "title": "Day 7 of Building Our Co-op RPG: The Outpost Fights Back | KINGDOM",
+   "titles": [
+    "Day 7 of Building Our Co-op RPG: The Outpost Fights Back | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 104,
+   "file": "F:/Kingdom-YouTube/episodes/days/d07/d07_short.mp4",
+   "link": "https://youtube.com/shorts/GlY6l8LGXBw",
+   "thumb": "yt-GlY6l8LGXBw.jpg"
+  },
+  {
+   "id": "yt-L58iNxeCudQ",
+   "stage": "posted",
+   "title": "Day 6 of Building Our Co-op RPG: The White Knights | KINGDOM",
+   "titles": [
+    "Day 6 of Building Our Co-op RPG: The White Knights | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 59,
+   "file": "F:/Kingdom-YouTube/episodes/days/d06/d06_short.mp4",
+   "link": "https://youtube.com/shorts/L58iNxeCudQ",
+   "thumb": "yt-L58iNxeCudQ.jpg"
+  },
+  {
+   "id": "yt-KWmPVpKaiCM",
+   "stage": "posted",
+   "title": "Day 5 of Building Our Co-op RPG: The Outcast | KINGDOM",
+   "titles": [
+    "Day 5 of Building Our Co-op RPG: The Outcast | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 147,
+   "file": "F:/Kingdom-YouTube/episodes/days/d05/d05_short.mp4",
+   "link": "https://youtube.com/shorts/KWmPVpKaiCM",
+   "thumb": "yt-KWmPVpKaiCM.jpg"
+  },
+  {
+   "id": "yt-8x4N4Zlp6kc",
+   "stage": "posted",
+   "title": "Day 4 of Building Our Co-op RPG: Combat Rhythm | KINGDOM",
+   "titles": [
+    "Day 4 of Building Our Co-op RPG: Combat Rhythm | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 39,
+   "file": "F:/Kingdom-YouTube/episodes/days/d04/d04_short.mp4",
+   "link": "https://youtube.com/shorts/8x4N4Zlp6kc",
+   "thumb": "yt-8x4N4Zlp6kc.jpg"
+  },
+  {
+   "id": "yt-G_OJu2agt_c",
+   "stage": "posted",
+   "title": "Day 3 of Building Our Co-op RPG: Before and After | KINGDOM",
+   "titles": [
+    "Day 3 of Building Our Co-op RPG: Before and After | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 283,
+   "file": "F:/Kingdom-YouTube/episodes/days/d03/d03_short.mp4",
+   "link": "https://youtube.com/shorts/G_OJu2agt_c",
+   "thumb": "yt-G_OJu2agt_c.jpg"
+  },
+  {
+   "id": "yt-RVAXBEasYtc",
+   "stage": "posted",
+   "title": "Day 2 of Building Our Co-op RPG: The First Zone | KINGDOM",
+   "titles": [
+    "Day 2 of Building Our Co-op RPG: The First Zone | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 46,
+   "file": "F:/Kingdom-YouTube/episodes/days/d02/d02_short.mp4",
+   "link": "https://youtube.com/shorts/RVAXBEasYtc",
+   "thumb": "yt-RVAXBEasYtc.jpg"
+  },
+  {
+   "id": "yt-9edi0jQXDs4",
+   "stage": "posted",
+   "title": "Day 1 of Building Our Co-op RPG | KINGDOM",
+   "titles": [
+    "Day 1 of Building Our Co-op RPG | KINGDOM"
+   ],
+   "date": "2026-12-08",
+   "views": 77,
+   "file": "F:/Kingdom-YouTube/episodes/days/d01/d01_short.mp4",
+   "link": "https://youtube.com/shorts/9edi0jQXDs4",
+   "thumb": "yt-9edi0jQXDs4.jpg"
+  },
+  {
+   "id": "yt-EOXUtpByXmg",
+   "stage": "posted",
+   "title": "Three Classes, Nine Paths | KINGDOM",
+   "titles": [
+    "Three Classes, Nine Paths | KINGDOM"
+   ],
+   "date": "2026-12-07",
+   "views": 298,
+   "file": "",
+   "link": "https://youtube.com/shorts/EOXUtpByXmg"
+  },
+  {
+   "id": "yt-8W5SUHW5bKo",
+   "stage": "posted",
+   "title": "Building a World Worth Exploring | KINGDOM",
+   "titles": [
+    "Building a World Worth Exploring | KINGDOM"
+   ],
+   "date": "2026-12-07",
+   "views": 980,
+   "file": "",
+   "link": "https://youtube.com/shorts/8W5SUHW5bKo"
+  },
+  {
+   "id": "yt-ReSMBV416yU",
+   "stage": "posted",
+   "title": "Souls-Like Combat in a Co-op Fantasy RPG | KINGDOM",
+   "titles": [
+    "Souls-Like Combat in a Co-op Fantasy RPG | KINGDOM"
+   ],
+   "date": "2026-12-07",
+   "views": 254,
+   "file": "",
+   "link": "https://youtube.com/shorts/ReSMBV416yU"
+  },
+  {
+   "id": "yt-og3cY5c7P0k",
+   "stage": "posted",
+   "title": "Building the RPG We Always Wanted to Play | KINGDOM",
+   "titles": [
+    "Building the RPG We Always Wanted to Play | KINGDOM"
+   ],
+   "date": "2026-12-07",
+   "views": 655,
+   "file": "",
+   "link": "https://youtube.com/shorts/og3cY5c7P0k"
+  },
+  {
+   "id": "yt-zkp9SuaeFR8",
+   "stage": "posted",
+   "title": "Enemies Only Drop What They Carry | KINGDOM",
+   "titles": [
+    "Enemies Only Drop What They Carry | KINGDOM"
+   ],
+   "date": "2026-12-07",
+   "views": 316,
+   "file": "",
+   "link": "https://youtube.com/shorts/zkp9SuaeFR8"
+  },
+  {
+   "id": "yt-MfrQY66nID8",
+   "stage": "posted",
+   "title": "The 0.18 Second Parry vs the Hollow Templar",
+   "titles": [
+    "The 0.18 Second Parry vs the Hollow Templar"
+   ],
+   "date": "2026-12-05",
+   "views": 781,
+   "file": "",
+   "link": "https://youtube.com/shorts/MfrQY66nID8"
+  },
+  {
+   "id": "yt-mdZvtfuG7sA",
+   "stage": "posted",
+   "title": "The Hollow Templar: First Boss of KINGDOM",
+   "titles": [
+    "The Hollow Templar: First Boss of KINGDOM"
+   ],
+   "date": "2026-12-05",
+   "views": 950,
+   "file": "",
+   "link": "https://youtube.com/shorts/mdZvtfuG7sA"
+  },
+  {
+   "id": "yt-hCRqbLAupQU",
+   "stage": "posted",
+   "title": "No Fake Lights Allowed in This RPG",
+   "titles": [
+    "No Fake Lights Allowed in This RPG"
+   ],
+   "date": "2026-12-05",
+   "views": 960,
+   "file": "F:/Kingdom-YouTube/episodes/a04_lighting/a04_lighting_short.mp4",
+   "link": "https://youtube.com/shorts/hCRqbLAupQU",
+   "thumb": "yt-hCRqbLAupQU.jpg"
+  },
+  {
+   "id": "yt-uP8hM7YVUhA",
+   "stage": "posted",
+   "title": "A Dark Fantasy RPG Built With 10 AI Assistants",
+   "titles": [
+    "A Dark Fantasy RPG Built With 10 AI Assistants"
+   ],
+   "date": "2026-12-05",
+   "views": 1100,
+   "file": "F:/Kingdom-YouTube/episodes/a02_ai_studio/a02_ai_studio_short.mp4",
+   "link": "https://youtube.com/shorts/uP8hM7YVUhA",
+   "thumb": "yt-uP8hM7YVUhA.jpg"
+  },
+  {
+   "id": "yt-kP4ST8NVKF4",
+   "stage": "posted",
+   "title": "A Dark Fantasy RPG Built With AI Assistance",
+   "titles": [
+    "A Dark Fantasy RPG Built With AI Assistance"
+   ],
+   "date": "2026-12-05",
+   "views": 1000,
+   "file": "F:/Kingdom-YouTube/episodes/a01_vibe_coded/a01_vibe_coded_short.mp4",
+   "link": "https://youtube.com/shorts/kP4ST8NVKF4",
+   "thumb": "yt-kP4ST8NVKF4.jpg"
+  },
+  {
+   "id": "yt-ExQ6IDnm4E0",
+   "stage": "posted",
+   "title": "The White Knights Block, Push and Wear You Down",
+   "titles": [
+    "The White Knights Block, Push and Wear You Down"
+   ],
+   "date": "2026-12-05",
+   "views": 723,
+   "file": "F:/Kingdom-YouTube/episodes/a05_white_knights/a05_white_knights_short.mp4",
+   "link": "https://youtube.com/shorts/ExQ6IDnm4E0",
+   "thumb": "yt-ExQ6IDnm4E0.jpg"
+  },
+  {
+   "id": "yt-ehI2srI40ug",
+   "stage": "posted",
+   "title": "\"Every AI Game Is Slop.\" Is This?",
+   "titles": [
+    "\"Every AI Game Is Slop.\" Is This?"
+   ],
+   "date": "2026-12-05",
+   "views": 994,
+   "file": "F:/Kingdom-YouTube/episodes/a03_ai_slop/a03_ai_slop_short.mp4",
+   "link": "https://youtube.com/shorts/ehI2srI40ug",
+   "thumb": "yt-ehI2srI40ug.jpg"
+  },
+  {
+   "id": "yt-Tq-UxLURLik",
+   "stage": "posted",
+   "title": "13 Days Building a Dark Fantasy RPG (With AI Help)",
+   "titles": [
+    "13 Days Building a Dark Fantasy RPG (With AI Help)"
+   ],
+   "date": "2026-12-05",
+   "views": 1000,
+   "file": "",
+   "link": "https://youtube.com/shorts/Tq-UxLURLik"
+  },
+  {
+   "id": "yt-IV0LHfwsDoc",
+   "stage": "posted",
+   "title": "This Isn't a Cutscene. It's the Game.",
+   "titles": [
+    "This Isn't a Cutscene. It's the Game."
+   ],
+   "date": "2026-12-05",
+   "views": 1100,
+   "file": "F:/Kingdom-YouTube/episodes/s08_opening/s08_opening_short.mp4",
+   "link": "https://youtube.com/shorts/IV0LHfwsDoc",
+   "thumb": "yt-IV0LHfwsDoc.jpg"
+  },
+  {
+   "id": "yt-joQfJKVDpH0",
+   "stage": "posted",
+   "title": "The Intro Was 50 Seconds of Fog",
+   "titles": [
+    "The Intro Was 50 Seconds of Fog"
+   ],
+   "date": "2026-12-05",
+   "views": 1000,
+   "file": "",
+   "link": "https://youtube.com/shorts/joQfJKVDpH0"
+  },
+  {
+   "id": "yt-DbXpx6hjV9k",
+   "stage": "posted",
+   "title": "Your Armor Decides If You Can Dodge",
+   "titles": [
+    "Your Armor Decides If You Can Dodge"
+   ],
+   "date": "2026-12-03",
+   "views": 244,
+   "file": "",
+   "link": "https://youtube.com/shorts/DbXpx6hjV9k"
+  },
+  {
+   "id": "yt-5tWpMhRKN5I",
+   "stage": "posted",
+   "title": "We Spent 3 Weeks Building a Dark Fantasy Co-op RPG | KINGDOM Devlog #1",
+   "titles": [
+    "We Spent 3 Weeks Building a Dark Fantasy Co-op RPG | KINGDOM Devlog #1"
+   ],
+   "date": "2026-12-11",
+   "views": null,
+   "file": "F:/Kingdom-YouTube/episodes/devlog01/devlog01_long.mp4",
+   "link": "https://youtu.be/5tWpMhRKN5I",
+   "thumb": "yt-5tWpMhRKN5I.jpg"
+  },
+  {
+   "id": "yt-CejQ60ZGXSY",
+   "stage": "posted",
+   "title": "The AI Can't Play the Game, So It Takes Photos",
+   "titles": [
+    "The AI Can't Play the Game, So It Takes Photos"
+   ],
+   "date": "2026-12-03",
+   "views": null,
+   "file": "F:/Kingdom-YouTube/episodes/s10_photo_checks/s10_photo_checks_short.mp4",
+   "link": "https://youtube.com/shorts/CejQ60ZGXSY",
+   "thumb": "yt-CejQ60ZGXSY.jpg"
+  }
+ ]
+}

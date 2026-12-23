@@ -12,6 +12,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Video pipeline page (2026-12-23, owner asked in chat):** the team dashboard has a **Videos** tab
+  (`tools/dashboard/Start dashboard.cmd`, then http://localhost:8765/videos). Columns: Ideas, Chosen, Title locked,
+  Shot and edited, Your OK, Scheduled, Posted. The page is `tools/pipeline/index.html`, the board is
+  `tools/pipeline/pipeline.json`. It tracks videos only: it does not upload or schedule on YouTube. The Chosen and
+  Title locked cards are suggestions until the owner picks. Finished videos and the channel strategy live in
+  `F:\Kingdom-YouTube` (`CHANNEL_STRATEGY.md`: one channel, no AI talk, no "I/me/my" in titles).
+
 - **New 12th-century chests (2026-12-20, owner asked in chat: "make new and better chests in the game, make them like
   12th century"):** every loot chest now uses one of four period chest types from `game/world/chest_models.gd`: a
   plank-and-stile chest (uprights that are also the feet, chip-carved six-petal roses and arcading, strap hinges with
