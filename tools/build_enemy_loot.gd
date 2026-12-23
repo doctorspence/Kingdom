@@ -4,6 +4,8 @@ extends SceneTree
 ## After that, the .tres files are the truth: edit them in the Godot inspector.
 ## Running this again OVERWRITES those files (hand edits are lost), so only re-run it on purpose:
 ##   Godot_console.exe --headless --path . --script res://tools/build_enemy_loot.gd
+## To write only some enemies' files (the safe way to add a new one), name them after "--":
+##   ... --script res://tools/build_enemy_loot.gd -- enemy_wh_hunter enemy_wh_crossbowman
 ## Each enemy's coins, souls and item levels are copied from its old loot table.
 
 const H := EnemyLoot.Kind.HUMANOID
@@ -88,6 +90,8 @@ func _enemies() -> Dictionary:
 				knight_mats, knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
 		"enemy_wk_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food,
 				[["mystic_staff", 0.2, 1, 1, 2]]],
+		"enemy_wh_hunter": [H, ORD, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats, knight_food, []],
+		"enemy_wh_crossbowman": [H, ORD, KNIGHT, knight_mats + [["crossbow_bolts", 0.25, 3, 8]], knight_food, []],
 		"enemy_wk_sergeant": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_sword", 0.2, 1, 1, 2]]],
 		"enemy_wk_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
 		"enemy_sir_gaspard": [H, ELITE, _with(KNIGHT, {"main_hand": "iron_2h_sword"}), knight_mats + [["order_seal", 0.6, 1, 1]], knight_food, [["iron_2h_sword", 0.2, 1, 1, 2]]],
@@ -129,7 +133,8 @@ func _with(base: Dictionary, extra: Dictionary) -> Dictionary:
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("res://data/items/materials")
 	DirAccess.make_dir_recursive_absolute("res://data/loot/enemies")
-	for id in MATERIALS:
+	var only := OS.get_cmdline_user_args()
+	for id in (MATERIALS if only.is_empty() else {}):
 		var m: Array = MATERIALS[id]
 		var it := ItemData.new()
 		it.id = StringName(id)
@@ -148,6 +153,8 @@ func _initialize() -> void:
 		if not defs.has(eid):
 			missing.append(eid)
 	for eid in defs:
+		if not only.is_empty() and not eid in only:
+			continue
 		var d: Array = defs[eid]
 		var data := load("res://data/enemies/%s.tres" % eid) as EnemyData
 		if data == null:

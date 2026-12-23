@@ -4,6 +4,7 @@ extends SceneTree
 ## setup stays right), then changes its name, numbers, look and moves. Run it again after
 ## changing anything below; it overwrites only the files it makes:
 ##   Godot_console --headless --path . --script res://tools/make_zone_enemies.gd
+## Only the witch hunters of Blackthorn Vale (leaves every other file alone): add  -- vale
 ## Output: data/enemies/enemy_<id>.tres, data/loot/loot_<zone>*.tres, game/enemies/<id>.tscn,
 ## game/enemies/torch_offhand.tscn. Looks (BD_<outfit>.scn) come from tools/build_bandit.gd.
 
@@ -19,6 +20,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if "vale" in OS.get_cmdline_user_args():
+		_vale()
+		quit()
+		return
 	_loot("loot_highcrown", 0.6, Vector2i(1, 2), Vector2i(5, 9), Vector2i(18, 40), Vector2i(28, 50))
 	_loot("loot_highcrown_elite", 0.95, Vector2i(2, 3), Vector2i(7, 11), Vector2i(60, 120), Vector2i(110, 180))
 	_loot("loot_mire", 0.6, Vector2i(1, 2), Vector2i(9, 14), Vector2i(26, 55), Vector2i(45, 80))
@@ -145,6 +150,23 @@ func _run() -> void:
 ## The owner's faction tiers (sheet pasted 2026-11-28). Tier 1 already in the game: the
 ## Swordsman (= White Knight Zealot), the Crossbowman, the Bandit and the Archer.
 ## Tier 2 are rare, named mini-bosses (their name over the health bar).
+## Blackthorn Vale (zone 4, levels 15-20): the Ashen Chapter, a hard-line chapter of the White
+## Knights (levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md, round 2).
+func _vale() -> void:
+	_loot("loot_vale", 0.6, Vector2i(1, 2), Vector2i(13, 18), Vector2i(32, 68), Vector2i(60, 105))
+	var look := "res://assets/characters/white_knight/witch_hunter_model.gd"
+	_enemy("wh_hunter", ED + "enemy_zealot.tres", EN + "zealot.tscn", {
+		"display_name": "Witch-Hunter", "max_health": 380.0, "level": 16, "armor": 45.0, "xp": 420,
+		"loot": "loot_vale", "poise": 75.0, "dmg": 2.1, "combo_chance": 0.4, "delay_chance": 0.3,
+		"faction": &"white_knights", "visual": look,
+	})
+	_enemy("wh_crossbowman", ED + "enemy_wk_crossbowman.tres", EN + "wk_crossbowman.tscn", {
+		"display_name": "Hunter Crossbowman", "max_health": 270.0, "level": 16, "armor": 35.0, "xp": 380,
+		"loot": "loot_vale", "poise": 50.0, "dmg": 1.6, "faction": &"white_knights",
+		"visual": look, "crossbow": true,
+	})
+
+
 func _factions(zealot: String) -> void:
 	var pick := ED + "enemy_bandit_pick.tres"
 	var sword := ED + "enemy_bandit_sword.tres"
@@ -387,7 +409,7 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 	for key in ["display_name", "max_health", "level", "armor", "xp", "poise", "scale", "block_chance",
 			"combo_chance", "delay_chance", "guard_after_hits", "counter_chance", "walk_speed", "run_speed", "caller",
 			"call_range", "call_family", "perception", "sight_range", "hearing_range", "calm_style",
-			"named", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
+			"named", "faction", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
 		if o.has(key):
 			d.set(key, o[key])
 	if o.has("loot"):
@@ -420,7 +442,8 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 	var vis := root.get_node_or_null(^"Visual")
 	if vis and o.has("visual"):
 		vis.set_script(load(o.visual))
-		vis.set(&"idle_anim", &"Sword_Idle")
+		if not o.get("crossbow", false):
+			vis.set(&"idle_anim", &"Sword_Idle")
 	if vis and o.has("outfit"):
 		vis.set(&"outfit", load(BD % o.outfit))
 		var others: Array[PackedScene] = []

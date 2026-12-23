@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_d6881"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_8m5og"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_tt6pq"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_7hnfe"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="5_uxshu"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_chausses.tres" id="6_jd7gh"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="7_lv40r"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="8_1pv7v"]
+[ext_resource type="Resource" path="res://data/items/materials/item_crossbow_bolts.tres" id="9_4k5sp"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_gfbub"]
+
+[sub_resource type="Resource" id="Resource_j81go"]
+script = ExtResource("2_8m5og")
+item = ExtResource("3_tt6pq")
+chance = 0.12
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_vyhph"]
+script = ExtResource("2_8m5og")
+item = ExtResource("4_7hnfe")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_mworp"]
+script = ExtResource("2_8m5og")
+item = ExtResource("7_lv40r")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_turv2"]
+script = ExtResource("2_8m5og")
+item = ExtResource("8_1pv7v")
+chance = 0.2
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_5h40b"]
+script = ExtResource("2_8m5og")
+item = ExtResource("9_4k5sp")
+chance = 0.25
+count = Vector2i(3, 8)
+rarity = 0
+
+[resource]
+script = ExtResource("10_gfbub")
+enemy_id = &"enemy_wh_crossbowman"
+chest = ExtResource("1_d6881")
+hands = ExtResource("5_uxshu")
+legs = ExtResource("6_jd7gh")
+item_level = Vector2i(13, 18)
+materials = Array[ExtResource("2_8m5og")]([SubResource("Resource_mworp"), SubResource("Resource_turv2"), SubResource("Resource_5h40b")])
+consumables = Array[ExtResource("2_8m5og")]([SubResource("Resource_j81go"), SubResource("Resource_vyhph")])
+coins = Vector2i(32, 68)
+souls = Vector2i(60, 105)

@@ -173,3 +173,20 @@ Owner's decisions are in `ENEMIES_AND_LORE_PLAN.md` section 8 and `WORLD_BIBLE.m
   test walks into the map's edge wall). `tests/f9_travel_check.gd` is out of date (it still expects the Mire as
   its own map) and times out, before and after this change. Pictures: `tests/visual_vale_way_in.gd`.
 
+## 2026-12-23: enemies round 2, the hunters (owner: "Start round 2")
+- **Witch-Hunter** (`enemy_wh_hunter`, level 16, 380 health, sword and shield, the Zealot's moves, hardest blow 55) and **Hunter
+  Crossbowman** (`enemy_wh_crossbowman`, level 16, 270 health, bolt 35). White Knights faction. Made by
+  `tools/make_zone_enemies.gd -- vale` (writes only the Vale's files). Loot: the Knights' gear at item level 13-18.
+- **Look:** `witch_hunter_model.gd` puts a long torn cloak and a tall wide hat (`witch_hunter_gear.gd`, baked by
+  `tools/build_witch_hunter_gear.gd`, 1,800 triangles) over the White Knight, and darkens his kit and shield. The hat and cloak
+  don't drop: there are no such items yet.
+- **Posts** (`POSTS` in `witch_hunter_play.gd`, 12 of them): gate 2 hunters and 1 crossbowman on the wall; Marshwatch 3 and 2 on
+  the hut's gallery; town 6-8 (road guards, pyre, Hall, a walking pair) and 2 crossbowmen (one on a house stair). 16-18 in all.
+  From his post nobody can see the arrival or a shrine. Resting brings them back. Far-off ones sleep (EnemySleep).
+- **Checks:** new `vale_hunters_check` (posts, height, line of sight, shooting, a fight, rest, patrol) PASS; `net_vale_check` now also
+  checks that a friend sees all the hunters, PASS; `vale_travel_check`, `zone_travel_check`, `enemy_check`, `posts_check`,
+  `enemy_loot_check` PASS. `combat_check` failed 3 combo-timing lines with three tests running at once and passed alone.
+  3-player `run_net_check.ps1`: 21 pass lines, none failed.
+- **Pictures:** `visual_vale_hunters` (posts in the valley, 96-144 FPS, 117 average in a town fight) and `visual_witch_hunter_look`.
+- `KINGDOM_TEST_PORT` gives a check its own port, so several can run side by side (never 31415).
+- Not done: a playtest by hand at level 15+ (the numbers are a first guess); pictures for the game wiki.

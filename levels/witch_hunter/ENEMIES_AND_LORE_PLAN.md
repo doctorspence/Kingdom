@@ -146,7 +146,8 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 
 1. **DONE 2026-12-20 (WORK_LOG.md). Hook the zone into the game:** walk east out of the Sallow Mire into the valley's west edge, the four shrines,
    the zone at the hardest fighting skill (enemy levels come with the enemies in round 2). Keep the debug button.
-2. **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
+2. **DONE 2026-12-23 (WORK_LOG.md): both kinds, at the gate, Marshwatch and the town, with the cloak and hat.** Not placed yet, and
+   not in any round below: the Pyre-keepers, the Bell-ringer, and the Handlers with their hounds (section 4). **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
    Marshwatch, using today's looks. Then the cloak-and-hat look.
 3. **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
 4. **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.

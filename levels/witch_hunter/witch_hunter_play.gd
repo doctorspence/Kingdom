@@ -20,8 +20,29 @@ const WEST_EXIT := Vector2(2.2, 133)
 ## map x, y and the map point it faces), so the tree planting keeps clear of them too.
 const SHRINE_SCENE := preload("res://game/world/shrine.tscn")
 const EXIT_SCRIPT := preload("res://game/world/zone_exit.gd")
-## Every enemy the game has (the next rounds place them here; joining friends need the list).
+## Every enemy the game has (joining friends need the list).
 const ENEMY_DIR := "res://game/enemies/"
+## Who stands where (ENEMIES_AND_LORE_PLAN.md section 4). Map metres; "look" is the map point they
+## face. up: metres over the ground, for a man posted on a wall, gallery or stair (he stays there).
+## patrol: map points walked in turn. Nobody can see the arrival or a shrine from his post.
+const POSTS := [
+	# Southern Exit: the far gate, held from the inside.
+	{"node": "GateGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(180.2, 13.5), "look": Vector2(178, 30), "post": "watch"},
+	{"node": "GateWallBow", "who": "wh_crossbowman", "at": Vector2(168.5, 4.5), "up": 6.5, "look": Vector2(174, 30)},
+	# Marshwatch: the watch over the west track and the mire road.
+	{"node": "MarshYard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(36.5, 100.5), "look": Vector2(46, 94)},
+	{"node": "MarshRoad", "who": "wh_hunter", "at": Vector2(47.5, 95.5), "look": Vector2(56, 90), "post": "watch"},
+	{"node": "MarshBowTrack", "who": "wh_crossbowman", "at": Vector2(31.0, 110.6), "up": 3.2, "look": Vector2(50, 114)},
+	{"node": "MarshBowRoad", "who": "wh_crossbowman", "at": Vector2(25.6, 104.2), "up": 3.2, "look": Vector2(40, 88)},
+	# The hunters' town.
+	{"node": "TownGate", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(110.8, 143), "look": Vector2(112, 125), "post": "watch"},
+	{"node": "TownPyre", "who": "wh_hunter", "count": Vector2(1, 2), "at": Vector2(97, 184), "look": Vector2(93, 188.5)},
+	{"node": "TownHall", "who": "wh_hunter", "count": Vector2(1, 2), "at": Vector2(116, 185.6), "look": Vector2(112, 172), "post": "watch"},
+	{"node": "TownPatrol", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(108, 171), "look": Vector2(110, 167),
+			"patrol": [Vector2(108, 171), Vector2(113, 164), Vector2(118, 158), Vector2(127, 154), Vector2(135, 156)]},
+	{"node": "TownStairBow", "who": "wh_crossbowman", "at": Vector2(136, 164.3), "up": 3.95, "look": Vector2(126, 156)},
+	{"node": "TownSquareBow", "who": "wh_crossbowman", "at": Vector2(108.3, 184), "look": Vector2(105, 172), "post": "watch"},
+]
 
 
 func _enter_tree() -> void:
@@ -97,6 +118,42 @@ func _add_zone_nodes(zone: ZoneTerrain) -> void:
 		shrine.set(&"shrine_id", StringName(s.id))
 		places.add_child(shrine)
 		shrine.global_transform = _facing(Vector2(s.x, s.y), Vector2(s.face[0], s.face[1]), 0.0)
+	_add_enemies(enemies)
+
+
+## The spawn points, and the director that fills them (on the host, and again when someone rests).
+func _add_enemies(enemies: Node3D) -> void:
+	var points := Node3D.new()
+	points.name = "EnemyPosts"
+	add_child(points)
+	for d: Dictionary in POSTS:
+		var sp := SpawnPoint.new()
+		sp.name = d.node
+		var table := SpawnTable.new()
+		table.scenes = [load(ENEMY_DIR + String(d.who) + ".tscn")] as Array[PackedScene]
+		table.weights = PackedFloat32Array([1.0])
+		table.counts = PackedVector2Array([d.get("count", Vector2(1, 1))])
+		sp.table = table
+		sp.radius = 2.0
+		sp.post = d.get("post", "auto")
+		var up: float = d.get("up", 0.0)
+		if up > 0.0:
+			sp.perch = true
+			sp.snap_to_terrain = false
+		points.add_child(sp)
+		sp.global_transform = _facing(d.at, d.look, up + 0.1, true)
+		var route := PackedVector3Array()
+		for q: Vector2 in d.get("patrol", []):
+			route.append(sp.global_transform.affine_inverse() * _world(q, 0.05))
+		sp.patrol = route
+	var director := SpawnDirector.new()
+	director.name = "SpawnDirector"
+	director.enemies_root = enemies
+	director.terrain = _terrain
+	add_child(director)
+	var sleep := EnemySleep.new()
+	sleep.name = "EnemySleep"
+	add_child(sleep)
 
 
 var _terrain: ZoneTerrain
