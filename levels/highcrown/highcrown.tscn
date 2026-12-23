@@ -1793,6 +1793,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 6.05, 81)
 script = ExtResource("67_5a4ca")
 table = ExtResource("68_a0dqj")
 chest_name = "Warden's Strongbox"
+style = 3
 
 [node name="ChestGranaryRoof" type="Node3D" parent="." unique_id=1621692869]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -126.3, 20.45, 6)
@@ -1805,12 +1806,14 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -28.
 script = ExtResource("67_5a4ca")
 table = ExtResource("69_jderh")
 chest_name = "Sealed Records"
+style = 4
 
 [node name="ChestCrown" type="Node3D" parent="." unique_id=1335919847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 78.05, -76)
 script = ExtResource("67_5a4ca")
 table = ExtResource("69_jderh")
 chest_name = "Crown Chest"
+style = 3
 
 [node name="ChestGallery" type="Node3D" parent="." unique_id=460634146]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11.5, 35.05, -31.5)
@@ -1823,36 +1826,42 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 24.05, -24)
 script = ExtResource("67_5a4ca")
 table = ExtResource("68_a0dqj")
 chest_name = "Commandery Strongbox"
+style = 3
 
 [node name="ChestHerald" type="Node3D" parent="." unique_id=1519150548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.6, 24.05, -55)
 script = ExtResource("67_5a4ca")
 table = ExtResource("69_jderh")
 chest_name = "Herald's Coffer"
+style = 3
 
 [node name="ChestCensor" type="Node3D" parent="." unique_id=1429043702]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 30.05, -74.3)
 script = ExtResource("67_5a4ca")
 table = ExtResource("70_yuo3e")
 chest_name = "Censor's Papers"
+style = 4
 
 [node name="ChestGaol" type="Node3D" parent="." unique_id=1191118622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, -5.95, -16)
 script = ExtResource("67_5a4ca")
 table = ExtResource("71_f2wed")
 chest_name = "Gaol Chest"
+style = 2
 
 [node name="ChestOssuary" type="Node3D" parent="." unique_id=997642427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.6, -5.95, -37)
 script = ExtResource("67_5a4ca")
 table = ExtResource("72_rw0jp")
 chest_name = "Ossuary Reliquary"
+style = 4
 
 [node name="ChestMidden" type="Node3D" parent="." unique_id=923554315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -127, 8.05, -95)
 script = ExtResource("67_5a4ca")
 table = ExtResource("68_a0dqj")
 chest_name = "Midden Chest"
+style = 2
 
 [node name="ChestGorgeTower" type="Node3D" parent="." unique_id=1654749146]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 34.05, 29)

@@ -19,14 +19,21 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   Title locked cards are suggestions until the owner picks. Finished videos and the channel strategy live in
   `F:\Kingdom-YouTube` (`CHANNEL_STRATEGY.md`: one channel, no AI talk, no "I/me/my" in titles).
 
+- **Realistic wood on the chests (2026-12-23, owner asked in chat: "make the wood more real and photorealistic"):** the
+  loot chests' oak is no longer hand-painted (an exception to DESIGN.md 12.1, chests only). `chest_oak.gdshader` builds on
+  the photo scan in `assets/textures/wood` (grain along each board, knots, drying cracks, end-grain rings, worn edges,
+  damp feet, flaking paint on the ark); `chest_carve.gdshader` draws the carving as cut grooves; class `Oak` in
+  `chest_models.gd` gives every board its grain and edges. The insides are really hollow. Cost: about 0.1-0.5 ms of
+  graphics time close up. The iron is unchanged. Pictures: `visual_chests`, or `visual_chests highcrown` / `tithelands`
+  for the chests where they stand.
 - **New 12th-century chests (2026-12-20, owner asked in chat: "make new and better chests in the game, make them like
   12th century"):** every loot chest now uses one of four period chest types from `game/world/chest_models.gd`: a
   plank-and-stile chest (uprights that are also the feet, chip-carved six-petal roses and arcading, strap hinges with
   curled ends), a dug-out chest (one hollowed oak log, wrapped iron bands, two locks), an iron-bound coffer (iron straps
   ending in ram's-horn scrolls, studs, three hasps and three locks) and a gabled ark (house-shaped lid, faded red-ochre
   boards, iron ridge). `LootChest.style` picks one (Auto = dug-out in the Gullet, plank-and-stile elsewhere); in
-  Highcrown the Smuggler's and Sunken chests are dug-outs, the two Coffers are iron-bound, the Reliquary Vault is the
-  ark. The lid now swings open instead of snapping (it used to open downward into the box). Pictures:
+  Highcrown (20 chests) the Smuggler's, Sunken, Gaol and Midden chests are dug-outs; the Coffers, Strongboxes and Crown
+  Chest are iron-bound; the Reliquary Vault, Ossuary Reliquary, Sealed Records and Censor's Papers are arks. The lid now swings open instead of snapping (it used to open downward into the box). Pictures:
   `visual_chests` (how to run is at the top of the file). The decorative, non-opening chests in Highcrown's rooms
   (`castle_dressing.gd`) are still the old plain boxes.
 - **Real blood and dismemberment (2026-12-17, owner asked in chat):** `game/combat/gore/`. The hit
