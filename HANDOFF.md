@@ -12,6 +12,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Aged oak and iron across the world (2026-12-25, owner asked in chat: "do all of that in order"):** the chests' look
+  is now on doors, gates, Highcrown's furniture, carts, crates, the Gullet's timbers, the hideout props and the White
+  Knights Outpost. It is baked into ordinary textures (`tools/paint_aged_textures.gd` -> `assets/textures_aged/` and the
+  Outpost's oak/iron PNGs), so changing the look means re-running that tool; the common wood materials' `albedo_color`
+  sets how dark it reads. Highcrown's decorative chests and the hideout's two prop chests are now the real chest models
+  (`tools/build_decor_chests.gd`; run it again after `export_hideout.gd`). Houses, stone and ground are unchanged; the
+  Herald's strongbox is still plain boxes. The Witch Hunter zone shares the common wood, so it changed too. Pictures:
+  `visual_aged highcrown` / `tithelands`.
 - **Game wiki improved (2026-12-23, owner asked in chat):** new **Items** pages (all 88 items with icon, numbers and every place
   they come from; a tick box lists the ones no monster, chest or merchant is set to give), true drop chances on every monster
   (worked out like `ItemDB.roll_enemy`, now with the bosses' special drops and the White Knights' different looks), the chests

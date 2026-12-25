@@ -80,7 +80,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/gullet_timbers.gd", layout.resource_path], [tk, name])
 
 
 func _build() -> void:

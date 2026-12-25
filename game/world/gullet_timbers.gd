@@ -69,7 +69,7 @@ class Batch:
 			&"wood":
 				m.normal_enabled = true
 				m.albedo_texture = load("res://assets/textures_aged/oak/color.png")
-				m.albedo_color = Color(2.0, 1.95, 1.9)   # the vertex colours were chosen for a paler texture
+				m.albedo_color = Color(1.15, 1.35, 1.6)   # holds the old grey-brown: the texture itself is warmer
 				m.normal_texture = load("res://assets/textures_aged/oak/normal.png")
 				m.normal_scale = 0.9
 				m.uv1_triplanar = true

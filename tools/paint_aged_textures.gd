@@ -31,8 +31,8 @@ func _initialize() -> void:
 	_save(_wood_normal(true), DST + "planks/normal.png")
 	_save(_iron(), DST + "iron/color.png")
 	# The Outpost's materials multiply nothing, so its two oaks carry their own tone.
-	_save(_wood(true, Color(0.9, 0.84, 0.8)), OUTPOST + "oak_stained.png")
-	_save(_wood(true, Color(1.18, 1.18, 1.18)), OUTPOST + "oak_weathered.png")
+	_save(_wood(false, Color(0.9, 0.84, 0.8)), OUTPOST + "oak_stained.png")
+	_save(_wood(false, Color(1.18, 1.18, 1.18)), OUTPOST + "oak_weathered.png")
 	_save(_iron(), OUTPOST + "iron.png")
 	quit()
 

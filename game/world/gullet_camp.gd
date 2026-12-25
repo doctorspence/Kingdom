@@ -580,7 +580,7 @@ func _worn_wood() -> StandardMaterial3D:
 	if _worn_mat == null:
 		_worn_mat = (TIMBERS.Batch.material(&"wood") as StandardMaterial3D).duplicate() as StandardMaterial3D
 		_worn_mat.vertex_color_use_as_albedo = false
-		_worn_mat.albedo_color = Color(1.5, 1.4, 1.3)
+		_worn_mat.albedo_color = Color(0.8, 0.9, 1.05)
 	return _worn_mat
 
 
