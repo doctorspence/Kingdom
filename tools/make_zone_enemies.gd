@@ -233,6 +233,14 @@ func _vale() -> void:
 		d.phase2_tint = Color(0.75, 1.0, 0.75)
 		d.leash_range = 34.0
 		d.aggro_range = 16.0)
+	# ---- round 5: the chapter's master, over the sealed undercroft in the Abbey ----
+	_loot("loot_vale_boss", 1.0, Vector2i(2, 3), Vector2i(18, 21), Vector2i(500, 800), Vector2i(900, 1300))
+	_enemy("wh_witchfinder", ED + "enemy_wk_cleanser.tres", EN + "wk_cleanser.tscn", {
+		"display_name": "The Witchfinder", "max_health": 5600.0, "level": 20, "armor": 60.0, "xp": 9000,
+		"loot": "loot_vale_boss", "poise": 380.0, "scale": 1.3, "dmg": 2.3, "combo_chance": 0.45, "delay_chance": 0.4,
+		"block_chance": 0.0, "walk_speed": 1.5, "run_speed": 4.4, "perception": 1.3,
+		"visual": look, "outfit_scene": wh + "WH_finder.scn", "weapon": W + "Swords/steel_sword.scn",
+	}, _witchfinder_moves)
 
 
 func _factions(zealot: String) -> void:
@@ -413,6 +421,44 @@ func _headsman_charge(d: EnemyData) -> void:
 	a.min_use_distance = 4.0
 	a.max_use_distance = 7.5
 	d.attacks.append(a)
+
+
+## The Witchfinder: sword and torch, a lunge, blackthorn stakes thrown at anyone who keeps away;
+## at half health he calls two of his hunters and burns the floor around him.
+func _witchfinder_moves(d: EnemyData) -> void:
+	var overhead: AttackData = d.attacks[2]
+	_headsman_charge(d)
+	var lunge: AttackData = d.attacks[d.attacks.size() - 1]
+	lunge.display_name = "Judgement (parryable lunge)"
+	lunge.fire_radius = 0.0
+	var stake: AttackData = overhead.duplicate()
+	stake.display_name = "Blackthorn stake (blockable, not parryable)"
+	stake.anim = &"Spell_Simple_Shoot"
+	stake.recovery_anim = &""
+	stake.anim_speed = 0.8
+	stake.windup_until = 0.2
+	stake.windup_speed_mult = 0.45
+	stake.hit_start = 0.24
+	stake.hit_end = 0.34
+	stake.end_time = 1.0
+	stake.track_until = 0.22
+	stake.telegraph_time = 0.1
+	stake.base_damage = 42.0
+	stake.base_poise_damage = 20.0
+	stake.lunge_distance = 0.0
+	stake.parryable = false
+	stake.projectile_speed = 26.0
+	stake.projectile_range = 40.0
+	stake.min_use_distance = 6.0
+	stake.max_use_distance = 24.0
+	stake.weight = 1.2
+	d.attacks.append(stake)
+	d.far_attacks = true
+	_make_boss(d, &"vale_witchfinder_killed", "Burn them all!", "wh_hunter", 2, [])
+	var tmp := EnemyData.new()
+	tmp.attacks = [overhead] as Array[AttackData]
+	_fire_slam(tmp, "The pyre (unblockable, burning ground)", 85.0)
+	d.phase2_attacks.append(tmp.attacks[1])
 
 
 ## A close-range slam that leaves burning ground (casters' answer to being rushed).

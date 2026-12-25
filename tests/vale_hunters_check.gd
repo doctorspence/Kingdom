@@ -59,6 +59,9 @@ func _run() -> void:
 			await _mother_test(p, points["CovenMother"])
 			await _fight_test(p, points["MarshRoad"], scene)
 		return _end()
+	if "finder" in OS.get_cmdline_user_args():
+		await _finder_test(p, points["Witchfinder"], scene)
+		return _end()
 	if "coven" in OS.get_cmdline_user_args():
 		await _cast_test(p, points["WoodCircle"])
 		await _cast_test(p, points["WoodClearing"])
@@ -71,6 +74,7 @@ func _run() -> void:
 	# The patrol moves along its road (the player close enough to keep it awake, but hidden).
 	await _patrol_test(p, points["TownPatrol"])
 	await _mother_test(p, points["CovenMother"])
+	await _finder_test(p, points["Witchfinder"], scene)
 	_end()
 
 
@@ -198,6 +202,75 @@ func _mother_test(p: Player, sp: SpawnPoint) -> void:
 	_ok(hounds.call() >= before + 2, "...and calls two hounds at half health")
 	await _go_away(p)
 	await _secs(4.0)
+
+
+## The Witchfinder: he waits until you are in the church, the mist shuts all four doorways, he throws
+## stakes from afar, calls two hunters at half health, and his death opens the way down for good.
+func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
+	var e: Enemy = sp.spawned[0]
+	var mist := scene.get_children().filter(func(n: Node) -> bool: return n is FogGate)
+	var way_down := scene.get_node(^"SealedUndercroft")
+	var room := scene.get_node(^"AbbeyArena") as BossRoom
+	_ok(mist.size() == 4, "4 mist gates")
+	_ok(room.contains(e.global_position), "the Witchfinder stands in his arena")
+	_ok(not way_down.is_open(), "the way down is sealed")
+	var floor_y := e.global_position.y + 0.1
+	_stand(p, Vector3(3.0, floor_y + 0.1, -93.0))  # outside the west door
+	await _secs(2.5)
+	_ok(not e.is_fighting() and not room.contains(p.global_position), "he leaves a player outside the west door alone")
+	_ok(not room.contains(room.pile_point()), "a death pile waits outside the door")
+	# In through the west door by hand.
+	var west: FogGate = mist[0]
+	west.interact(p)
+	_ok(room.contains(p.global_position), "the mist lets you in")
+	_stand(p, Vector3(31.0, floor_y + 0.1, -93.0))
+	var stake := false
+	var sealed := false
+	var until := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and not (stake and sealed):
+		await get_tree().physics_frame
+		_heal(p)
+		if e.global_position.distance_to(p.global_position) < 7.0:
+			_stand(p, Vector3(12.0 if p.global_position.x > 28.0 else 40.0, floor_y + 0.1, -93.0))
+		stake = stake or (e.state == Enemy.State.ATTACK and e._attack.attack != null and e._attack.attack.projectile_speed > 0.0)
+		sealed = sealed or mist.all(func(g: FogGate) -> bool: return g.is_sealed())
+	_ok(e.is_fighting() or stake, "he fights a player in the nave")
+	_ok(sealed, "the mist shuts all four ways")
+	_ok(stake, "he throws a stake at a player who keeps away")
+	var before := _near(e, &"enemy_wh_hunter")
+	e.health = e.max_health * 0.45
+	var hit := HitInfo.new()
+	hit.attacker = p
+	hit.damage = 5.0
+	hit.origin = p.global_position
+	e.receive_hit(hit)
+	until = Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < until and _near(e, &"enemy_wh_hunter") < before + 2:
+		await get_tree().physics_frame
+		_heal(p)
+	_ok(_near(e, &"enemy_wh_hunter") >= before + 2, "he calls two hunters at half health")
+	e._die()
+	await _secs(2.5)
+	_ok(way_down.is_open() and WorldState.get_flag(&"vale_witchfinder_killed", false), "his death opens the way down")
+	_ok(mist.all(func(g: FogGate) -> bool: return not g.is_sealed()), "the mist opens again")
+	for x: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if x.is_fighting():
+			x._die()
+	await _go_away(p)
+	scene.get_node(^"SpawnDirector").on_rest()
+	await _secs(1.5)
+	_ok(sp.spawned.filter(func(x) -> bool: return is_instance_valid(x)).size() == 1 and way_down.is_open(), "he is back after a rest; the way down stays open")
+
+
+func _stand(p: Player, at: Vector3) -> void:
+	_heal(p)
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+
+
+func _near(e: Enemy, id: StringName) -> int:
+	return get_tree().get_nodes_in_group(&"enemies").filter(func(x: Enemy) -> bool:
+		return x.data.id == id and x.global_position.distance_to(e.global_position) < 14.0).size()
 
 
 func _put(p: Player, at: Vector3) -> void:

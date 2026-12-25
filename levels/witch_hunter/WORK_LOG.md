@@ -232,3 +232,15 @@ reference pictures (used for mood only; the designs are our own).
 - **Checks:** `vale_hunters_check` (now also the Coven Mother's fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
   `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. One earlier run on a very busy computer had the
   hunter fight fail once; the same order then passed three times in a row. Not playtested by hand.
+
+## 2026-12-25: enemies round 5, the Witchfinder
+- **The boss** (`enemy_wh_witchfinder`, level 20, 5,600 health, +80% per extra player): `WH_finder.scn` (19,500 triangles). Moves: three-hit
+  combo, bash, overhead, torch sweep (burning ground), a lunge from 4-7.5 m, blackthorn stakes from 6-24 m; at half health two
+  Witch-Hunters come and he adds a pyre slam. `EnemyData.far_attacks` (new, off for everyone else) lets him use the long moves on the way in.
+- **The arena:** the whole Abbey church (`ARENA`, `ARENA_GATES` in `witch_hunter_play.gd`): a BossRoom and four FogGates, in the west,
+  cloister, aisle and transept doors. A flood fill of the walkable floor found no fifth way in. A death pile waits outside the west door.
+- **The sealed undercroft** (`sealed_undercroft.gd`, map 229.4, 273): chained oak leaves; opens for good on `vale_witchfinder_killed`.
+  The stair ends in the dark: the dungeon isn't built, and what lies below stays OPEN. He returns when you rest, like the other bosses.
+- **Checks:** `vale_hunters_check` (now the whole boss fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. Damage and health are a first guess: not
+  playtested by hand, and the boss fight itself was not tested with a friend.

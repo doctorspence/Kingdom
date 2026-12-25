@@ -25,6 +25,16 @@ const ENEMY_DIR := "res://game/enemies/"
 ## Who stands where (ENEMIES_AND_LORE_PLAN.md section 4). Map metres; "look" is the map point they
 ## face. up: metres over the ground, for a man posted on a wall, gallery or stair (he stays there).
 ## patrol: map points walked in turn. chance: how often anyone is there at all (rares; rolled again at each rest). Nobody can see the arrival or a shrine from his post.
+## The Abbey church is the Witchfinder's arena (map metres: centre, size).
+const ARENA := [Vector2(210.0, 273.0), Vector2(49.0, 24.0)]
+## Its four ways in, shut by mist while he fights: map x, y, width, height, the way in (map direction).
+const ARENA_GATES := [
+	[187.5, 273.0, 3.4, 6.1, Vector2(1, 0)], [214.0, 278.1, 2.6, 4.9, Vector2(0, -1)],
+	[203.25, 264.0, 2.2, 4.4, Vector2(0, 1)], [223.5, 262.9, 2.4, 4.8, Vector2(0, 1)],
+]
+## The sealed way down to the undercroft, before the high altar; his death opens it.
+const UNDERCROFT := Vector2(229.4, 273.0)
+
 const POSTS := [
 	# Southern Exit: the far gate, held from the inside.
 	{"node": "GateGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(180.2, 13.5), "look": Vector2(178, 30), "post": "watch"},
@@ -64,6 +74,8 @@ const POSTS := [
 	{"node": "CovenMother", "who": "vale_mother", "at": Vector2(307, 262), "look": Vector2(300, 250), "post": "watch"},
 	# The Hollow: hounds at the water.
 	{"node": "HollowPack", "who": "vale_hound", "count": Vector2(3, 3), "at": Vector2(205, 110), "look": Vector2(208, 104), "post": "watch"},
+	# The Witchfinder, under the bell tower, between the nave and the sealed way down.
+	{"node": "Witchfinder", "who": "wh_witchfinder", "at": Vector2(224.5, 273), "look": Vector2(200, 273), "lift": 0.25, "post": "watch"},
 	# The rare lords: 12% each time the zone fills.
 	{"node": "HallInquisitor", "who": "wh_inquisitor", "chance": 0.12, "at": Vector2(113.0, 182.5), "look": Vector2(110, 172), "post": "watch"},
 	{"node": "KeepTemplar", "who": "wh_templar", "chance": 0.12, "at": Vector2(306, 316), "look": Vector2(296, 306), "post": "watch"},
@@ -183,15 +195,16 @@ func _add_enemies(enemies: Node3D) -> void:
 		sp.radius = 2.0
 		sp.post = d.get("post", "auto")
 		var up: float = d.get("up", 0.0)
-		if up > 0.0:
-			sp.perch = true
+		if up > 0.0 or d.has("lift"):  # "lift": on a built floor, a little above the land
+			sp.perch = up > 0.0
 			sp.snap_to_terrain = false
 		points.add_child(sp)
-		sp.global_transform = _facing(d.at, d.look, up + 0.1, true)
+		sp.global_transform = _facing(d.at, d.look, up + d.get("lift", 0.0) + 0.1, true)
 		var route := PackedVector3Array()
 		for q: Vector2 in d.get("patrol", []):
 			route.append(sp.global_transform.affine_inverse() * _world(q, 0.05))
 		sp.patrol = route
+	_add_arena()
 	var director := SpawnDirector.new()
 	director.name = "SpawnDirector"
 	director.enemies_root = enemies
@@ -200,6 +213,34 @@ func _add_enemies(enemies: Node3D) -> void:
 	var sleep := EnemySleep.new()
 	sleep.name = "EnemySleep"
 	add_child(sleep)
+
+
+## The Abbey: the boss's room, the mist in its doorways, and the sealed undercroft.
+func _add_arena() -> void:
+	var room := BossRoom.new()
+	room.name = "AbbeyArena"
+	room.size = Vector3(ARENA[1].x, 24.0, ARENA[1].y)
+	add_child(room)
+	room.global_position = _world(ARENA[0], 6.0)
+	var door := Marker3D.new()  # a death pile waits outside the west door
+	door.name = "Door"
+	room.add_child(door)
+	door.global_position = _world(Vector2(183.0, 272.6), 0.2)
+	for i in ARENA_GATES.size():
+		var g: Array = ARENA_GATES[i]
+		var fog := FogGate.new()
+		fog.name = "AbbeyMist%d" % (i + 1)
+		fog.boss_id = &"enemy_wh_witchfinder"
+		fog.width = g[2]
+		fog.gate_height = g[3]
+		add_child(fog)
+		var at := Vector2(g[0], g[1])
+		fog.global_transform = _facing(at, at + (g[4] as Vector2), 0.0, true)
+	var seal := StaticBody3D.new()
+	seal.name = "SealedUndercroft"
+	seal.set_script(preload("res://levels/witch_hunter/sealed_undercroft.gd"))
+	add_child(seal)
+	seal.global_position = _world(UNDERCROFT, 0.2)
 
 
 var _terrain: ZoneTerrain

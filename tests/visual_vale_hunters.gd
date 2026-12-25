@@ -9,6 +9,12 @@ const VIEWS := [
 	["marsh_gallery", 38.0, 118.0, 3.0, 30.5, 110.0, 4.0],
 	["gate", 174.0, 24.0, 2.4, 180.0, 8.0, 2.5],
 	["gate_wall", 170.0, 17.0, 3.0, 168.5, 4.5, 7.0],
+	["witchfinder", 212.0, 273.0, 2.4, 224.5, 273.0, 1.9],
+	["undercroft", 226.3, 270.4, 2.6, 229.6, 273.2, 0.6],
+	["abbey_mist_north", 212.0, 281.5, 2.2, 214.0, 278.2, 1.9],
+	["abbey_mist_aisle", 204.5, 260.0, 2.2, 203.2, 264.0, 1.9],
+	["abbey_mist_transept", 221.0, 258.8, 2.2, 223.5, 262.6, 2.0],
+	["abbey_mist", 180.0, 272.0, 2.2, 188.0, 273.0, 2.4],
 	["mother", 303.5, 254.5, 1.9, 307.5, 261.5, 1.7],
 	["keep_readers", 317.5, 313.5, 2.4, 309.0, 320.0, 1.0],
 	["keep_guard", 291.0, 303.0, 2.4, 300.0, 313.0, 1.3],
@@ -58,6 +64,9 @@ func _run() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 60
 	get_tree().current_scene.add_child(cam)
+	if "open" in args:  # the undercroft after the Witchfinder's death
+		WorldState.set_flag(&"vale_witchfinder_killed", true)
+		await _secs(2.0)
 	for v: Array in VIEWS:  # after the folder: "fight" for only the frame rate in town, or view names
 		if args.size() > 2 and not v[0] in args:
 			continue

@@ -161,7 +161,10 @@ The companion concept image illustrates the intended emotional range: a lone adv
   - Pictures: `docs/witch_hunter/`. What is in the vials is not decided (**OPEN**).
 - **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
 - **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.
-  The chapter's master, the Witchfinder, has no name yet.
+  The chapter's master, the Witchfinder, has no name yet; the game calls him "The Witchfinder".
+- **The Witchfinder: built 2026-12-25 from the approved plan.** He stands in the Abbey church under the bell tower, over a
+  chained and sealed way down before the high altar. All in black: the widest hat in the valley, a steel half-mask, a coat
+  lined dark red, the chapter's cross on iron. His death breaks the seal. What is below stays **OPEN**.
 - **PROPOSED:** the monks kept something under the Abbey that was disturbed a generation ago; the hunters keep and use
   the relics they seize, at the Old Keep (this would show the White Knights' established hypocrisy, section 6).
 - **OPEN:** what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the Hollow's

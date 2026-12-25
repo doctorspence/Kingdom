@@ -128,6 +128,9 @@ extends Resource
 @export var parry_poise_damage := 22.0
 ## Extra health per extra player in the arena (bosses: 0.8).
 @export var boss_health_per_player := 0.8
+## This boss also uses its long moves (lunges, thrown things) while it closes in, not only within
+## `attack_range`. Ordinary enemies always lunge; the older bosses keep to their reach.
+@export var far_attacks := false
 ## Flag set the first time it dies (opens shortcuts for good).
 @export var kill_flag := &""
 
