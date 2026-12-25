@@ -8,6 +8,10 @@ extends RefCounted
 ## Both carry the red cross small: they are the White Knights' own. Also their buckler and crossbow.
 ##  - "keeper": the pyre-keeper: a soot-black hood and mask, bare of badges, a scorched leather apron.
 ##  - "handler": the men behind the hunters (hounds, bell): a brown hood, a short waxed cape, a leash.
+##  - "scholar": the Old Keep's readers: plain grey robes and no badge at all (they hide what they are).
+##  - "inquisitor": the Inquisitor: a dark red robe under black, the chapter's seal on a chain.
+##  - "mother": the Coven Mother: antlers, a veil, layers of rotting shroud, bones on cords.
+##  - "finder": the Witchfinder: black from hat to boots, a steel half-mask, the iron tools of his trade.
 ## Built on the shared skeleton (white_knight.gd has its measurements) by tools/build_hunters.gd.
 
 const HMesh := preload("res://assets/characters/witch_hunter/hunter_mesh.gd")
@@ -93,6 +97,14 @@ static func build(kind: String, mats: Dictionary) -> Node3D:
 			_pyre_keeper(m)
 		"handler":
 			_handler(m)
+		"scholar":
+			_scholar(m)
+		"inquisitor":
+			_inquisitor(m)
+		"mother":
+			_coven_mother(m)
+		"finder":
+			_witchfinder(m)
 		_:
 			_helm_hunter(m)
 	return _scene("WH_" + kind, m, true)
@@ -1023,6 +1035,289 @@ static func _handler(m) -> void:
 			func(a: float) -> float: return 0.014 * sin(a * 7.0) - 0.05 * maxf(0.0, -sin(a)), {"seg": 70, "folds": 9.0, "phase": 1.1, "edge": wax * 1.45, "trim": wax * 1.3, "trim_r": 0.007})
 	var bq := WK._se(PI * 0.5 - 0.72, 0.312, 0.196, 0.22, 2.25)
 	_cross(m, Transform3D(WK._out_basis(PI * 0.5 - 0.72) * Basis(Vector3.RIGHT, -0.12), Vector3(bq.x, 1.425, bq.y)), 0.030, Color(0.70, 0.65, 0.55), LE)
+
+
+## A robe from the shoulders to the ankles.
+static func _robe(m, c: Color, hem_y: float, open_: float, hem: Callable, folds: float) -> void:
+	_coat_body(m, c, c * 0.8, [])
+	m.set_skin_fn(_coat_w)
+	var rows := []
+	for k in 10:
+		var t := k / 9.0
+		rows.append(_coat_row(lerpf(1.12, hem_y, t), 0.004 + 0.024 * t + 0.045 * t * t, open_ * t))
+	_drape(m, CL, c, rows, hem, {"seg": 72, "folds": folds, "edge": c * 0.7})
+
+
+## Wide sleeves hanging open at the wrist.
+static func _wide_sleeves(m, c: Color, mouth: float) -> void:
+	_arm_bones(m)
+	for s: float in [1.0, -1.0]:
+		WK._limb_tube(m, m.tint(CL, c), WK.ARM, s, -0.10, 0.90,
+				func(t: float) -> float: return lerpf(0.060, mouth, smoothstep(0.35, 0.90, t)) + 0.004 * sin(t * 34.0 + s), 16, 18)
+
+
+static func _scholar(m) -> void:
+	var grey := Color(0.31, 0.305, 0.29)
+	_face(m)
+	_scarf(m, grey * 0.85)
+	_hood(m, grey * 0.9)
+	_legs(m, grey * 0.5, Color(0.17, 0.14, 0.115))
+	_robe(m, grey, 0.16, 0.10, _ragged(0.012, 2.0), 9.0)
+	m.set_skin_fn(_torso_w)
+	var cord := Color(0.42, 0.36, 0.26)
+	for k in 2:
+		_coil(m, CL, cord, 1.115 - 0.026 * k, 0.190, 0.186, 0.170, 0.012, 0.010, 0.004, 28, 6, 0.05)
+	m.set_skin_fn(func(p: Vector3) -> Array: return WK._skirt_w(p, 0.0))
+	for s: float in [1.0, -1.0]:
+		var top := _coat_point(1.10, PI * 0.5 + 0.10 * s, 0.022)
+		m.tube(m.tint(CL, cord), [top, top + Vector3(0.012 * s, -0.17, 0.018), top + Vector3(0.020 * s, -0.36 - 0.03 * s, 0.030)], [0.007, 0.0065, 0.011], 5, true, true, true)
+	# a book chained to the belt, a ring of keys
+	_belt_bones(m, 1.0)
+	var bk := _coat_point(0.93, 0.62, 0.045)
+	var bb := WK._out_basis(0.62) * Basis(Vector3.BACK, 0.10)
+	m.box(m.tint(LE, Color(0.23, 0.10, 0.075)), bk, Vector3(0.150, 0.200, 0.055), bb)
+	m.box(m.tint(CL, Color(0.66, 0.60, 0.46)), bk + bb * Vector3(0.006, 0, 0), Vector3(0.150, 0.186, 0.040), bb)
+	for q: float in [-0.055, 0.055]:
+		m.box(m.tint(ST, BRASS * 0.7), bk + bb * Vector3(0.060, q, 0), Vector3(0.036, 0.018, 0.062), bb)
+	_chain(m, [_coat_point(1.09, 0.62, 0.030), bk + bb * Vector3(0, 0.10, 0)], IRON, 0.0075)
+	_belt_bones(m, -1.0)
+	_irons(m, PI - 0.4, 1.09)
+	_sleeves(m, CL, grey * 0.6, 0.003)
+	_wide_sleeves(m, grey * 0.97, 0.115)
+	m.tint(LE, Color(0.15, 0.115, 0.09))
+	m.tint(ST, IRON * 0.5)
+	_knight_part(WK.gauntlets, m, LE)
+	m.hang_fn(_cape_w)
+	_drape(m, CL, grey * 0.82, [[1.575, 0.116, 0.116, 0.128, 0.0, 0.0], [1.550, 0.165, 0.142, 0.154, 0.001, 0.0], [1.516, 0.220, 0.160, 0.172, 0.003, 0.0], [1.476, 0.266, 0.174, 0.188, 0.005, 0.0],
+			[1.430, 0.296, 0.184, 0.200, 0.008, 0.0], [1.375, 0.312, 0.191, 0.209, 0.012, 0.0]], func(a: float) -> float: return 0.008 * sin(a * 6.0) - 0.05 * pow(maxf(0.0, sin(a)), 6.0), {"seg": 60, "folds": 8.0, "edge": grey * 0.6})
+
+
+static func _inquisitor(m) -> void:
+	var red := Color(0.30, 0.060, 0.050)
+	var black := Color(0.115, 0.108, 0.105)
+	_face(m)
+	_scarf(m, black * 1.1)
+	_hood(m, black * 1.2)
+	_legs(m, black, Color(0.115, 0.085, 0.070))
+	_robe(m, red, 0.13, 0.08, _ragged(0.010, 3.0), 10.0)
+	# a black scapular down the front, hemmed in red
+	m.set_skin_fn(_coat_w)
+	var rows := []
+	for k in 8:
+		var t := k / 7.0
+		rows.append(_coat_row(lerpf(1.12, 0.30, t), 0.014 + 0.026 * t + 0.045 * t * t, 0.0))
+	_drape(m, CL, black, rows, _ragged(0.012, 6.0), {"seg": 16, "from": PI * 0.5 - 0.42, "to": PI * 0.5 + 0.42, "folds": 4.0, "edge": red * 1.4})
+	m.set_skin_fn(_torso_w)
+	_belt(m, func(_a: float) -> float: return 1.115, 0.036, 0.022, black * 1.7, PI * 0.5, 0.070)
+	_belt_bones(m, 1.0)
+	_irons(m, 0.45, 1.08)
+	_vials(m, 0.95, 1.05)
+	_belt_bones(m, -1.0)
+	var bk := _coat_point(0.93, PI - 0.45, 0.050)
+	var bb := WK._out_basis(PI - 0.45) * Basis(Vector3.BACK, -0.08)
+	m.box(m.tint(LE, black * 1.5), bk, Vector3(0.150, 0.200, 0.055), bb)
+	m.box(m.tint(CL, Color(0.62, 0.56, 0.43)), bk + bb * Vector3(-0.006, 0, 0), Vector3(0.150, 0.186, 0.040), bb)
+	_sleeves(m, LE, black * 1.15, 0.0035)
+	_wide_sleeves(m, red * 0.95, 0.120)
+	m.tint(LE, black * 0.9)
+	m.tint(ST, IRON * 0.8)
+	_knight_part(WK.gauntlets, m, LE)
+	m.hang_fn(_cloak_w)
+	_drape(m, CL, black * 0.95, [[1.50, 0.20, 0.13, 0.195, 0.0, 1.65], [1.38, 0.250, 0.15, 0.225, 0.006, 1.70], [1.20, 0.270, 0.17, 0.242, 0.012, 1.74], [1.0, 0.288, 0.19, 0.266, 0.018, 1.76],
+			[0.78, 0.304, 0.20, 0.296, 0.023, 1.78], [0.52, 0.324, 0.22, 0.334, 0.029, 1.78], [0.24, 0.342, 0.24, 0.368, 0.033, 1.78]], _ragged(0.022, 5.0), {"seg": 48, "folds": 10.0, "edge": red * 1.2, "trim": red * 1.2})
+	m.hang_fn(_cape_w)
+	_drape(m, CL, black, [[1.578, 0.118, 0.118, 0.130, 0.0, 0.0], [1.552, 0.168, 0.144, 0.156, 0.001, 0.04], [1.520, 0.224, 0.163, 0.176, 0.003, 0.08], [1.482, 0.272, 0.177, 0.192, 0.005, 0.12], [1.435, 0.306, 0.189, 0.206, 0.008, 0.17], [1.360, 0.326, 0.199, 0.218, 0.012, 0.25]],
+			func(a: float) -> float: return 0.006 * sin(a * 9.0) - 0.04 * maxf(0.0, -sin(a)), {"seg": 66, "folds": 8.0, "phase": 0.4, "edge": red * 1.4, "trim": red * 1.3, "trim_r": 0.006})
+	m.set_skin_fn(_torso_w)
+	var seal := Vector3(0.0, 1.405, 0.208)
+	for s: float in [1.0, -1.0]:
+		_chain(m, [Vector3(0.095 * s, 1.545, 0.150), Vector3(0.060 * s, 1.47, 0.196), seal + Vector3(0.006 * s, 0.050, 0.0)], IRON * 1.3, 0.0085)
+	_cross(m, Transform3D(Basis.IDENTITY, seal), 0.044, IRON * 1.3, ST)
+
+
+## One antler: a curved beam with tines, r = thickness at the root.
+static func _antler(m, s: float, root: Vector3, c: Color) -> void:
+	var beam := [root, root + Vector3(0.075 * s, 0.085, -0.045), root + Vector3(0.170 * s, 0.185, -0.055), root + Vector3(0.215 * s, 0.315, -0.010), root + Vector3(0.190 * s, 0.440, 0.055)]
+	m.tube(m.tint(LE, c), beam, [0.021, 0.018, 0.015, 0.011, 0.003], 7, true, true, true)
+	for t in [[1, Vector3(0.030 * s, 0.075, 0.105)], [2, Vector3(0.105 * s, 0.085, 0.060)], [2, Vector3(0.020 * s, 0.130, 0.085)], [3, Vector3(0.090 * s, 0.085, 0.020)]]:
+		var a: Vector3 = beam[t[0]]
+		var d: Vector3 = t[1]
+		m.tube(m.tint(LE, c * 1.1), [a, a + d * 0.55 + Vector3(0, -0.012, 0), a + d], [0.012, 0.009, 0.0025], 6, true, true, true)
+
+
+static func _coven_mother(m) -> void:
+	var rot := Color(0.165, 0.180, 0.125)
+	var black := Color(0.095, 0.095, 0.085)
+	var bone := Color(0.56, 0.51, 0.40)
+	_face(m)
+	_scarf(m, black * 1.3)
+	_hood(m, black * 1.3)
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	for s: float in [1.0, -1.0]:
+		_antler(m, s, Vector3(0.062 * s, 1.835, -0.010), Color(0.36, 0.30, 0.22))
+	# a crown of twisted roots, and grey hair hanging out from under it
+	for k in 3:
+		_coil(m, LE, Color(0.22, 0.17, 0.12) * (1.0 + 0.15 * k), 1.790 + 0.016 * k, 0.108, 0.124, 0.138, 0.011, 0.012 * (k - 1), 0.012 * (1 - k), 26, 5, 0.30)
+	_head_bones(m)
+	for i in 22:
+		var a := lerpf(-0.30, PI + 0.30, i / 21.0)
+		if absf(a - PI * 0.5) < 0.50:
+			continue
+		var q := WK._se(a, 0.106, 0.120, 0.134, 2.1)
+		var l := 0.30 + 0.10 * sin(i * 2.7)
+		m.tube(m.tint(CL, Color(0.42, 0.42, 0.38) * (0.8 + 0.2 * (i % 3))), [Vector3(q.x, 1.775, q.y), Vector3(q.x * 1.12, 1.66, q.y * 1.10), Vector3(q.x * 1.45, 1.775 - l, q.y * 1.35 + 0.02)], [0.009, 0.010, 0.003], 4, true)
+	# a strip of veil over the eyes and brow, thin and torn
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	_drape(m, CL, black, [[1.760, 0.100, 0.128, 0.13, 0.0, 0.0], [1.710, 0.098, 0.130, 0.13, 0.002, 0.0], [1.655, 0.092, 0.132, 0.13, 0.003, 0.0]],
+			_ragged(0.022, 7.0), {"seg": 18, "from": PI * 0.5 - 0.85, "to": PI * 0.5 + 0.85, "folds": 9.0, "edge": black * 0.7})
+	_legs(m, black, Color(0.12, 0.10, 0.08))
+	# shroud over shroud
+	_robe(m, black * 1.15, 0.08, 0.05, _ragged(0.045, 1.0), 12.0)
+	m.set_skin_fn(_coat_w)
+	for lay in [[0.30, 0.020, 1.00, 4.0], [0.58, 0.034, 1.25, 9.0]]:
+		var rows := []
+		for k in 7:
+			var t := k / 6.0
+			rows.append(_coat_row(lerpf(1.115, lay[0], t), 0.005 + 0.024 * t + 0.045 * t * t, 0.30 * t + 0.12, lay[1] * (0.4 + 0.6 * t)))
+		_drape(m, CL, rot * float(lay[2]), rows, _ragged(0.075, lay[3]), {"seg": 72, "folds": 11.0, "phase": lay[3], "edge": rot * 0.6})
+	# cords of bones round the waist and hanging down the front
+	m.set_skin_fn(_torso_w)
+	for k in 3:
+		_coil(m, CL, Color(0.30, 0.25, 0.17), 1.125 - 0.028 * k, 0.196, 0.192, 0.176, 0.010, 0.014 * k, 0.010 * (k - 1), 28, 5, 0.12)
+	m.set_skin_fn(func(p: Vector3) -> Array: return WK._skirt_w(p, 0.0))
+	for i in 7:
+		var a := PI * 0.5 + (i - 3) * 0.20
+		var top := _coat_point(1.075, a, 0.040)
+		var len_ := 0.12 + 0.09 * absf(sin(i * 1.9))
+		var out := WK._out_basis(a)
+		m.tube(m.tint(CL, Color(0.30, 0.25, 0.17)), [top, top + Vector3(0, -len_, 0) + out.z * 0.02], [0.0035, 0.0035], 4, false)
+		var p: Vector3 = top + Vector3(0, -len_ - 0.03, 0) + out.z * 0.02
+		if i == 3:
+			m.sphere(m.tint(LE, bone * 1.1), p, 0.042, 9, 6)
+			for s: float in [1.0, -1.0]:
+				m.sphere(m.tint(PL, Color(0.03, 0.025, 0.02)), p + out * Vector3(0.015 * s, 0.004, 0.034), 0.0115, 6, 4)
+			m.box(m.tint(LE, bone), p + out * Vector3(0, -0.038, 0.012), Vector3(0.036, 0.026, 0.040), out)
+		else:
+			m.lathe(m.tint(LE, bone * (0.9 + 0.1 * (i % 3))), Transform3D(out * Basis(Vector3.BACK, 0.2 * sin(i * 3.0)), p), [[0.011, -0.055], [0.013, -0.046], [0.006, -0.034], [0.006, 0.030], [0.012, 0.042], [0.009, 0.050]], 6, false)
+	_sleeves(m, CL, black * 1.2, 0.004)
+	_wide_sleeves(m, rot * 0.95, 0.135)
+	m.tint(LE, Color(0.20, 0.175, 0.135))
+	m.tint(ST, IRON * 0.35)
+	_knight_part(WK.gauntlets, m, LE)
+	# a mantle of moss and hide
+	m.hang_fn(_cloak_w)
+	_drape(m, CL, rot * 0.8, [[1.50, 0.20, 0.13, 0.195, 0.0, 1.55], [1.38, 0.250, 0.15, 0.225, 0.008, 1.60], [1.20, 0.272, 0.17, 0.244, 0.014, 1.65], [1.0, 0.290, 0.19, 0.268, 0.020, 1.68],
+			[0.78, 0.306, 0.20, 0.298, 0.026, 1.70], [0.52, 0.326, 0.22, 0.336, 0.033, 1.72], [0.26, 0.342, 0.24, 0.370, 0.038, 1.72]], _ragged(0.085, 5.0), {"seg": 48, "folds": 12.0, "edge": rot * 0.5})
+	m.hang_fn(_cape_w)
+	for lay in [[0.0, 1.0, 1.0], [0.055, 1.45, 5.0], [0.105, 0.85, 8.0]]:
+		var u: float = lay[0]
+		_drape(m, LE if u == 0.0 else CL, rot * float(lay[1]), [[1.578, 0.116, 0.116, 0.128, 0.0, 0.08], [1.550, 0.172 , 0.146, 0.160, 0.002, 0.10], [1.512, 0.232, 0.166, 0.180, 0.005, 0.12],
+				[1.468, 0.284, 0.180 , 0.196, 0.009, 0.15], [1.41, 0.314, 0.190, 0.210, 0.013, 0.20], [1.33 , 0.334 - u * 0.2, 0.200 - u * 0.2, 0.226, 0.018, 0.28]].slice(0, 6 - int(u * 20.0)),
+				_ragged(0.055, lay[2]), {"seg": 66, "folds": 10.0, "phase": lay[2], "edge": rot * 0.55})
+
+
+## A low flat-crowned hat with a brim as wide as his shoulders.
+static func _black_hat(m, c: Color) -> void:
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	var base := Vector3(0, 1.752, -0.004)
+	var tip := Basis(Vector3.RIGHT, deg_to_rad(-3.0)) * Basis(Vector3.BACK, deg_to_rad(3.0))
+	var ring_of := func(y: float, rx: float, rz: float, curl: float) -> PackedVector3Array:
+		var ring := PackedVector3Array()
+		for i in 44:
+			var a := TAU * i / 44.0
+			var dy := curl * (0.55 * absf(cos(a)) - 0.25 * absf(sin(a)) + 0.10 * sin(a * 3.0 + 0.6))
+			ring.append(base + tip * Vector3(cos(a) * rx, y + dy, sin(a) * rz))
+		return ring
+	var brim := []
+	for r in [[0.010, 0.102, 0.122, 0.0], [0.009, 0.165, 0.185, 0.012], [0.008, 0.225, 0.245, 0.045], [0.006, 0.282, 0.300, 0.095],
+			[0.0, 0.287, 0.305, 0.098], [-0.006, 0.281, 0.299, 0.095], [-0.004, 0.225, 0.245, 0.045], [-0.003, 0.165, 0.185, 0.012], [-0.003, 0.096, 0.114, 0.0]]:
+		brim.append(ring_of.call(r[0], r[1], r[2], r[3]))
+	for k in brim.size() - 1:
+		var up := k < 3
+		var cc := Vector3(0, base.y + (-1.0 if up else 1.0), 0)
+		m.loft(m.tint(LE, c if up else (c * 2.2 if k < 5 else c * 0.7)), [brim[k], brim[k + 1]], true, false, false, true, PackedVector3Array([cc, cc]))
+	var crown := []
+	for r in [[0.0, 0.103], [0.05, 0.102], [0.11, 0.098], [0.155, 0.095], [0.172, 0.090], [0.176, 0.076], [0.168, 0.050], [0.160, 0.010]]:
+		crown.append(ring_of.call(r[0], r[1], r[1] * 1.17, 0.0))
+	m.loft(m.tint(LE, c * 1.1), crown, true, false, true)
+	# the band, its buckle, one black feather
+	var band := [ring_of.call(0.014, 0.1055, 0.1235, 0.0), ring_of.call(0.050, 0.1050, 0.1228, 0.0)]
+	m.loft(m.tint(LE, Color(0.26, 0.055, 0.045)), band, false, false, false)
+	_buckle(m, base + tip * Vector3(0.0, 0.032, 0.126), PI * 0.5, 0.050, 0.044, IRON * 1.2)
+	var f0 := base + tip * Vector3(-0.098, 0.040, 0.030)
+	m.tube(m.tint(LE, c * 1.3), [f0, f0 + Vector3(-0.045, 0.075, -0.060), f0 + Vector3(-0.060, 0.110, -0.170), f0 + Vector3(-0.040, 0.085, -0.270)], [0.007, 0.024, 0.020, 0.003], 6, true, true, true, Vector2(0.25, 1.2))
+
+
+static func _witchfinder(m) -> void:
+	var black := Color(0.115, 0.108, 0.105)
+	var oxblood := Color(0.24, 0.050, 0.042)
+	var steel := Color(0.52, 0.51, 0.50)
+	_face(m)
+	# a steel mask over the lower face, riveted, with a grille to breathe
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	var mask := []
+	for r in [[1.680, 0.014, 0.014], [1.664, 0.018, 0.028], [1.642, 0.019, 0.034], [1.618, 0.019, 0.024], [1.594, 0.018, 0.014]]:
+		var ring := _head_ring(r[0], r[1])
+		ring[6].z += r[2]
+		ring[5].z += r[2] * 0.35
+		ring[7].z += r[2] * 0.35
+		mask.append(ring)
+	m.loft(m.tint(ST, steel), mask, true, false, false)
+	for k in 5:
+		var z: float = mask[2][6].z - 0.004 * absf(k - 2.0)
+		m.box(m.tint(PL, Color(0.012, 0.01, 0.01)), Vector3((k - 2) * 0.0105, 1.640, z + 0.001), Vector3(0.0042, 0.030, 0.006))
+	_scarf(m, oxblood)
+	_black_hat(m, black)
+	_legs(m, black * 1.1, Color(0.115, 0.085, 0.070))
+	_coat_body(m, black, oxblood * 0.9, [1.33, 1.265, 1.20])
+	# the coat: nearly to the ground, slit in front, lined dark red
+	m.set_skin_fn(_coat_w)
+	var coat := []
+	for k in 9:
+		var t := k / 8.0
+		coat.append(_coat_row(lerpf(1.12, 0.20, t), 0.003 + 0.024 * t, 0.04 + 0.52 * t))
+	_drape(m, LE, black, coat, _ragged(0.012, 2.0), {"seg": 76, "folds": 9.0, "trim": oxblood * 1.2, "edge": black * 1.7})
+	var lining := []
+	for k in 7:
+		var t := k / 6.0
+		lining.append(_coat_row(lerpf(1.08, 0.26, t), 0.003 + 0.022 * t, 0.06 + 0.54 * t, -0.012))
+	_drape(m, CL, oxblood, lining, _ragged(0.010, 2.0), {"seg": 60, "folds": 9.0})
+	# belts, needles, irons, the ledger of names
+	m.set_skin_fn(_torso_w)
+	_belt(m, func(_a: float) -> float: return 1.125, 0.034, 0.014, black * 1.7, PI * 0.5, 0.072)
+	_belt(m, func(a: float) -> float: return 1.050 - 0.040 * cos(a), 0.020, 0.022, black * 1.4, PI * 0.5 - 0.42, 0.05)
+	_sling(m, black * 1.6)
+	_belt_bones(m, 1.0)
+	_irons(m, 0.35, 1.045)
+	_stakes(m, 0.95, 0.985)
+	_belt_bones(m, -1.0)
+	_vials(m, PI * 0.5 + 0.66, 1.035)
+	var bk := _coat_point(0.93, PI - 0.25, 0.045)
+	var bb := WK._out_basis(PI - 0.25) * Basis(Vector3.BACK, -0.08)
+	m.box(m.tint(LE, oxblood * 0.8), bk, Vector3(0.140, 0.190, 0.050), bb)
+	m.box(m.tint(CL, Color(0.62, 0.56, 0.43)), bk + bb * Vector3(-0.006, 0, 0), Vector3(0.140, 0.176, 0.036), bb)
+	_sleeves(m, LE, black * 1.15, 0.0045)
+	_vambraces(m, ST, steel * 0.62)
+	m.tint(LE, black * 0.9)
+	m.tint(ST, steel * 0.62)
+	_knight_part(WK.gauntlets, m, ST)
+	# a high collar and two heavy capes
+	m.hang_fn(_cloak_w)
+	_drape(m, LE, black * 0.85, [[1.50, 0.20, 0.13, 0.195, 0.0, 1.70], [1.38, 0.250, 0.15, 0.225, 0.006, 1.75], [1.20, 0.270, 0.17, 0.242, 0.012, 1.80], [1.0, 0.286, 0.19, 0.264, 0.018, 1.82],
+			[0.78, 0.300, 0.20, 0.292, 0.023, 1.84], [0.52, 0.318, 0.22, 0.326, 0.029, 1.84], [0.27, 0.332, 0.24, 0.354, 0.033, 1.84]], _ragged(0.030, 5.0), {"seg": 48, "folds": 11.0, "edge": black * 1.6, "trim": black * 1.5})
+	m.hang_fn(_cape_w)
+	_drape(m, LE, black * 1.05, [[1.49, 0.240, 0.148, 0.160, 0.0, 0.0], [1.445, 0.278, 0.163, 0.177, 0.003, 0.05], [1.39, 0.302, 0.174, 0.190, 0.007, 0.14], [1.33, 0.318, 0.183, 0.200, 0.011, 0.24], [1.25, 0.332, 0.191, 0.210, 0.015, 0.36], [1.17, 0.344, 0.198, 0.220, 0.019, 0.48]],
+			func(a: float) -> float: return 0.008 * sin(a * 7.0) - 0.05 * maxf(0.0, -sin(a)), {"seg": 72, "folds": 9.0, "phase": 1.3, "edge": oxblood * 1.3, "trim": oxblood * 1.2, "trim_r": 0.006})
+	_drape(m, LE, black * 1.25, [[1.578, 0.118, 0.118, 0.130, 0.0, 0.0], [1.552, 0.168, 0.144, 0.156, 0.001, 0.04], [1.520, 0.224, 0.163, 0.176, 0.003, 0.08], [1.482, 0.272, 0.177, 0.192, 0.005, 0.12], [1.435, 0.306, 0.189, 0.206, 0.008, 0.18], [1.385, 0.324, 0.198, 0.217, 0.011, 0.25]],
+			func(a: float) -> float: return 0.006 * sin(a * 9.0), {"seg": 66, "folds": 8.0, "phase": 0.4, "edge": oxblood * 1.3, "trim": oxblood * 1.2, "trim_r": 0.006})
+	m.set_skin_fn(func(p: Vector3) -> Array: return _w({"spine_03": 0.7, "neck_01": 0.3}))
+	_drape(m, LE, black * 1.1, [[1.560, 0.120, 0.118, 0.130, 0.0, 0.62], [1.605, 0.124, 0.124, 0.140, 0.0, 0.72], [1.665, 0.138, 0.136, 0.158, 0.002, 0.92]], func(_a: float) -> float: return 0.0, {"seg": 30, "edge": oxblood * 1.3, "trim": black * 1.6})
+	# the seal: the red cross on iron, larger than any of his men's
+	m.set_skin_fn(_torso_w)
+	var seal := Vector3(0.0, 1.405, 0.208)
+	for s: float in [1.0, -1.0]:
+		_chain(m, [Vector3(0.095 * s, 1.545, 0.150), Vector3(0.060 * s, 1.47, 0.196), seal + Vector3(0.006 * s, 0.050, 0.0)], IRON * 1.3, 0.0085)
+	_cross(m, Transform3D(Basis.IDENTITY, seal), 0.052, IRON * 1.3, ST)
 
 
 # ------------------------------------------------------------------ what they hold

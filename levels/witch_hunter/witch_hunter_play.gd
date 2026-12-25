@@ -60,8 +60,31 @@ const POSTS := [
 	{"node": "WoodPack", "who": "vale_hound", "count": Vector2(2, 3), "at": Vector2(299, 226), "look": Vector2(307, 222),
 			"patrol": [Vector2(299, 226), Vector2(308, 220), Vector2(318, 227), Vector2(313, 236), Vector2(302, 233)]},
 	{"node": "WoodDeepPack", "who": "vale_hound", "count": Vector2(2, 3), "at": Vector2(322, 254), "look": Vector2(312, 250)},
+	# The deepest clearing: the Coven Mother, always there. She calls hounds at half health.
+	{"node": "CovenMother", "who": "vale_mother", "at": Vector2(307, 262), "look": Vector2(300, 250), "post": "watch"},
 	# The Hollow: hounds at the water.
 	{"node": "HollowPack", "who": "vale_hound", "count": Vector2(3, 3), "at": Vector2(205, 110), "look": Vector2(208, 104), "post": "watch"},
+	# The rare lords: 12% each time the zone fills.
+	{"node": "HallInquisitor", "who": "wh_inquisitor", "chance": 0.12, "at": Vector2(113.0, 182.5), "look": Vector2(110, 172), "post": "watch"},
+	{"node": "KeepTemplar", "who": "wh_templar", "chance": 0.12, "at": Vector2(306, 316), "look": Vector2(296, 306), "post": "watch"},
+	# The Old Keep: the "scholars" among what the hunters seized, and two hunters who make sure nobody asks.
+	{"node": "KeepReaders", "who": "wh_acolyte", "count": Vector2(3, 3), "at": Vector2(309, 320), "look": Vector2(303, 314)},
+	{"node": "KeepGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(299, 312), "look": Vector2(290, 300), "post": "watch"},
+	# Cemetery Hill: burying the burned in the unmarked corner.
+	{"node": "GraveDiggers", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(168.5, 227.5), "look": Vector2(165.5, 228)},
+	{"node": "GraveKeeper", "who": "wh_pyre_keeper", "at": Vector2(173.5, 226.5), "look": Vector2(168, 228), "post": "watch"},
+	# The ridge: the hunters' war camp, and the tower that watches the valley.
+	{"node": "CampFire", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(45.5, 277), "look": Vector2(43.5, 275)},
+	{"node": "CampFireEast", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(65.5, 275.5), "look": Vector2(67.5, 273)},
+	{"node": "CampPlatformBow", "who": "wh_crossbowman", "at": Vector2(34.5, 271), "up": 5.5, "look": Vector2(40, 255)},
+	{"node": "RidgeBow", "who": "wh_crossbowman", "at": Vector2(90, 322), "look": Vector2(95, 305), "post": "watch"},
+	{"node": "RidgeHandler", "who": "wh_handler", "at": Vector2(80, 319), "look": Vector2(80, 305), "post": "watch"},
+	{"node": "RidgeHounds", "who": "wh_hound", "count": Vector2(2, 2), "at": Vector2(83, 316), "look": Vector2(84, 304), "post": "watch"},
+	# The Forgotten Monastery: raiders come for whatever the monks left.
+	{"node": "MonkRaiders", "who": "vale_raider", "count": Vector2(2, 3), "at": Vector2(300.5, 105), "look": Vector2(306, 100)},
+	# Blackthorn Abbey: the hunters on its walls and in its forecourt.
+	{"node": "AbbeyGate", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(225.5, 248.5), "look": Vector2(222, 238), "post": "watch"},
+	{"node": "AbbeyYard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(206, 256), "look": Vector2(204, 244), "post": "watch"},
 ]
 
 

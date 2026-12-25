@@ -9,6 +9,17 @@ const VIEWS := [
 	["marsh_gallery", 38.0, 118.0, 3.0, 30.5, 110.0, 4.0],
 	["gate", 174.0, 24.0, 2.4, 180.0, 8.0, 2.5],
 	["gate_wall", 170.0, 17.0, 3.0, 168.5, 4.5, 7.0],
+	["mother", 303.5, 254.5, 1.9, 307.5, 261.5, 1.7],
+	["keep_readers", 317.5, 313.5, 2.4, 309.0, 320.0, 1.0],
+	["keep_guard", 291.0, 303.0, 2.4, 300.0, 313.0, 1.3],
+	["graves", 178.0, 231.5, 2.4, 169.0, 227.0, 1.0],
+	["camp", 52.0, 273.5, 2.0, 45.0, 277.0, 1.0],
+	["camp_platform", 42.0, 258.0, 2.4, 34.5, 271.0, 6.0],
+	["camp_east", 60.5, 280.5, 2.0, 66.5, 274.5, 1.0],
+	["ridge", 86.0, 306.0, 2.6, 85.0, 320.0, 1.4],
+	["monastery", 308.0, 111.0, 2.4, 300.5, 104.0, 1.0],
+	["abbey_gate", 220.0, 238.0, 2.4, 225.5, 250.0, 1.8],
+	["abbey_yard", 212.5, 261.0, 2.2, 205.0, 255.5, 1.2],
 	["mire_fire", 24.0, 205.0, 2.2, 12.5, 198.0, 1.4],
 	["mire_pool", 50.0, 192.0, 2.2, 42.0, 182.0, 1.2],
 	["wood_circle", 316.0, 214.0, 2.4, 327.5, 208.0, 1.4],
@@ -47,7 +58,9 @@ func _run() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 60
 	get_tree().current_scene.add_child(cam)
-	for v: Array in ([] if "fight" in args else VIEWS):  # "fight" after the folder: only the frame rate in town
+	for v: Array in VIEWS:  # after the folder: "fight" for only the frame rate in town, or view names
+		if args.size() > 2 and not v[0] in args:
+			continue
 		var from := _at(z, v[1], v[2], v[3])
 		EnemySleep.wake_points = [from] as Array[Vector3]
 		cam.look_at_from_position(from, _at(z, v[4], v[5], v[6]))

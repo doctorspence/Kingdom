@@ -204,6 +204,35 @@ func _vale() -> void:
 		"display_name": "Bog Brute", "max_health": 950.0, "level": 18, "armor": 45.0, "xp": 1100,
 		"loot": "loot_vale", "dmg": 1.25, "call_family": &"coven",
 	})
+	# ---- round 4: the Old Keep's readers, the raiders, the rares and the Coven Mother ----
+	_loot("loot_vale_named", 1.0, Vector2i(1, 2), Vector2i(16, 20), Vector2i(180, 320), Vector2i(260, 420))
+	_enemy("wh_acolyte", ED + "enemy_wk_acolyte.tres", EN + "wk_acolyte.tscn", {
+		"display_name": "Chapter Acolyte", "max_health": 260.0, "level": 17, "armor": 15.0, "xp": 420,
+		"loot": "loot_vale", "dmg": 1.7, "visual": look, "outfit_scene": wh + "WH_scholar.scn",
+	})
+	_enemy("vale_raider", ED + "enemy_da_raider.tres", EN + "da_raider.tscn", {
+		"display_name": "Dark Ages Raider", "max_health": 420.0, "level": 16, "armor": 42.0, "xp": 420,
+		"loot": "loot_vale", "dmg": 1.15,
+	})
+	_enemy("wh_inquisitor", ED + "enemy_wk_inquisitor.tres", EN + "wk_inquisitor.tscn", {
+		"display_name": "The Inquisitor", "max_health": 1500.0, "level": 18, "armor": 40.0, "xp": 3200,
+		"loot": "loot_vale_named", "poise": 150.0, "dmg": 1.3, "visual": look, "outfit_scene": wh + "WH_inquisitor.scn",
+	})
+	_enemy("wh_templar", ED + "enemy_wk_templar.tres", EN + "wk_templar.tscn", {
+		"display_name": "Templar Champion", "max_health": 1800.0, "level": 18, "armor": 60.0, "xp": 3400,
+		"loot": "loot_vale_named", "poise": 190.0, "dmg": 1.35,
+	})
+	_enemy("vale_mother", ED + "enemy_mire_witch.tres", EN + "mire_witch.tscn", {
+		"display_name": "The Coven Mother", "max_health": 2200.0, "level": 19, "armor": 30.0, "xp": 5200,
+		"loot": "loot_vale_named", "poise": 220.0, "scale": 1.3, "dmg": 1.6, "keep_distance": 7.0,
+		"call_family": &"coven", "visual": look, "outfit_scene": wh + "WH_mother.scn", "weapon": W + "Staves/knotted_staff.scn",
+		"attack_cooldown_min": 0.6, "attack_cooldown_max": 1.4,
+	}, func(d: EnemyData) -> void:
+		_fire_slam(d, "Witchfire (unblockable, burning ground)", 62.0)
+		_make_boss(d, &"", "She calls the hounds!", "vale_hound", 2, [])
+		d.phase2_tint = Color(0.75, 1.0, 0.75)
+		d.leash_range = 34.0
+		d.aggro_range = 16.0)
 
 
 func _factions(zealot: String) -> void:

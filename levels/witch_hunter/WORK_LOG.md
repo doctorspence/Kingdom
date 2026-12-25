@@ -219,3 +219,16 @@ reference pictures (used for mood only; the designs are our own).
   `enemy_check`, `enemy_loot_check`, `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS.
 - **Frame rate:** 78-144 FPS at the posts. Town fight 57-92 average with the new men, 89-110 without, while another project copy was
   running its own tests; to be measured again on a quiet computer. Not playtested by hand.
+
+## 2026-12-25: enemies round 4, the rares and the empty areas
+- **New enemies:** Coven Mother (level 19, 2,200 health, boss bar, witchfire slam, two Mire Hounds at half health; no kill flag, she comes back
+  when you rest), The Inquisitor (18, 1,500), Templar Champion (18, 1,800), Chapter Acolyte (17), Dark Ages Raider (16).
+- **Look:** `WH_mother.scn` (20,000 triangles), `WH_inquisitor.scn` (15,900), `WH_scholar.scn` (14,200, the acolytes). The plan kept the
+  Inquisitor's old model; it looked out of place beside the new hunters, so he got a robe in their style.
+- **Posts** (15 more, about 68 enemies in all): Coven Mother (307, 262) by her own fire; Inquisitor and Templar 12% each; Old Keep 3 acolytes
+  and 2 hunters; Cemetery Hill 2 diggers and a Pyre-keeper; ridge camp 4 hunters and a crossbowman on the platform; watchtower
+  crossbowman, handler, 2 hounds; monastery 2-3 raiders; Abbey gate 2 and yard 2 hunters.
+- **Not built:** the Executioner (the owner has eight concept looks to pick from).
+- **Checks:** `vale_hunters_check` (now also the Coven Mother's fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. One earlier run on a very busy computer had the
+  hunter fight fail once; the same order then passed three times in a row. Not playtested by hand.

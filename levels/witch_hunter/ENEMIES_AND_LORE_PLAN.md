@@ -150,7 +150,7 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
    not in any round below: the Pyre-keepers, the Bell-ringer, and the Handlers with their hounds (section 4). **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
    Marshwatch, using today's looks. Then the cloak-and-hat look.
 3. **DONE 2026-12-25 (WORK_LOG.md), with the Pyre-keepers, Bell-ringer, Handler and hounds.** **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
-4. **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
+4. **DONE 2026-12-25 (WORK_LOG.md), except the Executioner: his look waits for the owner's pick of eight concepts.** **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
 5. **The Witchfinder** (needs his own model) and the sealed undercroft door.
 6. **Lore dressing and items** from sections 5 and 6, then night behaviour.
 

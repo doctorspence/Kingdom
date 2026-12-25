@@ -54,6 +54,11 @@ func _run() -> void:
 	# Walk the player through a perched crossbowman's view: he shoots and stays up there.
 	for name_: String in ["MarshBowTrack", "GateWallBow", "TownStairBow"]:
 		await _bow_test(p, points[name_], posts.filter(func(d) -> bool: return d.node == name_)[0])
+	if "mother" in OS.get_cmdline_user_args():
+		for i in 3:
+			await _mother_test(p, points["CovenMother"])
+			await _fight_test(p, points["MarshRoad"], scene)
+		return _end()
 	if "coven" in OS.get_cmdline_user_args():
 		await _cast_test(p, points["WoodCircle"])
 		await _cast_test(p, points["WoodClearing"])
@@ -65,6 +70,7 @@ func _run() -> void:
 	await _fight_test(p, points["MarshRoad"], scene)
 	# The patrol moves along its road (the player close enough to keep it awake, but hidden).
 	await _patrol_test(p, points["TownPatrol"])
+	await _mother_test(p, points["CovenMother"])
 	_end()
 
 
@@ -167,6 +173,33 @@ func _cast_test(p: Player, sp: SpawnPoint) -> void:
 	await _go_away(p)
 
 
+## The Coven Mother: at half health two of her hounds come.
+func _mother_test(p: Player, sp: SpawnPoint) -> void:
+	var e: Enemy = sp.spawned[0]
+	_put(p, e.global_position - sp.global_basis.z * 8.0)
+	var until := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < until and not e.is_fighting():
+		await get_tree().physics_frame
+		_heal(p)
+	_ok(e.is_fighting(), "the Coven Mother fights a player 8 m off")
+	var hounds := func() -> int: return get_tree().get_nodes_in_group(&"enemies").filter(func(x: Enemy) -> bool:
+		return x.data.id == &"enemy_vale_hound" and x.global_position.distance_to(e.global_position) < 12.0).size()
+	var before: int = hounds.call()
+	e.health = e.max_health * 0.45
+	var hit := HitInfo.new()
+	hit.attacker = p
+	hit.damage = 5.0
+	hit.origin = p.global_position
+	e.receive_hit(hit)
+	until = Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < until and hounds.call() < before + 2:
+		await get_tree().physics_frame
+		_heal(p)
+	_ok(hounds.call() >= before + 2, "...and calls two hounds at half health")
+	await _go_away(p)
+	await _secs(4.0)
+
+
 func _put(p: Player, at: Vector3) -> void:
 	_heal(p)
 	at.y = p.zone().ground_y(at) + 0.1
@@ -185,6 +218,8 @@ func _fight_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 		await get_tree().physics_frame
 		swung = swung or e.state == Enemy.State.ATTACK
 		hurt = hurt or p.health < p.max_health()
+	if not swung:
+		print("  info  state ", e.state, ", ", e.global_position.distance_to(p.global_position), " m, target ", e.target, ", player hp ", p.health, ", down ", p.is_out_of_fight())
 	_ok(swung, "a hunter comes and swings")
 	_ok(hurt, "...and it hurts (%d of %d left)" % [p.health, p.max_health()])
 	for x: Enemy in get_tree().get_nodes_in_group(&"enemies"):
