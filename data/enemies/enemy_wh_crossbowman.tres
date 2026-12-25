@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_0rfne"]
 [ext_resource type="Resource" path="res://data/loot/loot_vale.tres" id="2_80x2a"]
 [ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_3grmf"]
-[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_crossbow.scn" id="4_fixe5"]
+[ext_resource type="PackedScene" path="res://assets/characters/witch_hunter/WH_crossbow.scn" id="4_fixe5"]
 
 [sub_resource type="Resource" id="Resource_3cjo7"]
 script = ExtResource("1_0rfne")

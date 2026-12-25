@@ -80,8 +80,10 @@ func _friend() -> void:
 	_result(seen.size() >= 15, "sees the witch hunters (%d)" % seen.size())
 	var near := seen.filter(func(e: Enemy) -> bool: return p.zone() != null and e.global_position.y > p.zone().ground_y(e.global_position) - 0.5)
 	_result(near.size() == seen.size(), "...all of them on their feet, none under the ground")
-	var hats := seen.filter(func(e: Enemy) -> bool: return e.model.armor_in("witch_hunter"))
-	_result(hats.size() == seen.size(), "...in their cloaks and hats")
+	var dressed := seen.filter(func(e: Enemy) -> bool:
+		var own := "WH_hat" if String(e.data.id) == "enemy_wh_hunter" else "WH_helm"
+		return e.model.get("outfit") is PackedScene and own in e.model.outfit.resource_path)
+	_result(dressed.size() == seen.size(), "...hunters in hats, crossbowmen in helms")
 	p = await _wait_scene("Realm", 180.0)
 	_result(p != null, "followed the party to the open world")
 	if p == null:

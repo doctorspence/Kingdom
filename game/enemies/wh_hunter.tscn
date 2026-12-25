@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://game/enemies/enemy.gd" id="1_oow7l"]
-[ext_resource type="Resource" path="res://data/enemies/enemy_wh_hunter.tres" id="2_dsckx"]
-[ext_resource type="Script" path="res://assets/characters/white_knight/witch_hunter_model.gd" id="3_0bpro"]
-[ext_resource type="PackedScene" path="res://assets/characters/mannequin/UAL1_Standard.glb" id="4_fv6ee"]
+[ext_resource type="Script" path="res://game/enemies/enemy.gd" id="1_dsckx"]
+[ext_resource type="Resource" path="res://data/enemies/enemy_wh_hunter.tres" id="2_0bpro"]
+[ext_resource type="Script" path="res://assets/characters/witch_hunter/hunter_model.gd" id="3_fv6ee"]
+[ext_resource type="PackedScene" path="res://assets/characters/witch_hunter/WH_hat.scn" id="4_4x7kh"]
+[ext_resource type="PackedScene" path="res://assets/characters/mannequin/UAL1_Standard.glb" id="5_nqj6e"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.42
@@ -40,23 +41,24 @@ properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
 
-[node name="WhHunter" type="CharacterBody3D" unique_id=170266977]
+[node name="WhHunter" type="CharacterBody3D" unique_id=75597846]
 collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.5
-script = ExtResource("1_oow7l")
-data = ExtResource("2_dsckx")
+script = ExtResource("1_dsckx")
+data = ExtResource("2_0bpro")
 patrol_points = PackedVector3Array()
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=246165211]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1917453613]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1937364738]
-script = ExtResource("3_0bpro")
+[node name="Visual" type="Node3D" parent="." unique_id=1714194267]
+script = ExtResource("3_fv6ee")
+outfit = ExtResource("4_4x7kh")
 idle_anim = &"Sword_Idle"
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=629276344 instance=ExtResource("4_fv6ee")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=1658330384 instance=ExtResource("5_nqj6e")]
 
-[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=1622167459]
+[node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=2121972435]
 replication_config = SubResource("Sync_config")

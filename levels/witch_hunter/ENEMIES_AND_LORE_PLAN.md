@@ -63,8 +63,8 @@ it borrows an existing fighter's moves and model, with a new look where noted.
 ### The Ashen Chapter (witch hunters, a White Knights chapter)
 | Enemy | Tier | Reuses | What it does | New look needed |
 |---|---|---|---|---|
-| Witch-Hunter | 1 | Zealot (sword and shield) | the backbone: patrols, gate guards, searches houses | yes: dark cloak and tall hat over White Knight kit |
-| Hunter Crossbowman | 1 | WK Crossbowman | walls, towers, the ridge | the same cloak |
+| Witch-Hunter | 1 | Zealot (sword and shield) | the backbone: patrols, gate guards, searches houses | done 2026-12-25: own leather coat, capelet, tall hat and scarf |
+| Hunter Crossbowman | 1 | WK Crossbowman | walls, towers, the ridge | done 2026-12-25: bucket helm, waxed mantle and cloak |
 | Pyre-keeper | 1 | Cleanser (torch, burning ground) | tends the pyre and the braziers, sets the ground alight | soot-black apron, hood |
 | Chapter Hound + Handler | 1 | War Dog + Recruit | tracking packs at Marshwatch and the Blackwood edge | dog: none; handler: cloak |
 | Chapter Acolyte | 1 | WK Acolyte (caster) | the Old Keep's secret "scholars" | grey robes, no insignia (they hide what they are) |

@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/witch_hunter/textures/wh_cloth.png" id="1_iitq0"]
+[ext_resource type="Texture2D" path="res://assets/characters/witch_hunter/textures/wh_cloth_n.png" id="2_bh47f"]
+
+[resource]
+resource_name = "wh_cloth"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = ExtResource("1_iitq0")
+metallic_specular = 0.3
+roughness = 0.96
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_bh47f")
+texture_filter = 5

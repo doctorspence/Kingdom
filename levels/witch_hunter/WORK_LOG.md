@@ -190,3 +190,19 @@ Owner's decisions are in `ENEMIES_AND_LORE_PLAN.md` section 8 and `WORLD_BIBLE.m
 - **Pictures:** `visual_vale_hunters` (posts in the valley, 96-144 FPS, 117 average in a town fight) and `visual_witch_hunter_look`.
 - `KINGDOM_TEST_PORT` gives a check its own port, so several can run side by side (never 31415).
 - Not done: a playtest by hand at level 15+ (the numbers are a first guess); pictures for the game wiki.
+
+## 2026-12-25: the witch hunters redone
+Owner: "we need to redo these characters", "they are wearing a helm and hat, pick one"; chose the leather-coat hunter and sent two
+reference pictures (used for mood only; the designs are our own).
+- **Two outfits from code** in `assets/characters/witch_hunter/`: `WH_hat.scn` (Witch-Hunter, 23,000 triangles) and `WH_helm.scn`
+  (Hunter Crossbowman, 21,400), plus `WH_buckler.scn` and `WH_crossbow.scn`. `hunter_outfits.gd` has the shapes, `hunter_mesh.gd` the
+  mesh builder (colour per part, arms-hanging parts, dirt and shadow), `hunter_paint.gd` the leather, cloth and steel textures,
+  `hunter_model.gd` the character.
+- Rebuild: `tools/build_hunters.gd` (`-- paint`, then `--import`, then `-- materials`, then `-- hat`, `-- helm`, `-- buckler`, `-- crossbow`).
+  Enemy scenes: `tools/make_zone_enemies.gd -- vale`. Pictures: `visual_witch_hunter_look`.
+- The round 2 hat and cloak over the White Knight (`witch_hunter_gear.gd`, `witch_hunter_model.gd`, `WH_hunter_gear.scn`, its tool) are removed.
+- **Loot** follows the clothes: leather body and boots; the hunter leather gloves, steel sword, iron buckler; the crossbowman steel
+  gauntlets and bolts. No hat, helm, capelet or cloak items exist yet.
+- **Checks:** `vale_hunters_check`, `net_vale_check` (a friend sees hats on hunters, helms on crossbowmen), `enemy_check`, `enemy_loot_check`,
+  `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check` and the 3-player `run_net_check.ps1` PASS. 112-144 FPS at the
+  posts, 129 average in a town fight (round 2: 117). Not playtested by hand.

@@ -154,16 +154,18 @@ func _run() -> void:
 ## Knights (levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md, round 2).
 func _vale() -> void:
 	_loot("loot_vale", 0.6, Vector2i(1, 2), Vector2i(13, 18), Vector2i(32, 68), Vector2i(60, 105))
-	var look := "res://assets/characters/white_knight/witch_hunter_model.gd"
+	var wh := "res://assets/characters/witch_hunter/"
+	var look := wh + "hunter_model.gd"
 	_enemy("wh_hunter", ED + "enemy_zealot.tres", EN + "zealot.tscn", {
 		"display_name": "Witch-Hunter", "max_health": 380.0, "level": 16, "armor": 45.0, "xp": 420,
 		"loot": "loot_vale", "poise": 75.0, "dmg": 2.1, "combo_chance": 0.4, "delay_chance": 0.3,
-		"faction": &"white_knights", "visual": look,
+		"faction": &"white_knights", "visual": look, "outfit_scene": wh + "WH_hat.scn",
+		"offhand": wh + "WH_buckler.scn",
 	})
 	_enemy("wh_crossbowman", ED + "enemy_wk_crossbowman.tres", EN + "wk_crossbowman.tscn", {
 		"display_name": "Hunter Crossbowman", "max_health": 270.0, "level": 16, "armor": 35.0, "xp": 380,
 		"loot": "loot_vale", "poise": 50.0, "dmg": 1.6, "faction": &"white_knights",
-		"visual": look, "crossbow": true,
+		"visual": look, "outfit_scene": wh + "WH_helm.scn", "crossbow": true, "weapon": wh + "WH_crossbow.scn",
 	})
 
 
@@ -444,6 +446,8 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 		vis.set_script(load(o.visual))
 		if not o.get("crossbow", false):
 			vis.set(&"idle_anim", &"Sword_Idle")
+	if vis and o.has("outfit_scene"):
+		vis.set(&"outfit", load(o.outfit_scene))
 	if vis and o.has("outfit"):
 		vis.set(&"outfit", load(BD % o.outfit))
 		var others: Array[PackedScene] = []

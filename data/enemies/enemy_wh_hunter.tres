@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_wqric"]
 [ext_resource type="Resource" path="res://data/loot/loot_vale.tres" id="2_g50md"]
-[ext_resource type="PackedScene" path="res://assets/characters/white_knight/WK_heater_shield.scn" id="3_tdwny"]
+[ext_resource type="PackedScene" path="res://assets/characters/witch_hunter/WH_buckler.scn" id="3_tdwny"]
 [ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_c3wr8"]
 [ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/steel_sword.scn" id="5_qxewg"]
 

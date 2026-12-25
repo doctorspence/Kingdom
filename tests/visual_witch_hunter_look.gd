@@ -1,5 +1,5 @@
 extends Node
-## Pictures of the witch hunters' look (cloak, hat, darkened kit) in plain light, from four sides.
+## Pictures of the witch hunters' look (the hat and the helm) in plain light, from near and far.
 ##   Godot_console --path . --script res://tests/run.gd -- visual_witch_hunter_look <folder>
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _run() -> void:
 	cam.current = true
 	var anims := [&"Sword_Idle", &"Sword_Idle", &"Sprint", &"Sword_Idle", &"Idle"]
 	for i in 5:
-		var e: Node = load("res://game/enemies/%s.tscn" % ("wh_crossbowman" if i == 3 else "wh_hunter")).instantiate()
+		var e: Node = load("res://game/enemies/%s.tscn" % ("wh_crossbowman" if i >= 3 else "wh_hunter")).instantiate()
 		var data: EnemyData = e.get(&"data")
 		var vis: CharacterModel = e.get_node(^"Visual")
 		vis.owner = null
@@ -47,8 +47,9 @@ func _run() -> void:
 		vis.play(anims[i])
 	await get_tree().create_timer(1.3).timeout
 	await _shot(out.path_join("look_full.png"))
-	cam.look_at_from_position(Vector3(1.6, 1.62, 2.0), Vector3(1.3, 1.62, 0))
-	await _shot(out.path_join("look_head.png"))
+	for v in [["hat_near", -2.6, 1.25, 3.4], ["helm_near", 1.3, 1.25, 3.4], ["hat_head", -2.6, 1.6, 1.5], ["helm_head", 1.3, 1.6, 1.5], ["hat_back", -1.3, 1.25, 3.4], ["helm_back", 2.6, 1.25, 3.4]]:
+		cam.look_at_from_position(Vector3(v[1] + 0.25, v[2] + 0.1, v[3]), Vector3(v[1], v[2] - (0.25 if v[3] > 2.0 else 0.0), 0))
+		await _shot(out.path_join("look_%s.png" % v[0]))
 	get_tree().quit()
 
 
