@@ -470,13 +470,13 @@ static var COVER := [
 	["screen", -8.0, 64.0, 0.0, 5.0], ["screen", 8.0, 70.0, 0.0, 5.0],
 	# The Drill Court: low walls and weapon stacks, lanes between them.
 	["lowwall", -26.0, 6.0, 0.0, 10.0], ["lowwall", 26.0, 34.0, 0.0, 10.0], ["crates", -32.0, 36.0, 0.0, 0.0],
-	["crates", 34.0, 8.0, 0.0, 0.0, "straw targets"], ["wagons", -50.0, 24.0, 90.0, 12.0, "timber"], ["wagons", 50.0, 44.0, 90.0, 12.0],
+	["crates", 34.0, 8.0, 0.0, 0.0, "straw targets"], ["wagons", -50.0, 24.0, 90.0, 12.0, "timber"], ["wagons", 50.0, 44.0, 90.0, 12.0, "supply"],
 	# The barracks yard and the stables lane.
 	["crates", -108.0, 22.0, 0.0, 0.0, "sacks"], ["crates", -100.0, 70.0, 0.0, 0.0], ["lowwall", -104.0, 36.0, 90.0, 12.0],
-	["crates", 78.0, 60.0, 0.0, 0.0], ["crates", 110.0, 20.0, 0.0, 0.0], ["wagons", 74.0, 14.0, 90.0, 10.0],
+	["crates", 78.0, 60.0, 0.0, 0.0, "feed"], ["crates", 110.0, 20.0, 0.0, 0.0, "stone"], ["wagons", 74.0, 14.0, 90.0, 10.0, "arms"],
 	# The inner ward: the chapel close and the keep yard.
 	["lowwall", -44.0, -49.0, 90.0, 10.0],["screen", -22.0, -40.0, 90.0, 8.0], ["screen", 22.0, -56.0, 90.0, 8.0],
-	["lowwall", 40.0, -78.0, 0.0, 12.0], ["crates", 26.0, -84.0, 0.0, 0.0], ["crates", -80.0, -60.0, 0.0, 0.0],
+	["lowwall", 40.0, -78.0, 0.0, 12.0], ["crates", 26.0, -84.0, 0.0, 0.0, "firewood"], ["crates", -80.0, -60.0, 0.0, 0.0, "infirmary"],
 	# Stage 9 (D-005): the Great Hall's grand stair is shut by GreatHallStairGate (-11.5, 24, -28.6, 3.0 wide, x -13..-10) until
 	# Aldous dies. The hall is open floor, so stone wings close the foot: a west wing to the hall wall, an east wing, and a jamb
 	# wall along the stair's east side for its first 4.4 m (the stair is only 3 m up by then; its west side has the rail).

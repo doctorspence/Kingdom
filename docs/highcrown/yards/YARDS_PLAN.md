@@ -142,9 +142,21 @@ The pictures are brightened, and the ones from above have the fog switched off. 
 - Ramp walls: `RAMP_WALLS` in `highcrown_layout.gd`, built by `_ramp_wall` in `castle_works.gd`.
 - Pictures: `stage1/`.
 
+## Stage 5 as built
+- `yard_sounds.gd`: hammer, saw, axe, mason, creaking hoists, the cage's chain, dogs, pots, wings and crows. The work sounds stop when
+  a player comes within about 15 m. Each player's game makes its own; nothing is sent over the network.
+- Smoke from every chimney, steam off the wash tubs and the muck heap, flies on what is foul. Highcrown's older smoke now has round puffs.
+- `tests/yards_chase_check.gd` sets a guard on a player hiding behind each new thing (`bare` = without the yards). A guard loses you
+  behind the bigger closed ones (brewhouse, wash-house, hay barn, charcoal shed, sty, winter wood), just as behind the castle's
+  older halls: enemies stop knowing where you are when you are out of sight and earshot. That is enemy behaviour, not changed here.
+
 ## Stages 2 to 4 as built
 - `levels/highcrown/highcrown_yards.gd` builds the areas, one function each, at the plan's positions. `game/world/yard_kit.gd` is the
   reusable part (houses, sheds, wells, fences, heaps, cranes, and `_put`, which merges any outpost model into the yard's meshes).
   The "Yards" node in `highcrown.tscn` runs it once and then loads the baked copy, like the castle itself.
 - Small things stop being drawn past about 105 m; buildings do not. Lamps and fires cast no shadows and fade out by 50 m.
+- Open sheds have chest-high back boards, so a guard can see over them and come round.
+- The wood store (59) is a hollow shell over the open top of the hidden stair; the stair and both secret doors are untouched.
+- Added to the plan in the drill court: a second row of straw men, a shield rack, a bench and a barrel of practice swords.
+- Pictures: `built/`.
 - Cover pieces with a sixth entry in `COVER` (`highcrown_layout.gd`) keep their exact solid shape; the yards draw a new look over it.

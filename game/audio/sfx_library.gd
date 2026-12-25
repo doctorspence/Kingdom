@@ -162,6 +162,17 @@ static func _build() -> void:
 	_add(&"owl", [AMB + "r4/owl_hoot.wav"], &"Ambience", -4.0, 0.93, 1.07, [], 90.0)
 	_add(&"rabbit_rustle", [AMB + "r4/rabbit_rustle.wav"], &"Ambience", -14.0, 0.9, 1.15, [], 25.0)
 
+	# Highcrown's yards (levels/highcrown/yard_sounds.gd).
+	_add(&"yard_hammer", metal, &"Ambience", -5.0, 1.15, 1.3, [], 70.0)
+	_add(&"yard_saw", _nums("kenney_rpg", "drawKnife", 1, 3, ".ogg", 1), &"Ambience", -3.0, 0.5, 0.6, [], 50.0)
+	_add(&"yard_chop", [SFX + "kenney_rpg/chop.ogg"] + wood, &"Ambience", -4.0, 0.8, 0.95, [], 55.0)
+	_add(&"yard_mason", stones, &"Ambience", -5.0, 1.2, 1.4, [], 50.0)
+	_add(&"yard_creak", _nums("kenney_rpg", "creak", 1, 3, ".ogg", 1), &"Ambience", -5.0, 0.6, 0.8, [], 40.0)
+	_add(&"yard_chain", _nums("rpg80", "chain_", 1, 3), &"Ambience", -9.0, 0.7, 0.85, [], 35.0)
+	_add(&"yard_dog", _nums("creatures", "barking_", 1, 2), &"Ambience", -8.0, 0.8, 0.95, [], 65.0)
+	_add(&"yard_pot", _nums("kenney_rpg", "metalPot", 1, 3, ".ogg", 1), &"Ambience", -10.0, 0.8, 1.0, [], 35.0)
+	_add(&"yard_wings", [AMB + "r4/bird_flutter.wav", AMB + "r4/wing_flap.wav"], &"Ambience", -7.0, 0.9, 1.1, [], 40.0)
+
 	# --- Menus ---
 	_add(&"ui_click", [SFX + "kenney_rpg/metalClick.ogg"], &"Interface", -12.0, 0.95, 1.1)
 	_add(&"ui_open", [SFX + "kenney_rpg/bookOpen.ogg", SFX + "kenney_rpg/bookFlip1.ogg", SFX + "kenney_rpg/bookFlip2.ogg"], &"Interface", -6.0)

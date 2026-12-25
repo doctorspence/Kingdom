@@ -27,7 +27,7 @@ func scene_key() -> String:
 	if tk == "":
 		return ""
 	return BakeCache.key(["res://game/world/yard_kit.gd", (get_script() as Script).resource_path, "res://game/world/castle_dressing.gd",
-		"res://game/world/bake_scene.gd", layout.resource_path], [tk, name])
+		"res://game/world/bake_scene.gd", "res://game/world/generated_tree.gd", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -318,8 +318,9 @@ func _shed(r: Rect2, h: float, roof: Material, back := "", mids := 1) -> float:
 	for side in back:
 		var n: Vector2 = {"n": Vector2(0, -1), "s": Vector2(0, 1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}[side]
 		var horiz := n.x == 0.0
-		_box(_ym("oak_weathered", Color(0.8, 0.78, 0.75)), Transform3D(Basis(), at + Vector3(n.x * (r.size.x * 0.5 - 0.15), h * 0.42, n.y * (r.size.y * 0.5 - 0.15))),
-			Vector3(r.size.x - 0.3, h * 0.84, 0.1) if horiz else Vector3(0.1, h * 0.84, r.size.y - 0.3), true)
+		var bh := minf(1.2, h * 0.84)   # chest high: whoever chases you can see over it and come round
+		_box(_ym("oak_weathered", Color(0.8, 0.78, 0.75)), Transform3D(Basis(), at + Vector3(n.x * (r.size.x * 0.5 - 0.15), bh * 0.5, n.y * (r.size.y * 0.5 - 0.15))),
+			Vector3(r.size.x - 0.3, bh, 0.1) if horiz else Vector3(0.1, bh, r.size.y - 0.3), true)
 	return g
 
 
@@ -364,8 +365,23 @@ func _hurdles(a: Vector2, b: Vector2, h := 0.95) -> void:
 			_b(stake, at, yaw, Vector3((e - 0.5) * (w - 0.1), h * 0.5, 0), Vector3(0.1, h + 0.25, 0.1))
 
 
+## Post and rail, three split rails high.
+func _rails(a: Vector2, b: Vector2, h := 1.35) -> void:
+	var n := maxi(1, roundi(a.distance_to(b) / 2.6))
+	var oak := _ym("oak_weathered")
+	for k in n + 1:
+		var p := a.lerp(b, float(k) / n)
+		_box(oak, Transform3D(Basis(Vector3.UP, k * 0.7), _at(p.x, p.y, h * 0.5)), Vector3(0.18, h + 0.3, 0.18), false)
+		if k < n:
+			var q := a.lerp(b, float(k + 1) / n)
+			for l in 3:
+				_beam(oak, _at(p.x, p.y, h * (0.3 + 0.3 * l) + _rng.randf_range(-0.04, 0.04)), _at(q.x, q.y, h * (0.3 + 0.3 * l) + _rng.randf_range(-0.04, 0.04)), 0.1)
+	var m := a.lerp(b, 0.5)
+	_collision_box(Transform3D(Basis(Vector3.UP, -(b - a).angle()), _at(m.x, m.y, h * 0.5)), Vector3(a.distance_to(b) + 0.16, h, 0.2))
+
+
 ## Hurdles round a rect with gaps: gaps = [[side, from, to] in metres along x (n, s) or z (e, w)].
-func _pen(r: Rect2, gaps: Array, h := 0.95) -> void:
+func _pen(r: Rect2, gaps: Array, h := 0.95, rails := false) -> void:
 	for side: String in ["n", "s", "w", "e"]:
 		var horiz := side in ["n", "s"]
 		var lo := r.position.x if horiz else r.position.y
@@ -379,7 +395,12 @@ func _pen(r: Rect2, gaps: Array, h := 0.95) -> void:
 		cuts.append(hi)
 		for k in range(0, cuts.size(), 2):
 			if cuts[k + 1] - cuts[k] > 0.3:
-				_hurdles(Vector2(cuts[k], fixed) if horiz else Vector2(fixed, cuts[k]), Vector2(cuts[k + 1], fixed) if horiz else Vector2(fixed, cuts[k + 1]), h)
+				var a := Vector2(cuts[k], fixed) if horiz else Vector2(fixed, cuts[k])
+				var b := Vector2(cuts[k + 1], fixed) if horiz else Vector2(fixed, cuts[k + 1])
+				if rails:
+					_rails(a, b, h)
+				else:
+					_hurdles(a, b, h)
 
 
 ## A raised bed of plants along x.
@@ -451,6 +472,37 @@ func _coals(at: Vector3, w: float, d: float) -> void:
 ## A soft column of smoke (`s` its size).
 func _smoke_at(at: Vector3, s: float) -> void:
 	add_child(smoke(at, s))
+
+
+## A cloud of flies over something foul: dark specks, only drawn from close by.
+func _flies(at: Vector3, r: float, n: int) -> void:
+	var p := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = r
+	pm.gravity = Vector3.ZERO
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.9
+	pm.spread = 180.0
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 2.5
+	pm.turbulence_noise_scale = 1.5
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.022, 0.016)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.02, 0.02, 0.02)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	p.draw_pass_1 = q
+	p.amount = n
+	p.lifetime = 2.5
+	p.preprocess = 2.5
+	p.visibility_aabb = AABB(Vector3(-r - 2, -1, -r - 2), Vector3(r * 2 + 4, 4, r * 2 + 4))
+	p.visibility_range_end = 22.0
+	p.position = at
+	add_child(p)
 
 
 static func smoke(at: Vector3, s: float) -> GPUParticles3D:

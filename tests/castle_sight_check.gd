@@ -7,7 +7,8 @@ extends "res://tests/fortress_walk_check.gd"
 ##  - "ghost": a drawn face within 2.5 m, at body height, that you can walk through.
 ## Problems close together are counted once. Prints PASS or FAIL (floors and walls only;
 ## ghosts are listed, since small dressing is often not solid on purpose).
-##   Godot_console --headless --path . --script res://tests/run.gd -- castle_sight_check
+##   Godot_console --headless --path . --script res://tests/run.gd -- castle_sight_check [part=1/3]
+## part=1/3 looks from every third place; parts 1/3, 2/3 and 3/3 run side by side cover exactly the same places as a whole run.
 
 const SOLID := 5                 # the layers the player collides with
 const DRAWN := 1 << 19           # a layer of our own for the drawn faces
@@ -50,9 +51,16 @@ func _run() -> void:
 	var spots := _stand_spots()
 	print("  places stood on: ", spots.size())
 	var rays := 0
-	for p: Vector3 in spots:
-		_look(p)
+	var part := 0
+	var parts := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			part = a.trim_prefix("part=").get_slice("/", 0).to_int() - 1
+			parts = a.get_slice("/", 1).to_int()
+	for k in range(part, spots.size(), parts):
+		_look(spots[k])
 		rays += 1
+	print("  places looked from: ", rays)
 	_print_found()
 	var bad: int = (found.get("unseen floor", []) as Array).size() + (found.get("unseen wall", []) as Array).size()
 	if not controls_ok:

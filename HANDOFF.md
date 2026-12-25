@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+**Highcrown's yards are filled (25 Dec 2026, stages 1 to 5 of `docs/highcrown/yards/YARDS_PLAN.md`).** Every open area inside the walls has one job, its own ground and its own landmark. `levels/highcrown/highcrown_yards.gd` places everything, `game/world/yard_kit.gd` holds the reusable building blocks, `levels/highcrown/yard_sounds.gd` the sounds. Buildings are outsides only; animals are a separate job. Awaits the owner's playtest.
+
 - **Game wiki, round two (2026-12-25, owner: "keep going"):** each built zone has a plan of who stands where, read from its
   spawn points, shrines and chests, and each monster lists its places; the Outpost now shows its own enemies. Attacks say how
   to answer them (block, parry, dodge) and what else they do. The White Knights' 31 looks have pictures

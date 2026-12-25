@@ -349,6 +349,9 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 - [x] Stage 1: streets, each area's own ground, walls beside the Great Hall ramp
 - [ ] 🧪 Walk both yards: does each area's ground read at a glance, is the ramp comfortable in a fight?
 - [x] Stage 2: lower yard, west half
-- [ ] Stage 3: lower yard, east half
-- [ ] Stage 4: upper yard
-- [ ] Stage 5: smoke, sounds, full test
+- [x] Stage 3: lower yard, east half
+- [x] Stage 4: upper yard
+- [x] Stage 5: smoke, steam, flies, sounds, full test
+- [ ] 🧪 Walk every area by day: is each one's job clear at a glance? Do the hammer, saw and axe stop as you come near? Is any sound too loud?
+- [ ] 🧪 Fight in the drill court, the stable lane and the orchard: enough room? Do guards get caught on anything?
+- [ ] Horses, pigs, hens and doves (a separate job: the game has no models for them)

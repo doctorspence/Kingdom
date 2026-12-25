@@ -260,6 +260,8 @@ func clutter(x: float, z: float) -> float:
 
 
 func undergrowth(x: float, z: float) -> float:
+	if _out(x, z, -136.8, -104.4, 136.8, 86.4) < 0.1 and not _overgrown(x, z):
+		return 0.0
 	return 0.05 + 0.4 * forest(x, z)
 
 
