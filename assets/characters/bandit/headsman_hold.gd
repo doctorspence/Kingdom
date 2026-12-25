@@ -10,8 +10,8 @@ extends SkeletonModifier3D
 const AXE := preload("res://assets/characters/bandit/BD_headsman_axe.scn")
 const CALM: Array[StringName] = [&"Idle", &"Sword_Idle", &"ual2/Idle_FoldArms"]
 ## In the model's own space (before its scale): the end of the haft, and the middle of the blades.
-const BUTT := Vector3(-0.05, 1.30, 0.30)
-const HEAD := Vector3(-0.66, 0.27, 0.30)
+const BUTT := Vector3(-0.06, 1.27, 0.38)
+const HEAD := Vector3(-0.68, 0.26, 0.38)
 ## Heights along the axe (its own Y; the end of the haft is at -0.27, the head at about 0.92).
 const BUTT_Y := -0.27
 const REST_RIGHT := -0.205

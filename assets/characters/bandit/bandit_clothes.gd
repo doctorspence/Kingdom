@@ -45,6 +45,8 @@ static func build(m, o: Dictionary) -> void:
 		_fur(m)
 	if o.get("noose", false):
 		_noose(m)
+	if o.get("broad", false):
+		broaden(m)
 	if o.get("sack_hood", false):
 		_sack_hood(m)
 	if o.get("torn_sleeves", false):
@@ -732,55 +734,55 @@ static func cowl_weights(p: Vector3) -> Dictionary:
 	return w
 
 
-## The executioner's hood: a sack over the whole head with two ragged eye holes.
-## 
+## The executioner's hood (after the owner's engraving): a loose sack pulled over the whole head.
+## It rises in a broad cone with swelling sides to a small blunt point a little behind the crown,
+## falls straight past the face with no tie at the neck, and drapes over the collar in a V on the
+## chest. Two ragged eye holes; a seam down the middle.
 static func _sack_hood(m) -> void:
-	var tip_h := 2.01
 	# [height, half width, front z, back z]
 	var rows := [
-		[1.455, 0.235, 0.180, -0.215], [1.505, 0.168, 0.150, -0.180], [1.560, 0.104, 0.128, -0.140], [1.620, 0.100, 0.136, -0.135],
-		[1.700, 0.106, 0.142, -0.140], [1.775, 0.100, 0.130, -0.140], [1.840, 0.078, 0.092, -0.128],
-		[lerpf(1.84, tip_h, 0.55), 0.040, 0.020, -0.105],
+		[1.405, 0.170, 0.204, -0.190], [1.465, 0.150, 0.196, -0.188], [1.530, 0.122, 0.162, -0.160], [1.590, 0.112, 0.146, -0.142],
+		[1.650, 0.112, 0.150, -0.142], [1.710, 0.117, 0.150, -0.150], [1.765, 0.113, 0.140, -0.154], [1.815, 0.098, 0.114, -0.148],
+		[1.865, 0.068, 0.070, -0.132], [1.905, 0.040, 0.028, -0.112], [1.925, 0.024, 0.000, -0.096], [1.945, 0.031, 0.006, -0.104], [1.966, 0.020, -0.018, -0.092],
 	]
-	var n := 14
+	var n := 18
 	var rings := []
 	for i in rows.size():
 		var r: Array = rows[i]
+		var cz: float = (r[2] + r[3]) * 0.5
 		var ring := []
 		for k in n:
 			var a := TAU * k / n
-			var cz: float = (r[2] + r[3]) * 0.5
-			var fold := 1.0 + (0.05 if k % 2 == 0 else -0.02) * (2.0 if i < 2 else 1.0)
+			# cloth folds: deep on the drape, faint up the cone
+			var fold := 1.0 + (0.055 if k % 2 == 0 else -0.030) * (1.0 if i < 2 else (0.75 if i < 5 else 0.30))
 			var p := Vector3(sin(a) * r[1] * fold, r[0], cz + cos(a) * (r[2] - cz) * fold)
-			if i == 0 and k % 2 == 1:
-				p.y -= 0.035
+			if i == 0:
+				# the front falls to a point on the chest, the sides ride up over the shoulders
+				p.y += -0.135 * pow(maxf(cos(a), 0.0), 6.0) + 0.035 * absf(sin(a)) + (-0.018 if k % 2 == 1 else 0.006)
 			ring.append(p)
 		rings.append(ring)
 	var w := func(q: Vector3) -> Dictionary:
-		if q.y < 1.52:
+		if q.y < 1.50:
 			return cowl_weights(q)
-		if q.y < 1.57:
+		if q.y < 1.60:
 			return {"spine_03": 0.3, "neck_01": 0.4, "Head": 0.3}
 		return {"Head": 1.0}
-	m.loft("hood", rings, w, {"inside": Vector3(0, 1.6, -0.02)})
-	var tip := Vector3(0.0, tip_h, -0.130)
+	m.loft("hood", rings, w, {"inside": Vector3(0, 1.62, -0.02)})
+	var head := {"Head": 1.0}
+	var tip := Vector3(0.018, 1.980, -0.056)   # the blunt knob at the point, leaning a little
 	var top: Array = rings[rings.size() - 1]
 	for k in n:
-		m.poly("hood", [top[k], top[(k + 1) % n], tip], {"Head": 1.0}, Vector3(0, 1.84, -0.05))
-	var head := {"Head": 1.0}
+		m.poly("hood", [top[k], top[(k + 1) % n], tip], head, Vector3(0, 1.88, -0.05))
 	for s in [1.0, -1.0]:
-		var c := Vector3(s * 0.036, 1.692, 0.1475)
+		var c := Vector3(s * 0.040, 1.692, 0.1545)
 		var hole := []
-		for k in 8:
-			var a := TAU * k / 8
-			hole.append(c + Vector3(cos(a) * 0.022, sin(a) * 0.012 + s * cos(a) * 0.004, -absf(cos(a)) * 0.004))
+		for k in 10:
+			var a := TAU * k / 10
+			hole.append(c + Vector3(cos(a) * 0.032, sin(a) * 0.022 + s * cos(a) * 0.008, -absf(cos(a)) * 0.008))
 		m.poly("hood_lining", hole, head, c + Vector3.BACK * 0.05)
-	# a seam down the front, and the tie round the neck
-	m.bar("trim", Vector3(0, 1.66, 0.149), Vector3(0, 1.56, 0.136), 0.006, 0.004, Vector3.BACK, head)
-	var tie: Array = rings[2]
-	for k in n:
-		m.bar("strap", tie[k] * Vector3(1.04, 1, 1.04), tie[(k + 1) % n] * Vector3(1.04, 1, 1.04),
-				0.016, 0.012, tie[k] - Vector3(0, tie[k].y, 0), {"neck_01": 0.5, "spine_03": 0.5})
+	for seg in [[Vector3(0.004, 1.905, 0.030), Vector3(0, 1.815, 0.116)], [Vector3(0, 1.815, 0.116), Vector3(0, 1.712, 0.153)],
+			[Vector3(0, 1.662, 0.153), Vector3(0, 1.530, 0.162)]]:
+		m.bar("hood_edge", seg[0], seg[1], 0.006, 0.004, Vector3.BACK, head if seg[0].y > 1.6 else {"spine_03": 1.0})
 
 
 ## The pale rags hanging out over the belt in the engraving.
@@ -818,19 +820,24 @@ static func _rope_belt(m) -> void:
 		m.bar("rope", low, low + Vector3(0, -0.050, 0), 0.034, 0.030, Vector3.BACK, {"pelvis": 1.0})
 
 
-## What is left of a sleeve ripped off at the shoulder: a short stub with a torn, pointed edge.
+## A sleeve ripped off at the shoulder: only the torn armhole is left, its frayed tongues lying
+## against the bare shoulder, with loose threads hanging from it.
 static func _torn_sleeve(m, s: float) -> void:
 	var bone := "upperarm_l" if s > 0.0 else "upperarm_r"
-	var n := 11
-	var root_ring := Mesh_.ring(Vector3(s * 0.165, 1.452, -0.050), Vector3.UP, Vector3.BACK, 0.096, 0.096, n)
-	var mid := Mesh_.ring(Vector3(s * 0.245, 1.455, -0.050), Vector3.UP, Vector3.BACK, 0.086, 0.086, n)
-	var torn := Mesh_.ring(Vector3(s * 0.290, 1.455, -0.050), Vector3.UP, Vector3.BACK, 0.090, 0.090, n)
-	var jag := [0.050, -0.012, 0.028, -0.022, 0.066, 0.004, -0.016, 0.040, -0.008, 0.022, -0.020]
+	var n := 14
+	var hole := Mesh_.ring(Vector3(s * 0.165, 1.458, -0.060), Vector3.UP, Vector3.BACK, 0.116, 0.112, n)
+	var seam := Mesh_.ring(Vector3(s * 0.232, 1.468, -0.062), Vector3.UP, Vector3.BACK, 0.136, 0.130, n)
+	var torn := Mesh_.ring(Vector3(s * 0.262, 1.462, -0.063), Vector3.UP, Vector3.BACK, 0.126, 0.121, n)
+	# deep ragged tongues and notches, so the rip reads from across the square
+	var jag := [0.070, -0.034, 0.030, -0.040, 0.086, -0.012, -0.038, 0.055, -0.030, 0.078, 0.004, -0.040, 0.048, -0.026]
 	for i in n:
 		torn[i].x += s * jag[i]
-	m.loft("sleeve", [root_ring, mid, torn], {bone: 1.0})
-	for i in [0, 4, 7]:
-		m.bar("sleeve", torn[i], torn[i] + Vector3(s * 0.035, -0.030, 0.004), 0.007, 0.004, Vector3.BACK, {bone: 1.0})
+	var w := {bone: 0.75, ("clavicle_l" if s > 0.0 else "clavicle_r"): 0.25}
+	m.loft("sleeve", [hole, seam, torn], w, {"inside": Vector3(s * 0.2, 1.46, -0.06)})
+	# loose threads and a hanging flap
+	for i in [0, 4, 7, 9, 12]:
+		m.bar("sleeve", torn[i], torn[i] + Vector3(s * 0.018, -0.062, 0.006), 0.009, 0.006, Vector3.BACK, w)
+	m.poly("sleeve", [torn[11], torn[12], torn[12] + Vector3(s * 0.022, -0.085, 0.020)], w, Vector3(s * 0.2, 1.46, -0.06))
 
 
 ## A heavy black cloak from the shoulders to the knees, wrapped round the back and sides and
@@ -838,7 +845,8 @@ static func _torn_sleeve(m, s: float) -> void:
 static func _long_cloak(m) -> void:
 	# [height, half width, back depth, front depth, how far round it comes from the back (rad)]
 	var rows := [
-		[1.515, 0.170, 0.170, 0.110, 2.10], [1.440, 0.232, 0.214, 0.120, 1.75], [1.300, 0.228, 0.215, 0.130, 1.55],
+		# (narrow and well back at the top, so the bare shoulders stand clear of it)
+		[1.515, 0.140, 0.185, 0.110, 1.25], [1.440, 0.180, 0.232, 0.120, 0.95], [1.300, 0.228, 0.228, 0.130, 1.20],
 		[1.120, 0.225, 0.220, 0.150, 1.80], [0.920, 0.262, 0.248, 0.175, 2.05], [0.720, 0.292, 0.270, 0.190, 2.15],
 		[0.500, 0.318, 0.292, 0.205, 2.20],
 	]
@@ -858,3 +866,18 @@ static func _long_cloak(m) -> void:
 			ring.append(p)
 		rings.append(ring)
 	m.loft("cloak", rings, cloak_weights, {"closed": false, "inside": Vector3(0, 1.0, 0.0)})
+
+
+## A barrel chest and thick trapezius: widens what has been built so far above the waist.
+static func broaden(m, width := 0.14, depth := 0.08) -> void:
+	for c in m.charts:
+		if c.group != "Clothing" or not c.style in ["tunic", "trim"]:
+			continue
+		var done := {}
+		for tri in c.tris:
+			for v in tri:
+				if done.has(v):
+					continue
+				var t := smoothstep(1.10, 1.36, v.p.y) * (1.0 - smoothstep(1.50, 1.56, v.p.y))
+				v.p = Vector3(v.p.x * (1.0 + width * t), v.p.y, v.p.z * (1.0 + depth * t))
+				done[v] = true

@@ -112,7 +112,10 @@ static func build(m, o: Dictionary) -> void:
 	m.density = 1.0
 	_neck(m)
 	for s in [1.0, -1.0]:
-		_arm(m, s)
+		if o.get("muscle", false):
+			_muscle_arm(m, s)
+		else:
+			_arm(m, s)
 		_hand(m, s)
 	m.group = "Head"
 	_head(m)
@@ -130,6 +133,23 @@ static func _neck(m) -> void:
 			ring.append(Vector3(sin(a) * r[1], r[0], r[2] + cos(a) * r[1]))
 		rings.append(ring)
 	m.loft("skin", rings, ws)
+
+
+## A very strong man's arm, bare from the shoulder: a round deltoid cap, a heavy bicep and
+## tricep, and a thick forearm narrowing to the wrist. (Only for outfits with no sleeve.)
+static func _muscle_arm(m, s: float) -> void:
+	# [|x|, y, z, radius up/down, radius front/back]
+	var rows := [
+		[0.140, 1.448, -0.058, 0.062, 0.066], [0.185, 1.462, -0.060, 0.104, 0.100], [0.232, 1.466, -0.062, 0.116, 0.110],
+		[0.280, 1.450, -0.064, 0.092, 0.090], [0.315, 1.444, -0.066, 0.078, 0.080], [0.360, 1.452, -0.064, 0.102, 0.096],
+		[0.405, 1.450, -0.064, 0.096, 0.090], [0.450, 1.442, -0.069, 0.064, 0.064], [0.480, 1.441, -0.070, 0.064, 0.064],
+		[0.515, 1.442, -0.069, 0.082, 0.084], [0.565, 1.442, -0.067, 0.091, 0.092], [0.630, 1.442, -0.067, 0.070, 0.078],
+		[0.690, 1.442, -0.067, 0.047, 0.057], [0.742, 1.443, -0.067, 0.034, 0.047],
+	]
+	var rings := []
+	for r in rows:
+		rings.append(Shape.arm_ring(s, r[0], r[1], r[2], r[3], r[4], 10, 2.3))
+	m.loft("skin", rings, Shape.arm_weights)
 
 
 static func _arm(m, s: float) -> void:

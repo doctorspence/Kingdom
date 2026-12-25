@@ -37,6 +37,20 @@ func _run() -> void:
 	# standing alone he counts as calm only in his idle clip
 	vis.play(&"Idle", 0.0)
 	await get_tree().create_timer(1.0).timeout
+	# framed like the owner's engraving: straight on, long lens, head to thighs
+	cam.fov = 14
+	cam.look_at_from_position(Vector3(0, 1.45, 6.0), Vector3(-0.12, 1.38, 0))
+	await _shot(out, "ref_match")
+	cam.look_at_from_position(Vector3(0, 1.75, 2.6), Vector3(0, 1.72, 0))
+	await _shot(out, "hood_front")
+	cam.look_at_from_position(Vector3(2.6, 1.75, 0.3), Vector3(0, 1.72, 0))
+	await _shot(out, "hood_side")
+	cam.fov = 26
+	cam.look_at_from_position(Vector3(1.1, 1.75, 1.9), Vector3(0.22, 1.42, 0))
+	await _shot(out, "shoulder")
+	cam.look_at_from_position(Vector3(1.6, 1.6, -3.6), Vector3(0, 1.15, 0))
+	await _shot(out, "back")
+	cam.fov = 34
 	cam.look_at_from_position(Vector3(0, 1.3, 4.0), Vector3(-0.2, 0.9, 0))
 	await _shot(out, "rest_full")
 	cam.look_at_from_position(Vector3(0.45, 1.6, 1.4), Vector3(-0.05, 1.2, 0.2))
@@ -50,7 +64,7 @@ func _run() -> void:
 			vis.seek(t)
 			vis.set_speed(0.0)
 			await get_tree().create_timer(0.25).timeout
-			cam.look_at_from_position(Vector3(-2.4, 2.2, 1.6), Vector3(0, 1.45, 0.1))
+			cam.look_at_from_position(Vector3(1.4, 1.8, 3.4), Vector3(0, 1.15, 0))
 			await _shot(out, "swing_%d" % n)
 			n += 1
 	get_tree().quit()
