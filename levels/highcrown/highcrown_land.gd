@@ -269,7 +269,7 @@ func ferns(x: float, z: float) -> float:
 
 func weeds(x: float, z: float) -> float:
 	if _out(x, z, -136.8, -104.4, 136.8, 86.4) < 0.1:
-		return 0.12 if _overgrown(x, z) else 0.004   # the yards are trodden bare (highcrown_ground.tres)
+		return 0.12 if _overgrown(x, z) else 0.0   # the yards are trodden bare (highcrown_ground.tres)
 	return 0.15
 
 

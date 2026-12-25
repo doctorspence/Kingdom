@@ -348,7 +348,7 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 ## Highcrown yards (plan approved 2026-12-25: `docs/highcrown/yards/YARDS_PLAN.md`)
 - [x] Stage 1: streets, each area's own ground, walls beside the Great Hall ramp
 - [ ] 🧪 Walk both yards: does each area's ground read at a glance, is the ramp comfortable in a fight?
-- [ ] Stage 2: lower yard, west half
+- [x] Stage 2: lower yard, west half
 - [ ] Stage 3: lower yard, east half
 - [ ] Stage 4: upper yard
 - [ ] Stage 5: smoke, sounds, full test

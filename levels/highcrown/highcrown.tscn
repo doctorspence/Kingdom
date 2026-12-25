@@ -60,6 +60,7 @@
 [ext_resource type="Script" path="res://game/world/castle_works.gd" id="58_hbavn"]
 [ext_resource type="Script" path="res://levels/highcrown/highcrown_layout.gd" id="59_42oc3"]
 [ext_resource type="Script" path="res://game/world/castle_dressing.gd" id="60_7bbwq"]
+[ext_resource type="Script" path="res://levels/highcrown/highcrown_yards.gd" id="60_yards"]
 [ext_resource type="Script" path="res://game/world/zone_exit.gd" id="61_j5mq5"]
 [ext_resource type="Script" path="res://game/world/boss_room.gd" id="62_cc6t0"]
 [ext_resource type="Script" path="res://game/world/fog_gate.gd" id="63_0s26j"]
@@ -1478,6 +1479,12 @@ terrain = NodePath("../Terrain")
 
 [node name="Dressing" type="Node3D" parent="." unique_id=853947817 node_paths=PackedStringArray("terrain", "works")]
 script = ExtResource("60_7bbwq")
+layout = ExtResource("59_42oc3")
+terrain = NodePath("../Terrain")
+works = NodePath("../Castle")
+
+[node name="Yards" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "works")]
+script = ExtResource("60_yards")
 layout = ExtResource("59_42oc3")
 terrain = NodePath("../Terrain")
 works = NodePath("../Castle")

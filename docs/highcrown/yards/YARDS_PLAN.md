@@ -141,3 +141,10 @@ The pictures are brightened, and the ones from above have the fog switched off. 
 - The ground's shape and collision are unchanged. Weeds are gone from trodden ground and kept in the graveyard, orchard and garden.
 - Ramp walls: `RAMP_WALLS` in `highcrown_layout.gd`, built by `_ramp_wall` in `castle_works.gd`.
 - Pictures: `stage1/`.
+
+## Stages 2 to 4 as built
+- `levels/highcrown/highcrown_yards.gd` builds the areas, one function each, at the plan's positions. `game/world/yard_kit.gd` is the
+  reusable part (houses, sheds, wells, fences, heaps, cranes, and `_put`, which merges any outpost model into the yard's meshes).
+  The "Yards" node in `highcrown.tscn` runs it once and then loads the baked copy, like the castle itself.
+- Small things stop being drawn past about 105 m; buildings do not. Lamps and fires cast no shadows and fade out by 50 m.
+- Cover pieces with a sixth entry in `COVER` (`highcrown_layout.gd`) keep their exact solid shape; the yards draw a new look over it.

@@ -65,6 +65,15 @@ func _highcrown() -> void:
 	dressing.set(&"terrain", r.terrain)
 	dressing.set(&"works", castle)
 	_add(_root, dressing)
+	# The open yards between the buildings, and the painted ground they stand on.
+	var yards := Node3D.new()
+	yards.name = "Yards"
+	yards.set_script(load("res://levels/highcrown/highcrown_yards.gd"))
+	yards.set(&"layout", L)
+	yards.set(&"terrain", r.terrain)
+	yards.set(&"works", castle)
+	_add(_root, yards)
+	r.terrain.set(&"material", load("res://levels/highcrown/highcrown_ground.tres"))
 
 	# Shrines (the depths' one is underground, so not snapped to the ground).
 	for s: Array in L.SHRINES:

@@ -449,18 +449,19 @@ static var PROPS := [
 	["brazier", -5.4, -70.6, 0.0], ["brazier", 5.4, -70.6, 0.0], ["brazier", -11.0, 33.0, 0.0], ["brazier", 11.0, 33.0, 0.0],
 	["brazier", -110.0, 47.0, 0.0], ["brazier", 78.0, 40.0, 0.0], ["brazier", 40.0, -16.0, 0.0], ["brazier", -40.0, -60.0, 0.0],
 	["barrels", -45.0, 167.4, 0.0], ["crates", -50.4, 167.4, 0.0], ["barrels", 45.0, 167.4, 0.0], ["crates", 50.4, 167.4, 0.0],
-	["spears", -27.0, 18.0, 0.0], ["spears", -21.6, 18.0, 0.0], ["spears", 21.6, 24.0, 0.0], ["spears", 27.0, 24.0, 0.0],
-	["barrels", 79.2, 18.0, 0.0], ["crates", 81.0, 23.4, 0.0], ["cart", 54.0, 27.0, 40.0], ["cart", -54.0, 54.0, 120.0],
+	["spears", -27.0, 18.0, 0.0], ["spears", -21.6, 18.0, 0.0], ["spears", 20.6, 24.0, 0.0], ["spears", 32.6, 24.0, 0.0],
+	["barrels", 79.2, 18.0, 0.0], ["crates", 81.6, 20.6, 0.0], ["cart", 50.5, 27.0, 40.0], ["cart", -53.0, 54.5, 120.0],
 	["banner", -9.0, 90.0, 0.0], ["banner", 9.0, 90.0, 0.0], ["banner", -7.2, -1.8, 0.0], ["banner", 7.2, -1.8, 0.0],
 	["lantern", 151.2, 54.0, 0.0], ["cart", -18.0, 176.4, 10.0], ["cart", 18.0, 117.0, 80.0],
-	["barrels", -100.0, 60.0, 0.0], ["crates", -104.0, 60.0, 0.0], ["barrels", 66.0, 64.0, 0.0], ["spears", 62.0, 76.0, 90.0],
+	["barrels", -100.0, 60.0, 0.0], ["crates", -104.0, 60.0, 0.0], ["barrels", 63.5, 63.6, 0.0], ["spears", 62.0, 76.0, 90.0],
 	["barrels", 24.0, -14.0, 0.0], ["crates", -24.0, -76.0, 0.0], ["banner", -48.0, -30.0, 0.0], ["banner", 48.0, -30.0, 0.0],
 ]
 
 ## Cover the fights are built around: [kind, x, z, yaw degrees, length]. "crates": a stack of
 ## crates and barrels about 2.2 m high (blocks sight); "wagons": a row of wagons; "lowwall":
 ## a stone wall 1.1 m high (you can't walk over it, bolts fly over it); "screen": a stone
-## wall 2.6 m high (blocks sight).
+## wall 2.6 m high (blocks sight). A sixth entry says what it has become in the yards: castle_works then builds only the
+## solid shape and highcrown_yards.gd draws it.
 static var COVER := [
 	# The Siege Lines: supply rows that hide the camp's middle from the road.
 	["wagons", -30.0, 186.0, 0.0, 14.0], ["wagons", 30.0, 140.0, 0.0, 12.0], ["crates", -66.0, 126.0, 0.0, 0.0],
@@ -469,9 +470,9 @@ static var COVER := [
 	["screen", -8.0, 64.0, 0.0, 5.0], ["screen", 8.0, 70.0, 0.0, 5.0],
 	# The Drill Court: low walls and weapon stacks, lanes between them.
 	["lowwall", -26.0, 6.0, 0.0, 10.0], ["lowwall", 26.0, 34.0, 0.0, 10.0], ["crates", -32.0, 36.0, 0.0, 0.0],
-	["crates", 34.0, 8.0, 0.0, 0.0], ["wagons", -50.0, 24.0, 90.0, 12.0], ["wagons", 50.0, 44.0, 90.0, 12.0],
+	["crates", 34.0, 8.0, 0.0, 0.0, "straw targets"], ["wagons", -50.0, 24.0, 90.0, 12.0, "timber"], ["wagons", 50.0, 44.0, 90.0, 12.0],
 	# The barracks yard and the stables lane.
-	["crates", -108.0, 22.0, 0.0, 0.0], ["crates", -100.0, 70.0, 0.0, 0.0], ["lowwall", -104.0, 36.0, 90.0, 12.0],
+	["crates", -108.0, 22.0, 0.0, 0.0, "sacks"], ["crates", -100.0, 70.0, 0.0, 0.0], ["lowwall", -104.0, 36.0, 90.0, 12.0],
 	["crates", 78.0, 60.0, 0.0, 0.0], ["crates", 110.0, 20.0, 0.0, 0.0], ["wagons", 74.0, 14.0, 90.0, 10.0],
 	# The inner ward: the chapel close and the keep yard.
 	["lowwall", -44.0, -49.0, 90.0, 10.0],["screen", -22.0, -40.0, 90.0, 8.0], ["screen", 22.0, -56.0, 90.0, 8.0],

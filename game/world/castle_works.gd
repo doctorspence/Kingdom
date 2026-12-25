@@ -54,6 +54,7 @@ const UG_GROUP := &"highcrown_underground"
 ## The camera counts as "near a stairwell" within this distance (m) of an open well.
 const WELL_SHOW := 90.0
 var _body: StaticBody3D
+var _unseen := false
 var _indoor: Array = []
 ## Where a stair arrives beside a wall walk: [wall index, t from, t to, side (+1/-1)].
 var _walk_openings: Array = []
@@ -121,7 +122,9 @@ func _build() -> void:
 	_drawbridge()
 	_siege()
 	for c: Array in L.COVER:
+		_unseen = c.size() > 5   # its look is the yards' (levels/highcrown/highcrown_yards.gd); here only its solid shape
 		_cover(c)
+	_unseen = false
 	for w: Array in _list("RAMP_WALLS"):
 		_ramp_wall(w)
 	for p: Vector2 in L.GRAVES:
@@ -2525,6 +2528,32 @@ func _place(path: String, pos: Vector3, yaw_deg: float) -> void:
 	add_child(inst)
 
 
+## Round, soft puffs (the yards' chimneys use it too).
+static var _smoke_mat: StandardMaterial3D
+static func soft_smoke() -> StandardMaterial3D:
+	if _smoke_mat == null:
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.2, 0.2, 0.195, 0.34)
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		var t := GradientTexture2D.new()
+		t.width = 64
+		t.height = 64
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(0.98, 0.5)
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.add_point(0.45, Color(1, 1, 1, 0.55))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		t.gradient = g
+		m.albedo_texture = t
+		_smoke_mat = m
+	return _smoke_mat
+
+
 func _smoke() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -2532,6 +2561,7 @@ func _smoke() -> void:
 	mat.albedo_color = Color(0.22, 0.21, 0.2, 0.35)
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = soft_smoke().albedo_texture   # round puffs, not squares
 	for s: Vector3 in L.SMOKE:
 		var parts := GPUParticles3D.new()
 		var pm := ParticleProcessMaterial.new()
@@ -2674,6 +2704,10 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> v
 
 
 func _box(mat: Material, xf: Transform3D, size: Vector3, collide: bool) -> void:
+	if _unseen:
+		if collide:
+			_collision_box(xf, size)
+		return
 	var st := _st(mat, xf.origin)
 	var h := size * 0.5
 	var c := [
@@ -2701,7 +2735,7 @@ func _collision_box(xf: Transform3D, size: Vector3) -> void:
 
 func _cylinder(mat: Material, foot: Vector3, r: float, h: float, segs: int, collide: bool) -> void:
 	var st := _st(mat, foot)
-	for i in segs:
+	for i in (0 if _unseen else segs):
 		var a0 := TAU * i / segs
 		var a1 := TAU * (i + 1) / segs
 		var p0 := Vector3(cos(a0) * r, 0, sin(a0) * r)
