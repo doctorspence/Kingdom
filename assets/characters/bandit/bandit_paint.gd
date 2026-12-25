@@ -15,6 +15,8 @@ const BRUSH := 0.007
 const STYLES := {
 	"skin": ["skin", Color(0.63, 0.465, 0.325)],
 	"hand": ["skin", Color(0.57, 0.41, 0.285)],
+	"muscle": ["skin", Color(0.63, 0.465, 0.325)],   # smooth-shaded, with less grime
+	"vein": ["flat", Color(0.45, 0.33, 0.29)],
 	"finger": ["skin", Color(0.58, 0.42, 0.29)],
 	"face": ["face", Color(0.67, 0.495, 0.35)],
 	"nose": ["face", Color(0.66, 0.465, 0.325)],
@@ -82,7 +84,7 @@ const STYLES := {
 ## What the black stone gives off.
 const STONE_LIGHT := Color(0.35, 0.95, 0.45)   # StoneGlow.EMISSION (the shared toxic green)
 ## Skin that Harl's marks can run through.
-const SKIN_STYLES := ["skin", "hand", "finger", "face", "nose", "ear"]
+const SKIN_STYLES := ["muscle", "vein", "skin", "hand", "finger", "face", "nose", "ear"]
 
 const DIRT := Color(0.165, 0.122, 0.072)
 const RUST := Color(0.400, 0.190, 0.080)
@@ -120,6 +122,7 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 	if glows:
 		light.resize(size * size * 4)
 	var nz := _Noise.new()
+	var smooth: Dictionary = m.smooth_normals("muscle")
 	for c in m.charts:
 		var ao = occluders[c.group if separate else "all"]
 		var style: Array = STYLES[c.style].duplicate()
@@ -163,7 +166,10 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 						w2 /= s
 					var p: Vector3 = t[0].p * w0 + t[1].p * w1 + t[2].p * w2
 					var uv: Vector2 = t[0].uv * w0 + t[1].uv * w1 + t[2].uv * w2
-					var col := _paint(c.style, style, p, nrm, uv, c.size, ao.occlusion(p, nrm), nz, patches, opts)
+					var lit_n := nrm
+					if c.style == "muscle":
+						lit_n = (smooth[t[0].p] * w0 + smooth[t[1].p] * w1 + smooth[t[2].p] * w2).normalized()
+					var col := _paint(c.style, style, p, lit_n, uv, c.size, maxf(ao.occlusion(p, nrm), 0.86 if c.style in ["muscle", "vein"] else 0.0), nz, patches, opts)
 					var o := idx * 4
 					if glows:
 						var g := _glow(c.style, p, nz, opts)
@@ -269,7 +275,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.05 * soft + 0.025 * stroke)
 			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35)
 			var grime := smoothstep(0.35, 0.75, nz.blob(p, 0.03, 9.0))
-			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3))
+			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.07 if name_ == "muscle" else (0.12 if family == "face" else 0.3)))
 			if name_ == "finger" or name_ == "hand":
 				# knuckles and dirty nails
 				var x := absf(p.x)

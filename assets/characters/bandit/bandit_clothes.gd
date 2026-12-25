@@ -47,6 +47,8 @@ static func build(m, o: Dictionary) -> void:
 		_noose(m)
 	if o.get("broad", false):
 		broaden(m)
+	if o.get("muscle", false):
+		_shoulder_girdle(m)
 	if o.get("sack_hood", false):
 		_sack_hood(m)
 	if o.get("torn_sleeves", false):
@@ -825,9 +827,9 @@ static func _rope_belt(m) -> void:
 static func _torn_sleeve(m, s: float) -> void:
 	var bone := "upperarm_l" if s > 0.0 else "upperarm_r"
 	var n := 14
-	var hole := Mesh_.ring(Vector3(s * 0.165, 1.458, -0.060), Vector3.UP, Vector3.BACK, 0.116, 0.112, n)
-	var seam := Mesh_.ring(Vector3(s * 0.232, 1.468, -0.062), Vector3.UP, Vector3.BACK, 0.136, 0.130, n)
-	var torn := Mesh_.ring(Vector3(s * 0.262, 1.462, -0.063), Vector3.UP, Vector3.BACK, 0.126, 0.121, n)
+	var hole := Mesh_.ring(Vector3(s * 0.140, 1.456, -0.062), Vector3.UP, Vector3.BACK, 0.100, 0.100, n)
+	var seam := Mesh_.ring(Vector3(s * 0.172, 1.464, -0.063), Vector3.UP, Vector3.BACK, 0.128, 0.124, n)
+	var torn := Mesh_.ring(Vector3(s * 0.196, 1.462, -0.064), Vector3.UP, Vector3.BACK, 0.138, 0.132, n)
 	# deep ragged tongues and notches, so the rip reads from across the square
 	var jag := [0.070, -0.034, 0.030, -0.040, 0.086, -0.012, -0.038, 0.055, -0.030, 0.078, 0.004, -0.040, 0.048, -0.026]
 	for i in n:
@@ -836,7 +838,7 @@ static func _torn_sleeve(m, s: float) -> void:
 	m.loft("sleeve", [hole, seam, torn], w, {"inside": Vector3(s * 0.2, 1.46, -0.06)})
 	# loose threads and a hanging flap
 	for i in [0, 4, 7, 9, 12]:
-		m.bar("sleeve", torn[i], torn[i] + Vector3(s * 0.018, -0.062, 0.006), 0.009, 0.006, Vector3.BACK, w)
+		m.bar("sleeve", torn[i], torn[i] + Vector3(s * 0.008, -0.032, 0.004), 0.007, 0.004, Vector3.BACK, w)
 	m.poly("sleeve", [torn[11], torn[12], torn[12] + Vector3(s * 0.022, -0.085, 0.020)], w, Vector3(s * 0.2, 1.46, -0.06))
 
 
@@ -881,3 +883,20 @@ static func broaden(m, width := 0.14, depth := 0.08) -> void:
 				var t := smoothstep(1.10, 1.36, v.p.y) * (1.0 - smoothstep(1.50, 1.56, v.p.y))
 				v.p = Vector3(v.p.x * (1.0 + width * t), v.p.y, v.p.z * (1.0 + depth * t))
 				done[v] = true
+
+
+## The muscles the arm hangs from: the trapezius sloping from the neck out to the point of each
+## shoulder, and the two slabs of the chest stretching the shirt, running into the armpit.
+static func _shoulder_girdle(m) -> void:
+	for s: float in [1.0, -1.0]:
+		var trap := []
+		for r in [[0.040, 1.565, -0.070, 0.030, 0.040], [0.085, 1.542, -0.068, 0.048, 0.062], [0.135, 1.522, -0.066, 0.040, 0.060], [0.180, 1.512, -0.062, 0.016, 0.034]]:
+			trap.append(Mesh_.ring(Vector3(s * r[0], r[1], r[2]), Vector3.UP, Vector3.BACK, r[3], r[4], 9))
+		var w := func(q: Vector3) -> Dictionary:
+			var out := clampf((absf(q.x) - 0.05) / 0.12, 0.0, 1.0)
+			return {"spine_03": 1.0 - out * 0.7, ("clavicle_l" if s > 0.0 else "clavicle_r"): out * 0.7}
+		m.loft("tunic", trap, w, {"cap_start": true, "cap_end": true})
+		var pec := []
+		for r in [[0.012, 1.375, 0.118, 0.055, 0.022], [0.070, 1.385, 0.128, 0.078, 0.048], [0.135, 1.405, 0.100, 0.068, 0.046], [0.190, 1.435, 0.040, 0.034, 0.028]]:
+			pec.append(Mesh_.ring(Vector3(s * r[0], r[1], r[2]), Vector3.UP, Vector3.BACK, r[3], r[4], 9))
+		m.loft("tunic", pec, Shape.torso_weights, {"cap_start": true, "cap_end": true})
