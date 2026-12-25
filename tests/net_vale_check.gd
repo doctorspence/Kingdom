@@ -10,6 +10,10 @@ extends Node
 
 var role := "host"
 var _fails := 0
+## The friend says this in chat once they have looked round the Vale. (They connect briefly from the open
+## world first, so being counted as "here" is not enough on a slow computer.)
+const SEEN := "seen the Vale"
+var _friend_ready := false
 
 
 func _ready() -> void:
@@ -36,6 +40,7 @@ func _run() -> void:
 
 func _host() -> void:
 	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.chat_received.connect(func(_who: String, text: String, _system: bool) -> void: _friend_ready = _friend_ready or text == SEEN)
 	_result(Net.host_game() == OK, "hosting in Blackthorn Vale")
 	var p := await _wait_scene("BlackthornVale", 120.0)
 	_result(p != null, "the Vale loaded")
@@ -45,7 +50,11 @@ func _host() -> void:
 		return
 	var friend := _other()
 	_result(friend != null and p.global_position.distance_to(friend.global_position) < 200.0, "the friend's character is here (%s)" % (friend.global_position.round() if friend else Vector3.ZERO))
-	await get_tree().create_timer(3.0).timeout
+	var t := 0.0
+	while t < 180.0 and not _friend_ready:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	_result(_friend_ready, "the friend has looked round")
 	Net.travel("sallow_mire", "from_witch_hunter")
 	p = await _wait_scene("Realm", 120.0)
 	_result(p != null, "the party went back to the open world")
@@ -78,12 +87,16 @@ func _friend() -> void:
 	_result(_other() != null, "the host's character is here")
 	var seen := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return String(e.data.id).begins_with("enemy_wh_"))
 	_result(seen.size() >= 15, "sees the witch hunters (%d)" % seen.size())
+	var coven := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Enemy) -> bool: return String(e.data.id).begins_with("enemy_vale_"))
+	_result(coven.size() >= 16, "sees the coven (%d)" % coven.size())
 	var near := seen.filter(func(e: Enemy) -> bool: return p.zone() != null and e.global_position.y > p.zone().ground_y(e.global_position) - 0.5)
 	_result(near.size() == seen.size(), "...all of them on their feet, none under the ground")
-	var dressed := seen.filter(func(e: Enemy) -> bool:
+	var pair := seen.filter(func(e: Enemy) -> bool: return e.data.id in [&"enemy_wh_hunter", &"enemy_wh_crossbowman"])
+	var dressed := pair.filter(func(e: Enemy) -> bool:
 		var own := "WH_hat" if String(e.data.id) == "enemy_wh_hunter" else "WH_helm"
 		return e.model.get("outfit") is PackedScene and own in e.model.outfit.resource_path)
-	_result(dressed.size() == seen.size(), "...hunters in hats, crossbowmen in helms")
+	_result(dressed.size() == pair.size(), "...hunters in hats, crossbowmen in helms")
+	Net.send_chat(SEEN)
 	p = await _wait_scene("Realm", 180.0)
 	_result(p != null, "followed the party to the open world")
 	if p == null:

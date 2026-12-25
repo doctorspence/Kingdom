@@ -206,3 +206,16 @@ reference pictures (used for mood only; the designs are our own).
 - **Checks:** `vale_hunters_check`, `net_vale_check` (a friend sees hats on hunters, helms on crossbowmen), `enemy_check`, `enemy_loot_check`,
   `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check` and the 3-player `run_net_check.ps1` PASS. 112-144 FPS at the
   posts, 129 average in a town fight (round 2: 117). Not playtested by hand.
+
+## 2026-12-25: enemies round 3, the coven and the chapter's other men
+- **New enemies** (`tools/make_zone_enemies.gd -- vale`, levels 16-18): Pyre-keeper, Bell-ringer, Hound Handler, Chapter Hound; Mire
+  Witch, Drowned, Mire Hound, Bog Brute. The coven's four call each other (`call_family` "coven"), never the hunters.
+- **Look:** two new outfits, `WH_keeper.scn` (12,900 triangles) and `WH_handler.scn` (15,700, the Bell-ringer wears it too): hooded, no
+  hat. The coven keeps the Sallow Mire's models.
+- **Posts** (15 more in `POSTS`, about 43 enemies in all): Drowned lie in the Mire's pools and rise when you are within 7 m; 2-3 witches at a new
+  fire on the far bank; the Bog Brute is there 12% of the time (`"chance"` in a post makes a rare). Blackwood: witches in the
+  stone circle and one moonlit clearing, two hound packs. The Hollow: 3 hounds. The deepest clearing (307, 262) is kept for the Coven Mother.
+- **Checks:** `vale_hunters_check` (also: the Drowned lie still, a witch casts), `net_vale_check` (a friend sees the coven),
+  `enemy_check`, `enemy_loot_check`, `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS.
+- **Frame rate:** 78-144 FPS at the posts. Town fight 57-92 average with the new men, 89-110 without, while another project copy was
+  running its own tests; to be measured again on a quiet computer. Not playtested by hand.

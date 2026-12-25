@@ -9,6 +9,15 @@ const VIEWS := [
 	["marsh_gallery", 38.0, 118.0, 3.0, 30.5, 110.0, 4.0],
 	["gate", 174.0, 24.0, 2.4, 180.0, 8.0, 2.5],
 	["gate_wall", 170.0, 17.0, 3.0, 168.5, 4.5, 7.0],
+	["mire_fire", 24.0, 205.0, 2.2, 12.5, 198.0, 1.4],
+	["mire_pool", 50.0, 192.0, 2.2, 42.0, 182.0, 1.2],
+	["wood_circle", 316.0, 214.0, 2.4, 327.5, 208.0, 1.4],
+	["wood_clearing", 301.0, 238.0, 2.4, 293.0, 246.0, 1.4],
+	["wood_pack", 300.0, 231.0, 2.2, 308.0, 223.0, 0.9],
+	["hollow_pack", 199.0, 116.5, 2.4, 205.0, 109.0, 0.8],
+	["marsh_hounds", 59.0, 99.0, 2.2, 50.5, 104.5, 1.1],
+	["town_keepers", 84.5, 181.0, 2.2, 92.0, 187.0, 1.3],
+	["town_bell", 111.0, 176.0, 2.0, 119.0, 184.0, 1.4],
 	["town_gate", 113.5, 134.5, 2.0, 110.5, 144.0, 1.6],
 	["town_pyre", 103.0, 179.5, 2.2, 94.0, 187.5, 1.4],
 	["town_hall", 111.0, 176.5, 2.2, 116.0, 188.0, 2.4],
@@ -38,13 +47,17 @@ func _run() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 60
 	get_tree().current_scene.add_child(cam)
-	for v: Array in VIEWS:
+	for v: Array in ([] if "fight" in args else VIEWS):  # "fight" after the folder: only the frame rate in town
 		var from := _at(z, v[1], v[2], v[3])
 		EnemySleep.wake_points = [from] as Array[Vector3]
 		cam.look_at_from_position(from, _at(z, v[4], v[5], v[6]))
 		cam.current = true
 		await _secs(2.5)
 		await _shot(out.path_join(String(v[0]) + ".png"))
+	if "old" in args:  # without the keepers and the bell-ringer, to compare
+		for n: String in ["TownKeepers", "TownBell"]:
+			for e: Node in get_tree().current_scene.get_node("EnemyPosts/" + n).spawned:
+				e.queue_free()
 	cam.queue_free()
 	EnemySleep.wake_points = []
 	# The player's own view in the middle of the town, everyone after them.
@@ -61,6 +74,7 @@ func _run() -> void:
 			frames += 1
 		if frames == 60:
 			await _shot(out.path_join("town_fight.png"))
+	print("enemies awake ", get_tree().get_nodes_in_group(&"enemies").filter(func(e) -> bool: return e.process_mode != Node.PROCESS_MODE_DISABLED).size())
 	print("town fight: %.0f FPS on average" % (frames / 5.0))
 	get_tree().quit()
 

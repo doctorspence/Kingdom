@@ -6,6 +6,8 @@ extends RefCounted
 ##  - "helm": a riveted bucket helm, a heavy waxed mantle hanging long on the left, a cloak and coat to
 ##            the calves, three belts, steel forearms, a bolt case and an iron seal on a chain.
 ## Both carry the red cross small: they are the White Knights' own. Also their buckler and crossbow.
+##  - "keeper": the pyre-keeper: a soot-black hood and mask, bare of badges, a scorched leather apron.
+##  - "handler": the men behind the hunters (hounds, bell): a brown hood, a short waxed cape, a leash.
 ## Built on the shared skeleton (white_knight.gd has its measurements) by tools/build_hunters.gd.
 
 const HMesh := preload("res://assets/characters/witch_hunter/hunter_mesh.gd")
@@ -84,10 +86,15 @@ static func start(mats: Dictionary, worn := true):
 
 static func build(kind: String, mats: Dictionary) -> Node3D:
 	var m = start(mats)
-	if kind == "hat":
-		_hat_hunter(m)
-	else:
-		_helm_hunter(m)
+	match kind:
+		"hat":
+			_hat_hunter(m)
+		"keeper":
+			_pyre_keeper(m)
+		"handler":
+			_handler(m)
+		_:
+			_helm_hunter(m)
 	return _scene("WH_" + kind, m, true)
 
 
@@ -511,16 +518,16 @@ static func _face(m) -> void:
 	m.loft(m.tint(CL, cloth), mask, true, false, false)
 
 
-## Pale linen wound over the head and round the neck, its end thrown back over the shoulder.
-static func _scarf(m) -> void:
+## Cloth wound over the head and round the neck, its end thrown back over the shoulder.
+static func _scarf(m, linen := LINEN) -> void:
 	_head_bones(m)
-	_drape(m, CL, LINEN, [[1.775, 0.086, 0.096, 0.116, 0.0, 0.62], [1.73, 0.093, 0.101, 0.124, 0.002, 0.74], [1.685, 0.096, 0.100, 0.126, 0.003, 0.80],
+	_drape(m, CL, linen, [[1.775, 0.086, 0.096, 0.116, 0.0, 0.62], [1.73, 0.093, 0.101, 0.124, 0.002, 0.74], [1.685, 0.096, 0.100, 0.126, 0.003, 0.80],
 			[1.64, 0.099, 0.099, 0.124, 0.004, 0.74], [1.60, 0.104, 0.103, 0.122, 0.005, 0.50], [1.565, 0.118, 0.112, 0.126, 0.005, 0.12]],
-			func(_a: float) -> float: return 0.0, {"seg": 30, "folds": 9.0, "trim": LINEN * 0.92, "trim_r": 0.0085})
+			func(_a: float) -> float: return 0.0, {"seg": 30, "folds": 9.0, "trim": linen * 0.92, "trim_r": 0.0085})
 	# the turns round the neck, each lying a little differently
-	_coil(m, CL, LINEN * 0.96, 1.600, 0.106, 0.112, 0.122, 0.021, 0.018, 0.010, 26, 7, 0.10)
-	_coil(m, CL, LINEN * 1.04, 1.574, 0.126, 0.128, 0.138, 0.025, 0.034, -0.012, 26, 7, 0.10)
-	_coil(m, CL, LINEN * 0.90, 1.566, 0.150, 0.162, 0.160, 0.027, 0.024, 0.006, 30, 7, 0.06)
+	_coil(m, CL, linen * 0.96, 1.600, 0.106, 0.112, 0.122, 0.021, 0.018, 0.010, 26, 7, 0.10)
+	_coil(m, CL, linen * 1.04, 1.574, 0.126, 0.128, 0.138, 0.025, 0.034, -0.012, 26, 7, 0.10)
+	_coil(m, CL, linen * 0.90, 1.566, 0.150, 0.162, 0.160, 0.027, 0.024, 0.006, 30, 7, 0.06)
 	m.set_skin_fn(_torso_w)
 	# the loose end down the back
 	var tail := []
@@ -534,7 +541,7 @@ static func _scarf(m) -> void:
 	var c := PackedVector3Array()
 	for k in 8:
 		c.append(Vector3(-0.075, 1.56 - k * 0.055, 0))
-	m.loft(m.tint(CL, LINEN * 0.92), tail, true, false, false, false, c)
+	m.loft(m.tint(CL, linen * 0.92), tail, true, false, false, false, c)
 
 
 const HAT := Color(0.33, 0.255, 0.19)
@@ -897,6 +904,125 @@ static func _bolt_case(m, c: Color) -> void:
 		for f in 2:
 			var side := up.cross(b.z if f == 0 else b.x).normalized() * 0.013
 			m.quad(m.tint(CL, Color(0.50, 0.46, 0.38) if i % 3 else RED), end - up * 0.008 - side, end - up * 0.008 + side, end - up * 0.052 + side * 0.8, end - up * 0.052 - side * 0.8, q - side.cross(up))
+
+
+# ------------------------------------------------------------------ the chapter's other men
+
+## The crown of a hood over the wound cloth, its edge pulled down over the brow.
+static func _hood(m, c: Color) -> void:
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	var rings := []
+	for r in [[1.722, 0.101, 0.124, 0.132, 0.0], [1.760, 0.103, 0.122, 0.138, 0.0], [1.800, 0.097, 0.108, 0.138, -0.004], [1.835, 0.080, 0.082, 0.126, -0.010], [1.860, 0.052, 0.048, 0.100, -0.018], [1.870, 0.018, 0.010, 0.060, -0.026]]:
+		var ring := PackedVector3Array()
+		for i in 28:
+			var a := TAU * i / 28.0
+			var q := WK._se(a, r[1], r[2], r[3], 2.1)
+			var f := 0.003 * sin(a * 7.0 + r[0] * 40.0)
+			ring.append(Vector3(q.x + cos(a) * f, r[0] - 0.030 * maxf(0.0, -sin(a)) * float(r[0] < 1.73), q.y + sin(a) * f + r[4]))
+		rings.append(ring)
+	m.loft(m.tint(CL, c), rings, true, false, true)
+	var lip := []
+	var rr := []
+	for i in 13:
+		var a := lerpf(0.25, PI - 0.25, i / 12.0)
+		var q := WK._se(a, 0.102, 0.126, 0.132, 2.1)
+		lip.append(Vector3(q.x, 1.722 - 0.022 * pow(absf(cos(a)), 2.0), q.y))
+		rr.append(0.009)
+	m.tube(m.tint(CL, c * 1.15), lip, rr, 6, true)
+
+
+## The man who feeds the pyre: everything on him is black with it.
+static func _pyre_keeper(m) -> void:
+	var soot := Color(0.135, 0.125, 0.12)
+	var hide := Color(0.205, 0.155, 0.12)
+	_face(m)
+	_scarf(m, Color(0.17, 0.155, 0.145))
+	_hood(m, Color(0.17, 0.155, 0.145))
+	_legs(m, Color(0.16, 0.145, 0.13), Color(0.16, 0.12, 0.095))
+	_coat_body(m, soot * 1.15, hide, [])
+	m.set_skin_fn(_coat_w)
+	_drape(m, CL, soot * 1.2, [_coat_row(1.12, 0.0, 0.10), _coat_row(1.02, 0.004, 0.20), _coat_row(0.90, 0.009, 0.32), _coat_row(0.78, 0.014, 0.44),
+			_coat_row(0.66, 0.018, 0.54), _coat_row(0.57, 0.021, 0.60)], _ragged(0.045, 3.0), {"seg": 64, "folds": 11.0, "edge": soot * 0.7})
+	# the apron: bib, skirt, straps over the shoulders; its hem burned to rags
+	m.set_skin_fn(_torso_w)
+	var bib := []
+	for r in [[1.46, 0.50], [1.38, 0.58], [1.28, 0.72], [1.18, 0.86], [1.08, 0.92]]:
+		bib.append(_coat_row(r[0], 0.0, 0.0, 0.016))
+	_drape(m, LE, hide, bib, func(_a: float) -> float: return 0.0, {"seg": 14, "from": PI * 0.5 - 0.72, "to": PI * 0.5 + 0.72, "edge": hide, "trim": hide * 0.7, "trim_r": 0.006})
+	for s: float in [1.0, -1.0]:
+		var strap := []
+		var rr := []
+		for q in [[1.45, 0.62], [1.50, 0.70]]:
+			strap.append(_coat_point(q[0], PI * 0.5 - q[1] * s, 0.018))
+			rr.append(0.012)
+		strap.append(Vector3(0.115 * s, 1.560, 0.02))
+		strap.append(Vector3(0.105 * s, 1.52, -0.13))
+		rr.append_array([0.012, 0.012])
+		m.tube(m.tint(LE, hide * 0.75), strap, rr, 5, true, false, false, Vector2(1.4, 0.5))
+	m.set_skin_fn(func(p: Vector3) -> Array: return WK._skirt_w(p, 0.0))
+	var skirt := []
+	for r in [[1.10, 0.022], [0.98, 0.024], [0.84, 0.026], [0.70, 0.026], [0.56, 0.022], [0.47, 0.018]]:
+		skirt.append(_coat_row(r[0], 0.005, 0.0, r[1]))
+	_drape(m, LE, hide, skirt, _ragged(0.040, 6.0), {"seg": 22, "from": PI * 0.5 - 0.95, "to": PI * 0.5 + 0.95, "folds": 9.0, "edge": Color(0.05, 0.045, 0.04), "trim": hide * 0.7, "trim_r": 0.006})
+	m.set_skin_fn(_torso_w)
+	_belt(m, func(_a: float) -> float: return 1.120, 0.024, 0.030, hide * 1.2, PI * 0.5 + 0.12)
+	_belt_bones(m, 1.0)
+	_stakes(m, 0.45, 0.985)
+	_belt_bones(m, -1.0)
+	_pouch(m, PI - 0.35, 0.985, hide * 0.95, 0.12, 0.13)
+	_sleeves(m, CL, soot * 1.35, 0.0055)
+	_vambraces(m, LE, hide * 0.8)
+	m.tint(LE, hide * 0.75)
+	m.tint(ST, IRON * 0.6)
+	_knight_part(WK.gauntlets, m, LE)
+	# a short scorched mantle over the shoulders
+	m.hang_fn(_cape_w)
+	_drape(m, LE, hide * 0.62, [[1.575, 0.116, 0.116, 0.128, 0.0, 0.0], [1.550, 0.165, 0.142, 0.154, 0.001, 0.0], [1.516, 0.220, 0.160, 0.172, 0.003, 0.0], [1.476, 0.262, 0.172, 0.186, 0.005, 0.0],
+			[1.430, 0.290, 0.180, 0.196, 0.008, 0.0]], _ragged(0.028, 8.0), {"seg": 60, "folds": 8.0, "edge": Color(0.06, 0.05, 0.045)})
+
+
+## The dog handler and the bell-ringer: a hood, a waxed cape, a coiled leash at the hip.
+static func _handler(m) -> void:
+	var coat := Color(0.235, 0.20, 0.155)
+	var wax := Color(0.27, 0.27, 0.205)
+	var brown := Color(0.29, 0.205, 0.145)
+	_face(m)
+	_scarf(m, Color(0.33, 0.265, 0.195))
+	_hood(m, Color(0.33, 0.265, 0.195))
+	_legs(m, Color(0.21, 0.185, 0.155), Color(0.215, 0.155, 0.115))
+	_knee_wraps(m, Color(0.33, 0.28, 0.215))
+	_coat_body(m, coat, brown, [1.30, 1.22])
+	m.set_skin_fn(_coat_w)
+	_drape(m, LE, coat, [_coat_row(1.12, 0.0, 0.05), _coat_row(1.03, 0.003, 0.13), _coat_row(0.93, 0.008, 0.23), _coat_row(0.83, 0.012, 0.33),
+			_coat_row(0.73, 0.016, 0.42), _coat_row(0.64, 0.019, 0.48)], _ragged(0.028, 1.5), {"seg": 66, "folds": 10.0, "trim": brown, "edge": coat * 1.45})
+	m.set_skin_fn(_torso_w)
+	_belt(m, func(_a: float) -> float: return 1.125, 0.026, 0.014, brown, PI * 0.5 + 0.02)
+	_sling(m, brown * 1.1)
+	_belt_bones(m, 1.0)
+	# the leash: loops of plaited hide
+	var hip := _coat_point(1.03, 0.42, 0.040)
+	var hb := WK._out_basis(0.42)
+	for i in 4:
+		var loop := []
+		var lr := []
+		for k in 15:
+			var t := TAU * k / 14.0
+			loop.append(hip + hb * (Vector3(sin(t) * (0.045 + 0.006 * i), -0.075 + cos(t) * (0.085 + 0.010 * i), 0.008 * i)))
+			lr.append(0.0065)
+		m.tube(m.tint(LE, brown * (1.2 + 0.12 * (i % 2))), loop, lr, 5, true)
+	_belt_bones(m, -1.0)
+	_pouch(m, PI - 0.55, 1.0, Color(0.27, 0.18, 0.12), 0.13, 0.14)
+	_sleeves(m, CL, Color(0.25, 0.235, 0.19), 0.0055)
+	_vambraces(m, LE, brown * 0.85)
+	m.tint(LE, brown * 0.7)
+	m.tint(ST, IRON * 0.7)
+	_knight_part(WK.gauntlets, m, LE)
+	m.hang_fn(_cape_w)
+	_drape(m, CL, wax, [[1.578, 0.116, 0.116, 0.128, 0.0, 0.10], [1.552, 0.166, 0.144, 0.158, 0.001, 0.12], [1.520, 0.222, 0.163, 0.180, 0.003, 0.15], [1.482, 0.270, 0.177, 0.198, 0.005, 0.20],
+			[1.440, 0.304, 0.188, 0.212, 0.008, 0.28], [1.385, 0.324, 0.196, 0.224, 0.012, 0.38], [1.32, 0.336, 0.202, 0.234, 0.016, 0.50], [1.25, 0.346, 0.207, 0.242, 0.019, 0.62]],
+			func(a: float) -> float: return 0.014 * sin(a * 7.0) - 0.05 * maxf(0.0, -sin(a)), {"seg": 70, "folds": 9.0, "phase": 1.1, "edge": wax * 1.45, "trim": wax * 1.3, "trim_r": 0.007})
+	var bq := WK._se(PI * 0.5 - 0.72, 0.312, 0.196, 0.22, 2.25)
+	_cross(m, Transform3D(WK._out_basis(PI * 0.5 - 0.72) * Basis(Vector3.RIGHT, -0.12), Vector3(bq.x, 1.425, bq.y)), 0.030, Color(0.70, 0.65, 0.55), LE)
 
 
 # ------------------------------------------------------------------ what they hold

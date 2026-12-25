@@ -150,6 +150,9 @@ The companion concept image illustrates the intended emotional range: a lone adv
     buckler. They hold the gate and the roads, and stand watch in the town.
   - **Hunter Crossbowman:** a riveted bucket helm, a heavy waxed mantle and a cloak to the calves, steel forearms, an iron seal
     on a chain, a case of bolts. They watch from walls, stairs and galleries.
+  - **Pyre-keeper, Bell-ringer, Hound Handler** (built 2026-12-25 from the plan the owner approved): hooded and masked men in the
+    same leather. The keepers feed the town's pyre by torchlight, the ringer stands by the Hunters' Hall, the handler works
+    the marsh road with two black hounds.
   - Pictures: `docs/witch_hunter/`. What is in the vials is not decided (**OPEN**).
 - **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
 - **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.

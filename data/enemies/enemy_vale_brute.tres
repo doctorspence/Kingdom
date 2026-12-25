@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_ab5wq"]
+[ext_resource type="Resource" path="res://data/loot/loot_vale.tres" id="2_v6obm"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_kkicg"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Maces/steel_mace.scn" id="4_d0v70"]
+
+[sub_resource type="Resource" id="Resource_q5kik"]
+script = ExtResource("1_ab5wq")
+display_name = "Pick swing (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.48
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 55.0
+base_poise_damage = 20.0
+hit_stop = 0.08
+reach = 2.5
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_prkr6"]
+script = ExtResource("1_ab5wq")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.6400000000000001
+windup_until = 0.33
+windup_speed_mult = 0.25
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.2
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 75.0
+base_poise_damage = 28.0
+hit_stop = 0.1
+reach = 2.5
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[resource]
+script = ExtResource("3_kkicg")
+id = &"enemy_vale_brute"
+display_name = "Bog Brute"
+max_health = 950.0
+level = 18
+armor = 45.0
+xp = 1100
+loot_table = ExtResource("2_v6obm")
+poise = 120.0
+guard_after_hits = 3
+combo_chance = 0.25
+walk_speed = 1.2
+run_speed = 3.0
+hearing_range = 7.0
+leash_range = 40.0
+attack_range = 2.6
+attack_cooldown_min = 1.4
+attack_cooldown_max = 2.6
+attacks = Array[ExtResource("1_ab5wq")]([SubResource("Resource_q5kik"), SubResource("Resource_prkr6")])
+body_tint = Color(0.38, 0.33, 0.28, 1)
+scale = 1.45
+weapon_scene = ExtResource("4_d0v70")
+call_family = &"coven"

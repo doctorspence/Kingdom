@@ -270,6 +270,7 @@ const PLACE := [
 	["fallen_giant", 309.0, 238.0, 20],
 	["stump_root", 312.0, 233.5, 300],
 	["witch_circle", 330.0, 207.0, 0],
+	["camp_fire_ring_b", 14.5, 200.5, 60],  # the coven's fire on the Mire's far bank
 	["camp_fire_ring_b", 281.2, 221.3, 155],
 	["small_tent", 278.2, 217.8, 200],
 	["fallen_giant", 262.0, 232.0, 250],

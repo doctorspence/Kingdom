@@ -1,5 +1,5 @@
 extends Node
-## The witch hunters of Blackthorn Vale (witch_hunter_play.gd POSTS): everyone is at his post, on
+## The witch hunters and the coven of Blackthorn Vale (witch_hunter_play.gd POSTS): everyone is at his post, on
 ## his feet, at zone level; nobody sees the arrival or a shrine from his post; perched crossbowmen
 ## stay up and shoot; hunters fight and die; resting brings them back.
 ##   Godot_console --headless --path . --script res://tests/run.gd -- vale_hunters_check
@@ -34,28 +34,33 @@ func _run() -> void:
 	for sp: SpawnPoint in scene.get_node(^"EnemyPosts").get_children():
 		points[String(sp.name)] = sp
 	_ok(points.size() == posts.size(), "%d posts" % points.size())
-	var hunters := 0
-	var bows := 0
+	var kinds := {}
 	for d: Dictionary in posts:
 		var sp: SpawnPoint = points[d.node]
 		var count: Vector2 = d.get("count", Vector2(1, 1))
 		var here := sp.spawned.filter(func(e) -> bool: return is_instance_valid(e))
+		if d.has("chance"):
+			count.x = 0  # a rare: not always there
 		_ok(here.size() >= count.x and here.size() <= count.y, "%s: %d on duty" % [d.node, here.size()])
 		for e: Enemy in here:
-			if e.data.id == &"enemy_wh_hunter":
-				hunters += 1
-			else:
-				bows += 1
+			kinds[e.data.id] = kinds.get(e.data.id, 0) + 1
 			var want := z.ground_y(e.global_position) + float(d.get("up", 0.0))
 			_ok(absf(e.global_position.y - want) < 0.35, "%s stands at his height (%.2f m off)" % [e.name, e.global_position.y - want])
 			_ok(_room(e), "%s isn't inside a wall or a prop" % e.name)
 			_ok(e.data.level >= 15 and e.data.level <= 20, "%s is level %d" % [e.name, e.data.level])
-	print("  info  %d hunters, %d crossbowmen" % [hunters, bows])
+	print("  info  ", kinds, "  ", kinds.values().reduce(func(a, b): return a + b), " in all")
 	_seen_from_posts(p)
 
 	# Walk the player through a perched crossbowman's view: he shoots and stays up there.
 	for name_: String in ["MarshBowTrack", "GateWallBow", "TownStairBow"]:
 		await _bow_test(p, points[name_], posts.filter(func(d) -> bool: return d.node == name_)[0])
+	if "coven" in OS.get_cmdline_user_args():
+		await _cast_test(p, points["WoodCircle"])
+		await _cast_test(p, points["WoodClearing"])
+		await _cast_test(p, points["MireCoven"])
+		return _end()
+	await _drowned_test(p, points["MireBoardwalk"])
+	await _cast_test(p, points["WoodCircle"])
 	# A fight with a hunter on the ground, then a rest.
 	await _fight_test(p, points["MarshRoad"], scene)
 	# The patrol moves along its road (the player close enough to keep it awake, but hidden).
@@ -120,6 +125,53 @@ func _bow_test(p: Player, sp: SpawnPoint, d: Dictionary) -> void:
 	_ok(fighting and shot, "%s sees a player 17 m out and shoots" % e.name)
 	_ok(absf(e.global_position.y - up) < 0.4, "%s stays on his perch" % e.name)
 	await _go_away(p)
+
+
+## The Drowned lie still until someone comes within 7 m.
+func _drowned_test(p: Player, sp: SpawnPoint) -> void:
+	var e: Enemy = sp.spawned[0]
+	_put(p, e.global_position + Vector3(11.0, 0, 0))
+	await _secs(2.0)
+	_ok(e.state == Enemy.State.IDLE, "a Drowned lies still with a player 11 m off")
+	_put(p, e.global_position + Vector3(5.0, 0, 0))
+	var woke := false
+	var until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < until and not woke:
+		await get_tree().physics_frame
+		_heal(p)
+		woke = e.is_fighting()
+	_ok(woke, "...and rises at 5 m")
+	await _go_away(p)
+
+
+func _cast_test(p: Player, sp: SpawnPoint) -> void:
+	var e: Enemy = sp.spawned[0]
+	# In front of her (the way she watches), at the first spot with no tree in between.
+	for deg: float in [0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0]:
+		_put(p, e.global_position - sp.global_basis.z.rotated(Vector3.UP, deg_to_rad(deg)) * 11.0)
+		await get_tree().physics_frame
+		var ray := PhysicsRayQueryParameters3D.create(e.global_position + Vector3(0, 1.6, 0), p.global_position + Vector3(0, 1.4, 0), 1)
+		if e.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			break
+	var cast := false
+	var until := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < until and not cast:
+		await get_tree().physics_frame
+		_heal(p)
+		cast = e.state == Enemy.State.ATTACK
+	if not cast:
+		var eye := e.global_position + Vector3(0, 1.6, 0)
+		var hit := e.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p.global_position + Vector3(0, 1.4, 0), 1))
+		print("  info  state ", e.state, ", ", e.global_position.distance_to(p.global_position), " m, in the way: ", hit.get("collider"))
+	_ok(cast, "a Mire Witch sees a player 11 m off and casts")
+	await _go_away(p)
+
+
+func _put(p: Player, at: Vector3) -> void:
+	_heal(p)
+	at.y = p.zone().ground_y(at) + 0.1
+	p.global_position = at
+	p.velocity = Vector3.ZERO
 
 
 func _fight_test(p: Player, sp: SpawnPoint, scene: Node) -> void:

@@ -24,7 +24,7 @@ const EXIT_SCRIPT := preload("res://game/world/zone_exit.gd")
 const ENEMY_DIR := "res://game/enemies/"
 ## Who stands where (ENEMIES_AND_LORE_PLAN.md section 4). Map metres; "look" is the map point they
 ## face. up: metres over the ground, for a man posted on a wall, gallery or stair (he stays there).
-## patrol: map points walked in turn. Nobody can see the arrival or a shrine from his post.
+## patrol: map points walked in turn. chance: how often anyone is there at all (rares; rolled again at each rest). Nobody can see the arrival or a shrine from his post.
 const POSTS := [
 	# Southern Exit: the far gate, held from the inside.
 	{"node": "GateGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(180.2, 13.5), "look": Vector2(178, 30), "post": "watch"},
@@ -42,6 +42,26 @@ const POSTS := [
 			"patrol": [Vector2(108, 171), Vector2(113, 164), Vector2(118, 158), Vector2(127, 154), Vector2(135, 156)]},
 	{"node": "TownStairBow", "who": "wh_crossbowman", "at": Vector2(136, 164.3), "up": 3.95, "look": Vector2(126, 156)},
 	{"node": "TownSquareBow", "who": "wh_crossbowman", "at": Vector2(108.3, 184), "look": Vector2(105, 172), "post": "watch"},
+	# The chapter's other men: feeding the pyre, by the Hall's bell, out with the hounds.
+	{"node": "TownKeepers", "who": "wh_pyre_keeper", "count": Vector2(2, 2), "at": Vector2(91.2, 185.2), "look": Vector2(93, 188.5), "post": "watch"},
+	{"node": "TownBell", "who": "wh_bellringer", "at": Vector2(119.5, 183.4), "look": Vector2(112, 172), "post": "watch"},
+	{"node": "MarshHandler", "who": "wh_handler", "at": Vector2(49.5, 103.4), "look": Vector2(62, 100), "post": "watch"},
+	{"node": "MarshHounds", "who": "wh_hound", "count": Vector2(2, 2), "at": Vector2(52, 105.5), "look": Vector2(62, 102), "post": "watch"},
+	# The Drowned Mire: the dead lie in the pools until you are 7 m away; the coven's fire on the far bank.
+	{"node": "MireBoardwalk", "who": "vale_drowned", "count": Vector2(1, 2), "at": Vector2(44, 203.4), "look": Vector2(46, 208)},
+	{"node": "MirePool", "who": "vale_drowned", "count": Vector2(1, 2), "at": Vector2(42.5, 183), "look": Vector2(52, 186)},
+	{"node": "MireBoat", "who": "vale_drowned", "at": Vector2(51, 174), "look": Vector2(58, 178)},
+	{"node": "MireNorthPool", "who": "vale_drowned", "at": Vector2(18, 203.5), "look": Vector2(26, 200)},
+	{"node": "MireCoven", "who": "vale_witch", "count": Vector2(2, 3), "at": Vector2(12.5, 197), "look": Vector2(26, 196), "post": "watch"},
+	{"node": "MireBrute", "who": "vale_brute", "chance": 0.12, "at": Vector2(24, 180), "look": Vector2(34, 186)},
+	# The Blackwood: witches in the moonlight, their hounds running between.
+	{"node": "WoodCircle", "who": "vale_witch", "count": Vector2(2, 3), "at": Vector2(326.5, 208.5), "look": Vector2(314, 212), "post": "watch"},
+	{"node": "WoodClearing", "who": "vale_witch", "count": Vector2(2, 2), "at": Vector2(293, 246), "look": Vector2(300, 238), "post": "watch"},
+	{"node": "WoodPack", "who": "vale_hound", "count": Vector2(2, 3), "at": Vector2(299, 226), "look": Vector2(307, 222),
+			"patrol": [Vector2(299, 226), Vector2(308, 220), Vector2(318, 227), Vector2(313, 236), Vector2(302, 233)]},
+	{"node": "WoodDeepPack", "who": "vale_hound", "count": Vector2(2, 3), "at": Vector2(322, 254), "look": Vector2(312, 250)},
+	# The Hollow: hounds at the water.
+	{"node": "HollowPack", "who": "vale_hound", "count": Vector2(3, 3), "at": Vector2(205, 110), "look": Vector2(208, 104), "post": "watch"},
 ]
 
 
@@ -133,6 +153,9 @@ func _add_enemies(enemies: Node3D) -> void:
 		table.scenes = [load(ENEMY_DIR + String(d.who) + ".tscn")] as Array[PackedScene]
 		table.weights = PackedFloat32Array([1.0])
 		table.counts = PackedVector2Array([d.get("count", Vector2(1, 1))])
+		if d.has("chance"):
+			table.scenes.append(null)
+			table.weights = PackedFloat32Array([d.chance, 1.0 - d.chance])
 		sp.table = table
 		sp.radius = 2.0
 		sp.post = d.get("post", "auto")

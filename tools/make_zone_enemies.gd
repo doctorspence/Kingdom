@@ -167,6 +167,43 @@ func _vale() -> void:
 		"loot": "loot_vale", "poise": 50.0, "dmg": 1.6, "faction": &"white_knights",
 		"visual": look, "outfit_scene": wh + "WH_helm.scn", "crossbow": true, "weapon": wh + "WH_crossbow.scn",
 	})
+	# ---- round 3: the chapter's other men ----
+	_enemy("wh_pyre_keeper", ED + "enemy_wk_cleanser.tres", EN + "wk_cleanser.tscn", {
+		"display_name": "Pyre-keeper", "max_health": 420.0, "level": 16, "armor": 30.0, "xp": 440,
+		"loot": "loot_vale", "poise": 80.0, "dmg": 1.75, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_keeper.scn",
+	})
+	_enemy("wh_bellringer", ED + "enemy_wk_bellringer.tres", EN + "wk_bellringer.tscn", {
+		"display_name": "Bell-ringer", "max_health": 300.0, "level": 16, "armor": 25.0, "xp": 380,
+		"loot": "loot_vale", "dmg": 1.8, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_handler.scn",
+	})
+	_enemy("wh_handler", ED + "enemy_wk_recruit.tres", EN + "wk_recruit.tscn", {
+		"display_name": "Hound Handler", "max_health": 330.0, "level": 16, "armor": 35.0, "xp": 390,
+		"loot": "loot_vale", "poise": 60.0, "dmg": 1.8, "perception": 1.2, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_handler.scn",
+	})
+	_enemy("wh_hound", ED + "enemy_war_dog.tres", EN + "war_dog.tscn", {
+		"display_name": "Chapter Hound", "max_health": 230.0, "level": 16, "armor": 15.0, "xp": 260,
+		"loot": "loot_vale", "dmg": 1.7, "faction": &"white_knights", "body_tint": Color(0.13, 0.12, 0.12),
+	})
+	# ---- round 3: the coven and what it woke ----
+	_enemy("vale_witch", ED + "enemy_mire_witch.tres", EN + "mire_witch.tscn", {
+		"display_name": "Mire Witch", "max_health": 300.0, "level": 17, "armor": 18.0, "xp": 460,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_drowned", ED + "enemy_drowned.tres", EN + "drowned.tscn", {
+		"display_name": "Drowned", "max_health": 360.0, "level": 16, "armor": 20.0, "xp": 360,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_hound", ED + "enemy_mire_hound.tres", EN + "mire_hound.tscn", {
+		"display_name": "Mire Hound", "max_health": 230.0, "level": 17, "armor": 14.0, "xp": 300,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_brute", ED + "enemy_bog_brute.tres", EN + "bog_brute.tscn", {
+		"display_name": "Bog Brute", "max_health": 950.0, "level": 18, "armor": 45.0, "xp": 1100,
+		"loot": "loot_vale", "dmg": 1.25, "call_family": &"coven",
+	})
 
 
 func _factions(zealot: String) -> void:
