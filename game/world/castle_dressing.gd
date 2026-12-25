@@ -30,6 +30,7 @@ const RUG_RED := preload("res://assets/castle/materials/rug_red.tres")
 const RUG_BLUE := preload("res://assets/castle/materials/rug_blue.tres")
 const MOSAIC := preload("res://assets/castle/materials/mosaic.tres")
 const DISTRICT := 60.0
+const CHESTS := preload("res://game/world/chest_models.gd")
 ## Rooms whose furniture is built by their own function below (stage E1), not by the generic extras.
 const DEDICATED := ["GreatHall", "NobleWing", "Commandery"]
 
@@ -79,7 +80,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -562,7 +563,7 @@ func _keep_quarters(inner: Rect2, fy: float, ceil_y: float, holes: Array) -> voi
 	for k in 3:
 		var z: float = bz[k]
 		_k_bed(Vector2(x0 + 1.0, z), fy, true, RED, 1.0, k == 2)
-		_chest(Vector2(x0 + 1.0, z + 1.5), fy, true)
+		_chest(Vector2(x0 + 1.0, z + 1.5), fy, true, 1.0, k == 2)
 		var cc := Vector3(x0 + 0.04, fy + 4.2, z)
 		_box(_gold(), Transform3D(Basis(), Vector3(x0 + 0.06, fy + 3.3, z)), Vector3(0.05, 0.38, 0.05), false)
 		_box(_gold(), Transform3D(Basis(), Vector3(x0 + 0.06, fy + 3.4, z)), Vector3(0.05, 0.05, 0.3), false)
@@ -570,7 +571,6 @@ func _keep_quarters(inner: Rect2, fy: float, ceil_y: float, holes: Array) -> voi
 		# Boots in pairs and a folded blanket.
 		_box(WOOD, Transform3D(Basis(), Vector3(x0 + 1.9, fy + 0.07, z - 0.7)), Vector3(0.14, 0.14, 0.3), false)
 		_box(WOOD, Transform3D(Basis(), Vector3(x0 + 1.9, fy + 0.07, z - 0.45)), Vector3(0.14, 0.14, 0.3), false)
-	_box(WOOD, Transform3D(Basis(Vector3.UP, 0.3), Vector3(x0 + 1.0, fy + 0.52, bz[2] + 1.5)), Vector3(0.5, 0.04, 0.3), false)   # the empty chest's lid, thrown back
 	# Candles by the beds: a stub on each of the first two chests, one light between them (dim and close).
 	for k in 2:
 		_candle(Vector3(x0 + 1.0, fy + 0.53, float(bz[k]) + 1.5), 0.26 - 0.06 * k)
@@ -1159,14 +1159,35 @@ func _bunk(c: Vector2, fy: float, along_z: bool, blanket: Material, head: float)
 	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.35, c.y)), Vector3(sz.x, 0.7, sz.z))
 
 
-func _chest(c: Vector2, fy: float, along_z: bool) -> void:
+## A decorative household chest (it does not open), facing `yaw`; `open`: its lid thrown back.
+func _chest_model(kind: int, at: Vector3, yaw: float, size: float, open := false) -> void:
+	var m: Dictionary = CHESTS.build(kind)
+	var root := Node3D.new()
+	root.name = "DecorChest"
+	root.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), at)
+	var body := MeshInstance3D.new()
+	body.mesh = m.body
+	root.add_child(body)
+	var lid := MeshInstance3D.new()
+	lid.mesh = m.lid
+	lid.position = m.hinge
+	if open:
+		lid.rotation_degrees.x = m.open_deg
+	root.add_child(lid)
+	add_child(root)
+	if _ug:
+		body.add_to_group(CastleWorks.UG_GROUP, true)
+		lid.add_to_group(CastleWorks.UG_GROUP, true)
+
+
+## `front`: which way the front looks along the short side (+1 or -1).
+func _chest(c: Vector2, fy: float, along_z: bool, front := 0.0, open := false) -> void:
 	var sz := Vector3(0.6, 0.5, 0.9) if along_z else Vector3(0.9, 0.5, 0.6)
 	if not _prop_ok(c, Vector2(sz.x, sz.z) * 0.5):
 		return
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.25, c.y)), sz, true)
-	_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 0.25, c.y)), Vector3(sz.x + 0.04, 0.1, sz.z + 0.04), false)
-	_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 0.5, c.y)), Vector3(sz.x + 0.04, 0.06, sz.z + 0.04), false)
-	_box(_gold(), Transform3D(Basis(), Vector3(c.x, fy + 0.4, c.y)), Vector3(0.12, 0.12, 0.12) + Vector3(sz.x, 0, sz.z) * 0.0, false)
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.25, c.y)), sz)
+	var yaw := PI * 0.5 * (front if front != 0.0 else -1.0) if along_z else (0.0 if front >= 0.0 else PI)
+	_chest_model(CHESTS.BOARDED, Vector3(c.x, fy, c.y), yaw, 0.75, open)
 
 
 func _weapon_rack(c: Vector2, fy: float, along_z: bool) -> void:
@@ -1588,16 +1609,8 @@ func _locked_chest(c: Vector2, fy: float, n: Vector2) -> void:
 	var sz := Vector3(1.1, 0.6, 0.7) if along_x else Vector3(0.7, 0.6, 1.1)
 	if not _prop_ok(c, Vector2(sz.x, sz.z) * 0.5):
 		return
-	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.3, c.y)), sz, true)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.66, c.y)), Vector3(sz.x * 0.94, 0.12, sz.z * 0.88), false)
-	for k: float in [-0.3, 0.3]:
-		if along_x:
-			_box(IRON, Transform3D(Basis(), Vector3(c.x + k * sz.x, fy + 0.34, c.y)), Vector3(0.08, 0.68, sz.z + 0.04), false)
-		else:
-			_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 0.34, c.y + k * sz.z)), Vector3(sz.x + 0.04, 0.68, 0.08), false)
-	var depth := sz.z if along_x else sz.x
-	_box(_gold(), Transform3D(b, Vector3(c.x, fy + 0.5, c.y) + b.z * depth * 0.5), Vector3(0.14, 0.2, 0.05), false)
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.3, c.y)), sz)
+	_chest_model(CHESTS.COFFER, Vector3(c.x, fy, c.y), atan2(n.x, n.y), 1.0)
 
 
 ## The Herald's strongbox: an iron coffer on a stone plinth, a gold lock, a cross pattee on its lid; faces `n`.

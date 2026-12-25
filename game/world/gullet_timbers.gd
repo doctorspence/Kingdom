@@ -40,23 +40,6 @@ class Batch:
 	var _box: Array
 	var _sphere: Array
 	static var _mats := {}
-	static var _grey_tex: ImageTexture
-
-	## The painted wood texture with the red taken out: grey-brown, brighter, so vertex colours tint it.
-	static func _grey_wood() -> ImageTexture:
-		if _grey_tex == null:
-			var img := (load("res://assets/textures_painted/wood/color.png") as Texture2D).get_image()
-			if img.is_compressed():
-				img.decompress()
-			img.convert(Image.FORMAT_RGB8)
-			for y in img.get_height():
-				for x in img.get_width():
-					var c := img.get_pixel(x, y)
-					var l := (c.r * 0.3 + c.g * 0.5 + c.b * 0.2) * 1.45
-					img.set_pixel(x, y, Color(minf(l * 0.97, 1.0), minf(l * 0.94, 1.0), minf(l * 0.92, 1.0)))
-			img.generate_mipmaps()
-			_grey_tex = ImageTexture.create_from_image(img)
-		return _grey_tex
 
 	func _init(r: RandomNumberGenerator, floor_at := 0.0) -> void:
 		rng = r
@@ -73,6 +56,11 @@ class Batch:
 	static func material(key: StringName) -> Material:
 		if _mats.has(key):
 			return _mats[key]
+		if key == &"iron":   # the chests' rusty, pitted iron
+			var iron := ShaderMaterial.new()
+			iron.shader = load("res://game/world/chest_iron.gdshader")
+			_mats[key] = iron
+			return iron
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
@@ -80,14 +68,12 @@ class Batch:
 		match key:
 			&"wood":
 				m.normal_enabled = true
-				m.albedo_texture = _grey_wood()
-				m.normal_texture = load("res://assets/textures_painted/wood/normal.png")
+				m.albedo_texture = load("res://assets/textures_aged/oak/color.png")
+				m.albedo_color = Color(2.0, 1.95, 1.9)   # the vertex colours were chosen for a paler texture
+				m.normal_texture = load("res://assets/textures_aged/oak/normal.png")
 				m.normal_scale = 0.9
 				m.uv1_triplanar = true
 				m.uv1_scale = Vector3.ONE * 1.2
-			&"iron":
-				m.metallic = 0.35
-				m.roughness = 0.6
 			&"stone":
 				var base := load("res://levels/common/materials/dark_stone.tres") as StandardMaterial3D
 				m = base.duplicate() as StandardMaterial3D

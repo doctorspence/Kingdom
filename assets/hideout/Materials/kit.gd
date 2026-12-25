@@ -41,20 +41,7 @@ static func iron() -> StandardMaterial3D:
 	m.metallic = 0.8
 	m.metallic_specular = 0.5
 	m.roughness = 0.62
-	# Dark iron blotched with rust.
-	var n := FastNoiseLite.new()
-	n.frequency = 0.018
-	n.fractal_octaves = 4
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.35, 0.7])
-	g.colors = PackedColorArray([Color(0.16, 0.15, 0.14), Color(0.3, 0.18, 0.11)])
-	var t := NoiseTexture2D.new()
-	t.noise = n
-	t.seamless = true
-	t.width = 256
-	t.height = 256
-	t.color_ramp = g
-	m.albedo_texture = t
+	m.albedo_texture = load("res://assets/textures_aged/iron/color.png")
 	m.uv1_scale = Vector3(1.5, 1.5, 1.5)
 	_cache["iron"] = m
 	return m

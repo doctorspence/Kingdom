@@ -55,7 +55,6 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 	var c_i := PackedInt32Array()
 	static var _oak: ShaderMaterial
 	static var _cut: ShaderMaterial
-	static var _iron: ShaderMaterial
 
 	static func oak_material() -> ShaderMaterial:
 		if _oak == null:
@@ -66,8 +65,6 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 			_oak.set_shader_parameter(&"scan_rough", load("res://assets/textures/wood/rough.jpg"))
 			_cut = ShaderMaterial.new()
 			_cut.shader = load("res://game/world/chest_carve.gdshader")
-			_iron = ShaderMaterial.new()
-			_iron.shader = load("res://game/world/chest_iron.gdshader")
 		return _oak
 
 	func vert(p: Vector3, n: Vector3, t: Vector3, uv: Vector2, seed: float, f: Vector4, col: Color, mode: float) -> void:
@@ -140,9 +137,6 @@ class Oak extends "res://game/world/gullet_timbers.gd".Batch:
 	func to_mesh() -> ArrayMesh:
 		var mesh := super()
 		oak_material()
-		for i in mesh.get_surface_count():   # the chests' iron is aged; the Gullet's own stays as it was
-			if mesh.surface_get_material(i) == material(&"iron"):
-				mesh.surface_set_material(i, _iron)
 		var arr := []
 		if not w_v.is_empty():
 			arr.resize(Mesh.ARRAY_MAX)

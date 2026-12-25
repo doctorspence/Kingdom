@@ -22,9 +22,7 @@ static func all() -> Dictionary:
 		"heraldry_banner": [512, 1024, heraldry_banner],
 		"heraldry_square": [512, 512, heraldry_square],
 		"heraldry_pennant": [640, 256, heraldry_pennant],
-		"oak_stained": [256, 256, oak.bind(Color(0.29, 0.19, 0.12), 11)],
-		"oak_weathered": [256, 256, oak.bind(Color(0.40, 0.34, 0.28), 12)],
-		"iron": [128, 128, iron],
+		# oak_stained, oak_weathered and iron come from tools/paint_aged_textures.gd now.
 		"gold": [128, 128, gold],
 		"linen": [256, 256, linen],
 		"stripes": [256, 256, stripes],
