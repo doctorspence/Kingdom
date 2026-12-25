@@ -98,6 +98,8 @@ def reference_index():
         # The network spawner's list of every enemy scene says nothing about where they live.
         text = re.sub(r'(?m)^_spawnable_scenes = .*$', '', text)
         refs[rel(f)] = set(re.findall(r'res://([\w/.\-]+)', text))
+        # Blackthorn Vale's posts name their enemies: "who": "wh_hunter".
+        refs[rel(f)] |= {'game/enemies/%s.tscn' % w for w in re.findall(r'"who": "(\w+)"', text)}
     return refs
 
 

@@ -73,12 +73,13 @@
       "sources": ["ZONES_DESIGN.md", "CASTLE_SWAMP_PLAN.md"]
     },
     {
-      "id": "witch_hunter", "name": "Witch-Hunter zone", "zone": "In progress", "levels": "?", "status": "open", "built": "Being built",
-      "summary": "A new zone being built in another session (not committed yet). Owner's mood, 2026-12-07: dark fantasy and nostalgic, cool and dim, violet skies, black crooked trees, small lanterns.",
-      "places": [],
+      "id": "witch_hunter", "name": "Blackthorn Vale (working name)", "zone": "Zone 4", "levels": "15 to 20", "status": "established zone, names proposed", "built": "Built, enemies being added",
+      "summary": "The witch hunters' valley, east of the Sallow Mire. A hard-line chapter of the White Knights rules it by fear, with a pyre, accusations and cages. Most of the people they burned were innocent, but a real and hostile coven also lives in the valley's mire and woods.",
+      "places": ["Marshwatch", "The hunters' town", "The south gate", "The Drowned Mire", "The Blackwood", "The Hollow", "Cemetery Hill", "Hunter's Ridge", "The Forgotten Monastery", "The Old Keep ruins", "Blackthorn Abbey"],
       "map": null,
-      "gallery": [],
-      "sources": []
+      "gallery": ["docs/witch_hunter/hunters_lineup.jpg", "docs/witch_hunter/witch_hunter.jpg", "docs/witch_hunter/hunter_crossbowman.jpg", "docs/witch_hunter/marshwatch.jpg", "docs/witch_hunter/south_gate.jpg"],
+      "sources": ["WORLD_BIBLE.md", "levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md"],
+      "lore_note": "The place, its cruel rulers, the real coven and the hunters' look are the owner's decisions. The names Blackthorn Vale, Blackthorn Abbey and the Ashen Chapter are working names. What lies under the Abbey is open."
     }
   ],
   "people": [

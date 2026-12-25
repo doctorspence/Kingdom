@@ -143,6 +143,14 @@ The companion concept image illustrates the intended emotional range: a lone adv
   chapter: **the Ashen Chapter** (placeholder, not final).
 - **Are the witches real? ESTABLISHED: both.** Most of the people the hunters burned were innocent, and a real,
   hostile coven also lives in the valley's mire and woods. The coven is not good either.
+- **How the hunters look: ESTABLISHED** (owner, 2026-12-25: leather-coat hunters with no knight armour, a hat or a helm, never
+  both). They no longer wear the order's ivory and steel; a small red cross is what still ties them to the White Knights.
+  - **Witch-Hunter:** a tall crushed hat tied with cord, a pale linen scarf, the lower face covered with dark cloth, a leather
+    capelet over a long ragged coat, tall boots. Stakes, stoppered vials and wrist irons hang at the belt. Sword and iron
+    buckler. They hold the gate and the roads, and stand watch in the town.
+  - **Hunter Crossbowman:** a riveted bucket helm, a heavy waxed mantle and a cloak to the calves, steel forearms, an iron seal
+    on a chain, a case of bolts. They watch from walls, stairs and galleries.
+  - Pictures: `docs/witch_hunter/`. What is in the vials is not decided (**OPEN**).
 - **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
 - **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.
   The chapter's master, the Witchfinder, has no name yet.
