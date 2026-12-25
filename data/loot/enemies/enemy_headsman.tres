@@ -1,79 +1,71 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
-[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_ksmyu"]
-[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="2_2f1oc"]
-[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_wxdwf"]
-[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="4_hde0b"]
-[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="5_i1v6t"]
-[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="6_2sf0h"]
-[ext_resource type="Resource" path="res://data/items/weapons/item_woodcutters_axe.tres" id="7_ij1kp"]
-[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="8_qtww8"]
-[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="9_le30u"]
-[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="10_1woda"]
-[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="11_v3o5q"]
-[ext_resource type="Resource" path="res://data/items/weapons/item_executioners_greatsword.tres" id="12_2n3gj"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_m588v"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="2_ksmyu"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_2f1oc"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="4_wxdwf"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="5_hde0b"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="6_i1v6t"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="7_2sf0h"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="8_ij1kp"]
+[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="9_qtww8"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_le30u"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_executioners_greatsword.tres" id="11_1woda"]
 
-[sub_resource type="Resource" id="Resource_odvm1"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("2_2f1oc")
+[sub_resource type="Resource" id="Resource_v3o5q"]
+script = ExtResource("1_m588v")
+item = ExtResource("2_ksmyu")
 chance = 0.12
 count = Vector2i(1, 2)
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_jv26l"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("3_wxdwf")
+[sub_resource type="Resource" id="Resource_2n3gj"]
+script = ExtResource("1_m588v")
+item = ExtResource("3_2f1oc")
 chance = 0.06
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_ngtca"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("8_qtww8")
+[sub_resource type="Resource" id="Resource_odvm1"]
+script = ExtResource("1_m588v")
+item = ExtResource("7_2sf0h")
 chance = 0.6
 count = Vector2i(1, 2)
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_safya"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("9_le30u")
+[sub_resource type="Resource" id="Resource_jv26l"]
+script = ExtResource("1_m588v")
+item = ExtResource("8_ij1kp")
 chance = 0.2
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_6te6r"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("10_1woda")
+[sub_resource type="Resource" id="Resource_ngtca"]
+script = ExtResource("1_m588v")
+item = ExtResource("9_qtww8")
 chance = 1.0
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_gahxl"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("9_le30u")
+[sub_resource type="Resource" id="Resource_safya"]
+script = ExtResource("1_m588v")
+item = ExtResource("8_ij1kp")
 chance = 0.6
 rarity = 0
 
-[sub_resource type="Resource" id="Resource_xjnu8"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("7_ij1kp")
-chance = 0.2
-rarity = 2
-
-[sub_resource type="Resource" id="Resource_t6qhj"]
-script = ExtResource("1_ksmyu")
-item = ExtResource("12_2n3gj")
+[sub_resource type="Resource" id="Resource_6te6r"]
+script = ExtResource("1_m588v")
+item = ExtResource("11_1woda")
 chance = 0.02
 rarity = 4
 
 [resource]
-script = ExtResource("11_v3o5q")
+script = ExtResource("10_le30u")
 enemy_id = &"enemy_headsman"
 tier = 1
-main_hand = ExtResource("7_ij1kp")
-head = ExtResource("5_i1v6t")
-legs = ExtResource("6_2sf0h")
-feet = ExtResource("4_hde0b")
+head = ExtResource("5_hde0b")
+legs = ExtResource("6_i1v6t")
+feet = ExtResource("4_wxdwf")
 item_level = Vector2i(10, 16)
-materials = Array[ExtResource("1_ksmyu")]([SubResource("Resource_ngtca"), SubResource("Resource_safya"), SubResource("Resource_6te6r"), SubResource("Resource_gahxl")])
-consumables = Array[ExtResource("1_ksmyu")]([SubResource("Resource_odvm1"), SubResource("Resource_jv26l")])
+materials = Array[ExtResource("1_m588v")]([SubResource("Resource_odvm1"), SubResource("Resource_jv26l"), SubResource("Resource_ngtca"), SubResource("Resource_safya")])
+consumables = Array[ExtResource("1_m588v")]([SubResource("Resource_v3o5q"), SubResource("Resource_2n3gj")])
 coins = Vector2i(150, 300)
 souls = Vector2i(400, 650)
-signature = Array[ExtResource("1_ksmyu")]([SubResource("Resource_xjnu8"), SubResource("Resource_t6qhj")])
+signature = Array[ExtResource("1_m588v")]([SubResource("Resource_6te6r")])

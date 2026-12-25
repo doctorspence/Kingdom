@@ -1,0 +1,62 @@
+extends Node
+## Close-ups of the Headsman's hands on his axe, resting and through his attacks, in plain light.
+##   Godot_console --path . --script res://tests/run.gd -- visual_headsman_grip <folder>
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var out := OS.get_cmdline_user_args()[1]
+	DirAccess.make_dir_recursive_absolute(out)
+	get_window().size = Vector2i(900, 900)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.45, 0.48, 0.52)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.8, 0.84, 0.9)
+	env.environment.ambient_light_energy = 0.9
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 30, 0)
+	sun.light_energy = 1.4
+	add_child(sun)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 34
+	cam.current = true
+	var e: Node = load("res://game/enemies/headsman.tscn").instantiate()
+	var data: EnemyData = e.get(&"data")
+	var vis: CharacterModel = e.get_node(^"Visual")
+	vis.owner = null
+	e.remove_child(vis)
+	e.free()
+	add_child(vis)
+	vis.attach_to_hand(data.weapon_scene.instantiate(), "r")
+	# standing alone he counts as calm only in his idle clip
+	vis.play(&"Idle", 0.0)
+	await get_tree().create_timer(1.0).timeout
+	cam.look_at_from_position(Vector3(0, 1.3, 4.0), Vector3(-0.2, 0.9, 0))
+	await _shot(out, "rest_full")
+	cam.look_at_from_position(Vector3(0.45, 1.6, 1.4), Vector3(-0.05, 1.2, 0.2))
+	await _shot(out, "rest_hands")
+	cam.look_at_from_position(Vector3(-1.2, 1.5, 0.8), Vector3(-0.05, 1.2, 0.25))
+	await _shot(out, "rest_hands_side")
+	var n := 0
+	for a: AttackData in data.attacks:
+		for t: float in [a.windup_until, a.hit_start, a.hit_end]:
+			vis.play(a.anim, 0.0)
+			vis.seek(t)
+			vis.set_speed(0.0)
+			await get_tree().create_timer(0.25).timeout
+			cam.look_at_from_position(Vector3(-2.4, 2.2, 1.6), Vector3(0, 1.45, 0.1))
+			await _shot(out, "swing_%d" % n)
+			n += 1
+	get_tree().quit()
+
+
+func _shot(out: String, name_: String) -> void:
+	await get_tree().create_timer(0.3).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(name_ + ".png"))
