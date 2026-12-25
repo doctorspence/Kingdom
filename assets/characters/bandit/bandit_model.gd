@@ -6,6 +6,7 @@ extends CharacterModel
 
 const CrossbowHold := preload("res://assets/characters/bandit/crossbow_hold.gd")
 const Gear := preload("res://assets/characters/bandit/bandit_gear.gd")
+const Faces := preload("res://game/characters/faces/bandit_faces.gd")
 
 ## Which bandit this is (one of the BD_*.scn outfits).
 @export var outfit: PackedScene = preload("res://assets/characters/bandit/BD_rough.scn")
@@ -58,10 +59,15 @@ func wear_outfit(scene: PackedScene) -> void:
 	_outfit_path = scene.resource_path
 	var inst: Node = scene.instantiate()
 	_shield_back = inst.get_meta(&"shield_back", _shield_back)
+	# bandits wear a face-kit head (hair and beard included) in place of the painted one
+	var kind := Faces.outfit_of(_outfit_path)
+	var face: ArrayMesh = Faces.face_for(kind, String(get_parent().name if get_parent() else name)) if kind != "" else null
 	for src in inst.find_children("*", "MeshInstance3D", true, false):
+		if face and src.name == &"HairMesh":
+			continue
 		var n := MeshInstance3D.new()
 		n.name = src.name
-		n.mesh = (src as MeshInstance3D).mesh
+		n.mesh = face if face and src.name == &"HeadMesh" else (src as MeshInstance3D).mesh
 		n.skin = (src as MeshInstance3D).skin
 		_skeleton.add_child(n)
 		n.skeleton = NodePath("..")

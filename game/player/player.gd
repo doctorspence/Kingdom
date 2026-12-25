@@ -201,6 +201,8 @@ var net_bleed := 0.0
 var net_class := &""
 var net_body := 0
 var net_color := 0
+## The face from the face kit, as a short code (face_kit.gd); "" = the class look's own head.
+var net_face := ""
 var net_level := 1
 ## The last blow this player took, for the body's reaction on every screen:
 ## (push x, push z, kind 0 = flesh / 1 = block, count). The push's length is its strength.
@@ -262,6 +264,7 @@ func _ready() -> void:
 		net_class = choice.get("class", default_class.id)
 		net_body = choice.get("body", 0)
 		net_color = choice.get("color", 0)
+		net_face = str(choice.get("face", ""))
 		var saved := SaveSystem.load_character(Net.player_name) if Net.save_settings_enabled else {}
 		if not saved.is_empty():
 			_load_character(saved)
@@ -350,7 +353,7 @@ func _on_gear_changed() -> void:
 
 
 func _apply_look() -> void:
-	var key := "%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
+	var key := "%s/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_face, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
 	if key == _shown_look:
 		return
 	_shown_look = key
@@ -360,12 +363,13 @@ func _apply_look() -> void:
 	if shield and shield.visual_scene:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	model.guard_style = _guard_style()
+	model.set_face(net_face)
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1, preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id))
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
 		model.set_armor(pair[0], worn.model_scene if worn else null)
-	model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+	model.set_tint(Classes.body_color(net_color, net_face))
 
 
 ## How the raised guard looks: with a shield, behind the shield ("", the animation as
@@ -1321,6 +1325,7 @@ func save_character() -> void:
 		"class": String(stats.class_data.id),
 		"body": net_body,
 		"color": net_color,
+		"face": net_face,
 		"level": stats.level,
 		"xp": stats.xp,
 		"talents": stats.talents.map(func(t: StringName) -> String: return String(t)),
@@ -1334,6 +1339,7 @@ func _load_character(data: Dictionary) -> void:
 	net_class = StringName(data.get("class", default_class.id))
 	net_body = int(data.get("body", 0))
 	net_color = int(data.get("color", 0))
+	net_face = str(data.get("face", ""))
 	inventory.load_dict(data.get("inventory", {}))
 	exploration.load_dict(data.get("worlds", {}))
 	_set_class(Classes.by_id(net_class))

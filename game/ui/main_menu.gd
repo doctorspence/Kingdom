@@ -16,6 +16,8 @@ const WORLD_Y := 632.0
 const ENTER := Rect2(740, 952, 440, 88)
 const CARD := Vector2(424, 100)
 const TILE := 58.0
+const FaceKit := preload("res://game/characters/faces/face_kit.gd")
+const FacePanel := preload("res://game/ui/face_panel.gd")
 const PROGRESSION: ProgressionData = preload("res://data/balance/progression.tres")
 const TEST_MAP := "res://levels/witch_hunter/witch_hunter_landscape_walk.tscn"
 ## The dressed zone (trees, graves, camp, mire, night sky).
@@ -36,7 +38,10 @@ var _name_edit: LineEdit
 var _name_note: Label
 var _class_buttons: Array[Button] = []
 var _body_buttons: Array[Button] = []
-var _color_buttons: Array[Button] = []
+var _face_button: Button
+var _face_panel: FacePanel
+var _roster_scroll: ScrollContainer
+var _shaping := false
 var _host_tab: Button
 var _join_tab: Button
 var _world_edit: LineEdit
@@ -59,6 +64,10 @@ var _last_sel := -1
 var _class_id := &"class_bulwark"
 var _body := 0
 var _color := 0
+## The face-kit code of the hero on show ("" = made before the kit).
+var _face := ""
+## The face of the character being created, kept while you look at others.
+var _new_face := ""
 var _host_mode := true
 var _busy := false
 var _pad := ""
@@ -142,6 +151,8 @@ func _load_roster() -> void:
 
 
 func _select(index: int) -> void:
+	if index >= 0:
+		_shape_face(false)
 	if index >= 0 and _sel != index:
 		_last_sel = index
 	_sel = index
@@ -150,13 +161,36 @@ func _select(index: int) -> void:
 		_class_id = StringName(c.get("class", _class_id))
 		_body = int(c.get("body", 0))
 		_color = int(c.get("color", 0))
+		_face = str(c.get("face", ""))
+	else:
+		if _new_face == "":
+			_new_face = FaceKit.encode(FaceKit.random_choice())
+		_face = _new_face
 	_show_hero()
 	_refresh()
 
 
 func _show_hero() -> void:
 	var inv: Dictionary = _saves[_sel].get("inventory", {}) if _sel >= 0 else {}
-	_hero.show_look(_class_id, _body, _color, inv)
+	_hero.show_look(_class_id, _body, _color, inv, _face)
+
+
+## Open or close the face shaper: it takes the roster's place, and the camera moves in.
+func _shape_face(on: bool) -> void:
+	if on == _shaping:
+		return
+	_shaping = on
+	_hero.look_at_face(on)
+	_face_panel.visible = on
+	_roster_scroll.visible = not on
+	for b in _cards:
+		b.visible = not on
+	_show_hero()
+	_refresh()
+	if on:
+		_face_panel.open(_face)
+	else:
+		_face_button.grab_focus()
 
 
 func _cycle(step: int) -> void:
@@ -171,6 +205,9 @@ func _cycle(step: int) -> void:
 ## Back: leave the new character for the one you had, or quit.
 func _go_back() -> void:
 	if _busy:
+		return
+	if _shaping:
+		_shape_face(false)
 		return
 	if _sel < 0 and _last_sel >= 0 and _last_sel < _saves.size():
 		_select(_last_sel)
@@ -209,7 +246,7 @@ func _enter_world() -> void:
 			return
 		who = _typed_name()
 	Net.player_name = who
-	Net.character = {"class": _class_id, "body": _body, "color": _color}
+	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face}
 	if _host_mode:
 		var w := _world_edit.text.strip_edges()
 		Net.world_name = w if w != "" else "World"
@@ -239,7 +276,7 @@ func _enter_test_map(map := TEST_MAP) -> void:
 	_busy = true
 	Audio.sfx(&"ui_click")
 	Net.player_name = str(_saves[_sel].get("name", "Wanderer")) if _sel >= 0 else Net.player_name
-	Net.character = {"class": _class_id, "body": _body, "color": _color}
+	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face}
 	_set_status("Loading the Witch-Hunter Zone...")
 	_refresh()
 	# Let the message show: building the zone takes a few seconds.
@@ -272,8 +309,7 @@ func _refresh() -> void:
 		b.button_pressed = b.get_meta("id") == _class_id
 	for i in _body_buttons.size():
 		_body_buttons[i].button_pressed = i == _body
-	for b in _color_buttons:
-		b.queue_redraw()
+	_face_button.button_pressed = _shaping
 	_desc.text = c.description
 	_passive.text = "%s — %s" % [c.passive_name, c.passive_description] if c.passive_name != "" else ""
 	for t in _ability_row.get_children():
@@ -334,10 +370,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		_go_back()
 		get_viewport().set_input_as_handled()
-	elif not typing and event.is_action_pressed("menu_tab_prev"):
+	elif not typing and not _shaping and event.is_action_pressed("menu_tab_prev"):
 		_cycle(-1)
 		get_viewport().set_input_as_handled()
-	elif not typing and event.is_action_pressed("menu_tab_next"):
+	elif not typing and not _shaping and event.is_action_pressed("menu_tab_next"):
 		_cycle(1)
 		get_viewport().set_input_as_handled()
 
@@ -406,6 +442,7 @@ func _build() -> void:
 
 	# Left: the roster.
 	var scroll := ScrollContainer.new()
+	_roster_scroll = scroll
 	scroll.position = ROSTER.position + Vector2(32, 96)
 	scroll.size = Vector2(ROSTER.size.x - 64, ROSTER.size.y - 268)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -415,6 +452,18 @@ func _build() -> void:
 	_roster_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_roster_box.add_theme_constant_override("separation", 12)
 	scroll.add_child(_roster_box)
+
+	# The face shaper, in the same frame.
+	_face_panel = FacePanel.new()
+	_face_panel.position = ROSTER.position + Vector2(30, 92)
+	_face_panel.size = Vector2(ROSTER.size.x - 60, ROSTER.size.y - 110)
+	_face_panel.visible = false
+	_face_panel.changed.connect(func(code: String) -> void:
+		_new_face = code
+		_face = code
+		_show_hero())
+	_face_panel.done.connect(_shape_face.bind(false))
+	_stage.add_child(_face_panel)
 
 	# Right: the character (drawn above), class text, abilities; or the creator.
 	_info = VBoxContainer.new()
@@ -487,7 +536,7 @@ func _build() -> void:
 	# Footer: Back and Settings on the left, Enter World in the middle.
 	_back = _flat_button(Vector2(150, 48))
 	_back.position = Vector2(60, 972)
-	_back.draw.connect(func() -> void: _draw_prompt(_back, _key("back"), "Back" if _sel < 0 and _last_sel >= 0 else "Quit"))
+	_back.draw.connect(func() -> void: _draw_prompt(_back, _key("back"), "Back" if _shaping or (_sel < 0 and _last_sel >= 0) else "Quit"))
 	_back.pressed.connect(_go_back)
 	_stage.add_child(_back)
 	_settings = SettingsPanel.new()
@@ -565,25 +614,11 @@ func _build_creator() -> void:
 		b.custom_minimum_size = Vector2(96, 38)
 		look_row.add_child(b)
 		_body_buttons.append(b)
-	var gap := Control.new()
-	gap.custom_minimum_size.x = 10
-	look_row.add_child(gap)
-	for i in Classes.LOOK_COLORS.size():
-		var b := _flat_button(Vector2(34, 38))
-		b.tooltip_text = "Color"
-		b.draw.connect(func() -> void:
-			var r := Rect2(Vector2(2, 2), b.size - Vector2(4, 4))
-			b.draw_rect(r, Classes.LOOK_COLORS[i])
-			var on := i == _color
-			b.draw_rect(r, UiStyle.GOLD_BRIGHT if on else (UiStyle.GOLD if b.has_focus() or b.is_hovered() else UiStyle.GOLD_DARK), false, 2.5 if on else 1.5))
-		b.mouse_entered.connect(b.queue_redraw)
-		b.mouse_exited.connect(b.queue_redraw)
-		b.pressed.connect(func() -> void:
-			_color = i
-			_show_hero()
-			_refresh())
-		look_row.add_child(b)
-		_color_buttons.append(b)
+	_face_button = _toggle("Shape Face", func() -> void: _shape_face(not _shaping))
+	_face_button.custom_minimum_size = Vector2(150, 38)
+	_face_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_face_button.tooltip_text = "Choose the head, brows, eyes, nose, hair and more"
+	look_row.add_child(_face_button)
 
 
 ## A button that draws itself (its draw signal), with the focus frame left to us.
@@ -633,10 +668,11 @@ func _draw_stage() -> void:
 
 	# Left frame.
 	UiStyle.frame(s, ROSTER, false)
-	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.position.y + 62), "Characters", 36, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x, UiStyle.serif_bold())
+	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.position.y + 62), "Shape Your Face" if _shaping else "Characters", 36, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x, UiStyle.serif_bold())
 	UiStyle.rule(s, Vector2(ROSTER.position.x + 40, ROSTER.position.y + 82), Vector2(ROSTER.end.x - 40, ROSTER.position.y + 82))
 	var hint := "%s / %s  change character" % [_key("prev"), _key("next")]
-	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.end.y - 14), hint, 16, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x)
+	if not _shaping:
+		UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.end.y - 14), hint, 16, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x)
 
 	# Under the hero: how to turn it.
 	var tx := STAGE.x * 0.5

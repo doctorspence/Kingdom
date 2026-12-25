@@ -23,6 +23,12 @@ var _model: CharacterModel
 var _torches: Array[OmniLight3D] = []
 var _flames: Array[MeshInstance3D] = []
 var _cam: Camera3D
+## Where the main menu's camera stands, and where it goes for the face.
+const HALL_CAM := Vector3(0, 1.18, 6.4)
+const FACE_CAM := Vector3(0, 1.93, 1.75)
+var _face_view := false
+var _cam_tween: Tween
+var _fill_light: OmniLight3D
 var _env: Environment
 var _torch_energy := 2.4
 var _key_light: SpotLight3D
@@ -186,6 +192,14 @@ func _build_scene() -> void:
 	key.position = Vector3(1.2, 3.6, 3.6)
 	_vp.add_child(key)
 	key.look_at(Vector3(0, 1.1, 0))
+	# Only for the face view: soft light from the camera's side, so the eyes don't sink into shadow.
+	_fill_light = OmniLight3D.new()
+	_fill_light.light_color = Color(1.0, 0.9, 0.78)
+	_fill_light.light_energy = 0.55
+	_fill_light.omni_range = 3.0
+	_fill_light.position = Vector3(-0.7, 2.1, 1.5)
+	_fill_light.visible = false
+	_vp.add_child(_fill_light)
 	var rim := DirectionalLight3D.new()
 	rim.light_color = Color(0.55, 0.62, 0.8)
 	rim.light_energy = 0.55
@@ -209,13 +223,13 @@ func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> Standa
 func show_player(player: Player) -> void:
 	if player == null or player.inventory == null:
 		return
-	_dress(player.inventory, player.net_body, player.net_color, player.stats.class_data.id if player.stats and player.stats.class_data else &"")
+	_dress(player.inventory, player.net_body, player.net_color, player.stats.class_data.id if player.stats and player.stats.class_data else &"", player.net_face)
 
 
 ## Dress the model from saved data, no live player needed (the main menu).
 ## class_id: the character's class; inventory_dict: the save's "inventory" (empty
 ## = a brand-new character, shown in that class's starting gear).
-func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dictionary) -> void:
+func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dictionary, face := "") -> void:
 	var inv := Inventory.new()
 	if inventory_dict.is_empty():
 		for base in Classes.by_id(class_id).starting_items:
@@ -224,7 +238,27 @@ func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dict
 			inv.equip(it.uid)
 	else:
 		inv.load_dict(inventory_dict)
-	_dress(inv, body, color, class_id)
+	_dress(inv, body, color, class_id, face)
+
+
+## Move in on the face (character creation), or back out to the whole hero. Any helmet comes off
+## while the camera is on the face.
+func look_at_face(on: bool) -> void:
+	if on == _face_view:
+		return
+	_face_view = on
+	if on:
+		_yaw = deg_to_rad(22.0)
+		_flourish = &""
+		if _model:
+			_model.play(&"Idle", 0.3)
+	_fill_light.visible = on
+	if _cam_tween:
+		_cam_tween.kill()
+	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_cam_tween.tween_property(_cam, "position", FACE_CAM if on else HALL_CAM, 0.7)
+	_cam_tween.tween_property(_cam, "rotation_degrees:x", 0.0 if on else -2.0, 0.7)
+
 
 
 ## The whole screen is the hall (main menu): the camera stands back so the hero
@@ -233,7 +267,7 @@ func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dict
 func use_hall_framing() -> void:
 	flourishes = true
 	_cam.fov = 34.0
-	_cam.position = Vector3(0, 1.18, 6.4)
+	_cam.position = HALL_CAM
 	_cam.rotation_degrees = Vector3(-2.0, 0, 0)
 	# Darker room, so the light falls in uneven warm pools (the Throne Hall look).
 	_env.ambient_light_energy = 0.22
@@ -266,7 +300,7 @@ func use_hall_framing() -> void:
 		_vp.add_child(sconce)
 
 
-func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"") -> void:
+func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face := "") -> void:
 	var look: String = preload("res://assets/equipment/eq_outcast.gd").look_for(class_id)
 	var main := inv.main_hand()
 	var off := inv.off_hand()
@@ -276,7 +310,9 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"") -> v
 	for s in ["head", "shoulders", "chest", "legs", "hands", "feet", "cloak"]:
 		var it: ItemInstance = inv.equipped.get(s)
 		armor[s] = it.base.model_scene if it and it.base.model_scene else null
-	var key := "%s/%d/%d/%s/%s/%s" % [look, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
+	if _face_view:
+		armor["head"] = null
+	var key := "%s/%s/%d/%d/%s/%s/%s" % [look, face, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
 	if key == _look_key and _model:
 		return
 	_look_key = key
@@ -293,13 +329,16 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"") -> v
 		_model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:
 		_model.attach_to_hand(shield.visual_scene.instantiate(), "l")
+	_model.set_face(face)
 	_model.set_body(net_body == 1)
 	_model.set_outfit(true, net_body == 1, look)
 	for s in armor:
 		_model.set_armor(s, armor[s])
-	_model.set_tint(Classes.LOOK_COLORS[clampi(net_color, 0, Classes.LOOK_COLORS.size() - 1)])
+	_model.set_tint(Classes.body_color(net_color, face))
 	_has_shield = shield != null and weapon != null
 	_has_weapon = weapon != null and not weapon.id == &"weapon_fists"
+	if _face_view:
+		return
 	_flourish = &""
 	_model.play(&"Idle", 0.2)
 	# A new hero on the pedestal shows off straight away.
@@ -377,7 +416,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
-	if flourishes:
+	if flourishes and not _face_view:
 		_update_flourish(delta)
 	# Right stick turns the character.
 	var stick := Input.get_axis("look_left", "look_right")

@@ -21,10 +21,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   dirtied"):** quieter grain, much darker oak, grime (greasy blotches, muck in the joints, water runs, scratches, dust on
   top, mud at the feet) and new aged iron (`chest_iron.gdshader`: rust, pitting, hammer marks; chests only). Cost: up to
   about 0.7 ms of graphics time close up. In Highcrown's darkest rooms the chests read almost black.
-- **Face concepts (2026-12-23, owner asked in chat; concept only, nothing in the game changed):** `docs/faces/concept_kit/index.html`,
-  an interactive 3D page: 24 sample faces, 102 swappable parts in 10 groups, 12 expressions, all on the shared head's real
-  measurements (`bandit_body.gd` HEAD). Rule: one exaggerated feature per head. Waiting for the owner to pick favourites
-  before anything is built into the game. The names on the page are labels, not canon.
+- **Face kit in the game (2026-12-25, owner asked in chat):** simple low-poly faces from `docs/faces/concept_kit/index.html`,
+  built by `game/characters/faces/face_kit.gd` (parts in `face_parts.gd`; add new parts at the END, saves store their place).
+  **Bandits** (`bandit_faces.gd`; 35 baked heads, 4 to 8 per kind, Rook has one): one family look (heavy low brow, narrowed
+  eyes, bent nose) with small differences. After changing it, run `tools/build_bandit_faces.gd`. Hobb, Harl and the
+  marauders keep their old heads. **Character creation**: "Shape Face" replaces the 5 colour swatches (11 part rows, skin,
+  hair colour, Surprise Me, Undo). Faces are saved and friends see them; characters made earlier keep their old head.
+  Checks: `face_check`, `net_face_check`. Pictures: `docs/faces/`. 🧪 Waiting for the owner's playtest. Part names are labels, not canon.
 
 - **Video pipeline page (2026-12-23, owner asked in chat):** the team dashboard has a **Videos** tab
   (`tools/dashboard/Start dashboard.cmd`, then http://localhost:8765/videos). Columns: Ideas, Chosen, Title locked,

@@ -20,6 +20,14 @@ const LOOK_COLORS: Array[Color] = [
 const BODY_NAMES := ["Broad", "Slender"]
 
 
+## The plain body's colour: the face kit's skin when a kit face is worn, else the old preset.
+static func body_color(color: int, face: String) -> Color:
+	var kit := preload("res://game/characters/faces/face_kit.gd")
+	if not kit.decode(face).is_empty():
+		return kit.skin_color(face)
+	return LOOK_COLORS[clampi(color, 0, LOOK_COLORS.size() - 1)]
+
+
 static func by_id(id: StringName) -> ClassData:
 	for c in ALL:
 		if c.id == id:

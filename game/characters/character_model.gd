@@ -611,6 +611,7 @@ func set_body(slender: bool) -> void:
 		_meshes.append(_female_mesh)
 		set_tint(body_tint)
 	_body_slender = slender
+	_fit_slender_head()
 	_show_body()
 
 
@@ -937,13 +938,54 @@ const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 var _outfit := {}  # piece ("shirt", "cloak", "hair", ...) -> Array[MeshInstance3D]
 var _outfit_female := false
 var _outfit_look := "outcast"
+const FaceKit := preload("res://game/characters/faces/face_kit.gd")
+## The face-kit code (face_kit.gd), "" = the outfit's own painted head.
+var _face := ""
+var _face_worn := ""
+## Pieces of bare skin that take the face's skin colour.
+const SKIN_PIECES := ["skin", "arms", "hands", "bare_upper", "bare_hands"]
+
+
+## Wear a face from the face kit. Call before set_outfit(), which puts it on.
+func set_face(code: String) -> void:
+	_face = code if not FaceKit.decode(code).is_empty() else ""
+
+
+## The plain slender body has a head of its own: it comes off while a kit face is worn.
+func _fit_slender_head() -> void:
+	if _female_mesh == null:
+		return
+	if not _female_mesh.has_meta(&"whole"):
+		_female_mesh.set_meta(&"whole", _female_mesh.mesh)
+	var whole: Mesh = _female_mesh.get_meta(&"whole")
+	_female_mesh.mesh = FaceKit.without_head(whole, _female_mesh.skin, _skeleton) if _face != "" else whole
+
+
+## Swap the outfit's head, hair and beard for the kit's, and match the bare skin to it.
+func _with_face(parts: Dictionary) -> Dictionary:
+	var made := FaceKit.meshes(_face, _outfit_female)
+	if made.is_empty():
+		return parts
+	var out := {}
+	for piece in parts:
+		if piece in ["head", "hair", "scalp", "beard"]:
+			continue
+		out[piece] = parts[piece]
+	var skin: Skin = FaceKit.bind_skin()
+	if parts.has("head"):
+		out["head"] = []   # _show_body: this outfit brings its own body
+	out["kit_head"] = [[made.head, skin]]
+	out["kit_helm"] = [[made.helm, skin]]
+	if made.hair:
+		out["kit_hair"] = [[made.hair, skin]]
+	return out
 
 
 ## Wear the base Outcast clothes (DESIGN.md 12.1), sized for the broad or slender body. Each piece
 ## hides while armor covers that part of the body. on = false takes the outfit off. look: a class's
 ## own base look (eq_outcast.gd LOOKS, e.g. "mystic"), "outcast" for the usual clothes.
 func set_outfit(on: bool, female := false, look := "outcast") -> void:
-	if on and not _outfit.is_empty() and female == _outfit_female and look == _outfit_look:
+	if on and not _outfit.is_empty() and female == _outfit_female and look == _outfit_look and _face == _face_worn:
 		_refresh_outfit()
 		return
 	for piece in _outfit:
@@ -956,13 +998,19 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 		return
 	_outfit_female = female
 	_outfit_look = look
+	_face_worn = _face
+	_fit_slender_head()
 	var parts: Dictionary = Outcast.parts(female, look)
+	if _face != "":
+		parts = _with_face(parts)
 	for piece in parts:
 		var made: Array = []
 		for pair in parts[piece]:
 			var n := MeshInstance3D.new()
 			n.name = "Outfit_" + piece
 			n.mesh = pair[0]
+			if _face != "" and piece in SKIN_PIECES and not (piece == "hands" and look == "vanguard"):
+				n.material_override = FaceKit.skin_material(pair[0].surface_get_material(0), _face)
 			n.skin = pair[1]
 			_skeleton.add_child(n)
 			n.skeleton = NodePath("..")
@@ -983,6 +1031,10 @@ func _refresh_outfit() -> void:
 			n.visible = _outfit.is_empty() or soft
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look)
+		if String(piece).begins_with("kit_"):
+			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
+			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
+			hidden = helm != (piece == "kit_helm")
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden

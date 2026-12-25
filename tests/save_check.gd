@@ -45,8 +45,8 @@ func _run() -> void:
 
 
 func _cleanup(names: Array) -> void:
-	for n in names:
-		var p := SaveSystem.file_for(n)
+	# Find every file first: a name's path depends on which others still exist.
+	for p: String in names.map(SaveSystem.file_for):
 		for s in ["", ".tmp", ".bak"]:
 			if FileAccess.file_exists(p + s):
 				DirAccess.remove_absolute(p + s)
