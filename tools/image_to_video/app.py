@@ -27,27 +27,35 @@ NEGATIVE = "worst quality, inconsistent motion, blurry, jittery, distorted"
 _pipe = None
 _low_vram = None
 _text_encoder = None
+# Testing only: I2V_CPU=1 runs everything on the processor (very slow, no graphics card needed).
+CPU_TEST = os.environ.get("I2V_CPU") == "1"
+DEVICE = "cpu" if CPU_TEST else "cuda"
 
 
 def gpu_dtype():
     """Newer cards (RTX 30xx and later) are fast in bfloat16. Older ones such as the
     GTX 10xx series have no fast bfloat16/float16 maths, so they run in float32."""
+    if CPU_TEST:
+        return torch.float32
     major, _ = torch.cuda.get_device_capability(0)
     return torch.bfloat16 if major >= 8 else torch.float32
 
 
 def get_pipe(low_vram: bool):
-    """Load the model once (first run downloads it, roughly 20 GB)."""
+    """Load the model once (first run downloads it, roughly 28 GB)."""
     global _pipe, _low_vram
     if _pipe is not None and _low_vram == low_vram:
         return _pipe
-    if not torch.cuda.is_available():
+    if not CPU_TEST and not torch.cuda.is_available():
         raise gr.Error("No NVIDIA graphics card found by PyTorch. Re-run '1 - Install.cmd' and check the README.")
     _pipe = None
-    torch.cuda.empty_cache()
+    if not CPU_TEST:
+        torch.cuda.empty_cache()
     # The text reader (T5) is huge, so it runs separately on the processor (see encode()).
     pipe = LTXImageToVideoPipeline.from_pretrained(MODEL_ID, text_encoder=None, torch_dtype=gpu_dtype())
-    if low_vram:
+    if CPU_TEST:
+        pass
+    elif low_vram:
         pipe.enable_sequential_cpu_offload()  # slowest, smallest memory use
     else:
         pipe.enable_model_cpu_offload()  # keeps only the active part on the card
@@ -66,7 +74,7 @@ def encode(pipe, text: str):
                          add_special_tokens=True, return_tensors="pt")
     with torch.no_grad():
         emb = _text_encoder(tok.input_ids)[0]
-    return emb.to("cuda", gpu_dtype()), tok.attention_mask.bool().to("cuda")
+    return emb.to(DEVICE, gpu_dtype()), tok.attention_mask.bool().to(DEVICE)
 
 
 def fit_size(img, long_side: int):

@@ -5,14 +5,14 @@ free open-source **LTX-Video** model. Nothing is uploaded anywhere; no account, 
 
 ## What you need
 - An **NVIDIA** graphics card with **8 GB+** video memory (12 GB+ is comfortable).
-- **24 GB+** normal memory (32 GB is best; 16 GB may be too little on older cards), about **25 GB** free disk space.
+- **24 GB+** normal memory (32 GB is best; 16 GB may be too little on older cards), about **35 GB** free disk space.
 - **Python 3.12** from python.org (tick "Add python.exe to PATH" when installing).
 
 ## Use it
 1. Double-click **`1 - Install.cmd`** (one time, ~10 minutes).
 2. Double-click **`2 - Start video maker.cmd`**. A page opens in your browser.
 3. Add a picture, describe the motion, press **Make video**.
-   The very first time it downloads the model (~20 GB) into `models/`.
+   The very first time it downloads the model (~28 GB) into `models/`.
    Finished videos are saved in `outputs/`.
 
 ## Older cards (GTX 1080 Ti and other GTX 10xx)

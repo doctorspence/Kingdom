@@ -41,5 +41,5 @@ echo.
 "%VPY%" -c "import torch; print('Graphics card ready:', torch.cuda.is_available())"
 echo.
 echo Done. Now double-click "2 - Start video maker.cmd".
-echo (The first video downloads the AI model, about 20 GB, into the "models" folder.)
+echo (The first video downloads the AI model, about 28 GB, into the "models" folder.)
 pause
