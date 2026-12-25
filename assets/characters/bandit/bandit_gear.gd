@@ -76,6 +76,35 @@ static func haft(m) -> void:
 		m.loft(part[0], band, none, {"cap_start": true, "cap_end": true})
 
 
+## The Town Headsman's axe: a long haft and two broad crescent blades, one each side.
+static func headsman_axe(m) -> void:
+	m.group = "HeadsmanAxe"
+	m.density = 1.0
+	var none := {}
+	haft(m)
+	m.box("iron", Vector3(0, 0.925, 0), Vector3(0.078, 0.190, 0.066), none)
+	for s in [1.0, -1.0]:
+		# [x, top, bottom, half thickness]: the cheek narrows at the neck, then flares
+		var rings := []
+		for c in [[0.030, 0.985, 0.865, 0.024], [0.105, 0.975, 0.878, 0.014], [0.215, 1.085, 0.775, 0.012]]:
+			rings.append([Vector3(s * c[0], c[2], c[3]), Vector3(s * c[0], c[1], c[3]), Vector3(s * c[0], c[1], -c[3]), Vector3(s * c[0], c[2], -c[3])])
+		m.loft("pick_iron", rings, none)
+		# a bevelled edge down to a curved cutting line
+		var back := []
+		for i in 5:
+			back.append(Vector2(s * 0.215, lerpf(1.085, 0.775, i / 4.0)))
+		var edge := [Vector2(s * 0.262, 1.108), Vector2(s * 0.310, 1.022), Vector2(s * 0.326, 0.928), Vector2(s * 0.306, 0.832), Vector2(s * 0.250, 0.750)]
+		for i in 4:
+			for f in [1.0, -1.0]:
+				m.poly("axe_edge", [Vector3(back[i].x, back[i].y, 0.012 * f), Vector3(edge[i].x, edge[i].y, 0.001 * f),
+						Vector3(edge[i + 1].x, edge[i + 1].y, 0.001 * f), Vector3(back[i + 1].x, back[i + 1].y, 0.012 * f)],
+						none, Vector3(s * 0.23, 0.93, 0.0))
+		for k in [0, 4]:
+			m.poly("axe_edge", [Vector3(back[k].x, back[k].y, 0.012), Vector3(edge[k].x, edge[k].y, 0.0), Vector3(back[k].x, back[k].y, -0.012)],
+					none, Vector3(s * 0.23, 0.93, 0.0))
+	m.box("metal", Vector3(0, 1.058, 0), Vector3(0.014, 0.012, 0.034), none)
+
+
 ## A heavy bearded axe. The haft runs along +Y from the grip, the blade faces +X.
 static func axe(m) -> void:
 	m.group = "Axe"

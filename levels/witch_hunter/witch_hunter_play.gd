@@ -37,6 +37,8 @@ const POSTS := [
 	# The hunters' town.
 	{"node": "TownGate", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(110.8, 143), "look": Vector2(112, 125), "post": "watch"},
 	{"node": "TownPyre", "who": "wh_hunter", "count": Vector2(1, 2), "at": Vector2(97, 184), "look": Vector2(93, 188.5)},
+	# The mini boss: the town's Headsman, leaning on his axe by the pyre where the track comes in.
+	{"node": "TownHeadsman", "who": "headsman", "at": Vector2(101, 183.5), "look": Vector2(105, 172), "post": "watch"},
 	{"node": "TownHall", "who": "wh_hunter", "count": Vector2(1, 2), "at": Vector2(116, 185.6), "look": Vector2(112, 172), "post": "watch"},
 	{"node": "TownPatrol", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(108, 171), "look": Vector2(110, 167),
 			"patrol": [Vector2(108, 171), Vector2(113, 164), Vector2(118, 158), Vector2(127, 154), Vector2(135, 156)]},

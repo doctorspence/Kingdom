@@ -171,3 +171,11 @@ Each round: walk tests, enemy checks, 3-player network check, screenshots.
 
 Still OPEN: what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the
 Hollow's hermit is a witch; who first accused whom; the loot "pouch" rule (section 6).
+
+## The Town Headsman (mini boss), built 2026-12-25
+Owner's pick: concept A with ripped-off sleeves, a black knee-length cloak, a knotted rope belt and a
+double-sided axe. By the pyre in the town square (`TownHeadsman` in `witch_hunter_play.gd`). Leans on his
+planted axe until disturbed. Level 17, 1900 health (more with friends), boss bar, the Executioner's three
+moves at 1.25x damage. Drops what he wears, rope, rarely a woodcutter's axe or (2%) the Executioner's
+Greatsword. Numbers and the name "The Headsman" are first guesses, for the owner to tune.
+Check: `tests/run.gd -- headsman_check [picture folder]`.

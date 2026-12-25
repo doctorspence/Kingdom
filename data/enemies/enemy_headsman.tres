@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_wd2xt"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="2_vp7h1"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_d8yfp"]
+[ext_resource type="PackedScene" path="res://assets/characters/bandit/BD_headsman_axe.scn" id="4_x7uww"]
+
+[sub_resource type="Resource" id="Resource_28pcl"]
+script = ExtResource("1_wd2xt")
+display_name = "Pick swing (parryable)"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.6
+windup_until = 0.15
+windup_speed_mult = 0.5
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.13
+track_until = 0.14
+extra_hits = PackedVector2Array()
+telegraph_time = 0.03
+base_damage = 66.0
+base_poise_damage = 20.0
+hit_stop = 0.08
+reach = 2.5
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.1
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_bksx2"]
+script = ExtResource("1_wd2xt")
+display_name = "Delayed overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.33
+windup_speed_mult = 0.25
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.2
+extra_hits = PackedVector2Array()
+telegraph_time = 0.2
+base_damage = 90.0
+base_poise_damage = 28.0
+hit_stop = 0.1
+reach = 2.5
+arc_degrees = 60.0
+lunge_distance = 0.8
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_bbie2"]
+script = ExtResource("1_wd2xt")
+display_name = "Headsman's charge (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.35
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.3
+track_until = 0.34
+extra_hits = PackedVector2Array()
+telegraph_time = 0.25
+base_damage = 112.5
+base_poise_damage = 40.0
+hit_stop = 0.1
+reach = 2.8
+arc_degrees = 70.0
+lunge_distance = 5.0
+lunge_start = 0.28
+lunge_end = 0.44
+max_use_distance = 7.5
+min_use_distance = 4.0
+
+[resource]
+script = ExtResource("3_d8yfp")
+id = &"enemy_headsman"
+display_name = "The Headsman"
+max_health = 1900.0
+level = 17
+armor = 55.0
+xp = 2600
+loot_table = ExtResource("2_vp7h1")
+poise = 220.0
+combo_chance = 0.45
+delay_chance = 0.4
+run_speed = 4.3
+hearing_range = 7.0
+perception = 1.3
+named = true
+faction = &"white_knights"
+leash_range = 40.0
+attack_range = 2.6
+attack_cooldown_min = 0.5
+attack_cooldown_max = 1.2
+attacks = Array[ExtResource("1_wd2xt")]([SubResource("Resource_28pcl"), SubResource("Resource_bksx2"), SubResource("Resource_bbie2")])
+calm_style = "disciplined"
+body_tint = Color(0.38, 0.33, 0.28, 1)
+scale = 1.3
+weapon_scene = ExtResource("4_x7uww")
+boss = true
+call_family = &"white_knights"

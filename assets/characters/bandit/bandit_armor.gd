@@ -32,7 +32,8 @@ static func build(m, o: Dictionary) -> void:
 			_clasp(m, skin)
 		"braces":
 			_braces(m, skin)
-	_belt(m, skin)
+	if o.get("belt", true):
+		_belt(m, skin)
 	if o.get("pouch", true):
 		_pouch(m)
 	for s: float in o.pauldrons:
