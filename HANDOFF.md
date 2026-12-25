@@ -26,7 +26,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   **Bandits** (`bandit_faces.gd`; 35 baked heads, 4 to 8 per kind, Rook has one): one family look (heavy low brow, narrowed
   eyes, bent nose) with small differences. After changing it, run `tools/build_bandit_faces.gd`. Hobb, Harl and the
   marauders keep their old heads. **Character creation**: "Shape Face" replaces the 5 colour swatches (11 part rows, skin,
-  hair colour, Surprise Me, Undo). Faces are saved and friends see them; characters made earlier keep their old head.
+  hair colour, Surprise Me, Undo). Faces are saved and friends see them; characters made earlier keep their old head
+  (owner: new characters only). A **Preset** row holds 40 ready-made faces (`face_presets.gd`, pictures `docs/faces/presets_*.jpg`).
   Checks: `face_check`, `net_face_check`. Pictures: `docs/faces/`. 🧪 Waiting for the owner's playtest. Part names are labels, not canon.
 
 - **Video pipeline page (2026-12-23, owner asked in chat):** the team dashboard has a **Videos** tab

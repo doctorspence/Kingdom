@@ -19,6 +19,7 @@ func _run() -> void:
 	await _frames(20)
 	menu._select(-1)
 	menu._name_edit.text = "Aeldric"
+	var preset: String = load("res://game/characters/faces/face_presets.gd").code(28)
 	var looks := {
 		"outcast": [2, 0, {"nose": 2, "beard": 6, "brow": 2, "hair": 6, "hair_color": 3}],
 		"vanguard": [0, 0, {"chin": 1, "hair": 9, "marks": 3, "skin": 3, "hair_color": 0}],
@@ -39,6 +40,15 @@ func _run() -> void:
 		menu._shape_face(true)
 		await _frames(60)
 		await _shot("%s/face_menu_%s.png" % [out, k])
+	menu._shape_face(false)
+	menu._class_id = Classes.ALL[0].id
+	menu._body = 0
+	menu._face = preset
+	menu._show_hero()
+	menu._refresh()
+	menu._shape_face(true)
+	await _frames(60)
+	await _shot(out + "/face_menu_preset.png")
 	menu._shape_face(false)
 	await _frames(70)
 	await _shot(out + "/face_menu_whole.png")

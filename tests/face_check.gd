@@ -4,6 +4,7 @@ extends Node
 ##   Godot_console --headless --path . --script res://tests/run.gd -- face_check
 
 const Kit := preload("res://game/characters/faces/face_kit.gd")
+const Presets := preload("res://game/characters/faces/face_presets.gd")
 const Bandits := preload("res://game/characters/faces/bandit_faces.gd")
 const HELM := "Leather/leather_hood"
 var bad := 0
@@ -24,6 +25,14 @@ func _run() -> void:
 		_check(Kit.decode(junk).is_empty(), "nonsense refused: '%s'" % junk.left(24))
 	var wild := Kit.decode("999.-4.999.0.0.0.0.99.0.0.0.77.-1")
 	_check(not wild.is_empty() and Kit.encode(Kit.decode(Kit.encode(wild))) == Kit.encode(wild), "out-of-range numbers are pulled back in")
+	# Presets
+	var codes := {}
+	for i in Presets.ALL.size():
+		codes[Presets.code(i)] = true
+		for k in Presets.ALL[i][3]:
+			if not Kit.Parts.PARTS.has(k) or Presets.ALL[i][3][k] >= Kit.Parts.PARTS[k].size():
+				_check(false, "preset %s: no such part %s" % [Presets.ALL[i][0], k])
+	_check(codes.size() == Presets.ALL.size(), "%d presets, all different" % codes.size())
 	# Every part builds, for both bodies
 	var most := 0
 	var odd := 0
@@ -90,6 +99,7 @@ func _run() -> void:
 	await _frames(3)
 	var before: String = menu._face
 	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	_check(menu._face != before and Kit.decode(menu._face).shape == Kit.decode(before).shape, "down, right changes the brows only")
 	await _key(KEY_ENTER)
@@ -97,6 +107,11 @@ func _run() -> void:
 	menu._face_panel._go_undo()
 	menu._face_panel._go_undo()
 	_check(menu._face == before, "Undo goes back")
+	menu._face_panel._rows[0].grab_focus()
+	await _key(KEY_RIGHT)
+	_check(Presets.find(menu._face) == 0, "the Preset row puts on a ready-made face")
+	await _key(KEY_LEFT)
+	_check(Presets.find(menu._face) == Presets.ALL.size() - 1, "...and goes round to the last one")
 	await _key(KEY_ESCAPE)
 	_check(not menu._shaping and menu._roster_scroll.visible, "Esc closes the face shaper")
 	print("FACE CHECK: ", "PASS" if bad == 0 else "FAIL (%d)" % bad)

@@ -1,5 +1,5 @@
 extends VBoxContainer
-## The face shaper on the character creation screen: one row per part of the face kit
+## The face shaper on the character creation screen: a row of ready-made faces, one row per part of the face kit
 ## (game/characters/faces/face_kit.gd), skin and hair colours, and a "Surprise Me" button.
 ## Mouse: click a row's left or right half (or its arrows). Keys / gamepad: up / down picks a row,
 ## left / right changes it.
@@ -8,17 +8,21 @@ signal changed(code: String)
 signal done
 
 const Kit := preload("res://game/characters/faces/face_kit.gd")
-const ROW := 38.0
+const Presets := preload("res://game/characters/faces/face_presets.gd")
+const ROW := 35.0
 
 var _choice := Kit.default_choice()
 var _rows: Array[Button] = []
 var _swatches: Array[Button] = []
 var _history: Array[String] = []
 var _undo: Button
+## The last preset looked at, so the arrows carry on from it after changing a part.
+var _preset := -1
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 4)
+	add_child(_part_row("preset"))
 	for k in Kit.Parts.ORDER:
 		add_child(_part_row(k))
 	add_child(_swatch_row("Skin", "skin", Kit.Parts.SKINS))
@@ -48,6 +52,7 @@ func open(code: String) -> void:
 	var c := Kit.decode(code)
 	_choice = c if not c.is_empty() else Kit.default_choice()
 	_history.clear()
+	_preset = Presets.find(code)
 	_redraw()
 	_rows[0].grab_focus()
 
@@ -60,6 +65,11 @@ func _set_choice(c: Dictionary) -> void:
 
 
 func _step(part: String, by: int) -> void:
+	if part == "preset":
+		_preset = posmod(_preset + by, Presets.ALL.size()) if _preset >= 0 or by > 0 else Presets.ALL.size() - 1
+		Audio.sfx(&"ui_click")
+		_set_choice(Kit.decode(Presets.code(_preset)))
+		return
 	var c := _choice.duplicate()
 	c[part] = posmod(int(c[part]) + by, Kit.Parts.PARTS[part].size())
 	Audio.sfx(&"ui_click")
@@ -104,10 +114,14 @@ func _part_row(part: String) -> Button:
 		var r := Rect2(Vector2.ZERO, b.size)
 		b.draw_rect(r, Color(0.16, 0.13, 0.1, 0.97) if lit else UiStyle.PANEL_LIGHT)
 		b.draw_rect(r.grow(-1), UiStyle.GOLD if lit else UiStyle.GOLD_DARK, false, 1.5)
-		UiStyle.text(b, Vector2(12, 26), "Hair" if part == "hair" else ("Marks" if part == "marks" else Kit.Parts.TITLES[part]), 19, UiStyle.IVORY_DIM)
+		UiStyle.text(b, Vector2(12, 24), {"preset": "Preset", "hair": "Hair", "marks": "Marks"}.get(part, Kit.Parts.TITLES.get(part, "")), 19, UiStyle.IVORY_DIM)
 		var x0 := 146.0
-		var word: String = Kit.Parts.PARTS[part][_choice[part]][0]
-		UiStyle.text(b, Vector2(x0 + 24, 26), word, 20, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - x0 - 48)
+		var word := "Your own"
+		if part != "preset":
+			word = Kit.Parts.PARTS[part][_choice[part]][0]
+		elif Presets.find(Kit.encode(_choice)) >= 0:
+			word = Presets.ALL[Presets.find(Kit.encode(_choice))][0]
+		UiStyle.text(b, Vector2(x0 + 24, 24), word, 20, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - x0 - 48)
 		var col := UiStyle.GOLD_BRIGHT if lit else UiStyle.GOLD
 		var y := r.size.y * 0.5
 		b.draw_colored_polygon(PackedVector2Array([Vector2(x0 + 6, y), Vector2(x0 + 17, y - 7), Vector2(x0 + 17, y + 7)]), col)
