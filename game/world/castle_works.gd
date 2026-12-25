@@ -122,6 +122,8 @@ func _build() -> void:
 	_siege()
 	for c: Array in L.COVER:
 		_cover(c)
+	for w: Array in _list("RAMP_WALLS"):
+		_ramp_wall(w)
 	for p: Vector2 in L.GRAVES:
 		_grave(p)
 	_commit()
@@ -2483,6 +2485,28 @@ func _cover(cv: Array) -> void:
 			var thick := 0.7 if kind == "lowwall" else 0.6
 			_box(STONE, Transform3D(basis, at + Vector3.UP * (hgt * 0.5 - 0.3)), Vector3(length, hgt + 0.6, thick), true)
 			_box(DARK_STONE, Transform3D(basis, at + Vector3.UP * (hgt + 0.05)), Vector3(length + 0.2, 0.15, thick + 0.15), false)
+
+
+## A retaining wall beside a ramp (layout RAMP_WALLS): coursed stone with a dark plinth and coping, in 2 m
+## bays that step down where the ramp falls, a pier at each end.
+func _ramp_wall(w: Array) -> void:
+	var x: float = w[0]
+	var thick: float = w[1]
+	var bays := maxi(1, roundi((float(w[3]) - float(w[2])) / 2.0))
+	var bay := (float(w[3]) - float(w[2])) / bays
+	var face := x - signf(x) * thick * 0.5
+	for k in bays:
+		var z := float(w[2]) + (k + 0.5) * bay
+		var top := lerpf(w[4], w[5], (k + 0.5) / bays)
+		var foot := minf(_h(face, z - bay * 0.5), _h(face, z + bay * 0.5)) - 0.6
+		_box(STONE, Transform3D(Basis(), Vector3(x, (top + foot) * 0.5, z)), Vector3(thick, top - foot, bay), true)
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(x, top + 0.09, z)), Vector3(thick + 0.24, 0.18, bay + 0.06), false)
+	for e in 2:
+		var z := float(w[2]) + 0.45 if e == 0 else float(w[3]) - 0.45
+		var top := float(w[4 + e]) + 0.55
+		var foot := _h(face, z) - 0.6
+		_box(STONE, Transform3D(Basis(), Vector3(x, (top + foot) * 0.5, z)), Vector3(thick + 0.2, top - foot, 0.9), true)
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(x, top + 0.1, z)), Vector3(thick + 0.45, 0.2, 1.15), false)
 
 
 func _props() -> void:

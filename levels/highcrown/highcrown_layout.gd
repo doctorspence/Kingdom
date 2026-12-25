@@ -52,6 +52,14 @@ static var RAMPS := [
 	[-3.5, 80.1, 3.5, 99.0, SIEGE_Y, SIEGE_Y],      # under the drawbridge: kept at road level
 ]
 
+## Stone walls that hold the ground back beside the Rule Gate ramp (yard plan, piece 44):
+## [x centre, thickness, z0, z1, top y at z0, top y at z1]. The upper pair stands level, a parapet to the ward;
+## the lower pair steps down with the ramp to the bailey.
+static var RAMP_WALLS := [
+	[-5.6, 1.7, -18.6, -7.6, INNER_Y + 1.0, INNER_Y + 1.0], [5.6, 1.7, -18.6, -7.6, INNER_Y + 1.0, INNER_Y + 1.0],
+	[-5.5, 1.5, -3.2, 8.4, 17.6, 12.9], [5.5, 1.5, -3.2, 8.4, 17.6, 12.9],
+]
+
 ## Ground the land keeps smooth (no noise): [x0, z0, x1, z1]. Halls are added by the land.
 static var QUIET := [
 	[-7.0, 78.0, 7.0, 108.0],       # the drawbridge and the gate passage

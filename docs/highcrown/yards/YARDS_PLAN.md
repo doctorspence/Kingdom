@@ -1,6 +1,6 @@
 # Highcrown's yards: what goes where
 
-**Status: PLAN, waiting for the owner's approval (2026-12-23). Nothing in the game has changed.**
+**Status: APPROVED by the owner (2026-12-25, "Approve, build it"). Stage 1 (ground, streets, ramp walls) is built; stages 2 to 5 are not.**
 Maps: `YARDS_MAP_BAILEY.png` (lower yard) and `YARDS_MAP_WARD.png` (upper yard). Numbers below match the maps.
 How it looks today: `before_bailey.jpg`, `before_ward.jpg`.
 
@@ -34,6 +34,43 @@ Rules used to place things:
 - Cobbled streets with stone gutters on the main lines, trampled mud on the side paths, straw at the stables, sawdust, soot and flour at the workshops.
 - Grass survives only along wall feet, in the gardens, the orchard and the graveyard.
 - Late summer, kept dark: spoiled cabbages, rotting apples, puddles. Nothing warm or cheerful.
+
+## What each area is (owner, 2026-12-25)
+> "Each area should have very strong purpose and distinguishing assets and feel."
+
+Every area has one job, a signature you can recognise from across the yard, its own floor and its own mood. If a prop does not
+serve the area's job, it does not go there. The floors are built (stage 1); signatures come with stages 2 to 4, sounds with stage 5.
+
+**Lower yard: rough, loud, dirty**
+
+| Area | Its one job | Signature (seen from afar) | Floor | Feel |
+|---|---|---|---|---|
+| Gate Yard | stop and search whoever comes in | tally table under a lantern, seized goods in a heap | bare trodden earth | watched, hemmed in |
+| Drill Court | make soldiers | ranks of hacked practice posts, the tilt target on its arm, weapon racks | pale raked sand | open, exposed, disciplined |
+| Archery lanes | train bowmen | straw targets bristling with arrows against the wall | sand, long lanes | a long, empty line of fire |
+| Bread and ale | feed the garrison | two domed ovens glowing, tall chimneys, stacked sacks | flour on earth, wet round the well | warm light, the only comfort down here |
+| Barracks yard | where soldiers live | tents, washing lines, cook fire, latrine over the ditch | straw, wet wash corner | crowded, untidy, tired |
+| Carpenters and siege yard | build and mend engines | a half-built engine frame, timber stacks, saw trestle | deep sawdust | big raw timber, unfinished |
+| Goods yard | count everything the castle eats | loaded carts in a queue, crane post, tally shelter | churned cart mud | jammed, impatient |
+| Smithy | iron and horseshoes | forge glow under a black roof, anvils, scrap heap, charcoal store | coal black soot | hot orange in the dark |
+| Stables | keep the war horses | long stall fronts with tack, hay barn, muck heap | straw and trampled dung | low, close, animal |
+| Beast pens | meat and hounds | hurdle pens, hanging hooks, iron kennel bars | stinking wet mud, dark stains | the foul corner nobody lingers in |
+| Armoury yard | arm the wall | wagon of shields, bow staves drying, bolt barrels | wood shavings and filings | tidy, locked, guarded |
+| Justice ground | frighten the garrison into order | pillory, whipping post, empty iron cage; nothing else near | swept bare cobbles | silent, everyone keeps clear |
+| Masons' breach | mend the broken wall | scaffold and hoist against the gap, squared blocks | white stone dust | cold light through the hole |
+
+**Upper yard: quiet, kept, watched**
+
+| Area | Its one job | Signature (seen from afar) | Floor | Feel |
+|---|---|---|---|---|
+| Great Hall forecourt | impress and intimidate guests | walled ramp, matched braziers, banners, mounting blocks | cut paving | formal, symmetrical, bare |
+| Kitchen court | cook for the lord's table | one huge chimney, covered way to the hall, well, hen yard | greasy cobbles, soot | smoke and steam |
+| Orchard and fishpond | fruit, fish and honey | rows of crooked apple trees, still black pond, beehives | long wet turf, rotting apples | overgrown, muffled |
+| Noble garden | the lord's private walk | clipped yews, stone benches, crossing paths | turf and paving | cared for, and nobody in it |
+| Storehouse and wash yard | fuel, stores, linen | sheets on lines, steaming wash-house, wood store | wet churned earth | hidden, narrow, busy |
+| Chapel and graveyard | bury the Order's dead | rows of iron crosses, two black yews, an open grave | long grass and moss | the quietest place in the castle |
+| Infirmary yard | mend or lose the wounded | herb beds, stretchers, stained linen, its own well | scrubbed cobbles, pale dust | clean, and wrong |
+| Wood yard | firewood for the keep | a wall of split logs, chopping blocks | bark and chips | plain, sheltered |
 
 ## What stays exactly as it is
 - Every wall, stair, door, lock, chest, shrine, secret and boss arena.
@@ -69,13 +106,13 @@ Six small loose props (a barrel group, a crate stack, two spear racks, two carts
 - **Frame rate:** the bailey view already draws about 2,200 pieces. New work is merged into the castle's baked meshes, small props fade with distance, and new fires cast no shadows. Measured before and after each stage.
 
 ## Order of work (each stage is shown to the owner)
-1. **Ground and streets**, both yards, and the ramp walls (44).
+1. **Ground and streets**, both yards, and the ramp walls (44). *Built 2026-12-25; see "Stage 1 as built".*
 2. **Bailey, west half:** 3 to 23.
 3. **Bailey, east half:** 1, 2, 24 to 43.
 4. **Inner Ward:** 45 to 70.
 5. **Life:** smoke, fire glow, flies, crows, hammer and animal sounds; then a full test of routes, enemies, co-op and frame rate.
 
-## Questions for the owner
+## The owner's answers (2026-12-25: approved with the suggestions below)
 1. **Horses and farm animals.** The game has no models for them. Suggested: build the stables and pens to look just used (tack, hay, muck, sounds) now, and make animals as a separate job.
 2. **The justice ground (40)**, a pillory, whipping post and empty iron cage east of the Drill Court, where the whole garrison sees it. It shows how the Order rules. Suggested: keep, with no bodies.
 
@@ -94,3 +131,13 @@ Pictures of the yards in the game: `tests/visual_yards.gd` (how to run is at the
 `preview/` holds before and after pictures. `tests/yards_preview.gd` puts rough versions of this plan into the castle only while
 `tests/visual_yards.gd` runs with `preview`; the game never loads it. It reads `yards_plan.json`, exported from `yards_plan.py`.
 The pictures are brightened, and the ones from above have the fog switched off. Enemies are removed.
+
+## Stage 1 as built
+- `yards_ground.py` paints three small maps (`levels/highcrown/ground/yards_ground_a/b/c.png`) from the plan's own positions: eleven
+  grounds (earth, cobbles, cut paving, sand, soot, straw, sawdust, stone chippings, wet mud, flour, turf). To move one, change it there,
+  run the script and let Godot re-import. No positions are typed twice.
+- `levels/common/terrain_pbr.gdshader` draws them only where `yard_mode` is on. Only `levels/highcrown/highcrown_ground.tres` turns it on;
+  the other zones keep the shared material. If the shared `terrain_pbr.tres` is retuned, copy the change to the Highcrown one.
+- The ground's shape and collision are unchanged. Weeds are gone from trodden ground and kept in the graveyard, orchard and garden.
+- Ramp walls: `RAMP_WALLS` in `highcrown_layout.gd`, built by `_ramp_wall` in `castle_works.gd`.
+- Pictures: `stage1/`.

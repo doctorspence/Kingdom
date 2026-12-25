@@ -54,11 +54,25 @@ uniform float blend_sharpness = 3.0;
 // Tithelands only (set on a duplicate of the material by tithelands_land.gd; 0 = the old look everywhere else):
 // the road layer is browned and darkened so it melts into the ruts ribbon's rim, and the ground drinks more rain.
 uniform float tithe_mode = 0.0;
+// Highcrown only (levels/highcrown/highcrown_ground.tres; 0 = the old look everywhere else): the castle yards' own
+// grounds, painted from the yard plan (docs/highcrown/yards/yards_ground.py). Every area has its own floor.
+//   yard_a: trampled earth, cobbles, cut paving, sand      yard_b: soot, straw, sawdust, stone chippings
+//   yard_c: churned wet mud, flour, moss and long turf
+uniform float yard_mode = 0.0;
+uniform vec4 yard_rect = vec4(-136.0, -106.0, 272.0, 194.0);  // x, z, width, depth in the zone's own metres
+uniform sampler2D yard_a : hint_default_black, repeat_disable, filter_linear;
+uniform sampler2D yard_b : hint_default_black, repeat_disable, filter_linear;
+uniform sampler2D yard_c : hint_default_black, repeat_disable, filter_linear;
+uniform sampler2D cobble_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D cobble_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D flag_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 
 varying vec3 wpos;
 varying vec3 wnorm;
+varying vec2 zone_xz;
 
 void vertex() {
+	zone_xz = VERTEX.xz;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -188,6 +202,47 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, 0.3, wetness * clamp(0.4 + 0.6 * w.y + 0.6 * w.z, 0.0, 1.0));
 	// Water stands in the ruts after rain.
 	ROUGHNESS = mix(ROUGHNESS, 0.08, wetness * rut * w.z);
+	if (yard_mode > 0.5) {
+		vec2 yuv = (zone_xz + (vec2(n3, n2) - 0.5) * 0.9 - yard_rect.xy) / yard_rect.zw;
+		vec2 in_yard = step(vec2(0.0), yuv) * step(yuv, vec2(1.0));
+		float yard_in = in_yard.x * in_yard.y;
+		vec4 ya = texture(yard_a, yuv) * yard_in;
+		vec4 yb = texture(yard_b, yuv) * yard_in;
+		vec3 yc = texture(yard_c, yuv).rgb * yard_in;
+		float grit = texture(noise_tex, uv * 0.9).r;
+		float fine = texture(noise_tex, uv * 2.7 + vec2(0.2, 0.5)).r;
+		vec3 mud_src = texture(mud_c, uv * 0.35).rgb;
+		// Trodden earth: greyer and drier than the wild mud, with small stones in it.
+		vec3 earth = mix(mud_src, vec3(dot(mud_src, vec3(0.33))), 0.55) * vec3(0.98, 0.9, 0.8) * (0.62 + 0.5 * n2) * (0.8 + 0.4 * grit);
+		earth = mix(earth, vec3(0.075, 0.07, 0.06), smoothstep(0.62, 0.76, fine) * 0.5);
+		vec3 cob = texture(cobble_c, uv * 0.3).rgb;
+		cob = mix(vec3(dot(cob, vec3(0.3, 0.59, 0.11))), cob, 0.3);
+		cob = mix(cob * 0.36, earth, smoothstep(0.52, 0.78, n2 * 0.6 + n3 * 0.4) * 0.75);  // silted over in places
+		vec3 slab = texture(flag_c, uv * 0.42).rgb * vec3(0.46, 0.46, 0.44) * (0.75 + 0.4 * n2);
+		vec3 sand = mix(earth, vec3(0.112, 0.092, 0.064) * (0.7 + 0.5 * grit), 0.55 + 0.45 * smoothstep(0.3, 0.6, n3));
+		vec3 soot = vec3(0.013, 0.0125, 0.012) * (0.5 + 1.1 * grit) + vec3(0.02, 0.018, 0.016) * smoothstep(0.6, 0.75, fine);
+		// Straw: short stalks lying two ways over dark earth.
+		float stalk = max(texture(noise_tex, vec2(uv.x * 0.6 + uv.y * 0.35, (uv.y - uv.x * 0.6) * 3.0)).r,
+				texture(noise_tex, vec2(uv.y * 0.6 - uv.x * 0.2, (uv.x + uv.y * 0.35) * 3.0)).r);
+		vec3 straw = mix(earth * 0.75, vec3(0.2, 0.15, 0.068), smoothstep(0.4, 0.62, stalk) * (0.55 + 0.45 * n3));
+		vec3 sawdust = mix(earth, vec3(0.135, 0.082, 0.042) * (0.7 + 0.6 * fine), 0.3 + 0.6 * smoothstep(0.28, 0.68, n3 * 0.6 + grit * 0.4));
+		vec3 chips = mix(earth * 0.9, vec3(0.125, 0.123, 0.113) * (0.5 + 0.8 * fine), 0.25 + 0.65 * smoothstep(0.32, 0.68, fine * 0.5 + n3 * 0.5));
+		float puddle = smoothstep(0.55, 0.62, n2 * 0.55 + n3 * 0.45);
+		vec3 churn = mud_src * vec3(0.4, 0.35, 0.3) * (0.6 + 0.6 * grit) * (1.0 - 0.45 * puddle);
+		vec3 flour = mix(earth, vec3(0.17, 0.16, 0.14), smoothstep(0.35, 0.68, n3 * 0.5 + fine * 0.5) * 0.75);
+		vec3 turf = mix(moss, grass, 0.35) * (0.6 + 0.4 * n3);
+		float sum = dot(ya, vec4(1.0)) + dot(yb, vec4(1.0)) + dot(yc, vec3(1.0));
+		vec3 yard = (earth * ya.x + cob * ya.y + slab * ya.z + sand * ya.w + soot * yb.x + straw * yb.y + sawdust * yb.z
+				+ chips * yb.w + churn * yc.x + flour * yc.y + turf * yc.z) / max(sum, 0.001);
+		float cover = smoothstep(0.25, 0.75, sum);
+		ALBEDO = mix(ALBEDO, yard * (1.0 - 0.35 * wetness), cover);
+		float wet = yc.x * puddle;
+		float yr = mix(0.92 - 0.12 * ya.z, 0.16, clamp(wet, 0.0, 1.0));
+		ROUGHNESS = mix(ROUGHNESS, mix(yr, min(yr, 0.35), wetness * 0.7), cover);
+		vec3 yn = planar_normal(cobble_n, uv * 0.3, wnorm) * ya.y + mn * (ya.x + yb.x + yb.y + yb.z + yb.w + yc.y + yc.x * (1.0 - puddle)) + gn * yc.z
+				+ wnorm * (ya.z + ya.w + yc.x * puddle + 0.001);
+		n_world = normalize(mix(n_world, normalize(yn), cover));
+	}
 	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 }

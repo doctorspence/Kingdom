@@ -1,0 +1,83 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://h2t3mk6jwc4q" path="res://levels/common/terrain_pbr.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://dlspxl15x6vgj" path="res://assets/textures_painted/dirt_dark/color.png" id="dirt_c"]
+[ext_resource type="Texture2D" uid="uid://ct18g5vi8ht1m" path="res://assets/textures_painted/grass/color.png" id="grass_c"]
+[ext_resource type="Texture2D" uid="uid://bvso30cd05do5" path="res://assets/textures_painted/grass/normal.png" id="grass_n"]
+[ext_resource type="Texture2D" uid="uid://drki0rsirnhn3" path="res://assets/textures_painted/grass/rough.png" id="grass_r"]
+[ext_resource type="Texture2D" uid="uid://dw5o6ev1eburu" path="res://assets/textures_painted/leaf_litter/color.png" id="litter_c"]
+[ext_resource type="Texture2D" uid="uid://tvruedwk8qle" path="res://assets/textures_painted/leaf_litter/normal.png" id="litter_n"]
+[ext_resource type="Texture2D" uid="uid://b0ihvblporrus" path="res://assets/textures_painted/moss/color.png" id="moss_c"]
+[ext_resource type="Texture2D" uid="uid://b78o8axt7yo6b" path="res://assets/textures_painted/mud/color.png" id="mud_c"]
+[ext_resource type="Texture2D" uid="uid://b2vloix04kai0" path="res://assets/textures_painted/mud/normal.png" id="mud_n"]
+[ext_resource type="Texture2D" uid="uid://pobmhbdl6x0" path="res://assets/textures_painted/mud/rough.png" id="mud_r"]
+[ext_resource type="Texture2D" uid="uid://dift2erg66vfo" path="res://assets/textures_painted/path/color.png" id="path_c"]
+[ext_resource type="Texture2D" uid="uid://csnv84egkfljg" path="res://assets/textures_painted/path/normal.png" id="path_n"]
+[ext_resource type="Texture2D" uid="uid://r3ihbu83i44h" path="res://assets/textures_painted/path/rough.png" id="path_r"]
+[ext_resource type="Texture2D" uid="uid://c15v5v0rme2i1" path="res://assets/textures_painted/cliff/color.png" id="rock_c"]
+[ext_resource type="Texture2D" uid="uid://dt1tmj5sxjwei" path="res://assets/textures_painted/cliff/normal.png" id="rock_n"]
+[ext_resource type="Texture2D" uid="uid://ij5kwwktl4fy" path="res://assets/textures_painted/cliff/rough.png" id="rock_r"]
+[ext_resource type="Texture2D" path="res://levels/highcrown/ground/yards_ground_a.png" id="yard_a"]
+[ext_resource type="Texture2D" path="res://levels/highcrown/ground/yards_ground_b.png" id="yard_b"]
+[ext_resource type="Texture2D" path="res://levels/highcrown/ground/yards_ground_c.png" id="yard_c"]
+[ext_resource type="Texture2D" path="res://assets/textures_painted/cobble/color.png" id="cobble_c"]
+[ext_resource type="Texture2D" path="res://assets/textures_painted/cobble/normal.png" id="cobble_n"]
+[ext_resource type="Texture2D" path="res://assets/castle/textures/flagstone.png" id="flag_c"]
+
+[sub_resource type="FastNoiseLite" id="Noise_ground"]
+noise_type = 3
+frequency = 0.04
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTex_ground"]
+noise = SubResource("Noise_ground")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/grass_c = ExtResource("grass_c")
+shader_parameter/grass_n = ExtResource("grass_n")
+shader_parameter/grass_r = ExtResource("grass_r")
+shader_parameter/mud_c = ExtResource("mud_c")
+shader_parameter/mud_n = ExtResource("mud_n")
+shader_parameter/mud_r = ExtResource("mud_r")
+shader_parameter/path_c = ExtResource("path_c")
+shader_parameter/path_n = ExtResource("path_n")
+shader_parameter/path_r = ExtResource("path_r")
+shader_parameter/rock_c = ExtResource("rock_c")
+shader_parameter/rock_n = ExtResource("rock_n")
+shader_parameter/rock_r = ExtResource("rock_r")
+shader_parameter/moss_c = ExtResource("moss_c")
+shader_parameter/dirt_c = ExtResource("dirt_c")
+shader_parameter/litter_c = ExtResource("litter_c")
+shader_parameter/litter_n = ExtResource("litter_n")
+shader_parameter/noise_tex = SubResource("NoiseTex_ground")
+shader_parameter/grass_scale = 0.22
+shader_parameter/mud_scale = 0.28
+shader_parameter/path_scale = 0.3
+shader_parameter/rock_scale = 0.13
+shader_parameter/litter_scale = 0.35
+shader_parameter/grass_tint = Color(0.42, 0.45, 0.39, 1)
+shader_parameter/mud_tint = Color(0.6, 0.55, 0.5, 1)
+shader_parameter/path_tint = Color(0.72, 0.66, 0.58, 1)
+shader_parameter/litter_tint = Color(0.62, 0.56, 0.48, 1)
+shader_parameter/lime_dark = Color(0.333, 0.349, 0.341, 1)
+shader_parameter/lime_mid = Color(0.467, 0.486, 0.471, 1)
+shader_parameter/lime_pale = Color(0.71, 0.694, 0.639, 1)
+shader_parameter/sand_dark = Color(0.4, 0.31, 0.24, 1)
+shader_parameter/sand_pale = Color(0.66, 0.56, 0.44, 1)
+shader_parameter/mudstone = Color(0.35, 0.29, 0.24, 1)
+shader_parameter/rock_brightness = 0.82
+shader_parameter/strata_height = 0.85
+shader_parameter/normal_strength = 1.0
+shader_parameter/blend_sharpness = 3.0
+shader_parameter/tithe_mode = 0.0
+shader_parameter/yard_mode = 1.0
+shader_parameter/yard_rect = Vector4(-136, -106, 272, 194)
+shader_parameter/yard_a = ExtResource("yard_a")
+shader_parameter/yard_b = ExtResource("yard_b")
+shader_parameter/yard_c = ExtResource("yard_c")
+shader_parameter/cobble_c = ExtResource("cobble_c")
+shader_parameter/cobble_n = ExtResource("cobble_n")
+shader_parameter/flag_c = ExtResource("flag_c")

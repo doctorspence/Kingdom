@@ -344,3 +344,11 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 - [x] The Harl's Black Pick you can loot uses his new pick model and has a matching inventory icon (2026-11-25)
 - [ ] 🧪 Fight Harl: can you read the attacks with the new coat and pick, and is the second-phase glow clear enough in the dark chamber?
 - [ ] 🧪 Walk the Gullet and look at the four bandits calm and fighting: can you tell them apart in the dark, and does the lookout's dagger feel like it reaches too far?
+
+## Highcrown yards (plan approved 2026-12-25: `docs/highcrown/yards/YARDS_PLAN.md`)
+- [x] Stage 1: streets, each area's own ground, walls beside the Great Hall ramp
+- [ ] 🧪 Walk both yards: does each area's ground read at a glance, is the ramp comfortable in a fight?
+- [ ] Stage 2: lower yard, west half
+- [ ] Stage 3: lower yard, east half
+- [ ] Stage 4: upper yard
+- [ ] Stage 5: smoke, sounds, full test
