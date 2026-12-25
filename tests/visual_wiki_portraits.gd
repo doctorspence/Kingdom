@@ -2,7 +2,8 @@ extends Node
 ## Portraits for the game wiki (tools/wiki): one square picture of every enemy in data/enemies and
 ## of every playable class (data/classes) in its starting gear,
 ## photographed in the combat test arena against a dark backdrop. Not a pass/fail check. Windowed.
-##   Godot --path . --resolution 640x640 --script res://tests/run.gd -- visual_wiki_portraits [enemy or class id ...]
+##   Godot --path . --resolution 640x640 --script res://tests/run.gd -- visual_wiki_portraits [enemy or class id ... | looks]
+## "looks" does every other way an enemy can be dressed (EnemyData.looks): portraits/looks/<look id>.png
 ## Saves tools/wiki/portraits/<enemy file name>.png (e.g. enemy_bandit_sword.png). With no ids it does them all.
 
 const OUT := "res://tools/wiki/portraits"
@@ -43,12 +44,19 @@ func _run() -> void:
 	key.shadow_enabled = false
 	world.add_child(key)
 	var files := Array(DirAccess.get_files_at("res://data/enemies")) + Array(DirAccess.get_files_at("res://data/classes"))
+	var jobs: Array[Array] = []  # [file, look number or -1]
 	for f: String in files:
 		if not f.ends_with(".tres"):
 			continue
+		if only.is_empty() or only.has(f.get_basename()):
+			jobs.append([f, -1])
+		if (only.is_empty() or only.has("looks")) and f.begins_with("enemy_"):
+			for i in (load("res://data/enemies/" + f) as EnemyData).looks.size():
+				jobs.append([f, i])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "/looks"))
+	for job in jobs:
+		var f: String = job[0]
 		var id := f.get_basename()
-		if not only.is_empty() and not only.has(id):
-			continue
 		var is_class := id.begins_with("class_")
 		var facing := 0.0 if is_class else PI  # enemies look down -Z, a bare character model down +Z
 		var e: Node3D
@@ -63,7 +71,11 @@ func _run() -> void:
 			e.name = "Portrait"
 			e.position = SPOT
 			e.rotation.y = facing
+			if job[1] >= 0:
+				(e as Enemy).net_look = job[1]
 			world.add_child(e)
+			if job[1] >= 0:
+				id = "looks/" + String((e as Enemy).look.id)
 		# No thinking: it stays where it is put, in its idle pose, facing the camera.
 		e.set_physics_process(false)
 		e.set_process(false)
@@ -111,8 +123,9 @@ func _run() -> void:
 		var img := get_viewport().get_texture().get_image()
 		var s := mini(img.get_width(), img.get_height())
 		img = img.get_region(Rect2i((img.get_width() - s) / 2, (img.get_height() - s) / 2, s, s))
-		if s > 384:
-			img.resize(384, 384, Image.INTERPOLATE_LANCZOS)
+		var size := 256 if job[1] >= 0 else 384
+		if s > size:
+			img.resize(size, size, Image.INTERPOLATE_LANCZOS)
 		img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [OUT, id]))
 		print("portrait ", id)
 		e.queue_free()

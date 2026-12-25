@@ -169,11 +169,11 @@ def read_chests():
         ext = dict((i, p) for p, i in re.findall(r'\[ext_resource [^\n]*?path="res://(data/loot/[^"]+)" id="([^"]+)"', text))
         if not ext:
             continue
-        for name, body in re.findall(r'(?m)^\[node name="([^"]+)"[^\n]*\]\n((?:(?!\[).*\n?)*)', text):
+        for name, body in scene_nodes(text):
             m = re.search(r'(?m)^table = ExtResource\("([^"]+)"\)', body)
             if m and m.group(1) in ext:
-                label = re.sub(r'(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])', ' ', re.sub(r'^Chest(?=[A-Z])', '', name))
-                out.append({'name': label, 'zone': zone_of(rel(f)), **read_table(ext[m.group(1)])})
+                label = nice_name(re.sub(r'^Chest(?=[A-Z])', '', name))
+                out.append({'name': label, 'zone': zone_of(rel(f)), 'at': node_spot(body), **read_table(ext[m.group(1)])})
     for c in out:
         for d in c['drops']:
             add_source(d['path'], kind='chest', zone=c['zone'], name=c['name'], chance=d['chance'], rarity=d['rarity'])
@@ -245,6 +245,77 @@ def zones_for(target, refs, depth=0):
     return found
 
 
+# ---------- who stands where ----------
+
+def scene_nodes(text):
+    """(node name, its property lines) for every node in a .tscn."""
+    return re.findall(r'(?m)^\[node name="([^"]+)"[^\n]*\]\n((?:(?!\[).*\n?)*)', text)
+
+
+def node_spot(body):
+    """A node's own position [x, y, z] in metres (x = east, z = south)."""
+    m = re.search(r'(?m)^transform = Transform3D\(([^)]*)\)', body) or re.search(r'(?m)^position = Vector3\(([^)]*)\)', body)
+    return [round(float(v), 1) for v in m.group(1).split(',')[-3:]] if m else [0.0, 0.0, 0.0]
+
+
+def nice_name(name):
+    """OutpostGateBowW -> Outpost Gate Bow W; B01_Yard_Sword -> Yard Sword."""
+    return re.sub(r'(?<=[a-z])(?=[A-Z0-9])|(?<=[A-Z])(?=[A-Z][a-z])', ' ', re.sub(r'^B\d+_', '', name)).replace('_', ' ')
+
+
+def ext_resources(text):
+    out = {}
+    for line in re.findall(r'(?m)^\[ext_resource [^\n]*', text):
+        p, i = re.search(r'path="res://([^"]+)"', line), re.search(r' id="([^"]+)"', line)
+        if p and i:
+            out[i.group(1)] = p.group(1)
+    return out
+
+
+def read_places(enemy_of_scene):
+    """Spawn points (SpawnPoint) and shrines in the levels, with who can appear at each point and how likely."""
+    posts, shrines, tables = [], [], {}
+
+    def table(path):
+        if path not in tables:
+            r = load_res({'$ext': 'res://' + path})
+            scenes, weights, counts = (r.get(k) or [] for k in ('scenes', 'weights', 'counts'))
+            weights = [weights[i] if i < len(weights) else 1.0 for i in range(len(scenes))]
+            pairs = [counts[i * 2:i * 2 + 2] for i in range(len(counts) // 2)] if counts and not isinstance(counts[0], list) else counts
+            tables[path] = [{'enemy': enemy_of_scene.get(ext_path(sc)), 'chance': w / (sum(weights) or 1.0),
+                             'count': [int(c) for c in pairs[i]] if i < len(pairs) else [1, 1]}
+                            for i, (sc, w) in enumerate(zip(scenes, weights))]
+            tables[path] = [t for t in tables[path] if t['enemy'] and t['chance'] > 0 and t['count'][1] > 0]
+        return tables[path]
+    for f in sorted(glob.glob(os.path.join(ROOT, 'levels/**/*.tscn'), recursive=True)):
+        zone = zone_of(rel(f))
+        if not zone or '/sandbox/' in rel(f):
+            continue
+        text = open(f, encoding='utf-8', errors='ignore').read()
+        if 'shrine_name' not in text and 'spawn_point.gd' not in text:
+            continue
+        ext = ext_resources(text)
+        for name, body in scene_nodes(text):
+            refs = {k: ext.get(i) for k, i in re.findall(r'(?m)^(\w+) = ExtResource\("([^"]+)"\)', body)}
+            props = dict(re.findall(r'(?m)^(\w+) = "?([^"\n]*)"?$', body))
+            if 'shrine_name' in props:
+                shrines.append({'name': props['shrine_name'], 'zone': zone, 'at': node_spot(body)})
+            if not (refs.get('script') or '').endswith('spawn_point.gd') or not refs.get('table'):
+                continue
+            # The Outpost's points are in the Tithelands scene and go by name.
+            z = 'outpost' if zone == 'tithelands' and re.match(r'Outpost|Breach|Checkpoint|GateTower', name) else zone
+            special = enemy_of_scene.get(refs.get('named_scene'))
+            named_chance = float(props.get('named_chance', 0.05)) if special else 0.0
+            who = [dict(t, chance=t['chance'] * (1 - named_chance)) for t in table(refs['table'])]
+            if special:
+                who.append({'enemy': special, 'chance': named_chance, 'count': [1, 1]})
+            if who:
+                posts.append({'name': nice_name(name), 'zone': z, 'at': node_spot(body), 'who': who, 'min_players': int(props.get('min_players', 1)),
+                              'does': 'patrols' if re.search(r'(?m)^patrol = PackedVector3Array\([^)]', body) else
+                              {'watch': 'keeps watch', 'sneak': 'sneaks', 'sneak_watch': 'sneaks'}.get(props.get('post'), '')})
+    return posts, shrines
+
+
 # ---------- enemies ----------
 
 def family_of(r, eid):
@@ -260,6 +331,37 @@ def family_of(r, eid):
     if eid in ('enemy_tallow', 'enemy_acolyte'):
         return 'old_gullet'
     return 'beasts'
+
+
+def attack_tags(a):
+    """How to answer an attack and what else it does, from AttackData's own fields."""
+    if a.get('grip'):
+        return ['Charges its next attack']
+    if a['burst_radius'] > 0:  # StoneBurst: rings marked on the ground, spikes a moment later
+        return ['Get off the ring'] + (['%d rings' % a['burst_waves']] if a['burst_waves'] > 1 else [])
+    tags = ['Dodge it' if a['unblockable'] else 'Block or parry' if a['parryable'] else 'Block only']
+    if a['projectile_speed'] > 0:
+        tags.append('Ranged, %g m' % a['projectile_range'])
+    if a.get('status') and a['status_amount'] > 0:
+        tags.append('%s %g' % (STATUS[a['status']], a['status_amount']))
+    if a['slow'] > 0:
+        tags.append('Slows %d%% for %g s' % (round(a['slow'] * 100), a['slow_time']))
+    if a['fire_radius'] > 0:
+        tags.append('Burning ground %g s' % a['fire_time'])
+    return tags
+
+
+def look_rows(paths):
+    """Each look: its picture and the gear it carries. The outfit's name comes from its model file."""
+    out = []
+    for p in paths:
+        r = load_res({'$ext': 'res://' + p})
+        key = os.path.basename(p)[:-5]
+        pic = 'tools/wiki/portraits/looks/%s.png' % key
+        outfit = re.sub(r'(?i)^(BD_)?WK_|\.scn$', '', os.path.basename(ext_path(r.get('outfit')) or '')).replace('_', ' ')
+        gear = [item_info(ext_path(r[s])) for s in ('main_hand', 'off_hand', 'chest', 'hands', 'legs', 'feet') if ext_path(r.get(s))]
+        out.append({'id': key, 'name': outfit.capitalize(), 'gear': gear, 'portrait': pic if os.path.exists(os.path.join(ROOT, pic)) else None})
+    return out
 
 
 def read_enemies(refs):
@@ -288,7 +390,9 @@ def read_enemies(refs):
                 ad = dict(attack_defaults)
                 ad.update(a)
                 row = {'name': ad.get('display_name', ''), 'damage': ad.get('base_damage'), 'poise': ad.get('base_poise_damage'),
-                       'reach': ad.get('reach'), 'telegraph': ad.get('telegraph_time'), 'phase2': phase2}
+                       'reach': ad.get('reach'), 'telegraph': ad.get('telegraph_time'), 'phase2': phase2, 'tags': attack_tags(ad)}
+                if not ad['base_damage'] and ad['burst_radius'] > 0:
+                    row['damage'] = ad['burst_damage']  # the blow itself does nothing: the spikes do
                 key = json.dumps(row, sort_keys=True)
                 if key in seen:
                     continue
@@ -321,7 +425,7 @@ def read_enemies(refs):
                 ('Fights on when allies fall', r.get('martyr_fury')), ('Keeps its distance', (r.get('keep_distance') or 0) > 0),
                 ('Ambusher', (r.get('ambush_range') or 0) > 0), ('Two phases', (r.get('phase2_at') or 0) > 0),
                 ('Brings adds', bool(r.get('adds_scene')))) if on],
-            'attacks': attacks, 'loot': loot, 'zones': sorted(zones),
+            'attacks': attacks, 'loot': loot, 'zones': sorted(zones), 'looks': look_rows([ext_path(k) for k in r.get('looks', []) if ext_path(k)]),
         })
     return out
 
@@ -460,8 +564,14 @@ def main():
     refs = reference_index()
     content = json.load(open(os.path.join(HERE, 'content.json'), encoding='utf-8'))
     read_items()  # first: everything below looks items up and notes where they come from
+    enemies = read_enemies(refs)
+    posts, shrines = read_places({e['scene']: e['id'] for e in enemies if e['scene']})
+    for e in enemies:  # a spawn point is the surest sign of where it lives
+        e['zones'] = sorted(set(e['zones']) | {p['zone'] for p in posts if any(w['enemy'] == e['id'] for w in p['who'])})
     data = {
-        'enemies': read_enemies(refs),
+        'enemies': enemies,
+        'posts': posts,
+        'shrines': shrines,
         'chests': read_chests(),
         'vendors': read_vendors(),
         'classes': read_classes(),

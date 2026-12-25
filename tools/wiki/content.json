@@ -35,7 +35,7 @@
       "summary": "A small permanent settlement on the approach to Highcrown's moat and drawbridge: inn, civilian smith, stables and farrier, market, carpenter, cottages, a well and a White Knights checkpoint. Its Knights begin hostile; a future quest may win them over. Bandits have broken through its east palisade.",
       "places": ["The checkpoint and drawbridge", "The market", "The inn", "The smithy", "The east palisade breach"],
       "map": null,
-      "gallery": ["docs/outpost/cp_overview.jpg", "docs/outpost/mk_market.jpg", "docs/outpost/bs_forge.jpg"],
+      "gallery": ["docs/itch_media/2_white_knights_outpost.png", "docs/outpost/cp_overview.jpg", "docs/outpost/mk_market.jpg", "docs/outpost/bs_forge.jpg", "docs/outpost/town_inn.jpg", "docs/outpost/yd_stable.jpg"],
       "sources": ["OUTPOST_PLAN.md", "WORLD_BIBLE.md"]
     },
     {
@@ -43,7 +43,7 @@
       "summary": "An abandoned quarry held by desperate outlaws, who dug into a sealed passage and found a black stone. About ten minutes for a clean run, a shrine halfway, and at the bottom Harl the Delver: an ordinary man changed by the stone.",
       "places": ["The Bandit Camp", "The rope bridge", "The Excavation", "Harl's chamber"],
       "map": "GULLET_MAP.svg",
-      "gallery": ["docs/bandit/in_game_gullet.jpg"],
+      "gallery": ["docs/itch_media/4_gullet_rope_bridge.png", "docs/gullet_overhaul/after_round2/a1_1_quarry_floor.jpg", "docs/gullet_overhaul/after_round2/a1_2_adit_mouth.jpg", "docs/gullet_overhaul/after_round2/a2_1_yard_from_door.jpg", "docs/bandit/in_game_gullet.jpg"],
       "sources": ["GULLET_DESIGN.md", "WORLD_BIBLE.md"]
     },
     {
@@ -51,7 +51,7 @@
       "summary": "The castle city and seat of the White Knights on a granite spur: a large, interconnected fortified complex with many elevations, hidden routes and shortcuts. Its front gate is held hard, so you come in another way. Bosses: Sir Odo Vane at the Gate Yard, High Commander Aldous Grey in the Great Hall, Lord Censor Aubrecht in the Reliquary.",
       "places": ["The Gate Yard", "The Drill Court", "The Rule Wall", "The Great Hall", "The Reliquary", "The Hill of Tabards", "The North Postern"],
       "map": "ZONE2_HIGHCROWN_MAP_V2.png",
-      "gallery": ["docs/highcrown/HIGHCROWN_AS_BUILT.png"],
+      "gallery": ["docs/itch_media/3_throne_hall.png", "docs/highcrown/keep_overhaul/after/out_ward_se.jpg", "docs/highcrown/keep_overhaul/after/out_forecourt_up.jpg", "docs/highcrown/keep_overhaul/after/k4_from_south.jpg", "docs/highcrown/keep_overhaul/after/t_road_north.jpg", "docs/highcrown/HIGHCROWN_AS_BUILT.png"],
       "sources": ["WORLD_BIBLE.md", "CASTLE_SWAMP_PLAN.md", "docs/highcrown/AS_BUILT.md", "ZONES_DESIGN.md"],
       "lore_note": "The city itself is established. Its levels and boss names come from Claude Code's suggestions (CASTLE_SWAMP_PLAN.md, built in the game but not owner canon), and its deeper history (the Reliquary's blackstone, the Cleansing of the lower town) is suggested lore in ZONES_DESIGN.md, not established canon."
     },

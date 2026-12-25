@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Game wiki, round two (2026-12-25, owner: "keep going"):** each built zone has a plan of who stands where, read from its
+  spawn points, shrines and chests, and each monster lists its places; the Outpost now shows its own enemies. Attacks say how
+  to answer them (block, parry, dodge) and what else they do. The White Knights' 31 looks have pictures
+  (`visual_wiki_portraits looks`). Search can look inside every document. More zone pictures.
 - **Aged oak and iron across the world (2026-12-25, owner asked in chat: "do all of that in order"):** the chests' look
   is now on doors, gates, Highcrown's furniture, carts, crates, the Gullet's timbers, the hideout props and the White
   Knights Outpost. It is baked into ordinary textures (`tools/paint_aged_textures.gd` -> `assets/textures_aged/` and the

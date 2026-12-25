@@ -39,7 +39,7 @@
   .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 28px; background: rgba(19,18,22,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
   .crumbs { font-size: 12px; color: var(--muted); }
   .crumbs a { color: var(--muted); } .crumbs b { color: var(--text); font-weight: 500; }
-  .ws { display: flex; gap: 6px; margin-left: auto; }
+  .ws { display: flex; gap: 6px; margin-left: auto; white-space: nowrap; }
   .ws a { font-size: 12px; padding: 4px 12px; border: 1px solid var(--line2); border-radius: 14px; color: var(--muted); }
   .ws a.on { border-color: #5c5133; color: var(--gold2); background: rgba(195,164,91,.08); }
   .search { position: relative; }
@@ -107,6 +107,7 @@
   /* ---- detail ---- */
   .detail { display: grid; grid-template-columns: 300px 1fr; gap: 26px; }
   @media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+  .detail > div { min-width: 0; }
   .detail .port { border: 1px solid var(--line2); border-radius: 10px; }
   .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .kv div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
@@ -157,6 +158,11 @@
   .r-Uncommon { color: #7fc86f; } .r-Rare { color: #7da4f0; } .r-Epic { color: #bd8be8; } .r-Legendary { color: #f0a04b; }
   .find { background: var(--panel); border: 1px solid var(--line2); color: var(--text); border-radius: 14px; padding: 4px 12px; font: inherit; font-size: 12px; width: 170px; }
   select.find { width: auto; }
+  .plan { display: block; width: 100%; max-height: 620px; background: #0e0d11; border: 1px solid var(--line2); border-radius: 8px; }
+  .plan text { font-family: var(--ui); fill: var(--muted); }
+  .plan a:hover circle { stroke: #fff; }
+  details.more > summary { cursor: pointer; color: var(--gold2); margin: 12px 0; }
+  mark { background: rgba(195,164,91,.28); color: inherit; border-radius: 2px; }
   .pn { display: flex; justify-content: space-between; gap: 12px; margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
   .card .img.face { height: 210px; background-position: center top; }
   .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 0 0 18px; max-width: 900px; font-size: 13px; }
@@ -175,6 +181,7 @@
     .hero .in { padding: 26px 22px; } .hero h1 { font-size: 28px; }
   }
   /* ---- markdown ---- */
+  .md { overflow-wrap: break-word; }
   .md { font-family: var(--read); font-size: 16.5px; line-height: 1.6; color: #d8d1c2; max-width: 900px; }
   .md h1, .md h2, .md h3, .md h4 { font-family: var(--display); }
   .md h4 { font-size: 14px; color: var(--ivory); margin: 16px 0 6px; }
@@ -446,18 +453,32 @@ function pageMonster(id) {
         ${stat(`${n(s.attack_cooldown_min)}–${n(s.attack_cooldown_max)}`, "Attack pause s")}${stat(pct(s.block_chance), "Block chance")}${stat(pct(s.combo_chance), "Combo chance")}
         ${s.phase2_at ? stat(pct(s.phase2_at), "Phase 2 at health") : ""}
       </div>
+    </div></div>
       <h2>Attacks</h2>
-      <table><thead><tr><th>Attack</th><th class="num">Damage</th><th class="num">Poise dmg</th><th class="num">Reach m</th><th class="num">Warning s</th></tr></thead><tbody>
-      ${e.attacks.map(a => `<tr><td>${esc(a.name || "(unnamed)")}${a.phase2 ? ' <span class="tag boss">phase 2</span>' : ""}</td><td class="num">${n(a.damage)}</td><td class="num">${n(a.poise)}</td><td class="num">${n(a.reach)}</td><td class="num">${n(a.telegraph)}</td></tr>`).join("")}
-      </tbody></table>
+      <div class="scroll"><table><thead><tr><th>Attack</th><th>How to answer it</th><th class="num">Damage</th><th class="num">Poise dmg</th><th class="num">Reach m</th><th class="num">Warning s</th></tr></thead><tbody>
+      ${e.attacks.map(a => `<tr><td title="${esc(a.name)}">${esc(attackName(a.name))}${a.phase2 ? ' <span class="tag boss">phase 2</span>' : ""}</td><td>${a.tags.map((t, i) => `<span class="tag ${t === "Dodge it" || t === "Get off the ring" ? "boss" : t === "Block or parry" ? "est" : ""}">${esc(t)}</span>`).join("")}</td><td class="num">${a.damage ? n(a.damage) : "–"}</td><td class="num">${a.poise ? n(a.poise) : "–"}</td><td class="num">${n(a.reach)}</td><td class="num">${n(a.telegraph)}</td></tr>`).join("")}
+      </tbody></table></div>
       <h2>Loot</h2>
       ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${L.coins ? `${range(L.coins)}${L.coins_chance < 1 ? ` (${odds(L.coins_chance)} of the time)` : ""}` : "none"} · Souls ${range(L.souls)} · Item level ${range(L.item_level)}</div>
         ${L.drops.length ? lootTable(L.drops) : ""}
         ${L.worn.length && L.gear_chance ? `<h3>Its own gear</h3><div class="muted" style="font-size:13px;margin-bottom:8px">${odds(L.gear_chance)} chance that one piece of what it wears or holds drops${L.uncommon_chance ? `; ${odds(L.uncommon_chance)} that it is an Uncommon one` : ""}.${L.outfits > 1 ? ` It comes in ${L.outfits} looks with different gear, so these chances are the average over all of them.` : ""}</div>${lootTable(L.worn)}` : ""}
         <div class="src">Loot file: <code>${esc(L.file)}</code> · shared chances: <code>data/balance/enemy_loot_rules.tres</code></div>`
       : '<div class="muted">No loot file.</div>'}
-    </div></div>
+    ${e.looks.length ? `<h2>Its looks (${e.looks.length})</h2><div class="muted" style="margin:-4px 0 12px;font-size:13px">Each one that appears wears one of these, picked so that neighbours differ, and can drop only what it carries.</div>
+      <div class="mgrid">${e.looks.map(l => `<div class="mcard"><div class="port">${l.portrait ? `<img src="${file(l.portrait)}" alt="" loading="lazy">` : ""}</div><div class="body"><div class="ttl">${esc(l.name)}</div><div class="sub">${l.gear.map(g => g.id ? `<a href="#/item/${esc(g.id)}">${esc(g.name)}</a>` : esc(g.name)).join(", ")}</div></div></div>`).join("")}</div>` : ""}
+    ${postsOf(e)}
     ${prevNext(FAMILIES.flatMap(f => D.enemies.filter(x => x.family === f).sort(byLevel)), e.id, "#/monster/")}`;
+}
+// "Pick swing (parryable)" -> "Pick swing": the rule words have their own column.
+const attackName = t => (t || "(unnamed)").replace(/\s*\(([^)]*(?:parryable|blockable)[^)]*)\)/i, "");
+function postsOf(e) {
+  const rows = D.posts.map(p => [p, p.who.find(w => w.enemy === e.id)]).filter(x => x[1]);
+  if (!rows.length) return "";
+  const zones = [...new Set(rows.map(r => r[0].zone))];
+  return `<h2>Where it stands (${rows.length} place${rows.length === 1 ? "" : "s"})</h2>${zones.map(z => {
+    const here = rows.filter(r => r[0].zone === z);
+    return `<h3><a href="#/location/${esc(z)}">${esc(zoneName(z))}</a> <span class="muted" style="font-size:12px">${here.length}</span></h3><div>${here.map(([p, w]) => `<span class="tag" style="font-size:12px;padding:3px 10px">${esc(p.name)}${w.count[1] > 1 ? ` ×${range(w.count)}` : ""}${w.chance < 0.995 ? ` · ${odds(w.chance)}` : ""}${p.min_players > 1 ? ` · ${p.min_players}+ players` : ""}</span>`).join("")}</div>`;
+  }).join("")}<div class="src">The chance is per visit: places refill when someone rests at a shrine.</div>`;
 }
 const WHENCE = { special: "special drop", always: "always", materials: "material", consumables: "supplies" };
 function lootTable(list) {
@@ -592,6 +613,29 @@ function pageLocations() {
   }).join("")}</div>`;
 }
 
+// A plain top-down plan from the level's own positions: north is up, one dot per spawn point.
+function zonePlan(z, chests) {
+  const posts = D.posts.filter(p => p.zone === z.id), shrines = D.shrines.filter(x => x.zone === z.id);
+  if (!posts.length) return "";
+  const foe = id => D.enemies.find(e => e.id === id);
+  const main = p => foe([...p.who].sort((a, b) => b.chance - a.chance)[0].enemy);
+  const whoText = p => p.who.map(w => `${foe(w.enemy).name}${w.count[1] > 1 ? ` ×${range(w.count)}` : ""}${w.chance < 0.995 ? ` (${odds(w.chance)})` : ""}`).join(", ");
+  const all = [...posts, ...shrines, ...chests].map(p => p.at), xs = all.map(a => a[0]), ys = all.map(a => a[2]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(Math.max(...xs) - x0, 20), h = Math.max(Math.max(...ys) - y0, 20), u = Math.max(w / 1.7, h) / 100, m = 7 * u;
+  const fams = [...new Set(posts.map(p => main(p).family))];
+  const most = posts.filter(p => p.min_players === 1).reduce((t, p) => t + Math.max(...p.who.map(w => w.count[1])), 0);
+  const scale = [10, 20, 50, 100].find(v => v >= w / 8) || 100;
+  return `<h2>Who stands where</h2><div class="muted" style="margin:-4px 0 10px;font-size:13px">${posts.length} places with enemies, holding at most ${most} of them at once when you play alone (helpers a boss calls and raids on your camp come on top). North is up; cellars and upper floors are drawn on the same plan. Hover over a dot to see who is there, click it to open that monster.</div>
+  <div class="legend">${fams.map(f => `<span><i style="background:${esc(fam(f).color)}"></i>${esc(fam(f).name)}</span>`).join("")}<span><i style="background:none;border:2px solid var(--red)"></i>Boss or named</span>${shrines.length ? '<span><i style="background:var(--blue);border-radius:0;transform:rotate(45deg)"></i>Shrine</span>' : ""}${chests.length ? '<span><i style="background:var(--gold);border-radius:1px"></i>Chest</span>' : ""}</div>
+  <svg class="plan" viewBox="${x0 - m} ${y0 - m} ${w + 2 * m} ${h + 2 * m}" role="img" aria-label="Plan of ${esc(z.name)}">
+    ${chests.map(c => `<rect x="${c.at[0] - u}" y="${c.at[2] - u}" width="${2 * u}" height="${1.6 * u}" fill="var(--gold)"><title>Chest: ${esc(c.name)}</title></rect>`).join("")}
+    ${shrines.map(c => `<g><rect x="${c.at[0] - 1.1 * u}" y="${c.at[2] - 1.1 * u}" width="${2.2 * u}" height="${2.2 * u}" fill="var(--blue)" transform="rotate(45 ${c.at[0]} ${c.at[2]})"/><text x="${c.at[0]}" y="${c.at[2] - 2.4 * u}" font-size="${2.2 * u}" text-anchor="middle">${esc(c.name)}</text><title>${esc(c.name)}</title></g>`).join("")}
+    ${posts.map(p => { const e = main(p), big = p.who.some(w => foe(w.enemy).boss || foe(w.enemy).named); return `<a href="#/monster/${esc(e.id)}"><circle cx="${p.at[0]}" cy="${p.at[2]}" r="${1.25 * u}" fill="${esc(fam(e.family).color)}" stroke="${big ? "var(--red)" : "#0e0d11"}" stroke-width="${(big ? 0.6 : 0.25) * u}"><title>${esc(p.name)}: ${esc(whoText(p))}${p.does ? `, ${esc(p.does)}` : ""}${p.min_players > 1 ? ` (only with ${p.min_players}+ players)` : ""}</title></circle></a>`; }).join("")}
+    <g><line x1="${x0}" x2="${x0 + scale}" y1="${y0 + h + 0.6 * m}" y2="${y0 + h + 0.6 * m}" stroke="var(--muted)" stroke-width="${0.3 * u}"/><text x="${x0}" y="${y0 + h + 0.6 * m - u}" font-size="${2.2 * u}">${scale} m</text></g>
+  </svg>
+  <details class="more"><summary>List all ${posts.length} places</summary><div class="scroll"><table><thead><tr><th>Place</th><th>Who can be there</th><th>Doing</th></tr></thead><tbody>${posts.map(p => `<tr><td>${esc(p.name)}</td><td>${p.who.map(w => `<a href="#/monster/${esc(w.enemy)}">${esc(foe(w.enemy).name)}</a>${w.count[1] > 1 ? ` ×${range(w.count)}` : ""}${w.chance < 0.995 ? ` <span class="muted">${odds(w.chance)}</span>` : ""}`).join(", ")}</td><td class="muted">${esc(p.does || "at its post")}${p.min_players > 1 ? `, only with ${p.min_players}+ players` : ""}</td></tr>`).join("")}</tbody></table></div></details>`;
+}
+
 function pageLocation(id) {
   const z = D.content.zones.find(x => x.id === id);
   if (!z) return notFound();
@@ -603,7 +647,8 @@ function pageLocation(id) {
   <p class="read" style="font-size:17px;margin-top:16px">${esc(z.summary)}</p>
   ${z.lore_note ? `<div class="panel muted" style="font-size:13px">⚠ ${esc(z.lore_note)}</div>` : ""}
   ${z.places.length ? `<h2>Places</h2><div>${z.places.map(p => `<span class="tag" style="font-size:12px;padding:3px 10px">${esc(p)}</span>`).join("")}</div>` : ""}
-  ${here.length ? `<h2>Who you meet here</h2><div class="mgrid">${here.map(monsterCard).join("")}</div>` : ""}
+  ${here.length ? `<h2>Who you meet here (${here.length})</h2><div class="mgrid">${here.map(monsterCard).join("")}</div>` : ""}
+  ${zonePlan(z, chests)}
   ${chests.length ? `<h2>Chests (${chests.length})</h2><div class="scroll"><table><thead><tr><th>Chest</th><th>Set contents</th><th>Random gear</th><th class="num">Item level</th><th class="num">Coins</th><th class="num">Souls</th></tr></thead><tbody>${chests.map(c => `<tr><td>${esc(c.name)}</td>
     <td>${c.drops.map(d => `<a href="#/item/${esc(d.id)}">${esc(d.name)}</a> <span class="muted">${odds(d.chance)}</span>`).join("<br>") || '<span class="dim">–</span>'}</td><td>${c.random_chance ? `${range(c.random_count)} pieces${c.random_chance < 1 ? ` (${odds(c.random_chance)})` : ""}` : '<span class="dim">–</span>'}</td><td class="num">${range(c.item_level)}</td><td class="num">${range(c.coins)}${c.coins_chance < 1 ? ` (${odds(c.coins_chance)})` : ""}</td><td class="num">${range(c.souls)}</td></tr>`).join("")}</tbody></table></div>` : ""}
   ${z.map ? `<h2>Map</h2><a href="${file(z.map)}" target="_blank"><img class="mapimg" src="${file(z.map)}" alt="Map of ${esc(z.name)}"></a>` : ""}
@@ -637,6 +682,35 @@ function pageDocs() {
   <p class="lede">Every design and planning document in the project.</p>
   <table><thead><tr><th>Document</th><th>File</th></tr></thead><tbody>
   ${D.docs.map(d => `<tr><td><a href="#/doc/${esc(d.path)}">${esc(d.title)}</a></td><td class="muted"><code>${esc(d.path)}</code></td></tr>`).join("")}</tbody></table>`;
+}
+
+// Search inside every document. Their text is fetched once, the first time it is needed.
+let docTexts = null;
+async function pageFind(q) {
+  crumbs([["Documents", "#/docs"], ["Search"]]);
+  if (!docTexts) {
+    document.getElementById("main").innerHTML = '<div class="loading">Reading the documents…</div>';
+    const got = [], queue = [...D.docs];
+    await Promise.all([1, 2, 3, 4].map(async () => { for (let d; (d = queue.shift());) { const r = await fetch(file(d.path)); if (r.ok) got.push({ ...d, text: (await r.text()).replace(/\r/g, "") }); } }));
+    docTexts = got;
+  }
+  const low = q.toLowerCase(), found = [];
+  for (const d of docTexts) {
+    const lines = d.text.split("\n"), hits = [];
+    let head = "", count = 0;
+    for (const l of lines) {
+      const h = l.match(/^#{1,4}\s+(.*)$/); if (h) head = h[1];
+      const at = l.toLowerCase().indexOf(low);
+      if (at < 0) continue;
+      count++;
+      if (hits.length < 3) hits.push({ head, bit: [l.slice(Math.max(0, at - 90), at), l.slice(at, at + q.length), l.slice(at + q.length, at + q.length + 130)], cut: at > 90 });
+    }
+    if (count) found.push({ d, count, hits });
+  }
+  found.sort((a, b) => b.count - a.count);
+  return `<div class="kicker">Documents</div><h1>“${esc(q)}”</h1><p class="lede">${found.length ? `Found in ${found.length} document${found.length === 1 ? "" : "s"}, the most mentions first.` : "No document mentions this."}</p>
+    ${found.map(f => `<div class="panel" style="margin-top:12px"><a href="#/doc/${esc(f.d.path)}"><b>${esc(f.d.title)}</b></a> <span class="muted" style="font-size:12px">${f.count} line${f.count === 1 ? "" : "s"} · ${esc(f.d.path)}</span>
+      ${f.hits.map(h => `<div style="margin-top:8px;font-size:13.5px">${h.head ? `<span class="dim">${esc(h.head.replace(/[*`]/g, ""))}: </span>` : ""}${h.cut ? "…" : ""}${esc(h.bit[0])}<mark>${esc(h.bit[1])}</mark>${esc(h.bit[2])}</div>`).join("")}</div>`).join("")}`;
 }
 
 async function pageDoc(path) {
@@ -721,6 +795,7 @@ function runSearch() {
   // Names that start with what was typed come first, then names containing it, then everything else.
   const rank = x => { const t = x.t.toLowerCase(); return t.startsWith(q) ? 0 : t.includes(" " + q) ? 1 : t.includes(q) ? 2 : 3; };
   hits = searchIndex().filter(x => x.k.toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 14); sel = 0;
+  if (q.length > 1) hits.push({ t: `Search inside all documents for “${q}”`, s: "", h: "#/find/" + encodeURIComponent(q) });
   box.innerHTML = hits.length ? hits.map((x, i) => `<a href="${esc(x.h)}" class="${i === sel ? "sel" : ""}">${esc(x.t)}<small>${esc(x.s)}</small></a>`).join("") : `<a class="dim">Nothing found</a>`;
   box.style.display = "block";
 }
@@ -775,6 +850,7 @@ async function render(keepScroll) {
     else if (h.startsWith("/location/")) html = pageLocation(h.slice(10));
     else if (h === "/factions") html = pageFactions();
     else if (h === "/docs") html = pageDocs();
+    else if (h.startsWith("/find/")) html = await pageFind(h.slice(6));
     else if (h.startsWith("/doc/")) html = await pageDoc(h.slice(5));
     else html = notFound();
   } catch (err) { html = `<div class="err">This page broke: ${esc(err.message)}</div>`; console.error(err); }
