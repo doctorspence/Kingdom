@@ -235,7 +235,18 @@ static func _skin_radius(x: float, a: float) -> float:
 		var r := (-qb + sqrt(disc)) / (2.0 * qa)
 		var blend := maxf(0.007 - absf(out - r), 0.0) / 0.007
 		out = maxf(out, r) + blend * blend * 0.007 * 0.25
-	return out
+	return out * _real_size(x)
+
+
+## Brings the arm down to a real strongman's measurements (an upper arm about half a metre round
+## on a 1.8 m man) without changing where the muscles sit: [x, how much of the size to keep].
+## The wrist stays as it is, to meet the hand.
+static func _real_size(x: float) -> float:
+	const KEEP := [[0.138, 0.82], [0.250, 0.74], [0.360, 0.76], [0.460, 0.82], [0.540, 0.74], [0.650, 0.82], [0.742, 1.0]]
+	var i := 1
+	while i < KEEP.size() - 1 and x > KEEP[i][0]:
+		i += 1
+	return lerpf(KEEP[i - 1][1], KEEP[i][1], clampf((x - KEEP[i - 1][0]) / (KEEP[i][0] - KEEP[i - 1][0]), 0.0, 1.0))
 
 
 static func _arm(m, s: float) -> void:

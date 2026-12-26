@@ -82,6 +82,7 @@ static func headsman_axe(m) -> void:
 	m.density = 1.0
 	var none := {}
 	haft(m)
+	var first: int = m.charts.size()
 	m.box("iron", Vector3(0, 0.925, 0), Vector3(0.078, 0.190, 0.066), none)
 	for s in [1.0, -1.0]:
 		# [x, top, bottom, half thickness]: the cheek narrows at the neck, then flares
@@ -103,6 +104,14 @@ static func headsman_axe(m) -> void:
 			m.poly("axe_edge", [Vector3(back[k].x, back[k].y, 0.012), Vector3(edge[k].x, edge[k].y, 0.0), Vector3(back[k].x, back[k].y, -0.012)],
 					none, Vector3(s * 0.23, 0.93, 0.0))
 	m.box("metal", Vector3(0, 1.058, 0), Vector3(0.014, 0.012, 0.034), none)
+	# a head a man could really swing: about a third of a metre from edge to edge on him
+	var done := {}
+	for c in m.charts.slice(first):
+		for tri in c.tris:
+			for v in tri:
+				if not done.has(v):
+					v.p = Vector3(v.p.x * 0.68, 0.925 + (v.p.y - 0.925) * 0.68, v.p.z * 0.9)
+					done[v] = true
 
 
 ## A heavy bearded axe. The haft runs along +Y from the grip, the blade faces +X.
