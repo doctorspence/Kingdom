@@ -41,7 +41,7 @@ class Layer:
 var patch_count := 0           # patches on the ground right now (tests read this)
 
 var _layers: Array[Layer] = []
-var _patches := Node3D.new()   # holds them all: hidden in caves, while this node itself can be hidden by a test
+var _patches: Node3D   # holds them all: hidden in caves, while this node itself can be hidden by a test
 var _span := {}                # Vector2i -> Vector2(lowest, highest ground)
 var _ground: Image
 var _extra: Image
@@ -64,6 +64,7 @@ func _start() -> void:
 	if not _read_ground():
 		push_warning("TurfField: no ground to read, nothing grows")
 		return
+	_patches = Node3D.new()   # (made only here: the realm's never-added copies of a zone would leave it behind)
 	_add_layer(GRASS, Vector4(9.0, 17.0, 34.0, 50.0), Vector2(0.34, 0.1), _blade_meshes,
 			func(g: Color, _l: float) -> bool: return g.r > 0.2 or g.g > 0.4)
 	_add_layer(LEAVES, Vector4(8.0, 16.0, 26.0, 38.0), Vector2(0.4, 0.14), _leaf_meshes,
