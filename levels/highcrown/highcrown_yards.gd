@@ -624,8 +624,8 @@ func _smiths() -> void:
 	_box(_ym("rubble", Color(0.62, 0.6, 0.58)), Transform3D(Basis(), c + Vector3.UP * 0.4), Vector3(3.0, 1.0, 1.9), true)
 	_coals(c + Vector3(0, 0.94, -0.15), 1.9, 1.1)
 	for s: float in [-1.0, 1.0]:
-		_box(DARK_STONE, Transform3D(Basis(), c + Vector3(s * 1.25, 1.55, 0.3)), Vector3(0.4, 1.5, 1.2), true)
-	_box(STONE, Transform3D(Basis(), c + Vector3(0, 1.55, 0.8)), Vector3(2.9, 1.5, 0.3), true)
+		_box(RUBBLE, Transform3D(Basis(), c + Vector3(s * 1.25, 1.55, 0.3)), Vector3(0.4, 1.5, 1.2), true)
+	_box(RUBBLE, Transform3D(Basis(), c + Vector3(0, 1.55, 0.8)), Vector3(2.9, 1.5, 0.3), true)
 	_box(DARK_STONE, Transform3D(Basis(), c + Vector3(0, 2.45, 0.25)), Vector3(3.1, 0.4, 1.5), false)
 	_frustum(STONE, c + Vector3(0, 2.6, 0.3), 1.35, 0.7, 1.3, 4, Basis(Vector3.UP, PI * 0.25))
 	_stack(c + Vector3(0, 3.6, 0.3), 5.6, 0.5, 1.2)
@@ -976,11 +976,11 @@ func _garden_wall(r: Rect2, gaps: Array, h: float) -> void:
 			var ln: float = cuts[k + 1] - cuts[k]
 			var m: float = (cuts[k] + cuts[k + 1]) * 0.5
 			var at := _at(m, fixed) if horiz else _at(fixed, m)
-			_box(STONE, Transform3D(Basis(), at + Vector3.UP * (h * 0.5 - 0.2)), Vector3(ln, h + 0.4, 0.5) if horiz else Vector3(0.5, h + 0.4, ln), true)
+			_box(RUBBLE, Transform3D(Basis(), at + Vector3.UP * (h * 0.5 - 0.2)), Vector3(ln, h + 0.4, 0.5) if horiz else Vector3(0.5, h + 0.4, ln), true)
 			_box(DARK_STONE, Transform3D(Basis(), at + Vector3.UP * (h + 0.06)), Vector3(ln + 0.1, 0.14, 0.66) if horiz else Vector3(0.66, 0.14, ln + 0.1), false)
 			for e: float in [cuts[k], cuts[k + 1]]:
 				var p := _at(e, fixed) if horiz else _at(fixed, e)
-				_box(STONE, Transform3D(Basis(), p + Vector3.UP * (h * 0.5)), Vector3(0.74, h + 0.6, 0.74), true)
+				_box(RUBBLE, Transform3D(Basis(), p + Vector3.UP * (h * 0.5)), Vector3(0.74, h + 0.6, 0.74), true)
 				_box(DARK_STONE, Transform3D(Basis(), p + Vector3.UP * (h + 0.38)), Vector3(0.92, 0.18, 0.92), false)
 
 
@@ -1009,7 +1009,7 @@ func _great_kitchen() -> void:
 	var g := _house(r, "w", 5.0, {"stone": true, "roof": _ym("shingles", Color(0.7, 0.7, 0.72)), "door": -0.75, "pitch": 0.5, "over": 0.5, "thick": 0.24})
 	for x: float in [31.35]:   # the chimney breasts, built out of the east wall
 		for z: float in [-42.0, -37.5]:
-			_box(STONE, Transform3D(Basis(), Vector3(x, g + 2.2, z)), Vector3(1.1, 5.2, 2.2), true)
+			_box(RUBBLE, Transform3D(Basis(), Vector3(x, g + 2.2, z)), Vector3(1.1, 5.2, 2.2), true)
 			_frustum(STONE, Vector3(x, g + 4.8, z), 1.15, 0.8, 1.0, 4, Basis(Vector3.UP, PI * 0.25))
 			_stack(Vector3(x, g + 5.6, z), 5.4, 0.55, 1.5)
 	var south := Vector3(26.75, g, -35)
@@ -1118,7 +1118,7 @@ func _gardens() -> void:
 	# The fishpond: a stone kerb, black water, a landing board and nets.
 	var g := _h(90.7, -72)
 	for r: Rect2 in [Rect2(86.5, -77, 8.5, 0.7), Rect2(86.5, -67.7, 8.5, 0.7), Rect2(86.5, -77, 0.7, 10), Rect2(94.3, -77, 0.7, 10)]:
-		_box(STONE, Transform3D(Basis(), Vector3(r.get_center().x, g + 0.3, r.get_center().y)), Vector3(r.size.x, 1.0, r.size.y), true)
+		_box(RUBBLE, Transform3D(Basis(), Vector3(r.get_center().x, g + 0.3, r.get_center().y)), Vector3(r.size.x, 1.0, r.size.y), true)
 		_box(DARK_STONE, Transform3D(Basis(), Vector3(r.get_center().x, g + 0.84, r.get_center().y)), Vector3(r.size.x + 0.12, 0.12, r.size.y + 0.12), false)
 	_box(_water(), Transform3D(Basis(), Vector3(90.75, g + 0.55, -72)), Vector3(7.2, 0.06, 8.8), true)
 	_box(_ym("oak_weathered"), Transform3D(Basis(), Vector3(87.6, g + 0.94, -70.4)), Vector3(2.6, 0.1, 1.1), true)
@@ -1127,7 +1127,7 @@ func _gardens() -> void:
 	# The dovecote: a round tower with rows of dark holes and a lantern on its cap.
 	g = _h(50.5, -95)
 	var c := Vector3(50.5, g, -95)
-	_frustum(STONE, c - Vector3.UP * 0.3, 2.75, 2.5, 5.9, 18)
+	CastleWorks._round_side(_st(RUBBLE_ROUND, c), c - Vector3.UP * 0.3, 2.75, 5.9, 24, 1.0, 2.5)
 	_collision_cylinder(c - Vector3.UP * 0.3, 2.65, 5.9)
 	_frustum(DARK_STONE, c + Vector3.UP * 3.3, 2.75, 2.75, 0.18, 18, Basis(), true)
 	for row in 2:
@@ -1269,8 +1269,8 @@ func _infirmary() -> void:
 		_box(_ym("oak_weathered"), Transform3D(Basis(), Vector3(-95.52, g + 1.0, -70.4 + k * 2.9)), Vector3(0.08, 1.95, 0.9), false)
 	var c := _at(-97.9, -88.8)
 	for s: float in [-1.0, 1.0]:
-		_box(STONE, Transform3D(Basis(), c + Vector3(0, 0.7, s * 1.35)), Vector3(2.1, 1.7, 0.45), true)
-	_box(STONE, Transform3D(Basis(), c + Vector3(-0.8, 0.7, 0)), Vector3(0.5, 1.7, 2.4), true)
+		_box(RUBBLE, Transform3D(Basis(), c + Vector3(0, 0.7, s * 1.35)), Vector3(2.1, 1.7, 0.45), true)
+	_box(RUBBLE, Transform3D(Basis(), c + Vector3(-0.8, 0.7, 0)), Vector3(0.5, 1.7, 2.4), true)
 	_box(_ym("goods_dark"), Transform3D(Basis(Vector3.BACK, 0.35), c + Vector3(0.0, 0.42, 0)), Vector3(1.7, 0.1, 2.3), true)
 	for k in 9:
 		_box(_ym(["goods_rusted", "goods_bread", "goods_mud"][k % 3], Color(0.45, 0.42, 0.38)), Transform3D(Basis(Vector3.UP, k * 0.8), c + Vector3(0.7 + _rng.randf() * 0.9, 0.12, _rng.randf_range(-1.0, 1.0))), Vector3(0.25, 0.15, 0.2), false)

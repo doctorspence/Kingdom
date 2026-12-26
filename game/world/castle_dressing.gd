@@ -14,8 +14,11 @@ extends Node3D
 @export var works: Node3D
 
 const D := preload("res://levels/highcrown/highcrown_dressing.gd")
-const STONE := preload("res://assets/castle/materials/ashlar.tres")
-const DARK_STONE := preload("res://assets/castle/materials/ashlar_dark.tres")
+# Dressed blocks for pieces, rough stones in mortar for whole walls (tools/paint_castle_stone.gd).
+const STONE: Material = preload("res://assets/castle/stone/dressed.tres")
+const RUBBLE: Material = preload("res://assets/castle/stone/rubble.tres")
+const RUBBLE_ROUND: Material = preload("res://assets/castle/stone/rubble_round.tres")
+const DARK_STONE := preload("res://assets/castle/stone/dressed_dark.tres")
 const FLAG := preload("res://assets/castle/materials/flagstone.tres")
 const IRON := preload("res://levels/common/materials/iron.tres")
 const WOOD := preload("res://levels/common/materials/dark_wood.tres")

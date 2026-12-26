@@ -938,6 +938,8 @@ func _flood() -> int:
 						seen[k] = true
 						queue.append(r[1])
 				"drop":
+					if _open_sided(p):
+						continue
 					var at: Vector3 = r[1]
 					var g := _ground(at.x, at.z)
 					if p.y < g - 1.0:
@@ -947,6 +949,13 @@ func _flood() -> int:
 	if count >= MAX_CELLS:
 		print("  (flood stopped at %d places)" % count)
 	return count
+
+
+## The drawbridge over the ditch has open sides on purpose (owner, 2026-12-26: "remove the fence thing").
+func _open_sided(p: Vector3) -> bool:
+	var a: Vector3 = L.DRAWBRIDGE[0]
+	var b: Vector3 = L.DRAWBRIDGE[1]
+	return absf(p.x - a.x) < float(L.DRAWBRIDGE[2]) * 0.5 + 0.8 and p.z > minf(a.z, b.z) - 0.5 and p.z < maxf(a.z, b.z) + 0.5 and absf(p.y - a.y) < 1.0   # and the stone it rests on
 
 
 ## One step of the flood from `p` along `d`: ["ok", new floor point], ["blocked"], ["terrain"],
