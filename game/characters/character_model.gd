@@ -277,6 +277,10 @@ func _add_cut_clips() -> void:
 			var surge := SURGE_POSE.build(_skeleton, _anim.get_animation(ANIM_IDLE))
 			if surge:
 				lib.add_animation(&"Arcane_Surge", surge)
+		# A grounded base for the keyed high cut. Runtime arm IK is shared
+		# with the airborne chop so the same clip plays on network proxies.
+		if _anim.has_animation(&"Sword_Idle"):
+			lib.add_animation(&"High_Cut", _cut(_anim.get_animation(&"Sword_Idle"), 0.0, 1.15))
 		_library_cache[&"cut"] = lib
 	_anim.add_animation_library(&"cut", _library_cache[&"cut"])
 

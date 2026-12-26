@@ -135,6 +135,8 @@ func _process(delta: float) -> void:
 	if dynamic:
 		# Bound lag at corners so the arm origin never trails far behind.
 		p = pivot + (p - pivot).limit_length(0.48)
+		if follow is Player and (follow as Player).state == Player.State.ATTACK:
+			goal += 0.38
 		if _is_locked():
 			goal += tuning.duel_zoom
 		elif follow is Player and (follow as Player).is_sprinting:

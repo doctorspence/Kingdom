@@ -2261,7 +2261,11 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, abili
 	_set_state(State.ATTACK)
 	_swing_cued = false
 	model.audio.timed_swing = tuning.contact_feedback and not ability and a.projectile_speed <= 0.0
-	_attack.start(a, model)
+	var clip := &""
+	if tuning.layered_motion and not ability and not weapon.two_handed and a.anim == &"ual2/Sword_Heavy_Combo" \
+			and (a == weapon.heavy or _counter_strike) and model.has_anim(OverheadChop.HIGH):
+		clip = OverheadChop.HIGH
+	_attack.start(a, model, clip)
 	model.audio.timed_swing = false
 	_attack.sweep = tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0
 	# Heavy swings take their time: the raise plays slower, so they hit with weight (and can be read).
