@@ -2138,6 +2138,8 @@ func _net_glint() -> void:
 
 func _glint() -> void:
 	# No light flash on the weapon any more; the warning is the "shing" and the wind-up.
+	if model._combat_body:
+		model._combat_body.call(&"telegraph")
 	Audio.sfx(&"warn_glint", global_position + Vector3.UP * 1.5 * data.scale)
 
 

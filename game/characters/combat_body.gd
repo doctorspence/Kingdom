@@ -101,6 +101,9 @@ var _shield_lag_v := Vector3.ZERO
 
 var _guard_w := 0.0
 var _last_vel := Vector3.ZERO
+var _last_force := Vector2.ZERO
+var _since_flesh := 100.0
+var _tell := 0.0
 var _variant := 0
 var _variant_clip := &""
 var _variant_t := 99.0   # seconds into the current swing (through its recovery clip)
@@ -157,6 +160,8 @@ func react(push: Vector3, strength: float, kind: StringName) -> void:
 		_kick_a(&"_head", BLOCK_KICK[2] * s, HEAD_SPRING)
 		_kick_v(&"_sink", BLOCK_KICK[3] * s, SINK_SPRING)
 	else:
+		_last_force = Vector2(back, side) * minf(s, 1.25)
+		_since_flesh = 0.0
 		_kick_a(&"_pitch", FLESH_KICK[0] * s * back, LEAN_SPRING)
 		_kick_a(&"_roll", FLESH_KICK[0] * s * side, LEAN_SPRING)
 		# A blow from one side turns the body away from it (and a straight one, a little either way).
@@ -169,6 +174,11 @@ func react(push: Vector3, strength: float, kind: StringName) -> void:
 
 
 ## Kick a spring so it peaks near `peak` (spring units): the impulse that does it.
+## A non-flashing warning on humanoids, shared with the existing audio cue.
+func telegraph() -> void:
+	_tell = 0.19
+
+
 func _kick_v(field: StringName, peak: float, spring: Vector2) -> void:
 	var v: Vector2 = get(field)
 	v.y += peak * spring.x / _peak_factor(spring.y)
@@ -344,6 +354,19 @@ func _process_modification_with_delta(delta: float) -> void:
 				if not WEAPON_GUARD.POSES.get(style, {}).has("off"):
 					arm_side += vs[5] * env
 
+	_since_flesh += dt
+	if _tell > 0.0:
+		_tell = maxf(0.0, _tell - dt)
+		var gather := sin(PI * _tell / 0.19)
+		if clip != CharacterModel.ANIM_DEATH:
+			sink += 0.032 * gather
+			pitch += deg_to_rad(4.0) * gather
+			twist -= deg_to_rad(5.0) * gather
+	if clip == CharacterModel.ANIM_DEATH and _since_flesh < 0.86:
+		var fall := smoothstep(0.0, 0.22, _since_flesh) * (1.0 - smoothstep(0.32, 0.86, _since_flesh))
+		pitch += deg_to_rad(11.0) * _last_force.x * fall
+		side_lean += deg_to_rad(14.0) * _last_force.y * fall
+		twist += deg_to_rad(9.0) * _last_force.y * fall
 	if duel:
 		pitch += duel.rotation.x
 		side_lean += duel.rotation.y
