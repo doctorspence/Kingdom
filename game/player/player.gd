@@ -111,6 +111,8 @@ var _last_block_attacker: Object
 var _last_block_attack: Object
 var _last_block_at := -99.0
 var _sprint_locked := false
+const GroundMotor := preload("res://game/player/ground_motor.gd")
+var _jump_left := 0.0
 var _off_floor_time := 0.0
 var _fall_peak_y := 0.0
 var _jumped := false
@@ -758,7 +760,16 @@ func rest_at(spawn_point: Transform3D, shrine_id := &"") -> void:
 
 func respawn() -> void:
 	_died_falling = false
+	_jump_left = 0.0
+	_off_floor_time = 0.0
+	_buffered = &""
+	_combo_keep = 0.0
+	_evade_timer = 0.0
+	_dodge_held = -1.0
+	is_sprinting = false
+	model.hold(false)
 	global_position = _spawn.origin
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	health = max_health()
 	stamina = max_stamina()
@@ -1568,6 +1579,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Remember a button press briefly, so pressing it slightly early still works.
 func _buffer(action: StringName) -> void:
+	if action == &"jump" and tuning.responsive_motion:
+		_jump_left = tuning.jump_buffer
+		return
 	_buffered = action
 	_buffer_timer = tuning.input_buffer_time
 
@@ -1585,7 +1599,7 @@ func _has_buffered(action: StringName) -> bool:
 
 ## Shift / gamepad B: a tap rolls, holding it sprints (for as long as it is held).
 func _read_dodge_button(delta: float) -> void:
-	if Input.is_action_pressed("ability_modifier"):
+	if Net.in_menu or Net.typing or Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
 		_sprint_held = false
 		return
@@ -1604,7 +1618,8 @@ func _read_dodge_button(delta: float) -> void:
 func _move_input() -> Vector2:
 	if Net.typing or Net.in_menu:
 		return Vector2.ZERO
-	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back",
+			tuning.stick_deadzone if tuning.responsive_motion else -1.0)
 
 
 ## Turn stick/WASD input into a world direction, relative to the camera.
@@ -1687,7 +1702,15 @@ func _proxy_update(delta: float) -> void:
 
 func _authority_update(delta: float) -> void:
 	_clock += delta
-	_buffer_timer = maxf(0.0, _buffer_timer - delta)
+	if _hitstop <= 0.0 or not tuning.responsive_motion:
+		_buffer_timer = maxf(0.0, _buffer_timer - delta)
+		_jump_left = maxf(0.0, _jump_left - delta)
+	if Net.in_menu or Net.typing:
+		_jump_left = 0.0
+		_buffered = &""
+	floor_constant_speed = tuning.responsive_motion
+	floor_snap_length = tuning.floor_snap if tuning.responsive_motion else 0.5
+	floor_max_angle = deg_to_rad(tuning.slope_limit if tuning.responsive_motion else 45.0)
 	_read_dodge_button(delta)
 	if Input.is_action_just_pressed("block") and not (Net.typing or Net.in_menu):
 		_guard_pressed_at = _clock
@@ -1843,7 +1866,8 @@ func _state_move(delta: float) -> void:
 	if _consume(&"roll") and _can_roll():
 		_start_roll(dir)
 		return
-	if _consume(&"jump") and _can_jump():
+	if (_jump_left > 0.0 or _consume(&"jump")) and _can_jump():
+		_jump_left = 0.0
 		_start_jump()
 		return
 	if _has_buffered(&"light") and stamina > 0.0:
@@ -1866,7 +1890,7 @@ func _state_move(delta: float) -> void:
 			thing.call(&"interact", self)
 
 	# Blocking
-	var wants_block := Input.is_action_pressed("block") and not Net.in_menu  # LB / right-click work the menus
+	var wants_block := Input.is_action_pressed("block") and not (Net.in_menu or Net.typing)  # LB / right-click work the menus
 	if wants_block and not is_blocking:
 		# No guard on an empty (exhausted) stamina bar; it comes back as stamina refills.
 		if not exhausted and stamina > 0.0:
@@ -1907,6 +1931,11 @@ func _state_move(delta: float) -> void:
 
 	# Combat stance (locked on, or guard up): the body faces the foe, or where the
 	# camera looks, and you sidestep and backpedal around that facing.
+	if tuning.responsive_motion and amount < 1.0:
+		if is_blocking or is_crouching or locked or is_sprinting:
+			speed *= pow(amount, tuning.stick_curve)
+		else:
+			speed *= GroundMotor.strength(amount, is_walking, tuning)
 	var stance := (locked or is_blocking) and not is_sprinting
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := Vector3.ZERO
@@ -1933,7 +1962,13 @@ func _state_move(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity.y -= tuning.gravity * delta
+	var before := global_position
+	var grounded := is_on_floor()
 	move_and_slide()
+	if grounded and tuning.responsive_motion and is_on_wall() and is_on_floor():
+		var travel := global_position - before
+		var remaining := maxf(0.0, horizontal.length() * delta - travel.dot(horizontal.normalized()))
+		GroundMotor.step_up(self, horizontal.normalized() * remaining, tuning.step_height)
 
 	if is_sprinting and horizontal.length() > 1.0:
 		_spend_stamina(tuning.sprint_stamina_per_second * delta)
@@ -1982,6 +2017,8 @@ func _block_speed(dir: Vector3, reference: float) -> float:
 ## Move the current velocity toward the wanted one. While walking or running,
 ## keep your speed through turns instead of slowing to a stop.
 func _steer(horizontal: Vector3, target_velocity: Vector3, speed: float, keep_speed: bool, delta: float) -> Vector3:
+	if tuning.responsive_motion:
+		return GroundMotor.steer(horizontal, target_velocity, tuning, delta)
 	if keep_speed and horizontal.length() > 0.1:
 		var cur_speed := horizontal.length()
 		var cur_dir := horizontal / cur_speed
@@ -2591,6 +2628,10 @@ func _start_roll(dir: Vector3) -> void:
 	_roll_duration = tuning.roll_duration[tier]
 	_roll_distance = tuning.roll_distance[tier]
 	_iframe_timer = tuning.roll_iframes[tier]
+	if tuning.responsive_motion:
+		_roll_duration /= tuning.roll_speed_scale
+		_roll_distance *= tuning.roll_range_scale
+		_iframe_timer = minf(_iframe_timer * tuning.iframe_scale, _roll_duration * 0.75)
 	_roll_backward = dir.length() <= 0.1
 	_evaded_this_roll = false
 	if _roll_backward:
@@ -2667,11 +2708,14 @@ func _state_roll(delta: float) -> void:
 # --- Jump, fall, land ---------------------------------------------------------
 
 func _can_jump() -> bool:
-	return stamina > 0.0 and (is_on_floor() or _off_floor_time <= tuning.coyote_time)
+	return (is_on_floor() or _off_floor_time <= tuning.coyote_time) and (\
+			_can_afford(tuning.jump_stamina) if tuning.responsive_motion else stamina > 0.0)
 
 
 func _start_jump() -> void:
 	velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height)
+	if tuning.responsive_motion:
+		velocity.y += 0.5 * tuning.gravity * get_physics_process_delta_time()
 	_iframe_timer = maxf(_iframe_timer, tuning.jump_iframes)
 	_spend_stamina(tuning.jump_stamina)
 	_enter_air(true)
