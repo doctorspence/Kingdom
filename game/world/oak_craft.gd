@@ -275,6 +275,137 @@ static func door_frame(w: float, h: float) -> ArrayMesh:
 	return b.to_mesh()
 
 
+# ---- the drawbridge -------------------------------------------------------------------------------
+
+## One forged link, long side along X, lying in the XY plane: `pitch` is its inside length, `r` its bar's radius.
+static func _link_arrays(pitch: float, r: float) -> Array:
+	var big := r * 2.9                       # the bends, to the middle of the bar
+	var half := pitch * 0.5 + r - big        # half the straight part
+	var path: Array[Vector3] = []
+	var side: Array[Vector3] = []
+	for e: float in [1.0, -1.0]:
+		for k in 7:
+			var a := (-PI * 0.5 + PI * k / 6.0) + (0.0 if e > 0.0 else PI)
+			side.append(Vector3(cos(a), sin(a), 0))
+			path.append(Vector3(e * half, 0, 0) + side[-1] * big)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var ix := PackedInt32Array()
+	for k in path.size():
+		for j in 7:
+			var a := TAU * j / 7.0
+			n.append(side[k] * cos(a) + Vector3.BACK * sin(a))
+			v.append(path[k] + n[-1] * r)
+	for k in path.size():
+		for j in 7:
+			var a := k * 7 + j
+			var b := k * 7 + (j + 1) % 7
+			var c := ((k + 1) % path.size()) * 7 + j
+			var d := ((k + 1) % path.size()) * 7 + (j + 1) % 7
+			ix.append_array([a, b, d, a, d, c] if (v[b] - v[a]).cross(v[d] - v[a]).dot(n[a]) < 0.0 else [a, d, b, a, c, d])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_INDEX] = ix
+	return out
+
+
+## A great chain from the origin to (l, 0, 0), sagging `sag` toward -Y in the middle. Links as long as a forearm.
+static func chain(l: float, sag: float) -> ArrayMesh:
+	var b := _new(2600 + int(l * 100.0), -2.0)
+	var r := 0.06
+	var count := roundi(l / 0.55)
+	var link := _link_arrays(l / count, r)
+	for k in count:
+		var f := (k + 0.5) / count
+		var p := Vector3(l * f, -4.0 * sag * f * (1.0 - f), 0)
+		var x := Vector3(l, -4.0 * sag * (1.0 - 2.0 * f), 0).normalized()
+		var rot := Basis(x, Vector3.BACK.cross(x), Vector3.BACK) * Basis(Vector3.RIGHT, PI * (0.25 + 0.5 * (k % 2)) + b.rng.randf_range(-0.12, 0.12))
+		b._push(&"iron", link, Transform3D(rot, p), Vector3.ONE, IRON * b.rng.randf_range(0.9, 1.25), 0.0)
+	return b.to_mesh()
+
+
+## Where a great chain runs into a wall to its winch: a black slot in a nailed iron frame, front at +Z, round its middle.
+static func chain_port() -> ArrayMesh:
+	var b := _new(2700, -2.0)
+	var w := 0.62
+	var h := 1.0
+	iron(b, Vector3(0, 0, 0.012), Vector3(w, h, 0.02), Basis.IDENTITY, Color(0.02, 0.02, 0.02))
+	for s: float in [-1.0, 1.0]:
+		iron(b, Vector3(s * (w * 0.5 + 0.07), 0, 0.04), Vector3(0.16, h + 0.3, 0.08))
+		iron(b, Vector3(0, s * (h * 0.5 + 0.07), 0.045), Vector3(w + 0.3, 0.16, 0.09))
+		for y: float in [-0.5, -0.17, 0.17, 0.5]:
+			nail(b, Vector3(s * (w * 0.5 + 0.07), y * (h + 0.14), 0.09), Vector3.BACK, 0.07)
+		strap(b, Vector3(s * (w * 0.5 + 0.15), 0.0, 0.0), Vector3(s, 0, 0), Vector3.BACK, 0.34, 0.12, 1.1)
+	# The roller the chain turns on.
+	b.pole(&"iron", Vector3(-w * 0.5, -h * 0.5 + 0.14, 0.05), Vector3(w * 0.5, -h * 0.5 + 0.14, 0.05), 0.09, 0.09, HI, 10, 0.0)
+	return b.to_mesh()
+
+
+## A drawbridge's deck, its top at y = 0, running along Z round its middle: heavy planks laid across on long bearers, kerbs
+## bound to them with iron, the pivot beam at z = `pivot`, and at both ends boards sloping down (`drop` over `run`).
+## The chains' rings stand on the kerbs at (+-(w / 2 - 0.25), 0.3, ring_z).
+static func drawbridge(w: float, l: float, pivot: float, ring_z: float, drop: float, run: float) -> ArrayMesh:
+	var b := _new(2800, -1.2)
+	var t := 0.14
+	var bearers: Array[float] = [-w * 0.5 + 0.2, -w * 0.17, w * 0.17, w * 0.5 - 0.2]
+	wood(b, Vector3(0, -t - 0.03, 0), Vector3(w - 0.1, 0.04, l - 0.04), Basis.IDENTITY, true)   # no gap shows the ground
+	for x in bearers:
+		wood(b, Vector3(x, -t - 0.27, 0), Vector3(0.36, 0.46, l), Basis.IDENTITY, true)
+	var n := roundi(l / 0.42)
+	var pw := l / n
+	for k in n:
+		var z := -l * 0.5 + pw * (k + 0.5)
+		var y := b.rng.randf_range(-0.014, 0.0)
+		var out := b.rng.randf_range(-0.05, 0.03)
+		wood(b, Vector3(out * 0.5, y - t * 0.5, z), Vector3(w + out, t, pw - b.rng.randf_range(0.012, 0.03)),
+				Basis(Vector3.UP, b.rng.randf_range(-0.0012, 0.0012)), k % 5 == 3)
+		for x in bearers:
+			for s: float in [-0.25, 0.25]:
+				nail(b, Vector3(x * 0.96 + b.rng.randf_range(-0.03, 0.03), y, z + s * pw), Vector3.UP, 0.045)
+	for e: float in [-1.0, 1.0]:
+		var slope := Basis(Vector3.RIGHT, e * atan2(drop, run))
+		var sl := sqrt(drop * drop + run * run)
+		for k in 4:
+			wood(b, Vector3(0, 0, e * l * 0.5) + slope * Vector3(0, -t * 0.5 - 0.004, e * sl * (k + 0.5) / 4.0), Vector3(w, t, sl / 4.0 - 0.02), slope, k % 2 == 1)
+			for x in bearers:
+				nail(b, Vector3(x * 0.96, 0, e * l * 0.5) + slope * Vector3(0, -0.004, e * sl * (k + 0.5) / 4.0), slope.y, 0.05)
+	# The kerbs, with iron bands over them, and the iron eyes that hold the chains.
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - 0.16)
+		var pieces := 3
+		for k in pieces:
+			wood(b, Vector3(x, 0.085, -l * 0.5 + l * (k + 0.5) / pieces), Vector3(0.3, 0.17, l / pieces - 0.012), Basis.IDENTITY, true)
+		var z := -l * 0.5 + 0.35
+		while z < l * 0.5 - 0.2:
+			iron(b, Vector3(x, 0.176, z), Vector3(0.33, 0.014, 0.13), Basis.IDENTITY, HI * 1.2)
+			iron(b, Vector3(x - s * 0.156, 0.085, z), Vector3(0.014, 0.19, 0.13), Basis.IDENTITY, HI * 1.2)
+			iron(b, Vector3(x + s * 0.167, -0.12, z), Vector3(0.014, 0.6, 0.13), Basis.IDENTITY, HI * 1.2)
+			for q: float in [-0.08, 0.08]:
+				nail(b, Vector3(x + q, 0.183, z), Vector3.UP, 0.055)
+			nail(b, Vector3(x + s * 0.174, -0.32, z), Vector3(s, 0, 0), 0.06)
+			nail(b, Vector3(x + s * 0.174, -0.07, z), Vector3(s, 0, 0), 0.06)
+			z += (l - 0.7) / 6.0
+		var ex := s * (w * 0.5 - 0.25)
+		iron(b, Vector3(x, 0.185, ring_z), Vector3(0.36, 0.03, 0.75))
+		for q: float in [-0.28, 0.28]:
+			for u: float in [-0.1, 0.1]:
+				nail(b, Vector3(x + u, 0.2, ring_z + q), Vector3.UP, 0.075)
+		var prev := Vector3(ex, 0.2, ring_z - 0.17)
+		for k in range(1, 9):   # the eye: a bow of thick bar standing in the plate
+			var a := PI * k / 8.0
+			var q := Vector3(ex, 0.2 + sin(a) * 0.27, ring_z - cos(a) * 0.17)
+			b.pole(&"iron", prev, q, 0.055, 0.055, HI, 8, 0.0)
+			prev = q
+	# The pivot beam at the wall, and long horned straps holding the planks at it and at the far end.
+	wood(b, Vector3(0, -0.06, pivot), Vector3(w - 0.64, 0.17, 0.42), Basis.IDENTITY, true)
+	for x: float in [-w * 0.3, 0.0, w * 0.3]:
+		strap(b, Vector3(x, 0.026, pivot - 0.1), Vector3.BACK, Vector3.UP, 2.1, 0.15, 1.2)
+		strap(b, Vector3(x, 0.002, l * 0.5 - 0.03), Vector3.FORWARD, Vector3.UP, 1.5, 0.15, 1.2)
+	return b.to_mesh()
+
+
 # ---- furniture ------------------------------------------------------------------------------------
 
 ## Which way a piece runs: every builder draws the long side along X; these say how to place it for a z-long one.
