@@ -29,6 +29,10 @@ const ROUND := {
 }
 const SLATE := preload("res://assets/castle/stone/slates.tres")
 const FLAG := preload("res://assets/castle/stone/flags.tres")
+## The Great Hall's own walls and windows from inside (tools/paint_great_hall.gd).
+const LIMEWASH: Material = preload("res://assets/castle/hall/limewash.tres")
+const DADO: Material = preload("res://assets/castle/hall/dado.tres")
+const GLASS_IN: Material = preload("res://assets/castle/hall/glass.tres")
 const GLASS: Material = preload("res://assets/castle/stone/leaded.tres")
 const GLASS_DIM: Material = preload("res://assets/castle/stone/leaded_dim.tres")
 const GLASS_BRIGHT: Material = preload("res://assets/castle/stone/leaded_bright.tres")
@@ -1181,6 +1185,7 @@ func _hall(h: Array) -> void:
 	var floor_y := _h(c.x, c.y)
 	var basis := Basis()
 	var open := extras.has("open")
+	var great := name_ == "GreatHall"
 	var door_pts := _door_points(c, w, d, doors)
 	if open:
 		# A shed: posts every few meters and a roof.
@@ -1206,8 +1211,8 @@ func _hall(h: Array) -> void:
 				if ud[0] == side:
 					var sill: float = float(ud[3]) - floor_y
 					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
-			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else PLASTER,
-					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side])
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else (LIMEWASH if great else PLASTER),
+					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else null)
 		_quoins(basis, Vector3(c.x, 0, c.y), Vector2(w + t, d + t) * 0.5, floor_y, floor_y + hh)
 		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
 		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
@@ -1252,13 +1257,17 @@ func _hall(h: Array) -> void:
 					if dr[0] == ("e" if s > 0.0 else "w") and absf(z - float(dr[1])) < room and sill < low + DOOR_H + 0.8 and sill + 2.6 > low:
 						z = float(dr[1]) + (room if z >= float(dr[1]) else -room)
 				_window(_kface("e" if s > 0.0 else "w", c, Vector3(w + 1.0, 0, d + 1.0)), c.y + z, floor_y + sill, 0.8, 2.3)
+				if great:   # and the same window from inside
+					_window(_kface("w" if s > 0.0 else "e", c, Vector3(1.0 - w, 0, 1.0 - d)), c.y + z, floor_y + sill, 0.8, 2.3, GLASS_IN)
 	for e: String in extras:
 		match e:
 			"pillars":
+				_unseen = great   # that hall's are carved in CastleDressing; here only what stops a body
 				for sx: float in [-1.0, 1.0]:
 					for k in int(d / 7.0):
 						var z := lerpf(-d * 0.4, d * 0.4, float(k) / maxf(int(d / 7.0) - 1, 1))
 						_cylinder(TRIM, Vector3(c.x + sx * w * 0.27, floor_y, c.y + z), 0.7, hh, 10, true)
+				_unseen = false
 			"upper":
 				# A floor over the back (north) half, reached by a stair along the west wall;
 				# a rail along its open edge, up to the stair.
@@ -1273,7 +1282,8 @@ func _hall(h: Array) -> void:
 		var gr: Rect2 = g.rect
 		var gy: float = g.y
 		_box(PLANK, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.25, gr.get_center().y)), Vector3(gr.size.x, 0.5, gr.size.y), true)
-		_box(DARK_STONE, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.75, gr.get_center().y)), Vector3(gr.size.x - 0.2, 0.5, gr.size.y - 0.2), false)
+		if not great:   # that hall's stand on oak joists (CastleDressing)
+			_box(DARK_STONE, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.75, gr.get_center().y)), Vector3(gr.size.x - 0.2, 0.5, gr.size.y - 0.2), false)
 		for rl: Array in g.get("rails", []):
 			_rail(Vector3(rl[0], gy, rl[1]), Vector3(rl[2], gy, rl[3]))
 	# The hall's own stairs (K6): [bottom, top, width, {"landing", "rails"}].
@@ -1368,7 +1378,7 @@ func _flat_roof(c: Vector2, w: float, d: float, top: float, extra_ways: Array = 
 ## door gaps [from, to] along it (relative to its center). Lintels over the doors.
 ## A gap is a Vector2 (from, to: a door from the floor, DOOR_H high) or [from, to, sill, top] with the
 ## heights above `floor_y` (an upper door has a sill; the keep's turret bore has a very high top).
-func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material, lining: Material = null, inward := Vector3.ZERO) -> void:
+func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material, lining: Material = null, inward := Vector3.ZERO, dado: Material = null) -> void:
 	var g4: Array = []
 	for g: Variant in gaps:
 		if g is Vector2:
@@ -1410,6 +1420,8 @@ func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floo
 			var coat := 0.06
 			_box(mat, Transform3D(basis, at - inward * coat * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t - coat + 0.01), false)
 			_box(lining, Transform3D(basis, at + inward * (t - coat) * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, coat), false)
+			if dado and pc.x < 2.0:   # its painted foot, 2 m high
+				_box(dado, Transform3D(basis, Vector3(at.x, floor_y + 0.5 * (maxf(pc.x, -0.1) + minf(pc.y, 2.0)), at.z) + inward * (t * 0.5 + 0.005)), Vector3(x1 - x0 + 0.02, minf(pc.y, 2.0) - maxf(pc.x, -0.1), 0.02), false)
 			_collision_box(Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t))
 	for g: Array in g4:
 		if g[3] >= hh - 0.1:
@@ -2981,13 +2993,13 @@ func _slit(basis: Basis, at: Vector3, h: float, cross: bool) -> void:
 
 ## A round-headed window on a face `f` (_kface), its sill at (a, v0): leaded glass and iron bars set back behind a ring of
 ## separate dressed blocks, long and short up the sides and wedge-shaped round the head, over a sill. Drawn only.
-func _window(f: Dictionary, a: float, v0: float, w: float, h: float) -> void:
+func _window(f: Dictionary, a: float, v0: float, w: float, h: float, pane := GLASS) -> void:
 	var n: Vector3 = f.n
 	var hw := w * 0.5
 	var spring := h - hw
 	var c0 := _kw(f, a, v0, Vector2(0, h * 0.5), 0.0)
 	var pts := _kout(w, h, "round", 0.0)
-	var glass := _st(GLASS, c0)
+	var glass := _st(pane, c0)
 	for i in pts.size() - 1:
 		_ktri(glass, _kw(f, a, v0, Vector2.ZERO, 0.02), _kw(f, a, v0, pts[i], 0.02), _kw(f, a, v0, pts[i + 1], 0.02), n)
 	# The blocks: each a run of (inner, outer) points round the opening.

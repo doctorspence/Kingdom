@@ -13,6 +13,7 @@ var _glass_e := 1.4
 var _stained: Array = []
 var _stained_e := PackedFloat32Array()
 var _outside: Array = []
+var _inside: Array = []
 
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 	for m in _stained:
 		_stained_e.append((m as StandardMaterial3D).emission_energy_multiplier)
 	_outside = get_meta("outside", [])
+	_inside = get_meta("inside", [])
 	_t = 1.0
 
 
@@ -58,3 +60,5 @@ func _process(dt: float) -> void:
 	for i in _outside.size():
 		# Seen from outside: pale and flat by day, a warm glow at night (the fires inside).
 		(_outside[i] as ShaderMaterial).set_shader_parameter(&"hour", lerpf(1.8, 0.6, day))
+	for m: ShaderMaterial in _inside:   # the same windows from the hall: the sky by day, almost nothing at night
+		m.set_shader_parameter(&"hour", lerpf(0.06, 1.5, day))

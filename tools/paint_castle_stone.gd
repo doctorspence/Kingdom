@@ -25,6 +25,7 @@ var _scan: PackedFloat32Array
 var _noise := {}
 var _courses: Array = []     # [y0, y1, [stone, ...]]; a stone is [x0, x1, slant0, slant1, id, split (0 = whole)]
 var _rows: Array = []
+var _dst := DST
 var _size := WALL      # the square _lay fills, and how far its joints lean and its beds tilt
 var _lean := 0.22
 var _bed := 0.045
@@ -35,22 +36,7 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	var args := OS.get_cmdline_user_args()   # nothing = all; or some of: rubble dressed slates flags macro materials
 	if args.is_empty() or args != PackedStringArray(["materials"]):
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DST))
-		var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cave_rock/color.jpg"))
-		img.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
-		_scan = _floats(img)
-		var mean := 0.0
-		for v in _scan:
-			mean += v
-		mean /= _scan.size()
-		for i in _scan.size():
-			_scan[i] /= mean
-		for k in [["blotch", 0.004, 11], ["mid", 0.012, 12], ["fine", 0.045, 13], ["grit", 0.22, 14], ["warp", 0.006, 15], ["warp2", 0.006, 16]]:
-			var n := FastNoiseLite.new()
-			n.frequency = k[1]
-			n.seed = k[2]
-			n.fractal_octaves = 4
-			_noise[k[0]] = _floats(n.get_seamless_image(1024, 1024))
+		_prepare()
 		if args.is_empty() or "rubble" in args:
 			_lay()
 			_paint("castle_rubble", N, _wall_px, M)
@@ -70,6 +56,26 @@ func _initialize() -> void:
 	_materials()
 	print("castle stone done in %d ms" % (Time.get_ticks_msec() - t0))
 	quit()
+
+
+## The rock scan and the noises every picture is made from.
+func _prepare() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dst))
+	var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cave_rock/color.jpg"))
+	img.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+	_scan = _floats(img)
+	var mean := 0.0
+	for v in _scan:
+		mean += v
+	mean /= _scan.size()
+	for i in _scan.size():
+		_scan[i] /= mean
+	for k in [["blotch", 0.004, 11], ["mid", 0.012, 12], ["fine", 0.045, 13], ["grit", 0.22, 14], ["warp", 0.006, 15], ["warp2", 0.006, 16]]:
+		var n := FastNoiseLite.new()
+		n.frequency = k[1]
+		n.seed = k[2]
+		n.fractal_octaves = 4
+		_noise[k[0]] = _floats(n.get_seamless_image(1024, 1024))
 
 
 func _floats(img: Image) -> PackedFloat32Array:
@@ -129,8 +135,8 @@ func _paint(name: String, n: int, px: Callable, m: float) -> void:
 	for y in n:
 		col.append_array(_rows[y][0])
 		nd.append_array(nor[y])
-	Image.create_from_data(n, n, false, Image.FORMAT_RGB8, col).save_png(ProjectSettings.globalize_path(DST + name + ".png"))
-	Image.create_from_data(n, n, false, Image.FORMAT_RGB8, nd).save_png(ProjectSettings.globalize_path(DST + name + "_n.png"))
+	Image.create_from_data(n, n, false, Image.FORMAT_RGB8, col).save_png(ProjectSettings.globalize_path(_dst + name + ".png"))
+	Image.create_from_data(n, n, false, Image.FORMAT_RGB8, nd).save_png(ProjectSettings.globalize_path(_dst + name + "_n.png"))
 	print("painted ", name)
 
 
