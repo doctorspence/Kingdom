@@ -16,6 +16,12 @@ extends Node3D
 	set(v):
 		size = v
 		_queue_rebuild()
+## Metres left off each side of the square (multiples of 4): the land there isn't part of the zone, so the next
+## zone starts close to where this one's places end (owner, 2026-12-26: "they need to be touching"). See rect().
+@export var trim_north := 0.0
+@export var trim_south := 0.0
+@export var trim_east := 0.0
+@export var trim_west := 0.0
 @export var cell := 2.5:
 	set(v):
 		cell = maxf(v, 0.5)
@@ -69,6 +75,18 @@ func _queue_rebuild() -> void:
 		_rebuild.call_deferred()
 
 
+## The playable ground, in the zone's own metres: the square less what is trimmed off its sides.
+func rect() -> Rect2:
+	var h := size * 0.5
+	return Rect2(-h + trim_west, -h + trim_north, size - trim_west - trim_east, size - trim_north - trim_south)
+
+
+## How far a point (zone metres) lies outside the playable ground (negative: inside, that far from the edge).
+func outside(x: float, z: float) -> float:
+	var r := rect()
+	return maxf(maxf(r.position.x - x, x - r.end.x), maxf(r.position.y - z, z - r.end.y))
+
+
 ## The zone whose playable square holds a world position (zones sit side by side in the
 ## open world, Net.ZONE_ORIGINS); outside every square, the nearest. Null without zones.
 static func at(tree: SceneTree, world: Vector3) -> ZoneTerrain:
@@ -79,7 +97,7 @@ static func at(tree: SceneTree, world: Vector3) -> ZoneTerrain:
 		if t == null or not t.is_inside_tree():
 			continue
 		var l := t.to_local(world)
-		var out := maxf(absf(l.x), absf(l.z)) - t.size * 0.5
+		var out := t.outside(l.x, l.z)
 		if out < best_out:
 			best_out = out
 			best = t

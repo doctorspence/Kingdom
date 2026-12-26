@@ -43,7 +43,7 @@ var clearings: PackedVector3Array = L.CLEARINGS
 var keep_clear := PackedVector3Array()
 ## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length, eye].
 var view_wedges := [
-	[36.0, -213.0, 0.0, 35.0, 40.0, 1.8],  # outside the North Postern, the head of the stair down to the Mire
+	[36.0, -118.0, 0.0, 35.0, 40.0, 1.8],  # outside the North Postern, the head of the stair down to the Mire
 ]
 var holes: Array = []
 var _quiet: Array = []   # [x0, z0, x1, z1] rects with no noise
@@ -67,10 +67,9 @@ func base(x: float, z: float) -> float:
 	h += 22.0 * smoothstep(-135.0, -180.0, x)
 	# (From the inner castle's level outside the north wall, so no ditch is left at its foot.)
 	if z < -100.0:
-		# The back slope: a long, even walk (6 to 8 degrees at most) from the inner castle's level
-		# down to where the Mire's ground meets the edge (Net.ZONE_ORIGINS: the Mire's causeway
-		# is at about y 15.3 in the world, 10.3 here).
-		var tn := clampf((-104.4 - z) / 125.6, 0.0, 1.0)
+		# The back slope: a short bank from the inner castle's level to the edge at z -134, where the
+		# Mire begins (it carries on down; trimmed 2026-12-26, it was 125 m of bare slope).
+		var tn := clampf((-104.4 - z) / 29.6, 0.0, 1.0)
 		var north := lerpf(L.INNER_Y, L.NORTH_EDGE_Y, 0.5 * tn + 0.5 * smoothstep(0.0, 1.0, tn))
 		h = lerpf(h, north, smoothstep(-100.0, -104.4, z))
 	for t: Array in L.TERRACES:

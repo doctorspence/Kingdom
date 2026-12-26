@@ -63,7 +63,7 @@ func _host() -> void:
 		return
 	ok = await _wait_players(2, 150.0)
 	_result(ok, "the friend came too")
-	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(180, 0, 2)
+	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(149, 0, 5)
 	_result(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(east.x, east.z)) < 10.0, "the host is at the Mire's east edge")
 	friend = _other()
 	if friend:

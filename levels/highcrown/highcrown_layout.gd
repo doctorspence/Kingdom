@@ -33,8 +33,8 @@ const NORTH_Z := -102.6
 const RULE_Z := -5.4
 const KEEP := Vector2(0, -84.5)   # its corner turrets clear the north wall walk
 const POSTERN_X := 36.0
-## Ground height where the back slope reaches the Mire (z -230): the Mire's causeway edge.
-const NORTH_EDGE_Y := 10.3
+## Ground height where the back slope reaches the Mire (z -134, the trimmed north edge).
+const NORTH_EDGE_Y := 17.0
 
 ## Level ground, applied in order (later wins): [x0, z0, x1, z1, height, blend m].
 static var TERRACES := [
@@ -502,13 +502,13 @@ static var BIG := []
 
 ## Arrivals and spawn: [x, z] (on the ground), yaw degrees.
 ## From the Tithelands: on the road at the south edge, just past the village's north gate, facing the castle.
-static var ARRIVE_TITHELANDS := [Vector2(0, 208), Vector2(-3, 210), Vector2(3, 210), Vector2(0, 212.5)]
+static var ARRIVE_TITHELANDS := [Vector2(0, 176), Vector2(-3, 178), Vector2(3, 178), Vector2(0, 180)]
 const ARRIVE_TITHELANDS_YAW := 0.0
-static var ARRIVE_MIRE := [Vector2(36, -120.6), Vector2(32.4, -122.4), Vector2(39.6, -122.4), Vector2(36, -126)]
+static var ARRIVE_MIRE := [Vector2(36, -113), Vector2(33.4, -115), Vector2(38.6, -115), Vector2(36, -117)]
 ## Exits: [name, to zone, arrival, place name, x, z, size].
 static var EXITS := [
-	["ToTithelands", "tithelands", "from_highcrown", "the Tithelands (the village gate)", 0.0, 218.5, Vector3(16, 5, 4)],  # in front of the south edge wall (z 222)
-	["ToSallowMire", "sallow_mire", "from_highcrown", "the Sallow Mire", 36.0, -136.8, Vector3(8, 5, 6)],
+	["ToTithelands", "tithelands", "from_highcrown", "the Tithelands (the village gate)", 0.0, 185.5, Vector3(16, 5, 4)],  # in front of the south edge wall (z 189)
+	["ToSallowMire", "sallow_mire", "from_highcrown", "the Sallow Mire", 36.0, -125.5, Vector3(8, 5, 4)],
 ]
 ## Shrines: [node, title, id, x, z, yaw, y (NAN = on the ground)].
 static var SHRINES := [

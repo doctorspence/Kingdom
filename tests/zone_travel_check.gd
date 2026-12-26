@@ -43,7 +43,7 @@ func _run() -> void:
 	if p == null:
 		return _end()
 	await _secs(2.0)
-	var postern := Vector3(36, 0, -121) + Net.ZONE_ORIGINS["highcrown"]
+	var postern := Vector3(36, 0, -115) + Net.ZONE_ORIGINS["highcrown"]
 	_ok(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(postern.x, postern.z)) < 8.0, "inside the North Postern (%s)" % p.global_position)
 	_ok(p.zone() != null and String(p.zone().zone_id) == "highcrown", "in Highcrown")
 

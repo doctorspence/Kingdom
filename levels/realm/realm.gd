@@ -133,8 +133,8 @@ func _terrain(root: Node) -> ZoneTerrain:
 ## The square of a zone, in realm metres.
 func _square(id: String) -> Rect2:
 	var o: Vector3 = Net.ZONE_ORIGINS[id]
-	var s := (_terrain(_oracle[id]) as ZoneTerrain).size
-	return Rect2(o.x - s * 0.5, o.z - s * 0.5, s, s)
+	var r := (_terrain(_oracle[id]) as ZoneTerrain).rect()
+	return Rect2(r.position + Vector2(o.x, o.z), r.size)
 
 
 ## How a pair of zones meets: {} if not along a north/south edge, else the earlier zone's
@@ -143,14 +143,14 @@ func _meeting(a_id: String, b_id: String) -> Dictionary:
 	var ta := _terrain(_oracle[a_id]) as ZoneTerrain
 	var tb := _terrain(_oracle[b_id]) as ZoneTerrain
 	var off: Vector3 = Net.ZONE_ORIGINS[b_id] - Net.ZONE_ORIGINS[a_id]
-	var ha := ta.size * 0.5
-	var hb := tb.size * 0.5
-	var north: bool = absf((off.z + hb) - (-ha)) < 1.0
-	var south: bool = absf((off.z - hb) - ha) < 1.0
+	var ra := ta.rect()
+	var rb := tb.rect()
+	var north: bool = absf((off.z + rb.end.y) - ra.position.y) < 1.0
+	var south: bool = absf((off.z + rb.position.y) - ra.end.y) < 1.0
 	if not north and not south:
 		return {}
-	var x0 := maxf(-ha, off.x - hb)
-	var x1 := minf(ha, off.x + hb)
+	var x0 := maxf(ra.position.x, off.x + rb.position.x)
+	var x1 := minf(ra.end.x, off.x + rb.end.x)
 	if x1 <= x0:
 		return {}
 	var opens: Array[Vector2] = [Vector2(x0, x1)]
@@ -187,8 +187,8 @@ func _setup_ground(id: String, root: Node3D) -> void:
 			if other == id:
 				continue
 			var o: Vector3 = Net.ZONE_ORIGINS[other] - Net.ZONE_ORIGINS[id]
-			var s := (_terrain(_oracle[other]) as ZoneTerrain).size if _oracle.has(other) else _size_of(other)
-			list.append(Rect2(o.x - s * 0.5, o.z - s * 0.5, s, s))
+			var r := (_terrain(_oracle[other]) as ZoneTerrain).rect() if _oracle.has(other) else _rect_of(other)
+			list.append(Rect2(r.position + Vector2(o.x, o.z), r.size))
 		t.set("neighbours", list)
 	if not ("seams" in t):
 		return
@@ -202,7 +202,7 @@ func _setup_ground(id: String, root: Node3D) -> void:
 			continue
 		var ta := _terrain(_oracle[a_id]) as ZoneTerrain
 		var off: Vector3 = m.off
-		var edge_z_in_a := -ta.size * 0.5 if m.north else ta.size * 0.5
+		var edge_z_in_a := ta.rect().position.y if m.north else ta.rect().end.y
 		seams.append({"side": "south" if m.north else "north", "x0": float(m.x0) - off.x, "x1": float(m.x1) - off.x,
 			"band": SEAM_BAND, "height": func(xb: float) -> float: return ta.height_at(xb + off.x, edge_z_in_a) - off.y})
 	t.set("seams", seams)
@@ -216,11 +216,11 @@ func _meeting_early(a_id: String, b_id: String, t: ZoneTerrain) -> Dictionary:
 	return m
 
 
-func _size_of(id: String) -> float:
+func _rect_of(id: String) -> Rect2:
 	var root: Node = (load(Net.ZONES[id]) as PackedScene).instantiate()
-	var s := (_terrain(root) as ZoneTerrain).size
+	var r := (_terrain(root) as ZoneTerrain).rect()
 	root.free()
-	return s
+	return r
 
 
 ## Edge walls of a loaded zone: open where a loaded neighbour meets it, closed everywhere else.

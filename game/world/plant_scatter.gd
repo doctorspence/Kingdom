@@ -216,6 +216,8 @@ func _place(land: Object) -> Dictionary:
 			var rot := rng.randf() * TAU
 			var sc := rng.randf_range(scale_range.x, scale_range.y)
 			x += spacing
+			if terrain.outside(p.x, p.y) > -2.0:
+				continue  # a trimmed side: the next zone's ground
 			# Densities change over tens of meters: ask the land once per 4 m cell (load time).
 			var ck := Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))
 			if not dens_cache.has(ck):

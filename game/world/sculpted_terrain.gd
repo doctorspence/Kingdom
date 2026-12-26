@@ -288,7 +288,7 @@ func _apply_seam(seam: Dictionary) -> void:
 	var cache := {}
 	for iz in _n:
 		var z := -_half + iz * cell
-		var inward := (_half - z) if seam.side == "south" else (z + _half)   # metres from the edge
+		var inward := (rect().end.y - z) if seam.side == "south" else (z - rect().position.y)   # metres from the edge
 		if inward > band:
 			continue
 		var w := 1.0 - smoothstep(0.0, band, inward)
@@ -322,6 +322,7 @@ func _cache_key() -> String:
 	if land.get_script() != land_script:
 		return ""
 	s += "|%d|%f|%f|%d" % [noise_seed, size, cell, backdrop]
+	s += "|trim %s" % rect()
 	if land.has_method("cache_extra"):
 		s += "|" + String(land.cache_extra())
 		if not pad_root.is_empty() and has_node(pad_root):
@@ -744,12 +745,13 @@ func _rebuild() -> void:
 	var t_extra := Time.get_ticks_msec() - t0 - t_bake
 	var chunk := 52
 	var j := 0
-	var c0 := 0
-	while c0 < _n - 1:
-		var r0 := 0
-		while r0 < _n - 1:
-			var c1 := mini(c0 + chunk, _n - 1)
-			var r1 := mini(r0 + chunk, _n - 1)
+	var gr := _grid_rect()   # only the playable ground (trimmed sides are the next zone's)
+	var c0 := gr.position.x
+	while c0 < gr.end.x:
+		var r0 := gr.position.y
+		while r0 < gr.end.y:
+			var c1 := mini(c0 + chunk, gr.end.x)
+			var r1 := mini(r0 + chunk, gr.end.y)
 			for step: int in lods:
 				var arrays: Array = saved[j] if from_cache else _chunk_arrays(c0, r0, c1, r1, step)
 				j += 1
@@ -794,6 +796,14 @@ func _rebuild() -> void:
 	BakeScene.save(_built, scene_kind(), skey)
 	add_child(_built)
 	print("SculptedTerrain: built %dx%d in %d ms (grid %d, ground extras %d, meshes %d)" % [_n, _n, Time.get_ticks_msec() - t0, t_bake, t_extra, Time.get_ticks_msec() - t0 - t_bake - t_extra])
+
+
+## The playable ground as grid lines (first and last column and row).
+func _grid_rect() -> Rect2i:
+	var r := rect()
+	var a := Vector2i(roundi((r.position.x + _half) / cell), roundi((r.position.y + _half) / cell))
+	var b := Vector2i(roundi((r.end.x + _half) / cell), roundi((r.end.y + _half) / cell))
+	return Rect2i(a, b - a)
 
 
 ## The saved copy of the built ground (BakeScene): what kind, and its key (everything the
@@ -1065,7 +1075,7 @@ func _water_mesh() -> MeshInstance3D:
 ## Is this point (zone metres, outside the playable square) nearer a loaded neighbour's square
 ## than this zone's? Then the neighbour's ground or backdrop is drawn there, not ours.
 func _neighbour_side(p: Vector2) -> bool:
-	var own := maxf(absf(p.x), absf(p.y)) - _half
+	var own := outside(p.x, p.y)
 	for r in neighbours:
 		var c := r.get_center()
 		var out := maxf(absf(p.x - c.x) - r.size.x * 0.5, absf(p.y - c.y) - r.size.y * 0.5)
@@ -1116,12 +1126,13 @@ func _backdrop_mesh() -> MeshInstance3D:
 			var grass := maxf(0.0, 1.0 - road - 0.25)
 			cols[i] = Color(grass * (1.0 - rock), 0.25 * (1.0 - rock), road * (1.0 - rock), rock)
 	var idx := PackedInt32Array()
+	var pr := rect()
 	for iz in m - 1:
 		for ix in m - 1:
 			var x := start + ix * step
 			var z := start + iz * step
 			# Skip quads inside the playable square (the real ground is there).
-			if x >= -_half - 0.01 and x + step <= _half + 0.01 and z >= -_half - 0.01 and z + step <= _half + 0.01:
+			if x >= pr.position.x - 0.01 and x + step <= pr.end.x + 0.01 and z >= pr.position.y - 0.01 and z + step <= pr.end.y + 0.01:
 				continue
 			if _neighbour_side(Vector2(x + step * 0.5, z + step * 0.5)):
 				continue
@@ -1200,9 +1211,16 @@ func _hole_cell_range(r: Dictionary) -> Array:
 
 ## Height-field data for collision: NaN where a hole rectangle touches a cell.
 func _collision_heights() -> PackedFloat32Array:
-	if _holes.is_empty():
+	var gr := _grid_rect()
+	var whole := gr == Rect2i(0, 0, _n - 1, _n - 1)
+	if _holes.is_empty() and whole:
 		return _h
 	var d := _h.duplicate()
+	if not whole:  # no ground to stand on past the trimmed sides: the next zone's is there
+		for iz in _n:
+			for ix in _n:
+				if ix < gr.position.x or ix > gr.end.x or iz < gr.position.y or iz > gr.end.y:
+					d[iz * _n + ix] = NAN
 	for r: Dictionary in _holes:
 		var cr := _hole_cell_range(r)
 		for iz in range(cr[1], cr[3] + 1):

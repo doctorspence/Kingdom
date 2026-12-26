@@ -101,12 +101,12 @@ func _run() -> void:
 		var zz := ZoneTerrain.at(get_tree(), p.global_position)
 		if zz and p.global_position.y < zz.ground_y(p.global_position) - 1.0:
 			fell = true
-		if p.global_position.z < -225.0:
+		if p.global_position.z < -205.0:
 			break
 	Input.action_release("move_forward")
 	print("  walked to %s, zones %s" % [p.global_position.round(), zones_seen])
 	_ok(get_tree().current_scene == scene_before, "no loading: the same scene all the way")
-	_ok(p.global_position.z < -215.0, "walked out of the village into the war camp (z %.0f)" % p.global_position.z)
+	_ok(p.global_position.z < -200.0, "walked out of the village into the war camp (z %.0f)" % p.global_position.z)
 	_ok(not fell, "never fell through the ground")
 	_ok(zones_seen == ["tithelands", "highcrown"], "the zone you're in changed as you crossed (%s)" % [zones_seen])
 	_ok(p.world_key().ends_with("/highcrown"), "exploration is filed under Highcrown now")
@@ -116,7 +116,7 @@ func _run() -> void:
 	# Out of the North Postern: the Mire loads; down the Postern Stair into it.
 	var ht := hc.get_node(^"Terrain") as ZoneTerrain
 	_clear_enemies()
-	var start := hc.to_global(Vector3(36, 0, -125))
+	var start := hc.to_global(Vector3(36, 0, -118))
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
 	waited = await _until_loaded(realm, "sallow_mire", 60.0)
@@ -130,7 +130,7 @@ func _run() -> void:
 	var worst_mx := 0.0
 	var xm := -150.0
 	while xm <= 90.0:   # Highcrown's metres; east of 95 the gorge stretch stays walled
-		var w := hc.to_global(Vector3(xm, 0, -229.9))
+		var w := hc.to_global(Vector3(xm, 0, -133.9))
 		var a2 := ht.ground_y(w)
 		var b2 := mt.ground_y(w + Vector3(0, 0, -0.2))
 		if absf(a2 - b2) > worst_m:
@@ -138,13 +138,13 @@ func _run() -> void:
 			worst_mx = xm
 		xm += 5.0
 	_ok(worst_m < 0.5, "Highcrown's north side meets the Mire's cliff top without a step (worst %.2f m at x %.0f)" % [worst_m, worst_mx])
-	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 15, -215)), hc.to_global(Vector3(130, 15, -245)), 1)
+	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 15, -120)), hc.to_global(Vector3(130, 15, -150)), 1)
 	gq.exclude = [p.get_rid()]
 	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
 	_clear_enemies()
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
-	var foot := mire.to_global(Vector3(0, 0, 186))
+	var foot := mire.to_global(Vector3(0, 0, 148))
 	var zones_m := []
 	fell = false
 	Input.action_press("move_forward")

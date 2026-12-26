@@ -31,9 +31,15 @@ const ZONE_NAMES := {
 ## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's
 ## war camp; the Mire lies north beyond the North Postern).
 const REALM := {
-	"sallow_mire": [36.0, -842.0, 400.0],
-	"highcrown": [0.0, -412.0, 460.0],
+	"sallow_mire": [36.0, -670.0, 400.0],
+	"highcrown": [0.0, -376.0, 460.0],
 	"tithelands": [0.0, 0.0, 364.0],
+}
+## What the realm view leaves off each picture, in metres [west, north, east, south]: the sides the zones
+## trim so that they touch (ZoneTerrain.trim_*; the zone next door is there instead).
+const REALM_TRIM := {
+	"sallow_mire": [0.0, 0.0, 36.0, 40.0],
+	"highcrown": [0.0, 96.0, 0.0, 36.0],
 }
 const REALM_VIEW := ""
 ## Unexplored ground is hidden completely: a zone's map is only what you've uncovered,
@@ -379,9 +385,18 @@ func _zone_rect(zone_id: String) -> Rect2:
 	return Rect2(origin + Vector2(z[0] - z[2] * 0.5, z[1] - z[2] * 0.5) * k, Vector2.ONE * float(z[2]) * k)
 
 
+## The part of a zone's picture the realm view shows (0..1 across it).
+func _part(zone_id: String) -> Rect2:
+	var t: Array = REALM_TRIM.get(zone_id, [0.0, 0.0, 0.0, 0.0])
+	var size: float = REALM[zone_id][2]
+	return Rect2(t[0] / size, t[1] / size, 1.0 - (t[0] + t[2]) / size, 1.0 - (t[1] + t[3]) / size)
+
+
 func _zone_at(p: Vector2) -> String:
 	for id: String in REALM:
-		if _zone_rect(id).has_point(p):
+		var r := _zone_rect(id)
+		var part := _part(id)
+		if Rect2(r.position + part.position * r.size, part.size * r.size).has_point(p):
 			return id
 	return ""
 
@@ -405,15 +420,18 @@ func _draw_zone(zone_id: String, small: bool) -> void:
 	if not _visited(zone_id):
 		return  # never been there: nothing on the map, not even its name
 	var ground: Texture2D = _ground.get(zone_id)
+	var part := _part(zone_id) if small else Rect2(0, 0, 1, 1)
+	var on := Rect2(r.position + part.position * r.size, part.size * r.size)
 	if ground:
-		c.draw_texture_rect(ground, r, false)
+		c.draw_texture_rect_region(ground, on, Rect2(part.position * ground.get_size(), part.size * ground.get_size()))
 	else:
-		c.draw_rect(r, Color(0.11, 0.11, 0.12))
+		c.draw_rect(on, Color(0.11, 0.11, 0.12))
 	if _fog.has(zone_id):
-		c.draw_texture_rect(_fog[zone_id], r, false)
+		var fog: Texture2D = _fog[zone_id]
+		c.draw_texture_rect_region(fog, on, Rect2(part.position * fog.get_size(), part.size * fog.get_size()))
 	if small:
 		var label := _zone_name(zone_id)
-		c.draw_string(font, r.position + Vector2(6, 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.88, 0.7))
+		c.draw_string(font, on.position + Vector2(6, 18), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.88, 0.7))
 	var here := zone_id == _here()
 	# Shrines you found.
 	var key := _key(zone_id)

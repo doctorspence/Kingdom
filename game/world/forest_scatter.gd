@@ -157,7 +157,7 @@ func _scatter() -> void:
 			var dens: float = land.call(layer, p.x, p.y) * density
 			if roll > dens:
 				continue
-			var inside := absf(p.x) < terrain.size * 0.5 and absf(p.y) < terrain.size * 0.5
+			var inside := terrain.outside(p.x, p.y) < 0.0
 			# Beyond the edge, leave the horizon to a zone loaded next door (the open world).
 			if not inside and terrain.has_method(&"_neighbour_side") and terrain.call(&"_neighbour_side", p):
 				continue
@@ -343,7 +343,7 @@ func _build_trees() -> void:
 			groups[key] = []
 		var xf := Transform3D(Basis(Vector3.UP, t[2]).scaled(Vector3.ONE * sc), pos - _in_zone())
 		groups[key].append(xf)
-		if absf(pos.x) < terrain.size * 0.5 and absf(pos.z) < terrain.size * 0.5:
+		if terrain.outside(pos.x, pos.z) < 0.0:
 			var r := 0.38
 			if species:
 				r = clampf(float(TreeSpecies.build(kind, index).radius) * sc, 0.15, 1.6)

@@ -146,11 +146,8 @@ static func shots() -> Array:
 				[0.0, nan, 154.0, 0.0, {"h": 4.0}],   # over the Checkpoint sergeant (0, 153); its crossbowman at (4, 160)
 				[0.0, nan, 166.0, 0.0, {"h": 4.2}],
 				[0.0, nan, 180.0, 0.0, {"h": 4.4}],
-				[0.0, nan, 194.0, 0.0, {"h": 4.4}],
-				[0.0, nan, 206.0, 0.0, {"h": 4.2}],   # from here the ground climbs 13 m to the zone edge: the camp drops away below
-				[0.0, nan, 214.0, 0.0, {"h": 4.0}],
-				[0.0, nan, 222.0, 0.0, {"h": 4.0}],
-				# The Tithelands (world metres): the outpost's north gate (Highcrown z 229 = Tithelands z -183).
+				[0.0, nan, 188.0, 0.0, {"h": 4.0}],   # the ground climbs a little to the zone edge at z 194
+				# The Tithelands (world metres): the outpost's north gate (Highcrown z 194 = Tithelands z -182).
 				[0.0, nan, -183.0, 0.0, {"zone": "tithelands", "h": 3.4, "grade": "country"}],
 				[0.0, nan, -174.0, 0.0, {"h": 3.4}],  # under the gate's beam, over the gate zealots (heads y 27.2, camera y 28.8)
 				[0.0, nan, -164.0, 0.0, {"h": 4.0}],

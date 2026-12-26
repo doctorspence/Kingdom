@@ -9,6 +9,9 @@ extends SceneTree
 
 const EN := "res://game/enemies/"
 const SP := "res://data/spawns/"
+## Metres left off a zone's sides (ZoneTerrain.trim_*) and, where it isn't 5, how far inside the edge its wall stands.
+const TRIMS := {"highcrown": {"north": 96.0, "south": 36.0}, "sallow_mire": {"south": 40.0, "east": 36.0}}
+const TRIM_WALL := {"sallow_mireeast": 3.0}
 
 var _root: Node3D
 
@@ -281,24 +284,29 @@ func _sallow_mire() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Pools"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(400, 400)
+	pm.size = Vector2(364, 360)  # the playable ground (the zone's south and east sides are trimmed)
 	pm.subdivide_width = 40
 	pm.subdivide_depth = 40
 	water.mesh = pm
 	water.material_override = load("res://levels/common/materials/water.tres")
-	water.position = Vector3(0, land.WATER, 0)
+	water.position = Vector3(-18, land.WATER, -20)
 	_add(_root, water)
 
-	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 176), Vector3(-4, 0, 174), Vector3(4, 0, 174), Vector3(0, 0, 170)], 0.0)
+	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 141), Vector3(-3, 0, 139), Vector3(3, 0, 139), Vector3(0, 0, 137)], 0.0)
 	var arrivals := _arrivals()
-	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 176), Vector3(-4, 0, 174), Vector3(4, 0, 174), Vector3(0, 0, 170)], 0.0)
-	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 194), Vector3(8, 5, 4), r.terrain)  # at the south edge
+	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 141), Vector3(-3, 0, 139), Vector3(3, 0, 139), Vector3(0, 0, 137)], 0.0)
+	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 151.5), Vector3(8, 5, 4), r.terrain)  # at the south edge
 	# Blackthorn Vale (zone 4) lies east: the east track climbs out through a cut in the rim (owner, 2026-12-20).
-	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(180, 0, 2), Vector3(178, 0, -1), Vector3(178, 0, 5), Vector3(175, 0, 2)], 90.0)
-	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(188, 0, 2), Vector3(4, 5, 10), r.terrain)  # at the east edge
+	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(151, 0, 4.7), Vector3(149, 0, 2), Vector3(149, 0, 8), Vector3(146, 0, 5.5)], 90.0)
+	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(158, 0, 3.5), Vector3(4, 5, 10), r.terrain)  # at the east edge
+	var marks := Node3D.new()
+	marks.name = "ValeWaymarks"
+	marks.set_script(load("res://levels/sallow_mire/vale_waymarks.gd"))
+	marks.set(&"terrain", r.terrain)
+	_add(_root, marks)
 
 	_spawns(r.spawns, [
-		["Causeway", 4.0, 150.0, "spawn_sm_drowned", {}],
+		["Causeway", 3.0, 119.0, "spawn_sm_drowned", {}],
 		["CausewayHounds", -20.0, 118.0, "spawn_sm_hounds", {}],
 		["Hamlet", -100.0, 62.0, "spawn_sm_drowned", {}],
 		["HamletWitch", -112.0, 46.0, "spawn_sm_witch", {}],
@@ -410,9 +418,14 @@ func _begin(root_name: String, zone_id: String, zone_name: String, size: float, 
 	spawns.name = "EnemySpawns"
 	_add(_root, spawns)
 	# Invisible zone edges (walk-proof, see-through), just inside the playable square.
-	var half := size * 0.5 - 8.0
-	for e: Array in [["EdgeN", Vector3(0, 20, -half), Vector3(size, 60, 1)], ["EdgeS", Vector3(0, 20, half), Vector3(size, 60, 1)],
-			["EdgeW", Vector3(-half, 20, 0), Vector3(1, 60, size)], ["EdgeE", Vector3(half, 20, 0), Vector3(1, 60, size)]]:
+	# TRIMS: sides left off so the zones touch in the open world; the wall stands closer to a trimmed edge.
+	var half := size * 0.5
+	var t: Dictionary = TRIMS.get(zone_id, {})
+	for side: String in t:
+		terrain.set("trim_" + side, t[side])
+	var at := func(side: String) -> float: return half - float(t[side]) - float(TRIM_WALL.get(zone_id + side, 5.0)) if t.has(side) else half - 8.0
+	for e: Array in [["EdgeN", Vector3(0, 20, -at.call("north")), Vector3(size, 60, 1)], ["EdgeS", Vector3(0, 20, at.call("south")), Vector3(size, 60, 1)],
+			["EdgeW", Vector3(-at.call("west"), 20, 0), Vector3(1, 60, size)], ["EdgeE", Vector3(at.call("east"), 20, 0), Vector3(1, 60, size)]]:
 		var body := StaticBody3D.new()
 		body.name = e[0]
 		body.position = e[1]
