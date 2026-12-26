@@ -1,0 +1,839 @@
+extends RefCounted
+## Everything the chests' craftsman made besides the chests (owner, 2026-12-25: "as if same craftsman did them"):
+## doors, gate frames, tables, benches, chairs, beds, racks, shelves, barrels and crates. It uses the chests' own oak
+## and iron (chest_models.gd class Oak), and the same hand shows in every piece:
+##   - thick oak boards held between heavier uprights, pegged, never bare slabs
+##   - straps that end in a pair of curled ram's horns, held by square nails
+##   - iron angles on the corners, drop rings for handles, a lock plate with a keyhole
+##   - six-petal roses cut into the oak
+## Every function returns one merged mesh, front at +Z. The floor is at y = 0 unless it says otherwise.
+
+const CH := preload("res://game/world/chest_models.gd")
+const IRON := CH.IRON
+const HI := CH.IRON_HI
+const OAK := CH.OAK
+const DARK := CH.OAK_DARK
+
+static var _cache := {}
+
+
+## A mesh built once per key and shared: made("table", table, [size, h]).
+static func made(what: String, builder: Callable, args: Array) -> ArrayMesh:
+	var key := what + str(args)
+	if not _cache.has(key):
+		_cache[key] = builder.callv(args)
+	return _cache[key]
+
+
+static func _new(seed_: int, floor_y := 0.0) -> CH.Oak:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	return CH.Oak.new(rng, floor_y)
+
+
+static func _tone(b: CH.Oak, dark := false) -> Color:
+	return (DARK if dark else OAK) * b.rng.randf_range(0.86, 1.0)
+
+
+static func wood(b: CH.Oak, c: Vector3, size: Vector3, rot := Basis.IDENTITY, dark := false) -> void:
+	b.box(&"wood", c, size, _tone(b, dark), rot, 0.1)
+
+
+static func iron(b: CH.Oak, c: Vector3, size: Vector3, rot := Basis.IDENTITY, col := IRON) -> void:
+	b.box(&"iron", c, size, col, rot, 0.0)
+
+
+# ---- the ironwork ------------------------------------------------------------------------------
+
+## A big square nail head, turned on its corner, on a face with outward normal n.
+static func nail(b: CH.Oak, p: Vector3, n: Vector3, s := 0.03) -> void:
+	var v := Vector3.UP if absf(n.y) < 0.9 else Vector3.FORWARD
+	var x := v.cross(n).normalized()
+	var rot := Basis(x, n.cross(x), n) * Basis(Vector3.BACK, PI * 0.25)
+	iron(b, p + n * s * 0.12, Vector3(s, s, s * 0.3), rot, HI)
+	iron(b, p + n * s * 0.36, Vector3(s, s, s * 0.3) * Vector3(0.62, 0.62, 1.0), rot, HI * 1.3)
+
+
+static func _bar(b: CH.Oak, p: Vector3, q: Vector3, n: Vector3, w: float, d: float) -> void:
+	var len := p.distance_to(q)
+	if len < 0.0005:
+		return
+	var x := (q - p) / len
+	iron(b, (p + q) * 0.5, Vector3(len + w * 0.35, w, d), Basis(x, n.cross(x), n))
+
+
+## A curl of iron from angle a0 round c, shrinking to 35 percent and thinning toward its tip.
+static func _curl(b: CH.Oak, c: Vector3, u: Vector3, v: Vector3, r: float, a0: float, sweep: float, w: float, d: float, n: Vector3) -> void:
+	var segs := 10
+	var prev := c + (u * cos(a0) + v * sin(a0)) * r
+	for i in range(1, segs + 1):
+		var f := float(i) / segs
+		var a := a0 + sweep * f
+		var p := c + (u * cos(a) + v * sin(a)) * r * (1.0 - 0.65 * f)
+		_bar(b, prev, p, n, w * (1.0 - 0.45 * f), d)
+		prev = p
+
+
+## The pair of ram's horns at a strap's end; `w` is the way the strap runs.
+static func horns(b: CH.Oak, end: Vector3, w: Vector3, n: Vector3, r: float, d := 0.01) -> void:
+	var u := w.cross(n).normalized()
+	_curl(b, end + u * r, u, w, r, PI, -PI * 1.6, r * 0.42, d, n)
+	_curl(b, end - u * r, u, w, r, 0.0, PI * 1.6, r * 0.42, d, n)
+
+
+## A nailed strap on a face with normal n, from p along `dir`, ending in ram's horns.
+static func strap(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, length: float, w: float, horn := 1.0) -> void:
+	var d := clampf(w * 0.16, 0.007, 0.016)
+	var o := n * d * 0.5
+	iron(b, p + dir * length * 0.5 + o, Vector3(length, w, d), Basis(dir, n.cross(dir), n))
+	var count := maxi(2, int(length / (w * 3.2)))
+	for k in count:
+		nail(b, p + dir * length * (k + 0.5) / count + n * d, n, w * 0.52)
+	if horn > 0.0:
+		horns(b, p + dir * length + o, dir, n, w * 0.9 * horn, d)
+
+
+## The great crescent of a church-door hinge: two arms curling away above and below the strap, close to the hinge.
+static func crescent(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, r: float, w: float) -> void:
+	var d := clampf(w * 0.16, 0.007, 0.016)
+	for s: float in [-1.0, 1.0]:
+		var v: Vector3 = n.cross(dir) * s
+		var c := p + v * r + n * d * 0.5
+		var prev := c - v * r
+		for k in range(1, 8):
+			var a := -PI * 0.5 + PI * 0.72 * k / 7.0
+			var q := c + (dir * cos(a) + v * sin(a)) * r
+			_bar(b, prev, q, n, w * (0.85 - 0.04 * k), d)
+			if k == 3 or k == 6:
+				nail(b, q + n * d * 0.5, n, w * 0.46)
+			prev = q
+		var ae := -PI * 0.5 + PI * 0.72
+		var tip := c + (dir * cos(ae) + v * sin(ae)) * r
+		var along := (-dir * sin(ae) + v * cos(ae)).normalized()
+		horns(b, tip, along, n, w * 0.6, d)
+
+
+## An iron angle nailed over a corner at p, its two arms running along a and c on a face with normal n.
+static func angle(b: CH.Oak, p: Vector3, a: Vector3, c: Vector3, n: Vector3, arm: float, w: float) -> void:
+	for dir: Vector3 in [a, c]:
+		var other: Vector3 = c if dir == a else a
+		var o := p + other * w * 0.5
+		iron(b, o + dir * arm * 0.5 + n * 0.004, Vector3(arm, w, 0.008), Basis(dir, n.cross(dir), n))
+		nail(b, o + dir * arm * 0.82 + n * 0.008, n, w * 0.36)
+	nail(b, p + (a + c) * w * 0.5 + n * 0.008, n, w * 0.42)
+
+
+## A drop ring hanging from a round nailed plate.
+static func ring(b: CH.Oak, p: Vector3, n: Vector3, r: float) -> void:
+	var u := Vector3.UP.cross(n).normalized()
+	for k in 2:
+		iron(b, p + n * 0.006, Vector3(r * 1.1, r * 1.1, 0.012), Basis(u, Vector3.UP, n) * Basis(Vector3.BACK, PI * 0.25 * k))
+	iron(b, p + n * 0.03, Vector3(r * 0.3, r * 0.42, 0.05), Basis(u, Vector3.UP, n), HI)
+	var c := p + n * 0.045 - Vector3.UP * r
+	var prev := c + u * r
+	for i in range(1, 13):
+		var a := TAU * i / 12.0
+		var q := c + (u * cos(a) + Vector3.UP * sin(a)) * r
+		_bar(b, prev, q, n, r * 0.2, r * 0.2)
+		prev = q
+
+
+static func lock_plate(b: CH.Oak, c: Vector3, n: Vector3, s: float) -> void:
+	var rot := Basis(Vector3.UP.cross(n).normalized(), Vector3.UP, n)
+	var black := Color(0.03, 0.03, 0.03)
+	iron(b, c + n * 0.006, Vector3(s, s * 1.2, 0.012), rot)
+	iron(b, c + n * 0.013, Vector3(s * 0.13, s * 0.36, 0.004), rot, black)
+	iron(b, c + n * 0.013 + Vector3.UP * s * 0.14, Vector3(s * 0.22, s * 0.22, 0.004), rot, black)
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			nail(b, c + rot * Vector3(sx * s * 0.38, sy * s * 0.48, 0.012), n, s * 0.13)
+
+
+static func peg(b: CH.Oak, p: Vector3, n: Vector3, s := 0.03) -> void:
+	var v := Vector3.UP if absf(n.y) < 0.9 else Vector3.FORWARD
+	var x := v.cross(n).normalized()
+	b.box(&"wood", p, Vector3(s, s, s * 0.7), DARK * 0.8, Basis(x, n.cross(x), n) * Basis(Vector3.BACK, b.rng.randf_range(-0.4, 0.4)), 0.0)
+
+
+static func rose(b: CH.Oak, p: Vector3, n: Vector3, r: float) -> void:
+	CH._rose(b, p + n * 0.001, n, r)
+
+
+# ---- doors and gates ------------------------------------------------------------------------------
+
+## The leaves of a door or gate, round its own middle (floor at -h / 2). Wide ones have two leaves. Front (+Z): upright
+## boards under long horned straps with crescents, drop rings and a lock. Back (-Z): ledges, braces and, on a door
+## opened by hand, the oak draw-bar in its iron brackets.
+static func door(w: float, h: float, bar := true) -> ArrayMesh:
+	var fy := -h * 0.5
+	var b := _new(700 + int(w * 100.0) + int(h * 10.0), fy)
+	var two := w > 2.4
+	var lw := w * 0.5 if two else w
+	var straps := maxi(2, roundi(h / 1.5))
+	var sw := clampf(h * 0.03, 0.07, 0.14)
+	var zf := 0.06
+	var ys: Array[float] = []
+	for k in straps:
+		ys.append(fy + h * lerpf(0.16, 0.85, float(k) / (straps - 1)))
+	for leaf in (2 if two else 1):
+		var out := -1.0 if leaf == 0 else 1.0        # the hinge side
+		var hx := out * w * 0.5
+		var dir := Vector3(-out, 0, 0)
+		var n_boards := maxi(3, roundi(lw / 0.27))
+		wood(b, Vector3(hx + dir.x * lw * 0.5, 0, 0), Vector3(lw - 0.01, h - 0.03, 0.03), Basis.IDENTITY, true)   # no daylight between the boards
+		var bw := lw / n_boards
+		for k in n_boards:
+			wood(b, Vector3(hx + dir.x * bw * (k + 0.5), 0, b.rng.randf_range(-0.004, 0.004)), Vector3(bw - 0.007, h - 0.02, zf * 2.0))
+		for y in ys:
+			strap(b, Vector3(hx + dir.x * 0.03, y, zf + 0.004), dir, Vector3.BACK, lw * 0.78, sw, 1.25)
+			wood(b, Vector3(hx + dir.x * lw * 0.5, y, -zf - 0.035), Vector3(lw - 0.1, sw * 2.3, 0.07), Basis.IDENTITY, true)
+			for k in n_boards:
+				nail(b, Vector3(hx + dir.x * bw * (k + 0.5), y + sw * 0.6 * (1.0 if k % 2 else -1.0), -zf - 0.07), Vector3.FORWARD, 0.035)
+		for k in [0, straps - 1]:
+			crescent(b, Vector3(hx + dir.x * 0.16, ys[k], zf + 0.004), dir, Vector3.BACK, minf(lw * 0.24, h * 0.085), sw)
+		# Diagonal braces on the back, from the hinge foot up.
+		for k in straps - 1:
+			var p := Vector3(hx + dir.x * 0.14, ys[k] + sw * 1.2, -zf - 0.03)
+			var q := Vector3(hx + dir.x * (lw - 0.14), ys[k + 1] - sw * 1.2, -zf - 0.03)
+			var x := (q - p).normalized()
+			wood(b, (p + q) * 0.5, Vector3(p.distance_to(q), 0.15, 0.055), Basis(x, Vector3.BACK.cross(x), Vector3.BACK), true)
+		# An iron shoe along the foot, and the ring by the meeting edge, both faces.
+		iron(b, Vector3(hx + dir.x * lw * 0.5, fy + 0.07, zf + 0.008), Vector3(lw - 0.03, 0.1, 0.008))
+		for k in n_boards:
+			nail(b, Vector3(hx + dir.x * bw * (k + 0.5), fy + 0.07, zf + 0.012), Vector3.BACK, 0.035)
+		var rx := hx + dir.x * (lw - (0.2 if two else 0.3))
+		ring(b, Vector3(rx, fy + 1.3, zf + 0.004), Vector3.BACK, 0.1)
+		ring(b, Vector3(rx, fy + 1.3, -zf - 0.004), Vector3.FORWARD, 0.1)
+		if leaf == 0:
+			lock_plate(b, Vector3(rx, fy + 0.95, zf + 0.004), Vector3.BACK, 0.17)
+	if bar:
+		var by := fy + 1.62
+		wood(b, Vector3(0, by, -zf - 0.17), Vector3(w * 0.94, 0.17, 0.13))
+		for x: float in ([-0.36, -0.12, 0.12, 0.36] if two else [-0.3, 0.3]):
+			var c := Vector3(x * w, by, 0)
+			iron(b, c + Vector3(0, 0, -zf - 0.25), Vector3(0.08, 0.27, 0.015))
+			for s: float in [-1.0, 1.0]:
+				iron(b, c + Vector3(0, s * 0.11, -zf - 0.13), Vector3(0.08, 0.016, 0.25))
+			nail(b, c + Vector3(0, 0, -zf - 0.257), Vector3.FORWARD, 0.035)
+	return b.to_mesh()
+
+
+## The posts and head beam round a door (floor at 0): pegged, iron angles over the joints, roses cut in the beam.
+static func door_frame(w: float, h: float) -> ArrayMesh:
+	var b := _new(900 + int(w * 100.0))
+	var top := h + 0.19
+	for s: float in [-1.0, 1.0]:
+		var px := s * (w * 0.5 + 0.1)
+		wood(b, Vector3(px, (h + 0.1) * 0.5, 0), Vector3(0.4, h + 0.1, 0.55), Basis.IDENTITY, true)
+		for z: float in [-1.0, 1.0]:
+			var n := Vector3(0, 0, z)
+			strap(b, Vector3(px, h + 0.05, z * 0.276), Vector3.DOWN, n, minf(h * 0.28, 0.9), 0.09, 1.1)
+			strap(b, Vector3(px, top, z * 0.301), Vector3(-s, 0, 0), n, minf(w * 0.2, 0.7), 0.09, 1.0)
+			iron(b, Vector3(px, 0.14, z * 0.279), Vector3(0.41, 0.12, 0.01))
+			for k in 3:
+				nail(b, Vector3(px + (k - 1) * 0.13, 0.14, z * 0.284), n, 0.04)
+			for k in 2:
+				peg(b, Vector3(px + (k - 0.5) * 0.2, h - 0.08, z * 0.277), n, 0.045)
+	wood(b, Vector3(0, top, 0), Vector3(w + 0.9, 0.4, 0.6), Basis.IDENTITY, true)
+	for z: float in [-1.0, 1.0]:
+		rose(b, Vector3(0, top, z * 0.3), Vector3(0, 0, z), 0.14)
+		if w > 2.4:
+			for s: float in [-1.0, 1.0]:
+				rose(b, Vector3(s * 0.42, top, z * 0.3), Vector3(0, 0, z), 0.1)
+	return b.to_mesh()
+
+
+# ---- furniture ------------------------------------------------------------------------------------
+
+## Which way a piece runs: every builder draws the long side along X; these say how to place it for a z-long one.
+static func turn(long_z: bool) -> Basis:
+	return Basis(Vector3.UP, PI * 0.5) if long_z else Basis.IDENTITY
+
+
+## A table: a clamped board top on two shaped slab ends with sled feet and a wedged stretcher.
+static func table(l: float, d: float, h: float) -> ArrayMesh:
+	var b := _new(1100 + int(l * 100.0) + int(d * 10.0))
+	var t := 0.07
+	var n := maxi(2, roundi(d / 0.3))
+	for k in n:
+		wood(b, Vector3(0, h - t * 0.5, -d * 0.5 + d * (k + 0.5) / n), Vector3(l - 0.24, t, d / n - 0.004))
+	for s: float in [-1.0, 1.0]:
+		wood(b, Vector3(s * (l * 0.5 - 0.06), h - t * 0.5 + 0.004, 0), Vector3(0.12, t + 0.008, d + 0.01), Basis.IDENTITY, true)
+		for z: float in [-1.0, 1.0]:
+			peg(b, Vector3(s * (l * 0.5 - 0.06), h + 0.008, z * (d * 0.5 - 0.1)), Vector3.UP)
+			strap(b, Vector3(s * (l * 0.5 + 0.001), h + 0.004, z * d * 0.27), Vector3(-s, 0, 0), Vector3.UP, 0.24, 0.045)
+		var x := s * (l * 0.5 - minf(0.34, l * 0.22))
+		wood(b, Vector3(x, (h - t) * 0.5, 0), Vector3(0.09, h - t - 0.02, d * 0.52))
+		wood(b, Vector3(x, 0.05, 0), Vector3(0.17, 0.1, d * 0.86), Basis.IDENTITY, true)
+		wood(b, Vector3(x, h - t - 0.045, 0), Vector3(0.13, 0.09, d * 0.8), Basis.IDENTITY, true)
+		if d > 0.5 and h > 0.6:
+			rose(b, Vector3(x + s * 0.045, h * 0.55, 0), Vector3(s, 0, 0), minf(d * 0.17, 0.13))
+		peg(b, Vector3(x + s * 0.09, h * 0.3, 0), Vector3(s, 0, 0), 0.05)
+	wood(b, Vector3(0, h * 0.3, 0), Vector3(l - 2.0 * minf(0.34, l * 0.22) + 0.22, 0.12, 0.06), Basis.IDENTITY, true)
+	return b.to_mesh()
+
+
+static func bench(l: float) -> ArrayMesh:
+	var b := _new(1300 + int(l * 100.0))
+	wood(b, Vector3(0, 0.47, 0), Vector3(l, 0.065, 0.36))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (l * 0.5 - 0.22)
+		wood(b, Vector3(x, 0.22, 0), Vector3(0.07, 0.44, 0.3), Basis(Vector3.BACK, s * 0.07), true)
+		strap(b, Vector3(s * l * 0.5, 0.503, 0), Vector3(-s, 0, 0), Vector3.UP, 0.2, 0.05)
+		for z: float in [-0.1, 0.1]:
+			peg(b, Vector3(x, 0.503, z), Vector3.UP)
+	for z: float in [-1.0, 1.0]:
+		wood(b, Vector3(0, 0.4, z * 0.15), Vector3(l - 0.3, 0.09, 0.03), Basis.IDENTITY, true)
+	return b.to_mesh()
+
+
+## A boxed chair with a panelled back and a carved rose; faces +Z.
+static func chair() -> ArrayMesh:
+	var b := _new(1400)
+	for sx: float in [-1.0, 1.0]:
+		wood(b, Vector3(sx * 0.225, 0.72, -0.225), Vector3(0.07, 1.44, 0.07), Basis.IDENTITY, true)
+		wood(b, Vector3(sx * 0.225, 0.24, 0.215), Vector3(0.07, 0.48, 0.07), Basis.IDENTITY, true)
+		wood(b, Vector3(sx * 0.225, 0.3, 0), Vector3(0.035, 0.26, 0.38))
+		wood(b, Vector3(sx * 0.225, 1.46, -0.225), Vector3(0.09, 0.05, 0.09), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 0.48, 0.01), Vector3(0.52, 0.05, 0.5))
+	wood(b, Vector3(0, 0.3, 0.215), Vector3(0.38, 0.26, 0.035))
+	for k in 2:
+		wood(b, Vector3(0, 0.76 + 0.3 * k, -0.225), Vector3(0.4, 0.296, 0.035))
+	wood(b, Vector3(0, 1.3, -0.225), Vector3(0.4, 0.13, 0.05), Basis.IDENTITY, true)
+	rose(b, Vector3(0, 0.93, -0.207), Vector3.BACK, 0.13)
+	rose(b, Vector3(0, 0.3, 0.233), Vector3.BACK, 0.08)
+	for sx: float in [-1.0, 1.0]:
+		for y: float in [0.68, 1.3]:
+			peg(b, Vector3(sx * 0.225, y, -0.189), Vector3.BACK, 0.022)
+		angle(b, Vector3(sx * 0.258, 0.506, 0.258), Vector3(-sx, 0, 0), Vector3.FORWARD, Vector3.UP, 0.11, 0.03)
+	return b.to_mesh()
+
+
+## A barrel: tapered staves with a belly, four riveted hoops, a boarded head.
+static func barrel(r: float, h: float) -> ArrayMesh:
+	var b := _new(1500 + int(r * 100.0))
+	var n := 16
+	var re := r * 0.84
+	var tilt := atan2(r - re, h * 0.5)
+	for k in n:
+		var a := TAU * k / n
+		var turn_ := Basis(Vector3.UP, a)
+		var col := _tone(b)
+		for s: float in [-1.0, 1.0]:
+			var c := turn_ * Vector3(0, 0, (r + re) * 0.5 - 0.02) + Vector3(0, h * (0.5 + 0.25 * s), 0)
+			b.box(&"wood", c, Vector3(TAU * r / n * 0.985, h * 0.5 / cos(tilt) + 0.004, 0.04), col, turn_ * Basis(Vector3.RIGHT, -s * tilt), 0.1)
+	for f: float in [0.045, 0.27, 0.73, 0.955]:
+		var rr := lerpf(re, r, 1.0 - absf(f - 0.5) * 2.0) + 0.006
+		for k in n:
+			var a := TAU * k / n
+			iron(b, Basis(Vector3.UP, a) * Vector3(0, 0, rr) + Vector3(0, h * f, 0), Vector3(TAU * rr / n + 0.008, h * 0.055, 0.009), Basis(Vector3.UP, a))
+		for dx: float in [-0.02, 0.02]:
+			nail(b, Vector3(dx * 1.2, h * f, rr + 0.004), Vector3.BACK, 0.02)
+	for y: float in [0.04, h - 0.045]:
+		var boards := 5
+		for k in boards:
+			var x := (k - 2) * re * 0.37
+			var half := sqrt(maxf(0.001, pow(re - 0.035, 2.0) - pow(absf(x) + re * 0.17, 2.0)))
+			wood(b, Vector3(x, y, 0), Vector3(re * 0.365, 0.025, half * 2.0))
+	return b.to_mesh()
+
+
+## A crate built like a small plain chest: corner uprights, boards between them, iron angles, a horned strap and rings.
+static func crate(s: float) -> ArrayMesh:
+	var b := _new(1600 + int(s * 100.0))
+	var p := s * 0.11
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			wood(b, Vector3(sx, 0, sz) * (s - p) * 0.5 + Vector3(0, s * 0.47, 0), Vector3(p, s * 0.94, p), Basis.IDENTITY, true)
+	for f in 4:
+		var rot := Basis(Vector3.UP, PI * 0.5 * f)
+		for k in 3:
+			wood(b, rot * Vector3(0, s * (0.05 + 0.285 * (k + 0.5)), s * 0.5 - p * 0.42), Vector3(s - p * 1.9, s * 0.278, 0.03), rot)
+		var n := rot * Vector3.BACK
+		for sx: float in [-1.0, 1.0]:
+			angle(b, rot * Vector3(sx * s * 0.5, s * 0.93, s * 0.5), rot * Vector3(-sx, 0, 0), Vector3.DOWN, n, s * 0.24, s * 0.06)
+			peg(b, rot * Vector3(sx * (s - p) * 0.5, s * 0.3, s * 0.5), n, 0.025)
+		if f % 2 == 1:
+			ring(b, rot * Vector3(0, s * 0.68, s * 0.5 - p * 0.42 + 0.016), n, s * 0.09)
+	for k in 3:
+		wood(b, Vector3(0, s * 0.965, (k - 1) * s * 0.337), Vector3(s + 0.02, s * 0.06, s * 0.332))
+	for x: float in [-0.27, 0.27]:
+		strap(b, Vector3(x * s, s * 0.996, -s * 0.5), Vector3.BACK, Vector3.UP, s * 0.72, s * 0.06)
+	wood(b, Vector3(0, s * 0.06, 0), Vector3(s - p, 0.03, s - p))
+	return b.to_mesh()
+
+
+## A bed's woodwork, head at -Z: corner posts, pegged rails, a boarded head with roses. `post` is the posts' height
+## (tall for a canopy bed), `rail` the top of the side rails.
+static func bed(w: float, l: float, rail: float, head: float, post: float) -> ArrayMesh:
+	var b := _new(1700 + int(w * 100.0) + int(post * 10.0))
+	var p := 0.1 if post < 1.5 else 0.13
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var ph := post if post > 1.5 else (head + 0.06 if sz < 0.0 else rail + 0.1)
+			var c := Vector3(sx * (w - p) * 0.5, ph * 0.5, sz * (l - p) * 0.5)
+			wood(b, c, Vector3(p, ph, p), Basis.IDENTITY, true)
+			wood(b, Vector3(c.x, ph + 0.02, c.z), Vector3(p + 0.03, 0.04, p + 0.03), Basis.IDENTITY, true)
+			for y: float in [rail - 0.08, rail - 0.24]:
+				peg(b, Vector3(sx * w * 0.5, y, c.z), Vector3(sx, 0, 0), 0.03)
+			strap(b, Vector3(sx * (w * 0.5 - 0.004), rail - 0.16, c.z), Vector3(0, 0, -sz), Vector3(sx, 0, 0), minf(l * 0.17, 0.34), 0.05)
+		wood(b, Vector3(sx * (w * 0.5 - 0.04), rail - 0.16, 0), Vector3(0.06, 0.32, l - p * 1.6))
+	wood(b, Vector3(0, rail - 0.16, l * 0.5 - 0.04), Vector3(w - p * 1.6, 0.32, 0.06))
+	var n := maxi(2, roundi((head - 0.1) / 0.3))
+	for k in n:
+		wood(b, Vector3(0, 0.1 + (head - 0.1) * (k + 0.5) / n, -l * 0.5 + 0.05), Vector3(w - p * 1.6, (head - 0.1) / n - 0.004, 0.05))
+	for z: float in [-l * 0.5 + 0.076, -l * 0.5 + 0.024]:
+		var nz := Vector3.BACK if z > -l * 0.5 + 0.05 else Vector3.FORWARD
+		var rr := minf(0.15, (head - rail) * 0.36)
+		if rr > 0.04:
+			for x: float in ([-0.55, 0.0, 0.55] if w > 1.5 else [0.0]):
+				rose(b, Vector3(x, rail + (head - rail) * 0.55, z), nz, rr)
+	rose(b, Vector3(0, rail - 0.16, l * 0.5 - 0.01), Vector3.BACK, 0.09)
+	return b.to_mesh()
+
+
+## A weapon rack's woodwork, long side along X: a boarded back between two footed posts, two notched rails.
+static func rack(l: float) -> ArrayMesh:
+	var b := _new(1800 + int(l * 100.0))
+	for k in 5:
+		wood(b, Vector3(0, 0.2 + 0.32 * (k + 0.5), 0), Vector3(l - 0.14, 0.314, 0.05))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (l * 0.5 - 0.05)
+		wood(b, Vector3(x, 0.93, 0), Vector3(0.12, 1.86, 0.13), Basis.IDENTITY, true)
+		wood(b, Vector3(x, 0.05, 0), Vector3(0.14, 0.1, 0.5), Basis.IDENTITY, true)
+		for z: float in [-1.0, 1.0]:
+			for y: float in [0.5, 1.3]:
+				strap(b, Vector3(x + s * 0.06, y, z * 0.128), Vector3(-s, 0, 0), Vector3(0, 0, z), 0.3, 0.05)
+	for y: float in [0.5, 1.3]:
+		wood(b, Vector3(0, y, 0), Vector3(l - 0.02, 0.1, 0.25))
+	for z: float in [-1.0, 1.0]:
+		for x: float in [-0.5, 0.5]:
+			rose(b, Vector3(x * l * 0.55, 1.62, z * 0.026), Vector3(0, 0, z), 0.12)
+	return b.to_mesh()
+
+
+## A wall shelf's plank (back edge at z = 0, top at y = 0) on two scrolled iron brackets.
+static func shelf(w: float, d := 0.34) -> ArrayMesh:
+	var b := _new(1900 + int(w * 100.0), -2.0)
+	wood(b, Vector3(0, -0.03, d * 0.5), Vector3(w, 0.06, d))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - 0.14)
+		iron(b, Vector3(x, -0.17, 0.008), Vector3(0.045, 0.24, 0.014))
+		iron(b, Vector3(x, -0.066, d * 0.45), Vector3(0.045, 0.012, d * 0.85))
+		_curl(b, Vector3(x, -0.155, 0.095), Vector3.BACK, Vector3.UP, 0.08, PI, -PI * 1.6, 0.03, 0.03, Vector3.RIGHT)
+		nail(b, Vector3(x, -0.25, 0.015), Vector3.BACK, 0.025)
+	return b.to_mesh()
+
+
+# ---- carts and mine timbers -------------------------------------------------------------------------
+
+## A cart wheel standing in the XY plane round its own middle: elm nave, oak spokes, felloes, an iron tyre in nailed strakes.
+static func wheel(r: float) -> ArrayMesh:
+	var b := _new(2000 + int(r * 100.0), -r)
+	var n := 18
+	for k in n:
+		var rot := Basis(Vector3.BACK, TAU * (k + 0.5) / n)
+		wood(b, rot * Vector3(0, r * 0.88, 0), Vector3(TAU * r * 0.93 / n, r * 0.15, 0.075), rot)
+		iron(b, rot * Vector3(0, r * 0.968, 0), Vector3(TAU * r / n * 0.99, 0.014, 0.08), rot)
+		for z: float in [-1.0, 1.0]:
+			nail(b, rot * Vector3(0, r * 0.88, z * 0.0375), Vector3(0, 0, z), 0.026)
+	for k in 8:
+		var rot := Basis(Vector3.BACK, TAU * k / 8.0)
+		wood(b, rot * Vector3(0, r * 0.48, 0), Vector3(r * 0.09, r * 0.72, 0.045), rot, true)
+	for k in 4:
+		wood(b, Vector3.ZERO, Vector3(r * 0.3, r * 0.125, 0.24), Basis(Vector3.BACK, PI * 0.25 * k), true)
+		wood(b, Vector3.ZERO, Vector3(r * 0.125, r * 0.3, 0.24), Basis(Vector3.BACK, PI * 0.25 * k), true)
+	for z: float in [-0.09, 0.09]:
+		for k in 8:
+			var rot := Basis(Vector3.BACK, TAU * (k + 0.5) / 8.0)
+			iron(b, rot * Vector3(0, r * 0.163, z), Vector3(r * 0.137, 0.01, 0.035), rot)
+	return b.to_mesh()
+
+
+## A mine or gatehouse timber frame across a passage: footed posts, a pegged head beam, knee braces, horned irons.
+static func timber_frame(w: float, h: float) -> ArrayMesh:
+	var b := _new(2100 + int(w * 100.0))
+	var t := 0.26
+	wood(b, Vector3(0, h - t * 0.5, 0), Vector3(w + 0.5, t, t), Basis.IDENTITY, true)
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - t * 0.5)
+		wood(b, Vector3(x, (h - t) * 0.5, 0), Vector3(t, h - t, t), Basis.IDENTITY, true)
+		wood(b, Vector3(x, 0.06, 0), Vector3(t + 0.2, 0.12, t + 0.16), Basis.IDENTITY, true)
+		var p := Vector3(x - s * t * 0.4, h - t - 0.75, 0)
+		var q := Vector3(x - s * 0.75, h - t + 0.03, 0)
+		var d := (q - p).normalized()
+		wood(b, (p + q) * 0.5, Vector3(p.distance_to(q), 0.17, 0.17), Basis(d, Vector3.BACK.cross(d), Vector3.BACK))
+		for z: float in [-1.0, 1.0]:
+			var n := Vector3(0, 0, z)
+			strap(b, Vector3(x, h - 0.02, z * (t * 0.5 + 0.002)), Vector3.DOWN, n, 0.7, 0.08, 1.1)
+			strap(b, Vector3(x + s * 0.2, h - t * 0.5, z * (t * 0.5 + 0.006)), Vector3(-s, 0, 0), n, 0.62, 0.08, 1.0)
+			peg(b, p.lerp(q, 0.16) + n * 0.088, n, 0.04)
+			peg(b, p.lerp(q, 0.84) + n * 0.088, n, 0.04)
+	return b.to_mesh()
+
+
+## The kit's own samples, for the reference sheet (tests/visual_craft_kit.gd): one motif on an oak panel 0.9 x 0.68 m,
+## round its middle.
+static func sample(kind: String) -> ArrayMesh:
+	var b := _new(3000 + kind.hash() % 900, -4.0)
+	var z := 0.03
+	var up := kind in ["hinge", "strap", "ring", "lock"]
+	if kind == "corner":
+		for k in 2:
+			wood(b, Vector3(0.12, -0.02 - 0.2 * k, 0), Vector3(0.74, 0.196, 0.05))
+		wood(b, Vector3(-0.33, -0.06, 0.005), Vector3(0.2, 0.62, 0.06), Basis.IDENTITY, true)
+		wood(b, Vector3(0.05, 0.17, 0.012), Vector3(0.98, 0.17, 0.06), Basis.IDENTITY, true)
+	elif kind == "joint":
+		wood(b, Vector3(0, 0.12, 0), Vector3(0.95, 0.24, 0.16), Basis.IDENTITY, true)
+		wood(b, Vector3(-0.12, -0.2, 0), Vector3(0.24, 0.42, 0.14), Basis.IDENTITY, true)
+	else:
+		for k in 4:
+			if up:
+				wood(b, Vector3((k - 1.5) * 0.24, 0, 0), Vector3(0.235, 0.7, 0.06))
+			else:
+				wood(b, Vector3(0, (k - 1.5) * 0.18, 0), Vector3(0.95, 0.176, 0.06), Basis.IDENTITY, k == 3)
+	match kind:
+		"strap":
+			strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, Vector3.BACK, 0.68, 0.085, 1.4)
+		"hinge":
+			strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, Vector3.BACK, 0.68, 0.085, 1.2)
+			crescent(b, Vector3(-0.34, 0, z), Vector3.RIGHT, Vector3.BACK, 0.17, 0.08)
+		"ring":
+			ring(b, Vector3(0, 0.12, z), Vector3.BACK, 0.12)
+		"lock":
+			lock_plate(b, Vector3(0, 0, z), Vector3.BACK, 0.26)
+		"rose":
+			rose(b, Vector3(0, 0, z), Vector3.BACK, 0.17)
+			for sx: float in [-1.0, 1.0]:
+				rose(b, Vector3(sx * 0.35, 0, z), Vector3.BACK, 0.09)
+		"corner":
+			angle(b, Vector3(-0.43, 0.255, 0.045), Vector3.RIGHT, Vector3.DOWN, Vector3.BACK, 0.42, 0.08)
+			for y: float in [-0.12, -0.27]:
+				peg(b, Vector3(-0.3, y, 0.037), Vector3.BACK, 0.035)
+		"joint":
+			strap(b, Vector3(-0.12, 0.23, 0.082), Vector3.DOWN, Vector3.BACK, 0.42, 0.07, 1.2)
+			for x: float in [-0.21, -0.03]:
+				peg(b, Vector3(x, 0.05, 0.083), Vector3.BACK, 0.04)
+		"nails":
+			for x in 5:
+				for y in 3:
+					nail(b, Vector3((x - 2) * 0.17, (y - 1) * 0.18 + 0.09, z), Vector3.BACK, 0.055)
+	return b.to_mesh()
+
+
+# ---- the two ages of the craft ------------------------------------------------------------------------
+# EARLY, the 11th century: heavy and plain. Wide cleft boards, round-headed nails, straps that split in two tongues,
+# great C-hinges ending in serpents' heads, knotwork and zigzag cut in the oak, pegs where later work has iron.
+# LATE, the 12th century: the smith shows off. Several pairs of scrolls on one strap, leaf tips, shaped lock plates,
+# round-arched arcades and roses. The pieces above sit between the two.
+
+## A round clenched nail head on its rove (11th century).
+static func round_nail(b: CH.Oak, p: Vector3, n: Vector3, s := 0.04) -> void:
+	b.pole(&"iron", p - n * 0.001, p + n * s * 0.16, s * 0.5, s * 0.46, HI, 10, 0.0)
+	b.pole(&"iron", p + n * s * 0.16, p + n * s * 0.4, s * 0.34, s * 0.16, HI * 1.25, 8, 0.0)
+
+
+## A strap that splits into two tongues curving a little apart (11th century).
+static func forked_strap(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, length: float, w: float) -> void:
+	var d := clampf(w * 0.16, 0.007, 0.016)
+	var o := n * d * 0.5
+	var side := n.cross(dir)
+	iron(b, p + dir * length * 0.38 + o, Vector3(length * 0.76, w, d), Basis(dir, side, n))
+	for k in 3:
+		round_nail(b, p + dir * length * (0.1 + 0.27 * k) + n * d, n, w * 0.6)
+	for s: float in [-1.0, 1.0]:
+		var prev := p + dir * length * 0.74 + side * s * w * 0.24 + o
+		for k in range(1, 7):
+			var f := k / 6.0
+			var q := p + dir * length * (0.74 + 0.26 * f) + side * s * w * (0.24 + 1.15 * f * f) + o
+			_bar(b, prev, q, n, w * (0.5 - 0.22 * f), d)
+			prev = q
+
+
+## A serpent's head at a hinge's tip: a wedge of iron with a jaw, a snout and an eye; `dir` is the way it looks.
+static func serpent(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, w: float) -> void:
+	var side := n.cross(dir)
+	var rot := Basis(dir, side, n)
+	iron(b, p + dir * w * 0.55 + n * 0.006, Vector3(w * 1.2, w * 1.05, 0.014), rot)
+	iron(b, p + dir * w * 1.4 + side * w * 0.26 + n * 0.006, Vector3(w * 0.9, w * 0.34, 0.013), rot * Basis(Vector3.BACK, 0.2))
+	iron(b, p + dir * w * 1.3 - side * w * 0.3 + n * 0.006, Vector3(w * 0.7, w * 0.28, 0.013), rot * Basis(Vector3.BACK, -0.25))
+	iron(b, p + dir * w * 0.1 + side * w * 0.6 + n * 0.006, Vector3(w * 0.7, w * 0.26, 0.012), rot * Basis(Vector3.BACK, -0.5))
+	round_nail(b, p + dir * w * 0.65 + side * w * 0.12 + n * 0.012, n, w * 0.42)
+
+
+## The great C-hinge: one broad half-ring round the strap's root, a serpent's head at each tip (11th century).
+static func c_hinge(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, r: float, w: float) -> void:
+	var d := clampf(w * 0.16, 0.007, 0.016)
+	var side := n.cross(dir)
+	for s: float in [-1.0, 1.0]:
+		var c := p + dir * r + n * d * 0.5
+		var prev := c - dir * r
+		var tip_dir := dir
+		for k in range(1, 10):
+			var a := PI * 0.6 * k / 9.0
+			var q := c + (-dir * cos(a) + side * s * sin(a)) * r
+			_bar(b, prev, q, n, w * (1.0 - 0.035 * k), d)
+			if k % 3 == 0 and k < 9:
+				round_nail(b, q + n * d * 0.5, n, w * 0.5)
+			tip_dir = (q - prev).normalized()
+			prev = q
+		serpent(b, prev, tip_dir, n, w * 0.75)
+
+
+## Two cords plaited over and under along a band, cut in the wood (11th century). Runs along u for `length`.
+static func knotwork(b: CH.Oak, c: Vector3, u: Vector3, n: Vector3, length: float, h: float, loops: int) -> void:
+	var v := n.cross(u)
+	var steps := loops * 10
+	for cord in 2:
+		for edge: float in [-1.0, 1.0]:
+			var prev := Vector3.INF
+			for k in steps + 1:
+				var f := float(k) / steps
+				var ph := PI * loops * f + PI * cord
+				var y := sin(ph) * h * 0.36
+				var slope := cos(ph)
+				var q := c + u * (length * (f - 0.5)) + v * (y + edge * h * 0.085 * sqrt(1.0 + slope * slope * 0.8))
+				# Each cord dips under the other at every second crossing.
+				var cross_i := roundi(ph / PI)
+				var under := absf(ph / PI - cross_i) < 0.2 and posmod(cross_i - cord, 2) == cord
+				if prev != Vector3.INF and not under:
+					b.cut(prev, q, n, h * 0.055)
+				prev = q
+	for s: float in [-1.0, 1.0]:
+		b.cut(c - u * length * 0.5 + v * s * h * 0.55, c + u * length * 0.5 + v * s * h * 0.55, n, h * 0.05)
+
+
+## A zigzag band, doubled (the Norman chevron).
+static func chevron(b: CH.Oak, c: Vector3, u: Vector3, n: Vector3, length: float, h: float, teeth: int) -> void:
+	var v := n.cross(u)
+	for row: float in [-0.22, 0.22]:
+		for k in teeth * 2:
+			var x0 := length * (float(k) / (teeth * 2) - 0.5)
+			var x1 := length * (float(k + 1) / (teeth * 2) - 0.5)
+			var up := 0.28 if k % 2 == 0 else -0.28
+			b.cut(c + u * x0 + v * h * (row - up), c + u * x1 + v * h * (row + up), n, h * 0.07)
+
+
+## A row of round arches on little columns, as on a church wall (12th century).
+static func arcade(b: CH.Oak, c: Vector3, u: Vector3, n: Vector3, length: float, h: float, count: int) -> void:
+	var v := n.cross(u)
+	var step := length / count
+	var r := step * 0.4
+	var spring := c + v * (h * 0.5 - r - 0.01)
+	for k in count:
+		var m := spring + u * step * (k + 0.5 - count * 0.5)
+		CH._arc(b, m, u, v, r, 0.0, PI, h * 0.03, CH.CARVE, 10, n)
+		CH._arc(b, m, u, v, r * 0.74, 0.0, PI, h * 0.018, CH.CARVE, 10, n)
+		for s: float in [-1.0, 1.0]:
+			var foot := c - v * h * 0.44
+			var x := u * (step * (k + 0.5 - count * 0.5) + s * r)
+			b.cut(m + u * s * r, foot + x, n, h * 0.045)
+			b.cut(m + u * s * r * 0.74, foot + u * (step * (k + 0.5 - count * 0.5) + s * r * 0.74), n, h * 0.025)
+			b.cut(m + u * s * r * 1.15 - v * h * 0.03, m + u * s * r * 0.6 - v * h * 0.03, n, h * 0.03)
+	b.cut(c - u * length * 0.5 - v * h * 0.46, c + u * length * 0.5 - v * h * 0.46, n, h * 0.045)
+
+
+## A leaf of three lobes at a strap's tip (12th century).
+static func leaf(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, w: float) -> void:
+	var side := n.cross(dir)
+	for s: float in [-1.0, 0.0, 1.0]:
+		var d2 := (dir + side * s * 0.95).normalized()
+		var rot := Basis(d2, n.cross(d2), n)
+		var len := w * (1.5 if s == 0.0 else 1.1)
+		iron(b, p + d2 * len * 0.4 + n * 0.005, Vector3(len, w * 0.42, 0.01), rot)
+		iron(b, p + d2 * len * 0.72 + n * 0.007, Vector3(w * 0.52, w * 0.52, 0.012), rot * Basis(Vector3.BACK, PI * 0.25))
+
+
+## A strap with a pair of scrolls sprouting at every step and a leaf at its tip (12th century, the smith's best).
+static func branched_strap(b: CH.Oak, p: Vector3, dir: Vector3, n: Vector3, length: float, w: float, pairs := 3) -> void:
+	strap(b, p, dir, n, length, w, 0.0)
+	var d := clampf(w * 0.16, 0.007, 0.016)
+	var side := n.cross(dir)
+	for k in pairs:
+		var at := p + dir * length * (k + 0.75) / (pairs + 0.35) + n * d * 0.5
+		var r := w * (1.15 - 0.12 * k)
+		for s: float in [-1.0, 1.0]:
+			var c := at + side * s * (r + w * 0.42)
+			_curl(b, c, dir, side * s, r, -PI * 0.5, PI * 1.75, r * 0.34, d, n)
+	leaf(b, p + dir * length, dir, n, w)
+
+
+## A lock plate with waisted sides and leaf corners (12th century); round and plain with `early`.
+static func fancy_lock(b: CH.Oak, c: Vector3, n: Vector3, s: float, early: bool) -> void:
+	var rot := Basis(Vector3.UP.cross(n).normalized(), Vector3.UP, n)
+	var black := Color(0.03, 0.03, 0.03)
+	if early:
+		for k in 4:
+			iron(b, c + n * 0.006, Vector3(s, s * 0.42, 0.012), rot * Basis(Vector3.BACK, PI * 0.25 * k))
+		for k in 6:
+			round_nail(b, c + rot * (Vector3(cos(TAU * k / 6.0), sin(TAU * k / 6.0), 0) * s * 0.4) + n * 0.012, n, s * 0.15)
+	else:
+		iron(b, c + n * 0.006, Vector3(s * 0.62, s * 1.2, 0.012), rot)
+		iron(b, c + n * 0.006, Vector3(s * 0.95, s * 0.3, 0.012), rot * Basis(Vector3.BACK, 0.0))
+		for sx: float in [-1.0, 1.0]:
+			for sy: float in [-1.0, 1.0]:
+				var out := (rot * Vector3(sx, sy, 0)).normalized()
+				leaf(b, c + rot * Vector3(sx * s * 0.26, sy * s * 0.52, 0.004), out, n, s * 0.17)
+				nail(b, c + rot * Vector3(sx * s * 0.2, sy * s * 0.46, 0.012), n, s * 0.12)
+	iron(b, c + n * 0.014, Vector3(s * 0.12, s * 0.34, 0.004), rot, black)
+	iron(b, c + n * 0.014 + Vector3.UP * s * 0.13, Vector3(s * 0.2, s * 0.2, 0.004), rot, black)
+
+
+## A single-leaf or two-leaf door front in one of the two ages, round its own middle (floor at -h / 2).
+static func door_of(w: float, h: float, early: bool) -> ArrayMesh:
+	var fy := -h * 0.5
+	var b := _new((4000 if early else 4500) + int(w * 100.0), fy)
+	var two := w > 2.4
+	var lw := w * 0.5 if two else w
+	var z := 0.064
+	var f := Vector3.BACK
+	for i in (2 if two else 1):
+		var out := -1.0 if i == 0 else 1.0
+		var hx := out * w * 0.5
+		var dir := Vector3(-out, 0, 0)
+		wood(b, Vector3(hx + dir.x * lw * 0.5, 0, 0), Vector3(lw - 0.01, h - 0.03, 0.03), Basis.IDENTITY, true)
+		var n := maxi(2, roundi(lw / (0.42 if early else 0.25)))
+		var x := hx
+		for k in n:   # early boards are cleft from the log: wide and uneven
+			var bw := lw / n * ((1.12 if k % 2 == 0 else 0.88) if early and n % 2 == 0 else 1.0)
+			wood(b, Vector3(x + dir.x * bw * 0.5, 0, b.rng.randf_range(-0.006, 0.006)), Vector3(bw - 0.008, h - 0.02, 0.12))
+			x += dir.x * bw
+		var sw := clampf(h * 0.036, 0.08, 0.14)
+		if early:
+			for y: float in [fy + h * 0.24, fy + h * 0.76]:
+				c_hinge(b, Vector3(hx + dir.x * 0.09, y, z), dir, f, minf(lw * 0.3, h * 0.13), sw)
+				forked_strap(b, Vector3(hx + dir.x * 0.03, y, z), dir, f, lw * 0.86, sw)
+			for k in 6:
+				round_nail(b, Vector3(hx + dir.x * lw * (0.12 + 0.152 * k), 0.0, z), f, 0.06)
+		else:
+			for k in 3:
+				branched_strap(b, Vector3(hx + dir.x * 0.03, fy + h * (0.16 + 0.34 * k), z), dir, f, lw * 0.8, sw, 3)
+			for y: float in [fy + h * 0.33, fy + h * 0.67]:
+				for k in 7:
+					nail(b, Vector3(hx + dir.x * lw * (0.08 + 0.14 * k), y, z), f, 0.05)
+		if i == 0:
+			var rx := hx + dir.x * (lw - 0.3)
+			var gap := h * (0.44 if early else 0.4)
+			ring(b, Vector3(rx, fy + gap, z), f, 0.1)
+			fancy_lock(b, Vector3(rx, fy + gap - 0.33, z), f, 0.2, early)
+	return b.to_mesh()
+
+
+## The frame for door_of: early, a round-edged lintel with knotwork; late, an arcade and zigzag.
+static func frame_of(w: float, h: float, early: bool) -> ArrayMesh:
+	var b := _new((4100 if early else 4600) + int(w * 100.0))
+	for s: float in [-1.0, 1.0]:
+		var px := s * (w * 0.5 + 0.12)
+		wood(b, Vector3(px, h * 0.5, 0), Vector3(0.44, h, 0.55), Basis.IDENTITY, true)
+		if early:
+			for k in 2:
+				peg(b, Vector3(px + (k - 0.5) * 0.22, h - 0.12, 0.277), Vector3.BACK, 0.055)
+			knotwork(b, Vector3(px, h * 0.5, 0.276), Vector3.UP, Vector3.BACK, h * 0.62, 0.3, 7)
+		else:
+			chevron(b, Vector3(px, h * 0.5, 0.276), Vector3.UP, Vector3.BACK, h * 0.8, 0.26, 9)
+			iron(b, Vector3(px, 0.14, 0.279), Vector3(0.45, 0.12, 0.01))
+	wood(b, Vector3(0, h + 0.23, 0), Vector3(w + 1.0, 0.46, 0.62), Basis.IDENTITY, true)
+	if early:
+		knotwork(b, Vector3(0, h + 0.23, 0.311), Vector3.RIGHT, Vector3.BACK, w * 0.95, 0.34, int(w * 4.0))
+	else:
+		arcade(b, Vector3(0, h + 0.23, 0.311), Vector3.RIGHT, Vector3.BACK, w + 0.7, 0.38, int(w * 3.0) + 1)
+	return b.to_mesh()
+
+
+## An 11th-century trestle table and a three-legged stool: thick cleft planks on splayed legs, wedged and pegged, no iron.
+static func early_table(l: float, d: float, h: float) -> ArrayMesh:
+	var b := _new(4200 + int(l * 100.0))
+	for k in 2:
+		wood(b, Vector3(0, h - 0.05, (k - 0.5) * d * 0.5), Vector3(l + (0.05 if k else 0.0), 0.1, d * 0.5 - 0.006))
+	for s: float in [-1.0, 1.0]:
+		wood(b, Vector3(s * l * 0.32, h - 0.13, 0), Vector3(0.13, 0.08, d * 0.88), Basis.IDENTITY, true)
+		for sz: float in [-1.0, 1.0]:
+			wood(b, Vector3(s * l * 0.345, (h - 0.12) * 0.5, sz * d * 0.38), Vector3(0.09, h - 0.1, 0.09), Basis(Vector3.BACK, s * 0.1) * Basis(Vector3.RIGHT, -sz * 0.13), true)
+			peg(b, Vector3(s * l * 0.32, h + 0.004, sz * d * 0.3), Vector3.UP, 0.06)
+	for sz: float in [-1.0, 1.0]:
+		chevron(b, Vector3(0, h - 0.05, sz * (d * 0.5 - 0.002)), Vector3(sz, 0, 0), Vector3(0, 0, sz), l * 0.9, 0.09, int(l * 9.0))
+	return b.to_mesh()
+
+
+static func early_stool() -> ArrayMesh:
+	var b := _new(4300)
+	for k in 4:
+		wood(b, Vector3(0, 0.43, 0), Vector3(0.42, 0.075, 0.176), Basis(Vector3.UP, PI * 0.25 * k))
+	for k in 3:
+		var turn_ := Basis(Vector3.UP, TAU * k / 3.0 + 0.4)
+		wood(b, turn_ * Vector3(0, 0.2, 0.15), Vector3(0.06, 0.43, 0.06), turn_ * Basis(Vector3.RIGHT, -0.22), true)
+		peg(b, turn_ * Vector3(0, 0.47, 0.11), Vector3.UP, 0.045)
+	return b.to_mesh()
+
+
+## A 12th-century lord's chair: panelled box seat with an arcade, a tall back with a rose, knobbed posts; faces +Z.
+static func late_chair() -> ArrayMesh:
+	var b := _new(4700)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var ph := 1.7 if sz < 0.0 else 0.92
+			var c := Vector3(sx * 0.31, 0, sz * 0.25)
+			wood(b, c + Vector3(0, ph * 0.5, 0), Vector3(0.09, ph, 0.09), Basis.IDENTITY, true)
+			wood(b, c + Vector3(0, ph + 0.02, 0), Vector3(0.12, 0.04, 0.12), Basis.IDENTITY, true)
+			for k in 2:
+				wood(b, c + Vector3(0, ph + 0.085, 0), Vector3(0.085, 0.09, 0.085), Basis(Vector3.UP, PI * 0.25 * k), true)
+		wood(b, Vector3(sx * 0.31, 0.9, 0), Vector3(0.08, 0.05, 0.5), Basis.IDENTITY, true)
+		wood(b, Vector3(sx * 0.31, 0.3, 0), Vector3(0.035, 0.34, 0.42))
+	wood(b, Vector3(0, 0.49, 0.01), Vector3(0.6, 0.05, 0.54))
+	wood(b, Vector3(0, 0.29, 0.25), Vector3(0.54, 0.35, 0.04))
+	arcade(b, Vector3(0, 0.29, 0.271), Vector3.RIGHT, Vector3.BACK, 0.5, 0.31, 4)
+	for k in 4:
+		wood(b, Vector3(0, 0.65 + 0.284 * k, -0.25), Vector3(0.54, 0.28, 0.04))
+	rose(b, Vector3(0, 1.27, -0.229), Vector3.BACK, 0.17)
+	chevron(b, Vector3(0, 1.57, -0.229), Vector3.RIGHT, Vector3.BACK, 0.5, 0.1, 8)
+	chevron(b, Vector3(0, 0.98, -0.229), Vector3.RIGHT, Vector3.BACK, 0.5, 0.1, 8)
+	return b.to_mesh()
+
+
+## Sample panels of the two ages for the reference sheets (0.95 x 0.7 m, round their middle).
+static func sample_of(kind: String) -> ArrayMesh:
+	var b := _new(5000 + kind.hash() % 900, -4.0)
+	var z := 0.03
+	var f := Vector3.BACK
+	var early := kind.begins_with("e_")
+	var n := 2 if early else 4
+	var carved := kind in ["e_knot", "e_chevron", "l_arcade", "l_grid_rose"]
+	for k in n:
+		var step := (0.7 if carved else 0.95) / n
+		var off := (k - (n - 1) * 0.5) * step
+		if carved:
+			wood(b, Vector3(0, off, 0), Vector3(0.95, step - 0.005, 0.06), Basis.IDENTITY, early)
+		else:
+			wood(b, Vector3(off, 0, 0), Vector3(step - 0.005, 0.7, 0.06), Basis.IDENTITY, early)
+	match kind:
+		"e_strap":
+			forked_strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, f, 0.84, 0.1)
+		"e_hinge":
+			c_hinge(b, Vector3(-0.38, 0, z), Vector3.RIGHT, f, 0.22, 0.085)
+			forked_strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, f, 0.84, 0.08)
+		"e_lock":
+			fancy_lock(b, Vector3(0.16, 0, z), f, 0.3, true)
+			for y: float in [-0.24, 0.0, 0.24]:
+				round_nail(b, Vector3(-0.28, y, z), f, 0.09)
+		"e_knot":
+			knotwork(b, Vector3(0, 0.175, z), Vector3.RIGHT, f, 0.88, 0.26, 5)
+			knotwork(b, Vector3(0, -0.175, z), Vector3.RIGHT, f, 0.88, 0.26, 5)
+		"e_chevron":
+			chevron(b, Vector3(0, 0.175, z), Vector3.RIGHT, f, 0.88, 0.26, 6)
+			chevron(b, Vector3(0, -0.175, z), Vector3.RIGHT, f, 0.88, 0.26, 10)
+		"l_strap":
+			branched_strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, f, 0.74, 0.075, 3)
+		"l_hinge":
+			crescent(b, Vector3(-0.34, 0, z), Vector3.RIGHT, f, 0.17, 0.08)
+			strap(b, Vector3(-0.44, 0, z), Vector3.RIGHT, f, 0.6, 0.08, 1.3)
+			leaf(b, Vector3(0.18, 0, z), Vector3.RIGHT, f, 0.09)
+		"l_lock":
+			fancy_lock(b, Vector3(0, 0, z), f, 0.32, false)
+		"l_arcade":
+			arcade(b, Vector3(0, 0, z), Vector3.RIGHT, f, 0.9, 0.56, 5)
+		"l_grid_rose":
+			for x: float in [-0.31, 0.0, 0.31]:
+				rose(b, Vector3(x, 0.02, z), f, 0.12)
+			chevron(b, Vector3(0, 0.26, z), Vector3.RIGHT, f, 0.9, 0.11, 12)
+			chevron(b, Vector3(0, -0.24, z), Vector3.RIGHT, f, 0.9, 0.11, 12)
+	return b.to_mesh()

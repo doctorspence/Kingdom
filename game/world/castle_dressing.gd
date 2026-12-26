@@ -1613,17 +1613,15 @@ func _locked_chest(c: Vector2, fy: float, n: Vector2) -> void:
 	_chest_model(CHESTS.COFFER, Vector3(c.x, fy, c.y), atan2(n.x, n.y), 1.0)
 
 
-## The Herald's strongbox: an iron coffer on a stone plinth, a gold lock, a cross pattee on its lid; faces `n`.
+## The Herald's strongbox: a great iron-bound coffer on a stone plinth, a cross pattee painted on its lid; faces `n`.
 func _strongbox(c: Vector2, fy: float, n: Vector2) -> void:
 	if not _prop_ok(c, Vector2(0.6, 0.8)):
 		return
 	var b := Basis(Vector3.UP, atan2(n.x, n.y))
 	_box(DARK_STONE, Transform3D(b, Vector3(c.x, fy + 0.12, c.y)), Vector3(1.7, 0.24, 1.3), true)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 0.66, c.y)), Vector3(1.4, 0.84, 1.0), true)
-	_box(WOOD, Transform3D(b, Vector3(c.x, fy + 0.66, c.y)), Vector3(1.0, 0.2, 1.04), false)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 1.12, c.y)), Vector3(1.3, 0.08, 0.9), false)
-	_box(_gold(), Transform3D(b, Vector3(c.x, fy + 0.85, c.y) + b.z * 0.52), Vector3(0.28, 0.22, 0.06), false)
-	_pattee(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x, fy + 1.17, c.y)), 0.5, RED)
+	_collision_box(Transform3D(b, Vector3(c.x, fy + 0.72, c.y)), Vector3(1.5, 0.96, 0.95))
+	_chest_model(CHESTS.COFFER, Vector3(c.x, fy + 0.24, c.y), atan2(n.x, n.y), 1.35)
+	_pattee(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x, fy + 1.196, c.y)), 0.5, RED)   # on the lid's boards, under the straps
 
 
 ## The Noble Tower: the Herald's strongroom at 24 (8 x 8 m, ceiling 29) and the noble's study at 36.4 (the ring round the

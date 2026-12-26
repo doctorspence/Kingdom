@@ -12,6 +12,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The craftsman's kit, WAITING FOR THE OWNER'S APPROVAL (2026-12-25):** the owner wants more than aged textures: doors,
+  furniture, carts, Gullet timbers and the Outpost should be redesigned as if the chests' maker built them. The designs are in
+  `game/world/oak_craft.gd` (same oak and iron as `chest_models.gd`), with 11th-century (EARLY) and 12th-century (LATE)
+  variations; labelled sheets in `docs/craft_kit/` (`tests/visual_craft_kit.gd` redraws them). **Nothing in the game uses the
+  kit yet**: roll it out only once the owner approves, in this order: doors and gates (`shortcut_gate.gd` `_classic_look`),
+  Highcrown furniture, carts/barrels/crates, Gullet timbers, Outpost. Also done: all 84 baked hideout props now have the aged
+  oak and iron (`tools/age_hideout_props.gd`; they carry their own material copies), and the Herald's strongbox is a coffer.
 **The opening view of the Tithelands is rebuilt (25 Dec 2026, round 7, `docs/tithelands_overhaul/STATUS.md`).** Highcrown now stands clear on the skyline from the start point (`game/world/castle_skyline.gd`), the daytime air near the player is clearer, the shrines are real stone with a living flame, the far smoke is pale, the road no longer swallows boots on slopes, and tree leaves no longer turn silver at dusk. Awaits the owner's playtest. Still open: the ground up close, and the near-black character at dusk.
 
 **Highcrown's yards are filled (25 Dec 2026, stages 1 to 5 of `docs/highcrown/yards/YARDS_PLAN.md`).** Every open area inside the walls has one job, its own ground and its own landmark. `levels/highcrown/highcrown_yards.gd` places everything, `game/world/yard_kit.gd` holds the reusable building blocks, `levels/highcrown/yard_sounds.gd` the sounds. Buildings are outsides only; animals are a separate job. Awaits the owner's playtest.
@@ -25,8 +32,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   Knights Outpost. It is baked into ordinary textures (`tools/paint_aged_textures.gd` -> `assets/textures_aged/` and the
   Outpost's oak/iron PNGs), so changing the look means re-running that tool; the common wood materials' `albedo_color`
   sets how dark it reads. Highcrown's decorative chests and the hideout's two prop chests are now the real chest models
-  (`tools/build_decor_chests.gd`; run it again after `export_hideout.gd`). Houses, stone and ground are unchanged; the
-  Herald's strongbox is still plain boxes. The Witch Hunter zone shares the common wood, so it changed too. Pictures:
+  (`tools/build_decor_chests.gd`; run it again after `export_hideout.gd`). Houses, stone and ground are unchanged. The Witch Hunter zone shares the common wood, so it changed too. Pictures:
   `visual_aged highcrown` / `tithelands`.
 - **Game wiki improved (2026-12-23, owner asked in chat):** new **Items** pages (all 88 items with icon, numbers and every place
   they come from; a tick box lists the ones no monster, chest or merchant is set to give), true drop chances on every monster

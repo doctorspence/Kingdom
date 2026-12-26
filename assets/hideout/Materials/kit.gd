@@ -11,6 +11,12 @@ const STONE_TRES := "res://levels/common/materials/dark_stone.tres"
 const CLOTH_TRES := "res://levels/common/materials/canvas.tres"
 const FLICKER := preload("res://assets/hideout/Materials/flicker.gd")
 
+## How each kind of wood tints the aged oak (tools/age_hideout_props.gd puts the same on the baked props).
+const WOOD_TINTS := {
+	"aged": Color(0.95, 0.92, 0.95), "dark": Color(0.72, 0.69, 0.7), "grey": Color(1.0, 1.02, 1.12),
+	"fresh": Color(1.3, 1.18, 1.08), "burnt": Color(0.3, 0.27, 0.25),
+}
+
 static var _cache := {}
 
 
@@ -23,12 +29,7 @@ static func wood(kind := "aged") -> StandardMaterial3D:
 	var m := (load(WOOD_TRES) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	m.uv1_triplanar = false
 	m.uv1_scale = Vector3(0.55, 0.55, 0.55)
-	match kind:
-		"aged": m.albedo_color = Color(1.4, 1.2, 1.02)
-		"dark": m.albedo_color = Color(0.9, 0.78, 0.68)
-		"grey": m.albedo_color = Color(1.4, 1.34, 1.28)
-		"fresh": m.albedo_color = Color(1.95, 1.62, 1.25)
-		"burnt": m.albedo_color = Color(0.3, 0.27, 0.25)
+	m.albedo_color = WOOD_TINTS.get(kind, WOOD_TINTS.aged)
 	_cache[key] = m
 	return m
 
@@ -38,9 +39,9 @@ static func iron() -> StandardMaterial3D:
 		return _cache["iron"]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(1, 1, 1)
-	m.metallic = 0.8
+	m.metallic = 0.45
 	m.metallic_specular = 0.5
-	m.roughness = 0.62
+	m.roughness = 0.65
 	m.albedo_texture = load("res://assets/textures_aged/iron/color.png")
 	m.uv1_scale = Vector3(1.5, 1.5, 1.5)
 	_cache["iron"] = m
