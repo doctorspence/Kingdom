@@ -246,7 +246,7 @@ const OUTFITS := {
 	"headsman": {
 		"hair": "none", "beard": false, "hood": false, "mask": false, "cloak": false, "sack_hood": true,
 		"long_cloak": true, "torn_sleeves": true, "rope_belt": true, "rags": true, "belt": false, "pouch": false,
-		"cowl": "none", "vest": false, "laces": false, "straps": "none", "sleeves": [], "muscle": true, "broad": true,
+		"cowl": "none", "vest": false, "laces": false, "straps": "none", "sleeves": [], "muscle": true, "broad": true, "blood": true,
 		"pauldrons": [], "forearms": {}, "quiver": false, "patches": false, "boot_color": "dark",
 		"colors": {
 			"tunic": Color(0.115, 0.100, 0.090), "tunic_skirt": Color(0.105, 0.092, 0.082), "trousers": Color(0.120, 0.106, 0.094),

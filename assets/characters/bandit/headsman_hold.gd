@@ -10,8 +10,8 @@ extends SkeletonModifier3D
 const AXE := preload("res://assets/characters/bandit/BD_headsman_axe.scn")
 const CALM: Array[StringName] = [&"Idle", &"Sword_Idle", &"ual2/Idle_FoldArms"]
 ## In the model's own space (before its scale): the end of the haft, and the middle of the blades.
-const BUTT := Vector3(-0.06, 1.27, 0.38)
-const HEAD := Vector3(-0.68, 0.26, 0.38)
+const BUTT := Vector3(0.00, 1.24, 0.245)
+const HEAD := Vector3(-0.65, 0.25, 0.285)
 ## Heights along the axe (its own Y; the end of the haft is at -0.29, the blade at about 0.94).
 const BUTT_Y := -0.29
 const REST_RIGHT := -0.205
@@ -22,6 +22,8 @@ const STANCE := 0.21
 var model: Node3D
 var _planted: Node3D
 var _was_resting := false
+## How far each hand ended up from the haft it should be round (0 = seated). For the tests.
+var miss := {"l": 0.0, "r": 0.0}
 var _hands := {"l": false, "r": false}
 
 
@@ -148,6 +150,7 @@ func _seat(sk: Skeleton3D, side: String, point: Vector3, fingers: Vector3, thumb
 	pose.basis = _hand_basis(fingers, thumb)
 	sk.set_bone_global_pose(h, pose)
 	_hands[side] = true
+	miss[side] = pose.origin.distance_to(_wrist(side, point, fingers, thumb))
 
 
 ## Two-bone reach to `target`, the joint bending toward `pole`.

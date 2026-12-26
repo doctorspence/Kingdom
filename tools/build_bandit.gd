@@ -74,7 +74,7 @@ func _run() -> void:
 				var opts := {"dust": true, "scars": true, "marks": phase, "glow": true}
 				missing = _paint(m, atlas, "bandit_" + name_ + ("_stone" if phase == 2 else ""), false, o.colors, o.patches, opts) or missing
 		else:
-			missing = _paint(m, atlas, "bandit_" + name_, false, o.colors, o.patches) or missing
+			missing = _paint(m, atlas, "bandit_" + name_, false, o.colors, o.patches, {"blood": o.get("blood", false)}) or missing
 	var gear = null
 	if only.is_empty() or "gear" in only:
 		gear = Mesh_.new()

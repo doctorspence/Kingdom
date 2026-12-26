@@ -234,6 +234,19 @@ static func _line(p: Vector3, a: Vector2, b: Vector2, width: float) -> float:
 	return smoothstep(width, width * 0.35, q.distance_to(a + ab * t))
 
 
+## Blood thrown up over the boots and shins from the block: thick on the feet, breaking into
+## drops up the leg and gone by mid-thigh. Heavier in front; dried dark, wetter in the middle.
+static func _blood(col: Color, p: Vector3, nz: _Noise) -> Color:
+	var up := smoothstep(0.05, 0.80, p.y)
+	var front := smoothstep(-0.12, 0.10, p.z) * 0.14
+	var splash := nz.blob(p, 0.050, 211.0) - lerpf(0.34, 0.95, up) + front
+	var drops := nz.blob(p, 0.014, 223.0) - lerpf(0.50, 0.74, up) + front
+	var runs := nz.blob(Vector3(p.x, p.y * 0.16, p.z), 0.013, 227.0) - lerpf(0.54, 0.90, up) + front
+	var wet := maxf(splash, maxf(drops, runs))
+	col = _mix(col, Color(0.150, 0.014, 0.010), smoothstep(0.0, 0.07, wet) * 0.92)
+	return _mix(col, Color(0.250, 0.016, 0.011), smoothstep(0.14, 0.36, wet) * 0.8)
+
+
 ## 0..1: how strongly one of the black veins under Harl's skin runs through the point p.
 static func _vein(name_: String, p: Vector3, nz: _Noise, opts: Dictionary) -> float:
 	var spread: int = opts.get("marks", 0)
@@ -535,6 +548,8 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 		col.v = minf(col.v * 1.14, 1.0)
 	elif family in ["hair", "skin", "face"]:
 		col.s = minf(col.s * 1.12, 1.0)
+	if opts.get("blood", false) and (name_.begins_with("boot") or name_ == "trousers"):
+		col = _blood(col, p, nz)
 	# painted light, strong enough that the model looks lit even in flat light: warm from above and
 	# in front, cool and dark underneath, a bright top on every upward face, deep shadow where layers meet
 	var lit := clampf(n.y * 0.62 + n.z * 0.22 + n.x * 0.08 + 0.50, 0.0, 1.0)

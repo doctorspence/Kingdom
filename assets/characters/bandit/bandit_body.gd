@@ -116,7 +116,7 @@ static func build(m, o: Dictionary) -> void:
 			_muscle_arm(m, s)
 		else:
 			_arm(m, s)
-		_hand(m, s)
+		_hand(m, s, 1.18 if o.get("muscle", false) else 1.0)
 	m.group = "Head"
 	_head(m)
 	_face(m, o.mask)
@@ -262,7 +262,7 @@ static func _arm(m, s: float) -> void:
 	m.loft("skin", rings, Shape.arm_weights)
 
 
-static func _hand(m, s: float) -> void:
+static func _hand(m, s: float, finger_width := 1.0) -> void:
 	var hand: String = Shape.sided("hand", s)
 	# palm: [|x|, y, centre z, half thickness, half width]
 	var rows := [
@@ -292,7 +292,7 @@ static func _hand(m, s: float) -> void:
 		var wide := [0.0135, 0.0130, 0.0118, 0.0090]
 		var frings := []
 		for i in 4:
-			frings.append(Shape.arm_ring(s, j[i], 1.445 - i * 0.002, z, thick[i], wide[i], 4, 3.2))
+			frings.append(Shape.arm_ring(s, j[i], 1.445 - i * 0.002, z, thick[i], wide[i] * finger_width, 4, 3.2))
 		var ws := [{hand: 0.5, b1: 0.5}, {b1: 0.45, b2: 0.55}, {b2: 0.45, b3: 0.55}, {b3: 1.0}]
 		m.loft("finger", frings, ws, {"cap_end": true})
 	# thumb

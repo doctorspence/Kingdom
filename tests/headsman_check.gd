@@ -42,6 +42,13 @@ func _run() -> void:
 	await _secs(2.0)
 	var model: Node = him.get(&"model")
 	_ok(not model.carried_axe().visible, "calm: he leans on the planted axe")
+	# through a few breaths, not just one moment
+	var worst := {"l": 0.0, "r": 0.0}
+	for i in 30:
+		await _secs(0.1)
+		for s in worst:
+			worst[s] = maxf(worst[s], model.get(&"_hold").miss[s])
+	_ok(maxf(worst.l, worst.r) < 0.01, "both hands are round the haft (off by %.3f, %.3f)" % [worst.l, worst.r])
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)

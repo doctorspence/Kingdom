@@ -14,6 +14,11 @@ func _ready() -> void:
 	super._ready()
 	if _skeleton == null:
 		return
+	for n in _skeleton.get_children():
+		if n is GripPose:
+			n.grip_radius = 0.018   # fingers pressed hard round the haft, thumb locked over it
+			n.thumb_path = [Vector3(0.050, 0.062, 0.040), Vector3(0.076, 0.092, 0.040), Vector3(0.082, 0.132, 0.034)]
+			n.setup(_skeleton, self)
 	_hold = Hold.new()
 	_hold.name = "AxeHold"
 	_hold.model = self

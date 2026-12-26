@@ -96,19 +96,19 @@ static func headsman_axe(m) -> void:
 	# the haft, rounded off at both ends
 	var top := EXE_BUTT + 1427 * EXE_SCALE
 	var rings := []
-	for r in [[EXE_BUTT, 0.020], [EXE_BUTT + 0.012, 0.032], [0.200, 0.032], [0.800, 0.035], [top - 0.014, 0.037], [top, 0.027]]:
-		rings.append(Mesh_.ring(Vector3(0, r[0], 0), Vector3.RIGHT, Vector3.BACK, r[1], r[1] * 0.90, 9))
+	for r in [[EXE_BUTT, 0.016], [EXE_BUTT + 0.010, 0.024], [0.200, 0.0235], [0.800, 0.026], [top - 0.012, 0.028], [top, 0.020]]:
+		rings.append(Mesh_.ring(Vector3(0, r[0], 0), Vector3.RIGHT, Vector3.BACK, r[1], r[1] * 0.95, 10))
 	m.loft("axe_haft", rings, none, {"cap_start": true, "cap_end": true})
 	# the socket, cut on a slant below, longer at the back; two rivets behind
-	var low := Mesh_.ring(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, 0.040, 0.037, 12)
-	var high := Mesh_.ring(Vector3(0, EXE_BUTT + 1332 * EXE_SCALE, 0), Vector3.RIGHT, Vector3.BACK, 0.041, 0.038, 12)
+	var low := Mesh_.ring(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, 0.031, 0.030, 12)
+	var high := Mesh_.ring(Vector3(0, EXE_BUTT + 1332 * EXE_SCALE, 0), Vector3.RIGHT, Vector3.BACK, 0.032, 0.031, 12)
 	for k in low.size():
-		low[k].y = EXE_BUTT + lerpf(1120.0, 1218.0, (low[k].x + 0.040) / 0.080) * EXE_SCALE
+		low[k].y = EXE_BUTT + lerpf(1120.0, 1218.0, (low[k].x + 0.031) / 0.062) * EXE_SCALE
 	m.loft("axe_steel", [low, high], none, {"cap_start": true, "cap_end": true})
 	for up in [1287, 1176]:
-		m.box("axe_rivet", at.call([-41, up]), Vector3(0.010, 0.012, 0.012), none)
+		m.box("axe_rivet", at.call([-32, up]), Vector3(0.010, 0.012, 0.012), none)
 	# the neck between socket and blade
-	m.box("axe_steel", at.call([58, 1274]), Vector3(0.052, 0.112, 0.030), none)
+	m.box("axe_steel", at.call([54, 1274]), Vector3(0.060, 0.112, 0.026), none)
 	# the blade: a flat body from its hollow back to the bevel, then the ground edge
 	var backs := _smooth_line(EXE_BACK, [4, 5])
 	var edges := _smooth_line(EXE_EDGE, [])

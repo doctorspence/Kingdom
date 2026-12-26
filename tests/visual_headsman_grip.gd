@@ -67,6 +67,10 @@ func _run() -> void:
 	await _shot(out, "rest_hands")
 	cam.look_at_from_position(Vector3(-1.2, 1.5, 0.8), Vector3(-0.05, 1.2, 0.25))
 	await _shot(out, "rest_hands_side")
+	cam.fov = 26
+	cam.look_at_from_position(Vector3(0.7, 0.8, 2.6), Vector3(0.0, 0.42, 0))
+	await _shot(out, "legs")
+	cam.fov = 34
 	var n := 0
 	for a: AttackData in data.attacks:
 		for t: float in [a.windup_until, a.hit_start, a.hit_end]:

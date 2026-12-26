@@ -25,6 +25,11 @@ const SPEED := 10.0
 
 const FINGERS := ["index", "middle", "ring", "pinky"]
 
+## This body's own handle size and thumb places (a big fist on a long haft closes tighter).
+## Set before setup().
+var grip_radius := GRIP_RADIUS
+var thumb_path: Array = THUMB_PATH
+
 var _model: Node3D
 ## side -> {hand, mirror, fingers: [[bone, bone, bone]], angles: [[a, a, a]], thumb: [bone x 4], weight}
 var _hands := {}
@@ -52,7 +57,7 @@ func setup(skeleton: Skeleton3D, model: Node3D) -> bool:
 				var p: Vector3 = to_hand * skeleton.get_bone_global_rest(b).origin
 				pts.append(Vector2(p.x, p.y))
 			fingers.append(chain.slice(0, 3))
-			angles.append(_wrap(pts, grip, GRIP_RADIUS + FINGER_HALF, mirror))
+			angles.append(_wrap(pts, grip, grip_radius + FINGER_HALF, mirror))
 		var thumb: Array = []
 		for j in ["_01_", "_02_", "_03_", "_04_leaf_"]:
 			var tb := skeleton.find_bone("thumb" + j + side)
@@ -107,7 +112,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var hand_pose := skeleton.get_bone_global_pose(h.hand)
 		var thumb: Array = h.thumb
 		for j in 3:
-			var t: Vector3 = THUMB_PATH[j]
+			var t: Vector3 = thumb_path[j]
 			var target := hand_pose * Vector3(t.x * h.mirror, t.y, t.z)
 			_aim(skeleton, thumb[j], thumb[j + 1], target, smooth)
 

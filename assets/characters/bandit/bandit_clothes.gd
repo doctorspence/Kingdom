@@ -807,19 +807,19 @@ static func _rope_belt(m) -> void:
 	for k in n:
 		var a := TAU * k / n
 		var b := TAU * (k + 1) / n
-		for y in [1.055, 1.090]:
-			m.bar("rope", Vector3(sin(a) * 0.180, y, -0.004 + cos(a) * 0.140), Vector3(sin(b) * 0.180, y, -0.004 + cos(b) * 0.140),
-					0.026, 0.026, Vector3.UP, w)
+		for y in [1.064, 1.081]:
+			m.bar("rope", Vector3(sin(a) * 0.175, y, -0.004 + cos(a) * 0.135), Vector3(sin(b) * 0.175, y, -0.004 + cos(b) * 0.135),
+					0.015, 0.015, Vector3.UP, w)
 	for x in [0.05, 0.085]:
-		m.bar("rope", Vector3(x, 1.06, 0.145), Vector3(x + 0.02, 0.74 + x, 0.175), 0.022, 0.022, Vector3.BACK, {"pelvis": 1.0})
+		m.bar("rope", Vector3(x + 0.006, 1.06, 0.145), Vector3(x + 0.02, 0.74 + x, 0.175), 0.013, 0.013, Vector3.BACK, {"pelvis": 1.0})
 	var knot := Vector3(0.062, 1.068, 0.150)
 	var lump := []
-	for r in [[0.040, 0.016], [0.022, 0.036], [0.0, 0.030], [-0.022, 0.037], [-0.040, 0.016]]:
+	for r in [[0.025, 0.010], [0.014, 0.022], [0.0, 0.018], [-0.014, 0.023], [-0.025, 0.010]]:
 		lump.append(Mesh_.ring(knot + Vector3(0, r[0], 0), Vector3.RIGHT, Vector3.BACK, r[1] * 1.15, r[1] * 0.8, 7))
 	m.loft("rope", lump, {"pelvis": 0.6, "spine_02": 0.4}, {"cap_start": true, "cap_end": true})
 	for end in [[0.05, 0.74], [0.11, 0.80]]:
 		var low := Vector3(end[0], end[1], 0.185)
-		m.bar("rope", low, low + Vector3(0, -0.050, 0), 0.034, 0.030, Vector3.BACK, {"pelvis": 1.0})
+		m.bar("rope", low, low + Vector3(0, -0.050, 0), 0.021, 0.019, Vector3.BACK, {"pelvis": 1.0})
 
 
 ## A sleeve ripped off at the shoulder: only the torn armhole is left, its frayed tongues lying
