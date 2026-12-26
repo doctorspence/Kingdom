@@ -274,6 +274,11 @@ func start_connection() -> void:
 
 ## Leave the game and go back to the main menu.
 func leave(reason := "") -> void:
+	# Save the host's world first: once the scene is torn down its zones, sky and player are gone,
+	# and the mode and zone below are reset. (Guests and checks never write a world: save_world.)
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	if session:
+		session.call(&"save_world")
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -390,7 +395,7 @@ func _fail(reason: String) -> void:
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) == OK:
+	if cfg.load(settings_path) == OK:
 		player_name = cfg.get_value("player", "name", player_name)
 		join_address = cfg.get_value("network", "last_address", join_address)
 		world_name = cfg.get_value("network", "world_name", world_name)
@@ -399,18 +404,20 @@ func _load_settings() -> void:
 
 ## Automated checks turn this off so they don't overwrite your name and address.
 var save_settings_enabled := true
+## Checks that need real saving point this at a throw-away file.
+var settings_path := SETTINGS_PATH
 
 
 func _save_settings() -> void:
 	if not save_settings_enabled:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
+	cfg.load(settings_path)
 	cfg.set_value("player", "name", player_name)
 	cfg.set_value("player", "character", character)
 	cfg.set_value("network", "last_address", join_address)
 	cfg.set_value("network", "world_name", world_name)
-	cfg.save(SETTINGS_PATH)
+	cfg.save(settings_path)
 
 
 ## Testing helpers: "--host" / "--join=ADDRESS" / "--name=NAME" after "--".

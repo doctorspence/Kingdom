@@ -1360,11 +1360,6 @@ func _autosave() -> void:
 	save_character()
 	if is_inside_tree():
 		get_tree().create_timer(AUTOSAVE_INTERVAL, false).timeout.connect(_autosave)
-		var explore_timer := Timer.new()
-		explore_timer.wait_time = 0.5
-		explore_timer.autostart = true
-		explore_timer.timeout.connect(_explore)
-		add_child(explore_timer)
 
 
 func _exit_tree() -> void:

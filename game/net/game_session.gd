@@ -197,7 +197,17 @@ func _saves_world() -> bool:
 func save_world() -> void:
 	if not multiplayer.is_server() or Net.mode == Net.Mode.JOIN or not _saves_world():
 		return
+	# While the world is being taken down the sky and the host's player may already be gone: a save
+	# now would write an empty time and a wrong zone over the good one. Skip it.
+	if _day_night() == null or get_tree().get_first_node_in_group(&"local_player") == null:
+		return
 	SaveSystem.save_world(world_data())
+
+
+## The window is being closed: save while everything is still in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_world()
 
 
 func _exit_tree() -> void:

@@ -46,7 +46,7 @@ func save() -> void:
 	if not Net.save_settings_enabled:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(Net.SETTINGS_PATH)
+	cfg.load(Net.settings_path)
 	cfg.set_value("gameplay", "damage_numbers", CombatFx.show_damage_numbers)
 	cfg.set_value("gameplay", "enemy_health_bars", CombatFx.show_enemy_health_bars)
 	cfg.set_value("gameplay", "gore", CombatFx.gore)
@@ -60,12 +60,12 @@ func save() -> void:
 		var changed_from_default := encode_all(_kbm_events(entry[0])) != encode_all(_defaults[entry[0]])
 		if changed_from_default:
 			cfg.set_value("controls", entry[0], encode_all(_kbm_events(entry[0])))
-	cfg.save(Net.SETTINGS_PATH)
+	cfg.save(Net.settings_path)
 
 
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(Net.SETTINGS_PATH) != OK:
+	if cfg.load(Net.settings_path) != OK:
 		return
 	CombatFx.show_damage_numbers = bool(cfg.get_value("gameplay", "damage_numbers", true))
 	CombatFx.show_enemy_health_bars = bool(cfg.get_value("gameplay", "enemy_health_bars", true))
