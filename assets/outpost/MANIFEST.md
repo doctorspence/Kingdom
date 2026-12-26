@@ -75,7 +75,7 @@
 | ST01 | Timber stable | ✅ | = B03 |
 | ST02 | Stall partitions | ✅ | built into B03 |
 | ST03 | Stable doors | ✅ | `ST03_stable_doors.scn` |
-| ST04 | Rectangular hay bales | ✅ | `ST04_rectangular_hay_bales.scn` |
+| ST04 | Hay trusses (rope-bound, `stable/hay.gd`) | ✅ | `ST04_rectangular_hay_bales.scn` |
 | ST05 | Loose hay piles | ✅ | `ST05_loose_hay_piles.scn` |
 | ST06 | Hay rack | ✅ | `ST06_hay_rack.scn` |
 | ST07 | Wooden feeding trough | ✅ | `ST07_wooden_feeding_trough.scn` |
@@ -97,6 +97,8 @@
 | ST23 | Wheelbarrow | ✅ | `ST23_wheelbarrow.scn` |
 | ST24 | Stable lantern | ✅ | = CP17 |
 | ST25 | Grooming equipment | ✅ | `ST25_grooming_equipment.scn` |
+| ST26 | Big hay truss stack | ✅ | `ST26_hay_truss_stack.scn` |
+| ST27 | Haycock | ✅ | `ST27_haycock.scn` |
 
 ## E. Market props (`market/`, 24 of 24 built)
 

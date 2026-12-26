@@ -89,7 +89,7 @@ static func entries() -> Array:
 			["ST14_stable_gate", STB.stable_gate], ["ST15_saddle_rack", STB.saddle_rack], ["ST16_saddle", STB.saddle],
 			["ST17_horse_blankets", STB.horse_blankets], ["ST18_bridles_and_reins", STB.bridles], ["ST20_farrier_tool_box", STB.farrier_tools],
 			["ST21_manure_pile", STB.manure_pile], ["ST22_manure_cart", STB.manure_cart], ["ST23_wheelbarrow", STB.wheelbarrow],
-			["ST25_grooming_equipment", STB.grooming]]:
+			["ST25_grooming_equipment", STB.grooming], ["ST26_hay_truss_stack", STB.hay_stack], ["ST27_haycock", STB.haycock]]:
 		e.append(["stable", it[0], it[1]])
 	for it in [["IN03_outdoor_bench", INN.outdoor_bench], ["IN04_outdoor_table", INN.outdoor_table], ["IN05_dining_table", INN.dining_table],
 			["IN06_wooden_stools", INN.stools], ["IN08_ale_barrels", INN.ale_barrels], ["IN09_wooden_mugs", INN.mugs],

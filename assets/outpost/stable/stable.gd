@@ -7,6 +7,7 @@ const HK := preload("res://assets/hideout/Materials/kit.gd")
 const K := preload("res://assets/outpost/materials/outpost_kit.gd")
 const MK := preload("res://assets/outpost/market/market.gd")
 const CR := preload("res://assets/outpost/carpenter/carpenter.gd")
+const HAY := preload("res://assets/outpost/stable/hay.gd")
 
 
 static func manure() -> Material: return K.goods("manure", Color(0.24, 0.17, 0.1), 0.9)
@@ -37,23 +38,55 @@ static func stable_doors() -> Node3D:
 	return K.asset("ST03_stable_doors", b, [["box", Vector3(0, 0.62, 0), Vector3(1.44, 1.24, 0.14)]])
 
 
-## ST04: rectangular hay bales, stacked three and one.
+## Where the trusses of a stack rest: [x, level, z, yaw]. Every one above level 0 lies across two below it.
+static func _stack(b: HK.MB, trusses: Array, seed_: int) -> void:
+	for i in trusses.size():
+		var t: Array = trusses[i]
+		# An upper truss presses a little into the ones that carry it, so no daylight shows between them.
+		var y: float = HAY.HALF.y - 0.015 + int(t[1]) * (HAY.HALF.y * 2.0 - 0.045)
+		HAY.truss(b, Transform3D(Basis(Vector3.UP, t[3]), Vector3(t[0], y, t[2])), seed_ + i)
+
+
+## ST04: hay trusses, two with a third across them and one more dropped beside.
 static func hay_bales() -> Node3D:
 	var b := HK.MB.new(704)
-	var bales := [Vector3(-0.32, 0.22, 0), Vector3(0.32, 0.22, 0.04), Vector3(0, 0.66, 0.02), Vector3(0.95, 0.22, 0.5)]
-	for i in bales.size():
-		b.box(K.straw(), bales[i], Vector3(0.6, 0.44, 0.95), Basis(Vector3.UP, 0.08 * (i - 1.5)), 0.03)
-		for dz in [-0.25, 0.25]:
-			K.ring(b, K.rope(), bales[i] + Vector3(0, 0, dz), Vector3(0, 0, 1), 0.36, 0.006, 4, 3)
+	_stack(b, [[-0.3, 0, 0.0, 0.03], [0.3, 0, 0.03, -0.05], [0.02, 1, -0.01, 0.1], [1.03, 0, 0.3, 0.5]], 7040)
+	HAY.litter(b, Vector3(0.25, 0, 0.1), Vector2(1.25, 0.95), 130, 7049)
 	return K.asset("ST04_rectangular_hay_bales", b, [["box", Vector3(0.2, 0.44, 0.2), Vector3(1.6, 0.88, 1.4)]])
+
+
+## ST26: the big stack: three trusses, two on them, one on top, and one leaning in at the end.
+static func hay_stack() -> Node3D:
+	var b := HK.MB.new(726)
+	_stack(b, [[-0.61, 0, 0.0, 0.04], [0.0, 0, 0.03, -0.02], [0.61, 0, -0.02, -0.06],
+		[-0.31, 1, 0.01, -0.07], [0.31, 1, -0.01, 0.05], [0.02, 2, 0.0, 0.14]], 7260)
+	HAY.truss(b, Transform3D(Basis(Vector3.UP, 1.3), Vector3(0.45, HAY.HALF.y - 0.015, 0.86)), 7267)
+	HAY.litter(b, Vector3(0.1, 0, 0.3), Vector2(1.5, 1.3), 180, 7269)
+	return K.asset("ST26_hay_truss_stack", b, [["box", Vector3(0, 0.6, 0), Vector3(1.82, 1.2, 0.96)]])
 
 
 ## ST05: loose hay piles.
 static func hay_piles() -> Node3D:
 	var b := HK.MB.new(705)
-	b.blob(K.straw(), Vector3(0, 0, 0), Vector3(0.7, 0.4, 0.55), 705, 0.35, 2.0, 6, 12, Basis(), false, 0.0)
-	b.blob(K.straw(), Vector3(0.7, 0, 0.3), Vector3(0.4, 0.22, 0.35), 706, 0.35, 2.0, 5, 10, Basis(), false, 0.0)
+	var mound := [Vector2(1.0, 0.0), Vector2(0.93, 0.28), Vector2(0.74, 0.58), Vector2(0.45, 0.84), Vector2(0.18, 0.97), Vector2(0.0, 1.0)]
+	HAY.heap(b, Vector3.ZERO, Vector3(0.68, 0.42, 0.55), mound, 705, 420, 0.3, 0.1)
+	HAY.heap(b, Vector3(0.68, 0, 0.3), Vector3(0.4, 0.23, 0.35), mound, 706, 170, 0.3, 0.1)
+	HAY.litter(b, Vector3(0.25, 0, 0.1), Vector2(1.25, 0.95), 120, 7059)
 	return K.asset("ST05_loose_hay_piles", b, [])
+
+
+## ST27: a haycock: a waist-high cone of loose hay raked up to shed the rain, bound under its tuft.
+static func haycock() -> Node3D:
+	var b := HK.MB.new(727)
+	var shape := [Vector2(0.92, 0.0), Vector2(1.0, 0.2), Vector2(0.9, 0.42), Vector2(0.68, 0.63), Vector2(0.4, 0.82), Vector2(0.17, 0.93), Vector2(0.1, 1.0), Vector2(0.0, 1.03)]
+	HAY.heap(b, Vector3.ZERO, Vector3(0.72, 1.25, 0.72), shape, 727, 800, 0.85, 0.22)
+	K.ring(b, HAY.twine(), Vector3(0, 1.17, 0), Vector3.UP, 0.115, 0.016, 14, 4)
+	for i in 70:
+		var a := b.rng.randf() * TAU
+		var from := Vector3(cos(a) * 0.05, 1.2, sin(a) * 0.05)
+		HAY.blade(b, HAY.stalk(i % 2), from, from + Vector3(cos(a) * b.rng.randf_range(0.04, 0.16), b.rng.randf_range(0.08, 0.24), sin(a) * b.rng.randf_range(0.04, 0.16)), 0.009, Vector3(cos(a), 0.3, sin(a)).normalized())
+	HAY.litter(b, Vector3.ZERO, Vector2(1.05, 1.05), 110, 7279)
+	return K.asset("ST27_haycock", b, [["cyl", Vector3(0, 0.55, 0), 0.6, 1.1]])
 
 
 ## ST06: hay rack: a slatted rack on a wall bracket, full of hay. Origin: on the wall, facing +Z.
@@ -65,7 +98,14 @@ static func hay_rack() -> Node3D:
 	for i in 12:
 		var x := -0.72 + i * 0.13
 		b.box(oak, Vector3(x, 1.3, 0.2), Vector3(0.03, 0.66, 0.03), Basis(Vector3(1, 0, 0), 0.45), 0.0)
-	b.blob(K.straw(), Vector3(0, 1.35, 0.2), Vector3(0.75, 0.3, 0.16), 707, 0.4, 2.2, 5, 10)
+	# Forkfuls pushed down between the rails, stalks hanging out through the slats.
+	var clump := [Vector2(0.45, -1.0), Vector2(0.78, -0.7), Vector2(0.97, -0.15), Vector2(1.0, 0.35), Vector2(0.75, 0.75), Vector2(0.0, 1.0)]
+	HAY.heap(b, Vector3(0, 1.34, 0.19), Vector3(0.68, 0.23, 0.12), clump, 707, 260, 0.6)
+	for s in 200:
+		var from := Vector3(b.rng.randf_range(-0.64, 0.64), b.rng.randf_range(1.12, 1.54), b.rng.randf_range(0.2, 0.33))
+		var to := from + Vector3(b.rng.randf_range(-0.09, 0.09), b.rng.randf_range(-0.22, 0.04), b.rng.randf_range(0.02, 0.11))
+		HAY.blade(b, HAY.stalk(s % 2), from, to, 0.008, Vector3(0, 0.3, 1).normalized())
+	HAY.litter(b, Vector3(0, 0, 0.35), Vector2(0.75, 0.35), 45, 7079)
 	return K.asset("ST06_hay_rack", b, [])
 
 

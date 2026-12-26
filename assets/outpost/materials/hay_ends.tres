@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/hay_end.png" id="1_quh7f"]
+
+[resource]
+resource_name = "hay_ends"
+albedo_color = Color(0.96, 0.92, 0.82, 1)
+albedo_texture = ExtResource("1_quh7f")
+metallic_specular = 0.03
+uv1_scale = Vector3(2.5, 2.5, 1)
+texture_filter = 5

@@ -12,6 +12,7 @@ const SIZE := 1.3
 
 const HK := preload("res://assets/hideout/Materials/kit.gd")
 const K := preload("res://assets/outpost/materials/outpost_kit.gd")
+const HAY := preload("res://assets/outpost/stable/hay.gd")
 
 
 # ---------------------------------------------------------------- timber-framed walls
@@ -627,16 +628,29 @@ static func stable(k := SIZE) -> Node3D:
 		b.box(oak, Vector3(x, 0.8, -0.6), Vector3(0.06, 1.6, hz * 2.0 - 1.2), Basis(), 0.004)
 		b.box(oak, Vector3(x, 1.0, hz - 0.5), Vector3(0.14, 2.0, 0.14), Basis(), 0.004)
 		cols.append(["box", Vector3(x, 0.8, -0.6), Vector3(0.08, 1.6, hz * 2.0 - 1.2)])
-	# Hay rack along the back wall and hay on the floor.
-	b.box(oak, Vector3(0, 1.5, -hz + 0.35), Vector3(hx * 2.0 - 0.4, 0.06, 0.06), Basis(), 0.003)
-	for i in 30:
-		var x := -hx + 0.3 + i * (hx * 2.0 - 0.6) / 29.0
-		b.box(oak, Vector3(x, 1.25, -hz + 0.22), Vector3(0.03, 0.55, 0.03), Basis(Vector3(1, 0, 0), 0.4), 0.0)
-	var hay := HK.plain(Color(0.55, 0.45, 0.24), 1.0)
+	# Hay rack along the back wall (a slatted V: low rail at the wall, top rail out from it) and hay on the floor.
+	var rx := hx - 0.2
+	for rail: Vector2 in [Vector2(1.0, 0.13), Vector2(1.55, 0.5)]:
+		b.cyl(oak, Vector3(-rx, rail.x, -hz + rail.y), Vector3(rx, rail.x, -hz + rail.y), 0.04, 0.04, 6, 0.06)
+	for x in [-rx, -hx / 3.0, hx / 3.0, rx]:
+		b.box(oak, Vector3(x, 1.55, -hz + 0.28), Vector3(0.07, 0.07, 0.48), Basis(), 0.004)
+	for i in 34:
+		var x := -rx + 0.1 + i * (rx * 2.0 - 0.2) / 33.0
+		b.cyl(oak, Vector3(x, 0.98, -hz + 0.12), Vector3(x + b.rng.randf_range(-0.02, 0.02), 1.57, -hz + 0.51), 0.019, 0.017, 5, 0.1)
+	var forkful := [Vector2(0.3, -1.0), Vector2(0.6, -0.55), Vector2(0.9, 0.0), Vector2(1.0, 0.4), Vector2(0.7, 0.82), Vector2(0.0, 1.0)]
+	var bedding := [Vector2(1.0, 0.0), Vector2(0.85, 0.5), Vector2(0.55, 0.85), Vector2(0.0, 1.0)]
 	for i in 3:
 		var x := (i - 1) * hx * 2.0 / 3.0
-		b.blob(hay, Vector3(x, 1.3, -hz + 0.28), Vector3(1.1, 0.3, 0.22), 30 + i, 0.45, 2.5, 5, 10)
-		b.blob(hay, Vector3(x + 0.3, 0.05, -0.5), Vector3(0.9, 0.08, 0.7), 40 + i, 0.4, 2.0, 4, 8, Basis(), false, 0.3)
+		for f in 4:  # uneven forkfuls, the fullest standing proud of the top rail
+			var tall := b.rng.randf_range(0.24, 0.36)
+			HAY.heap(b, Vector3(x - 0.72 + f * 0.48 + b.rng.randf_range(-0.07, 0.07), 1.1 + tall, -hz + 0.22),
+				Vector3(b.rng.randf_range(0.3, 0.44), tall, 0.13), forkful, 30 + i * 4 + f, 110, 0.55)
+		for s in 130:
+			var y := b.rng.randf_range(1.02, 1.5)
+			var from := Vector3(x + b.rng.randf_range(-0.95, 0.95), y, -hz + lerpf(0.14, 0.46, (y - 1.0) / 0.55))
+			HAY.blade(b, HAY.stalk(s % 2), from, from + Vector3(b.rng.randf_range(-0.09, 0.09), b.rng.randf_range(-0.22, 0.03), b.rng.randf_range(0.03, 0.14)), 0.008, Vector3(0, 0.3, 1).normalized())
+		HAY.heap(b, Vector3(x + 0.3, 0.0, -0.9), Vector3(0.75, 0.14, 0.6), bedding, 40 + i, 160, 0.2)
+		HAY.litter(b, Vector3(x + 0.1, 0.01, -0.5), Vector2(1.25, 1.3), 130, 50 + i)
 	b.box(K.earth_floor(), Vector3(0, -0.04, 0), Vector3(hx * 2.0, 0.1, hz * 2.0))
 	_shingle_roof(b, hx, hz, eave + 0.16, 30.0, cols, 0.5, 0.35)
 	# Boarded gable ends under the roof.

@@ -31,6 +31,9 @@ static func all() -> Dictionary:
 		"warning_board": [256, 320, warning_board],
 		"daub": [256, 256, daub],
 		"thatch": [256, 256, thatch],
+		"hay": [512, 512, hay],
+		"hay_n": [512, 512, hay_n],
+		"hay_end": [256, 256, hay_end],
 		"earth_floor": [256, 256, earth_floor],
 		"inn_sign": [256, 320, inn_sign],
 		"wicker": [256, 256, wicker],
@@ -409,6 +412,74 @@ static func thatch(u: float, v: float, x: int, y: int, w: int, h: int) -> Color:
 	c = _mix(c, Color(0.3, 0.29, 0.25), smoothstep(0.5, 0.8, fbm(u, v, 3, 2, 1502)) * 0.45)
 	c = _mix(c, Color(0.25, 0.3, 0.16), smoothstep(0.66, 0.82, fbm(u, v, 4, 4, 1503)) * 0.55)
 	return c
+
+
+## Hay is drawn stalk by stalk into a canvas once, then read back pixel by pixel.
+static var _strands := {}
+
+const HAY_COLORS := [Color(0.60, 0.50, 0.29), Color(0.73, 0.65, 0.44), Color(0.46, 0.35, 0.19), Color(0.46, 0.44, 0.24), Color(0.53, 0.48, 0.36)]
+
+
+## `count` stalks on a size x size tile that wraps: {col, h}. long/wide in pixels, `spread` = how far from
+## lying along U (radians).
+static func _strand_canvas(key: String, size: int, count: int, long: Vector2, wide: Vector2, spread: float, under := Color(0.16, 0.12, 0.07)) -> Dictionary:
+	if _strands.has(key):
+		return _strands[key]
+	var col := PackedColorArray()
+	var h := PackedFloat32Array()
+	col.resize(size * size)
+	h.resize(size * size)
+	col.fill(under)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1801
+	for i in count:
+		var layer := float(i) / count
+		var p := Vector2(rng.randf() * size, rng.randf() * size)
+		var ang := rng.randf_range(-spread, spread) * (1.0 if rng.randf() < 0.85 else 2.6)
+		var bend := rng.randf_range(-0.012, 0.012)
+		var n := int(rng.randf_range(long.x, long.y))
+		var w := rng.randf_range(wide.x, wide.y)
+		var base: Color = HAY_COLORS[rng.randi() % HAY_COLORS.size()]
+		var lit := rng.randf_range(0.82, 1.12) * lerpf(0.6, 1.05, layer)
+		for s in n:
+			var across := Vector2(-sin(ang), cos(ang))
+			var taper := w * (1.0 - 0.6 * pow(absf(2.0 * s / n - 1.0), 3.0))
+			var steps := maxi(1, int(taper))
+			for k in steps + 1:
+				var f := float(k) / steps * 2.0 - 1.0  # -1 one edge, 1 the other
+				var q := p + across * f * taper * 0.5
+				var at := posmod(int(q.y), size) * size + posmod(int(q.x), size)
+				var round_ := 1.0 - f * f
+				col[at] = _shade(base, lit * (0.72 + 0.36 * round_))
+				h[at] = layer * 0.7 + round_ * 0.3
+			p += Vector2.from_angle(ang)
+			ang += bend
+	_strands[key] = {"col": col, "h": h}
+	return _strands[key]
+
+
+## Hay, 0.6 m tile, stalks lying mostly along U.
+static func hay(u: float, v: float, x: int, y: int, w: int, h: int) -> Color:
+	var cv := _strand_canvas("hay", w, 5600, Vector2(36, 130), Vector2(2.2, 4.6), 0.3)
+	var c: Color = cv.col[y * w + x]
+	return _shade(c, 0.86 + 0.28 * fbm(u, v, 5, 5, 1802, 3))
+
+
+## The normal map that goes with hay (OpenGL, +Y up).
+static func hay_n(u: float, v: float, x: int, y: int, w: int, h: int) -> Color:
+	var cv := _strand_canvas("hay", w, 5600, Vector2(36, 130), Vector2(2.2, 4.6), 0.3)
+	var hh: PackedFloat32Array = cv.h
+	var dx := hh[y * w + posmod(x + 1, w)] - hh[y * w + posmod(x - 1, w)]
+	var dy := hh[posmod(y + 1, h) * w + x] - hh[posmod(y - 1, h) * w + x]
+	var n := Vector3(-dx * 2.2, dy * 2.2, 1.0).normalized()
+	return Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5)
+
+
+## The cut face of a truss, 0.4 m tile: short stubs of stalk seen nearly end on.
+static func hay_end(u: float, v: float, x: int, y: int, w: int, h: int) -> Color:
+	var cv := _strand_canvas("hay_end", w, 3200, Vector2(6, 30), Vector2(1.6, 3.6), PI, Color(0.36, 0.29, 0.16))
+	var c: Color = cv.col[y * w + x]
+	return _shade(c, 0.85 + 0.3 * fbm(u, v, 4, 4, 1803, 3))
 
 
 ## Packed earth floor, 2 m tile, scattered with straw.

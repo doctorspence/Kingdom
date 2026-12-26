@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/rope.png" id="1_qdwhx"]
+
+[resource]
+resource_name = "hay_twine"
+albedo_color = Color(0.4, 0.33, 0.24, 1)
+albedo_texture = ExtResource("1_qdwhx")
+metallic_specular = 0.08
+uv1_scale = Vector3(5, 1, 1)
+texture_filter = 5
