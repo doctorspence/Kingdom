@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/leaded_glass.gdshader" id="1_glass"]
+
+[resource]
+resource_name = "leaded_bright"
+render_priority = 0
+shader = ExtResource("1_glass")
+shader_parameter/glow = 1.2

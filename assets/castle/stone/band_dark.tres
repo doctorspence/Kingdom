@@ -16,4 +16,5 @@ shader_parameter/tile = 2.0
 shader_parameter/tint = Color(0.82, 0.82, 0.79, 1)
 shader_parameter/moss = 0.8
 shader_parameter/by_uv = false
+shader_parameter/flat_from = 0.75
 shader_parameter/joints = 1.0

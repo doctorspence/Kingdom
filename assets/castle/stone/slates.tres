@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/castle_stone.gdshader" id="1_03fsw"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_macro.png" id="2_iyumh"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_slates.png" id="3_5rfon"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_slates_n.png" id="4_vlmk2"]
+
+[resource]
+resource_name = "slates"
+render_priority = 0
+shader = ExtResource("1_03fsw")
+shader_parameter/stone = ExtResource("3_5rfon")
+shader_parameter/stone_n = ExtResource("4_vlmk2")
+shader_parameter/macro = ExtResource("2_iyumh")
+shader_parameter/tile = 4.0
+shader_parameter/tint = Color(1.1, 1.1, 1.1, 1)
+shader_parameter/moss = 0.9
+shader_parameter/by_uv = false
+shader_parameter/flat_from = 0.97
+shader_parameter/joints = 0.0

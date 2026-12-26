@@ -14,7 +14,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
-  The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 16 m more bare land is gone between Highcrown's
+  The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's
   back wall and the swamp, and the Mire's track runs past the lanterns and boundary stones straight into the Vale. The Vale's own night, haze
   and sky ease in over 55 m at the border (`witch_hunter_weather.gd`, `_blend`); night counts by place (`DayNight.night_at`).
   `levels/witch_hunter/vale.gd` (was `witch_hunter_play.gd`) is the zone. **Its ground and scenery are ready-made files: after changing the
@@ -23,6 +23,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   the Tithelands (`enemy.gd`, `_finish_roar`). Known: a stutter of up to about half a second when Highcrown's castle itself streams in (three big
   pieces: Castle, Dressing, Yards); it was there before. 🧪 Not playtested by hand.
 - **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
+- **Highcrown's windows, arrow slits, roofs and floors match the new stone (2026-12-26, owner: "keep working on visual improvement"):**
+  the halls have round-headed windows of leaded glass and iron bars in cut-stone surrounds (`CastleWorks._window`, moved aside where a door
+  is in the way), arrow slits are framed in cut stone, some with a crossbowman's sight gap (`_slit`; none behind a banner), hall roofs are
+  stone slates with ridge stones, boards underneath and stone gables (`_slate_roof`), and hall floors and the King's Way are worn
+  flagstones (`castle_slates`, `castle_flags` in `tools/paint_castle_stone.gd`; the yards' ground shader takes the same picture). Glass is the
+  shared `assets/castle/stone/leaded*.tres` (`leaded_glass.gdshader`); `keep_daylight.gd` dims it by day, which it now also does when the
+  castle comes from its saved copy. Far walls no longer show the picture repeating. Pictures: `docs/craft_kit/castle_windows.jpg`.
 - **Highcrown is built of rough stone now, not bricks (2026-12-26, owner, with photos: "make the castle walls realistic stone too, not
   bricks"):** walls, towers, gates, the keep, tunnels, yard houses and the halls' outsides are uneven stones in lime mortar; corners, corbels,
   merlon caps, columns and steps are plain dressed blocks. `tools/paint_castle_stone.gd` paints the pictures and writes the materials in
