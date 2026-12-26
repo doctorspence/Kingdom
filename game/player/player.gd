@@ -2032,7 +2032,7 @@ func _state_move(delta: float) -> void:
 	if grounded and tuning.responsive_motion and is_on_wall() and is_on_floor():
 		var travel := global_position - before
 		var remaining := maxf(0.0, horizontal.length() * delta - travel.dot(horizontal.normalized()))
-		GroundMotor.step_up(self, horizontal.normalized() * remaining, tuning.step_height)
+		GroundMotor.step_up(self, horizontal.normalized() * remaining, tuning.step_height, horizontal)
 
 	if is_sprinting and horizontal.length() > 1.0:
 		_spend_stamina(tuning.sprint_stamina_per_second * delta)

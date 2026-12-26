@@ -26,7 +26,7 @@ static func strength(amount: float, walking: bool, t: PlayerTuning) -> float:
 
 ## Retry a blocked step only after real wall contact. Check the full capsule
 ## above, across and down. Never mantle an actor, steep face or low ceiling.
-static func step_up(body: CharacterBody3D, intended: Vector3, height: float) -> void:
+static func step_up(body: CharacterBody3D, intended: Vector3, height: float, velocity: Vector3) -> void:
 	if height <= 0.0 or not body.is_on_wall() or intended.is_zero_approx():
 		return
 	var wall := body.get_wall_normal()
@@ -48,11 +48,22 @@ static func step_up(body: CharacterBody3D, intended: Vector3, height: float) -> 
 	if body.test_move(pose, intended):
 		return
 	pose.origin += intended
+	# At first contact the rounded capsule rests on the step's corner.
+	# Validate the actual tread ahead, not the steep corner normal.
+	var lead := pose.origin + intended.normalized() * 0.345
+	var ray := PhysicsRayQueryParameters3D.create(lead, lead - lift, 1)
+	var tread := body.get_world_3d().direct_space_state.intersect_ray(ray)
+	if tread.is_empty() or not tread.collider is StaticBody3D or tread.normal.y < cos(body.floor_max_angle):
+		return
+	if tread.position.y - body.global_position.y > height:
+		return
 	var landing := KinematicCollision3D.new()
 	if not body.test_move(pose, -lift, landing) or not landing.get_collider() is StaticBody3D:
 		return
 	var rise := lift.y + landing.get_travel().y
-	if rise < 0.008 or rise > height or landing.get_normal().y < cos(body.floor_max_angle):
+	if rise < 0.001 or rise > height:
 		return
-	body.global_position = pose.origin + landing.get_travel()
-	body.apply_floor_snap()
+	var top := pose.origin + landing.get_travel()
+	top.y = maxf(top.y, tread.position.y + 0.001)
+	body.global_position = top
+	body.velocity = velocity
