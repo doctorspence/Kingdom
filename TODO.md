@@ -365,4 +365,4 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 - [x] Enemy damage raised in every area; group AI added
 - [ ] 🧪 Fight a bandit group at level 1-5 and a Mire group at level 12+: dangerous but fair?
 - [ ] 🧪 Can you still pull one enemy away from a camp?
-- [ ] Decide how tough the Vanguard should be
+- [x] Vanguard toned down (about one or two hits tougher than the others)

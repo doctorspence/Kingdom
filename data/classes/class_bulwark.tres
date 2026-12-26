@@ -207,16 +207,16 @@ agility = 8.0
 agility_per_level = 0.4
 intellect = 5.0
 intellect_per_level = 0.2
-vitality = 14.0
-vitality_per_level = 1.2
-armor = 30.0
-armor_per_level = 2.0
+vitality = 11.0
+vitality_per_level = 1.0
+armor = 18.0
+armor_per_level = 1.2
 passive_name = "Shield-Born"
-passive_description = "+20% health, armor protects 15% more, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat. Resolve builds as you block and take hits."
+passive_description = "+10% health, armor protects 15% more, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat. Resolve builds as you block and take hits."
 passive_mods = {
 "armor_effect_mult": 1.15,
 "block_stamina_mult": 0.8,
-"max_health_mult": 1.2,
+"max_health_mult": 1.1,
 "poise_mult": 1.25,
 "threat_mult": 2.5
 }

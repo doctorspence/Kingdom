@@ -323,7 +323,7 @@ Three fixed classes at launch. **Names and kits are my suggestions; rename freel
 | 15 | Hold the Line | Plant your shield for up to 5 s: you block from all sides and allies right behind you take 50% less damage. You can't move. | 40 s | 25 |
 | 20 | Unbroken | For 8 s you can't drop below 1 health and take 40% less damage. | 120 s | 50 |
 
-**Passive, Shield-Born:** +20% health, armor counts 15% more against blows, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat.
+**Passive, Shield-Born:** +10% health, armor counts 15% more against blows, +25% poise, blocking costs 20% less stamina, attacks make 2.5× threat.
 **Talent examples:** *Spiked Rim* (Shield Bash causes bleed), *Stubborn* (Unbroken refills 50 stamina), *Bodyguard* (Challenge shields the ally your target was attacking).
 
 ### 6.2 Lamplighter: the healer
