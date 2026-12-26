@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Midday shade is readable (2026-12-26, owner: "Brighten the shade"):** under a roof by day it was solid black, darker than at
+  night, because `ambient_light_energy` does nothing for light taken from the sky. `day_night.gd` now adds an even, cool grey light by
+  day (`DAY_AMBIENT`, `DAY_AMBIENT_COLOR`, `DAY_SKY_SHARE`), softer contrast (`DAY_CONTRAST`) and lighter corner shadows (`DAY_AO`). Nights
+  and the Gullet are unchanged, deep woods nearly so, and the quarry takes less of it. The opening film keeps its old light
+  (`day_shade`, set by `intro_look.gd`). Before and after: `docs/craft_kit/midday_shade_before_after.jpg`. 🧪 Waiting for the owner's playtest.
 - **Deadlier enemies and smarter groups (2026-12-25, owner asked in chat: "just like Dark Souls"):** basic enemies now
   kill the Martial and Mystic in about 3 hits at levels 1-5 and 4-5 at levels 10-14 (5-7 in good armor); the Vanguard
   takes 4-12 (kept that tough, owner 2026-12-26). Blows on players have their own armor formula (DESIGN.md 5.12). Group AI in `enemy_tactics.gd` (DESIGN.md

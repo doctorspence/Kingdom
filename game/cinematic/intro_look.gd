@@ -71,6 +71,7 @@ const SKYLINE_BACK := 140.0
 static func tune(cin: Node, dn: DayNight, env: Environment, shot: String, out: float, mists: Array[FogMaterial]) -> void:
 	var look: float = cin.get(&"_look_blend") if cin.get(&"_look_blend") != null else 1.0
 	Skyline.stand_back = SKYLINE_BACK * look
+	dn.day_shade = 1.0 - look  # the grades below were made for the light before the shade was brightened
 	var g: Dictionary = OUTDOOR.get(shot, {})
 	if g.is_empty():
 		# Unknown shot name: the plain thinner-fog, brighter look.

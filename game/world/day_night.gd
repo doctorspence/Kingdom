@@ -61,6 +61,15 @@ const CAVE_SSAO := 1.8
 const CLEAR_AIR := {&"tithelands": Vector2(-178.0, -120.0)}
 const CLEAR_FOG := 0.62
 const CLEAR_HAZE := 0.5
+## Shade by day (owner, 2026-12-26: under a roof at midday it was solid black, darker than at night). The dark sky
+## gives next to no light of its own, and raising ambient_light_energy does not change what comes from the sky, so
+## most of the shade's light is this even, cool grey. The contrast is softer too: 1.1 crushed what was left to black.
+## Deep woods, the underground and nights keep their own light.
+const DAY_AMBIENT := 3.0
+const DAY_AMBIENT_COLOR := Color(0.5, 0.53, 0.55)
+const DAY_SKY_SHARE := 0.4
+const DAY_CONTRAST := 1.03
+const DAY_AO := 0.65  # this share of the corner shadows is left
 const RAIN_DAY := Color(0.6, 0.66, 0.74, 0.2)
 const RAIN_NIGHT := Color(0.1, 0.12, 0.17, 0.2)
 
@@ -101,6 +110,8 @@ var _air_target := 0.0
 ## What the clearer air leaves of the fog and the haze right now (the opening cinematic sets its own fog and undoes these).
 var air_fog := 1.0
 var air_haze := 1.0
+## How much of the brighter daytime shade is used: the opening cinematic, graded for the older light, sets it to 0.
+var day_shade := 1.0
 var _canopy_timer := 0.0
 var _land: Object
 var _rng := RandomNumberGenerator.new()
@@ -130,6 +141,7 @@ func _ready() -> void:
 			"vol_albedo": _env.volumetric_fog_albedo,
 			"vol_density": _env.volumetric_fog_density,
 			"vol_anisotropy": _env.volumetric_fog_anisotropy,
+			"vol_inject": _env.volumetric_fog_ambient_inject,
 			"sky_top": _sky.sky_top_color if _sky else Color.BLACK,
 			"sky_horizon": _sky.sky_horizon_color if _sky else Color.BLACK,
 			"sun_energy": sun.light_energy if sun else 1.0,
@@ -287,11 +299,11 @@ func _apply() -> void:
 		sun.light_volumetric_fog_energy = lerpf(_day.get("sun_fog", 1.0), NIGHT_MOON_FOG, night) * (1.0 - 0.7 * wet)
 		sun.shadow_enabled = night < 0.95
 	if _env:
-		_env.ambient_light_energy = lerpf(_day.ambient, NIGHT_AMBIENT, night) * lerpf(1.0, 0.85, wet)
+		_env.ambient_light_energy = lerpf(lerpf(_day.ambient, DAY_AMBIENT, day_shade), NIGHT_AMBIENT, night) * lerpf(1.0, 0.85, wet)
 		_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if cave > 0.5 else Environment.REFLECTION_SOURCE_SKY
 		# At night the light comes from a cold moonlit color, not the black sky.
-		_env.ambient_light_color = Color(0.4, 0.48, 0.66).lerp(NIGHT_AMBIENT_COLOR, night)
-		_env.ambient_light_sky_contribution = lerpf(1.0, 0.0, night)
+		_env.ambient_light_color = Color(0.4, 0.48, 0.66).lerp(DAY_AMBIENT_COLOR, day_shade).lerp(NIGHT_AMBIENT_COLOR, night)
+		_env.ambient_light_sky_contribution = lerpf(lerpf(1.0, DAY_SKY_SHARE, day_shade), 0.0, night)
 		_env.fog_light_color = (_day.fog_color as Color).lerp(Color(0.55, 0.42, 0.38), gold * 0.18).lerp(NIGHT_FOG_COLOR, night).darkened(0.12 * wet)
 		_env.fog_light_energy = lerpf(_day.fog_energy, 0.8, night)
 		_env.fog_density = lerpf(_day.fog_density, NIGHT_FOG_DENSITY, night) * lerpf(1.0, 1.35, wet)
@@ -311,23 +323,27 @@ func _apply() -> void:
 		var dim := clampf(maxf(maxf(night, cave), maxf(maxf(canopy, mood.z), 0.6 * wet)), 0.0, 1.0)
 		var colour_back := maxf(night, cave)  # night stays blue, the Gullet stays warm
 		_env.adjustment_brightness = lerpf(_day.brightness, EASED_BRIGHTNESS, dim)
-		_env.adjustment_contrast = lerpf(_day.contrast, EASED_CONTRAST, dim)
+		var soft := maxf(maxf(night, cave), maxf(canopy, mood.z))
+		_env.adjustment_contrast = lerpf(lerpf(_day.contrast, minf(_day.contrast, DAY_CONTRAST), day_shade), EASED_CONTRAST, clampf(maxf(soft, 0.6 * wet * (1.0 - day_shade)), 0.0, 1.0))
 		_env.adjustment_saturation = lerpf(_day.saturation, EASED_SATURATION, colour_back)
-		_env.ssao_intensity = lerpf(_day.ssao, CAVE_SSAO, cave)
+		var own := maxf(maxf(maxf(night, cave), cw), 1.0 - day_shade)  # the places and hours with a light of their own
+		_env.ssao_intensity = lerpf(_day.ssao * lerpf(DAY_AO, 1.0, own), CAVE_SSAO, cave)
+		_env.volumetric_fog_ambient_inject = _day.vol_inject * own  # the shade's light must not whiten the haze
 		# Under the trees exposure also rises gently with the canopy (readable, still dim).
 		_env.tonemap_exposure = lerpf(_day.exposure, EASED_EXPOSURE, dim) * (1.0 + 0.45 * cw)
 		_env.tonemap_exposure = lerpf(_env.tonemap_exposure, NIGHT_EXPOSURE, night * (1.0 - cave))
 		if cw > 0.0:
 			_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.45, 0.53, 0.42), cw)
 			_env.ambient_light_sky_contribution = lerpf(_env.ambient_light_sky_contribution, 0.35, cw)
-			_env.ambient_light_energy *= 1.0 + 0.85 * cw
+			_env.ambient_light_energy = lerpf(_env.ambient_light_energy, lerpf(_day.ambient, NIGHT_AMBIENT, night) * 1.85 * lerpf(1.0, 0.85, wet), cw)
 			_env.volumetric_fog_density *= 1.0 + 0.5 * cw
 			_env.volumetric_fog_albedo = _env.volumetric_fog_albedo.lerp(Color(0.62, 0.7, 0.6), 0.5 * cw)
 		# The quarry: pale stone throws light back, dust hangs in the air.
 		var qw := mood.y * (1.0 - night)
 		if qw > 0.0:
 			_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.66, 0.65, 0.6), 0.45 * qw)
-			_env.ambient_light_energy *= 1.0 + 0.2 * qw
+			# (Pale stone needs far less of the daytime shade light, or its ledges lose their shadows.)
+			_env.ambient_light_energy *= lerpf(1.0, lerpf(1.2, 0.4, day_shade), qw)
 			_env.volumetric_fog_albedo = _env.volumetric_fog_albedo.lerp(Color(0.7, 0.73, 0.71), 0.6 * qw)
 			_env.volumetric_fog_density *= 1.0 + 0.4 * qw
 		# The chapel and the barrow: colder, quieter light and a mist close to the ground.

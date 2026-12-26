@@ -598,6 +598,7 @@ func _put_game_back() -> void:
 	# intro_look.gd fades the rain out near the lens; make sure that is off if the cinematic ended early.
 	var dn_rain := get_tree().get_first_node_in_group(&"day_night")
 	if dn_rain:
+		dn_rain.set(&"day_shade", 1.0)
 		var rm := dn_rain.get(&"_rain_mat") as BaseMaterial3D
 		if rm:
 			rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED
