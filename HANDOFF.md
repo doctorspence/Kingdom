@@ -14,6 +14,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 - **Soul Broker removed (2026-12-26, owner asked in chat):** gone from the Tithelands and the combat sandbox, with its data file
   and wiki entry. Souls still drop and show, but **nothing spends them now**. The vendor code still supports a souls price.
+- **No more lights on the far castle (2026-12-26, owner: "no lights or un natural"):** the glowing beacons and lit windows on the Highcrown
+  skyline are gone; by night only small torches burn on its outer walls. `castle_skyline.gd`, `highcrown_art.gd` (`wall_torches`); notes at the end
+  of `docs/tithelands_overhaul/STATUS.md`. 🧪 Waiting for the owner's playtest.
 - **Midday shade is readable (2026-12-26, owner: "Brighten the shade"):** under a roof by day it was solid black, darker than at
   night, because `ambient_light_energy` does nothing for light taken from the sky. `day_night.gd` now adds an even, cool grey light by
   day (`DAY_AMBIENT`, `DAY_AMBIENT_COLOR`, `DAY_SKY_SHARE`), softer contrast (`DAY_CONTRAST`) and lighter corner shadows (`DAY_AO`). Nights

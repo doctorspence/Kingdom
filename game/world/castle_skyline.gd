@@ -9,11 +9,13 @@ extends Node3D
 ##   and fades out as the real walls come out of the mist, around Knight's Gap.
 ## - It sits under a plain Node, so hiding the backdrop doesn't hide it, and it places itself.
 ##
-## Looks only: six draws, no collision, no shadows.
+## The only light on it is torches on the outer walls (highcrown_art.gd, wall_torches), burning from dusk to dawn.
+##
+## Looks only: five draws, no collision, no shadows.
 
 const STONE := preload("res://game/world/shaders/castle_skyline.gdshader")
 const DEPTH := preload("res://game/world/shaders/castle_skyline_depth.gdshader")
-const LIGHTS := preload("res://game/world/shaders/castle_skyline_lights.gdshader")
+const TORCH := preload("res://game/world/shaders/castle_skyline_torch.gdshader")
 const GLOW := preload("res://game/world/shaders/castle_skyline_glow.gdshader")
 
 ## Drawn this much larger than life from FAR_AT metres (to the south front) and beyond, true size from TRUE_AT.
@@ -30,14 +32,13 @@ const HEAD := 52.0
 const DARK_DAY := 0.42
 const DARK_NIGHT := 0.3
 const RAIN_LIFT := -0.04
-## The break in the cloud behind the keep.
-const GLOW_DAY := 0.85
-const GLOW_NIGHT := 1.5
+## The slightly paler cloud behind the keep, just enough that its outline reads (never a glow: owner, 2026-12-26).
+const GLOW_DAY := 0.3
+const GLOW_NIGHT := 0.35
 const GLOW_RAIN := 0.95
 const GLOW_SIZE := Vector2(1500.0, 620.0)
-## Lit windows: faint by day, the castle's sign at night.
-const WINDOWS_DAY := 0.5
-const WINDOWS_NIGHT := 1.6
+## One torch and the light it throws on the wall around it (metres, the backdrop's own size).
+const TORCH_SIZE := Vector2(10.0, 13.0)
 
 ## Metres further off that it bows out. The opening cinematic thins the fog, so the real walls show from further
 ## away there, and the two castles would stand in the picture together (intro_look.gd sets it, 0 in the game).
@@ -50,14 +51,16 @@ var _base: Transform3D  # the backdrop's own place and size
 var _backdrop: Node3D   # the backdrop's own meshes: drawn only when this isn't covering for them
 var _stone := ShaderMaterial.new()
 var _depth := ShaderMaterial.new()
-var _lights: Array[ShaderMaterial] = []
+var _torch := ShaderMaterial.new()
+var _torches: MultiMeshInstance3D
 var _glow := ShaderMaterial.new()
 var _glow_quad: MeshInstance3D
 var _clock: DayNight
 
 
-## Make it from the backdrop's finished meshes. `lit` are the materials that are lights, not stone.
-func build(backdrop: Node3D, base: Transform3D, lit: Array[Material]) -> void:
+## Make it from the backdrop's finished meshes. `lit` are the materials that are lights, not stone; `torches` stand
+## on the south faces.
+func build(backdrop: Node3D, base: Transform3D, lit: Array[Material], torches: Array[Vector3]) -> void:
 	_backdrop = backdrop
 	_base = base
 	# Drawn before every other see-through thing (flames, rain, mist, clouds, stars), so it never darkens those.
@@ -73,11 +76,11 @@ func build(backdrop: Node3D, base: Transform3D, lit: Array[Material]) -> void:
 	var idx := PackedInt32Array()
 	for c in backdrop.get_children():
 		var g := c as GeometryInstance3D
-		if g is MultiMeshInstance3D:   # the battlements, the windows and the beacons: the same batches again
+		if g is MultiMeshInstance3D:   # the battlements: the same batch again
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = (g as MultiMeshInstance3D).multimesh
 			mmi.transform = g.transform
-			_add(mmi, _light_material(g.material_override as StandardMaterial3D) if lit.has(g.material_override) else _depth)
+			_add(mmi, _depth)
 		elif g is MeshInstance3D and not lit.has(g.material_override):
 			var src := (g as MeshInstance3D).mesh.surface_get_arrays(0)
 			var first := verts.size()
@@ -98,6 +101,20 @@ func build(backdrop: Node3D, base: Transform3D, lit: Array[Material]) -> void:
 	mi.name = "Walls"
 	mi.mesh = walls
 	_add(mi, _depth)
+	_torch.shader = TORCH
+	_torch.render_priority = -5
+	var card := QuadMesh.new()
+	card.size = TORCH_SIZE
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = card
+	mm.instance_count = torches.size()
+	for i in torches.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), torches[i]))
+	_torches = MultiMeshInstance3D.new()
+	_torches.name = "Torches"
+	_torches.multimesh = mm
+	_add(_torches, _torch)
 	_glow_quad = MeshInstance3D.new()
 	_glow_quad.name = "Glow"
 	var quad := QuadMesh.new()
@@ -107,15 +124,6 @@ func build(backdrop: Node3D, base: Transform3D, lit: Array[Material]) -> void:
 	_add(_glow_quad, _glow)
 	_glow_quad.global_position = _base * Vector3(4.0, 70.0, -64.0) + Vector3(0.0, 0.0, -300.0)
 	visible = false
-
-
-func _light_material(of: StandardMaterial3D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = LIGHTS
-	m.render_priority = -5
-	m.set_shader_parameter(&"lamp", Vector3(of.emission.r, of.emission.g, of.emission.b) * of.emission_energy_multiplier)
-	_lights.append(m)
-	return m
 
 
 func _add(g: GeometryInstance3D, mat: Material) -> void:
@@ -148,13 +156,13 @@ func _process(_delta: float) -> void:
 	# Depth is squeezed behind this distance: a little in front of the nearest wall.
 	var ahead := -(cam.global_transform.affine_inverse() * (global_transform * Vector3(0.0, 9.0, 12.0))).z
 	var edge := maxf(minf(ahead, d) - 10.0, 60.0)
-	for m: ShaderMaterial in [_depth, _stone] + _lights:
+	for m: ShaderMaterial in [_depth, _stone, _torch]:
 		m.set_shader_parameter(&"near_edge", edge)
 	if _clock == null or not is_instance_valid(_clock):
 		_clock = get_tree().get_first_node_in_group(&"day_night") as DayNight
 	var night := DayNight.night
 	var wet := _clock.rain_amount if _clock else 0.0
 	_stone.set_shader_parameter(&"dark", lerpf(DARK_DAY, DARK_NIGHT, night) + RAIN_LIFT * wet * (1.0 - night))
-	for m in _lights:
-		m.set_shader_parameter(&"energy", lerpf(WINDOWS_DAY, WINDOWS_NIGHT, night) * strength)
+	_torches.visible = night > 0.01
+	_torch.set_shader_parameter(&"energy", night * strength)
 	_glow.set_shader_parameter(&"gain", lerpf(GLOW_DAY, GLOW_NIGHT, night) * lerpf(1.0, GLOW_RAIN, wet) * strength)

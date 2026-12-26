@@ -9,7 +9,9 @@ extends Node3D
 ## the south curtain at z 84.6), which keeps every landmark in line: the south curtain and its
 ## Great Gate; the bailey; the Rule Wall; the inner castle with the Great Hall, Chapel, Noble Wing,
 ## Commandery and the keep (roof terrace 78 m, spire 108 m, above every tower, which top out at 76).
-## Everything shares a handful of materials; merlons and windows are one MultiMesh each.
+## Everything shares a handful of materials; the merlons are one MultiMesh.
+## No lit windows and no beacons on the towers (owner, 2026-12-26: "no lights or un natural"): the only light on the
+## castle from afar is torches on its outer walls (wall_torches), which castle_skyline.gd burns from dusk to dawn.
 ##
 ## From far off the fog would hide all of it, so castle_skyline.gd draws it as a dark shape in the mist instead
 ## (docs/tithelands_overhaul/ROUND7_PLAN.md); the walls below are only drawn while that shape is fading out.
@@ -39,9 +41,7 @@ const SPIRE_TOP := 64.5   # real 108
 
 var _rng := RandomNumberGenerator.new()
 var _merlons: Array[Transform3D] = []
-var _windows: Array[Transform3D] = []
-var _slits: Array[Transform3D] = []
-var _lit: Array[Material] = []   # the materials that are lights (windows, beacons, torches)
+var _lit: Array[Material] = []   # the materials that are lights (the gate torches, the houses' windows)
 
 
 func _ready() -> void:
@@ -60,21 +60,18 @@ func _ready() -> void:
 	_banners()
 	_torches()
 	_flush_merlons()
-	_flush_windows()
-	_beacons()
 	_exempt_from_fog()
 	_raise_skyline()
 
 
 # --- helpers ----------------------------------------------------------------------
 
-func _mat_emit(color: Color, energy: float, fogless := false) -> StandardMaterial3D:
+func _mat_emit(color: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.emission_enabled = true
 	m.emission = color
 	m.emission_energy_multiplier = energy
-	m.disable_fog = fogless
 	if energy >= 1.0:
 		_lit.append(m)
 	return m
@@ -166,39 +163,6 @@ func _flush_merlons() -> void:
 	add_child(mmi)
 
 
-## A lit window on a south face (the face is at z).
-func _window(x: float, y: float, z: float) -> void:
-	_windows.append(Transform3D(Basis(), Vector3(x, y, z + 0.08)))
-
-
-func _slit(x: float, y: float, z: float) -> void:
-	_slits.append(Transform3D(Basis(), Vector3(x, y, z + 0.08)))
-
-
-func _flush_windows() -> void:
-	# Lit windows ignore fog: a glowing grid is how the keep reads on a misty night.
-	var glow := _mat_emit(Color(1.0, 0.62, 0.26), 2.4, true)
-	_multi(_windows, Vector3(1.0, 2.4, 0.2), glow)
-	_multi(_slits, Vector3(0.45, 1.5, 0.2), _mat_emit(Color(1.0, 0.55, 0.22), 1.3, true))
-
-
-func _multi(list: Array[Transform3D], size: Vector3, mat: Material) -> void:
-	if list.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = size
-	mm.mesh = bm
-	mm.instance_count = list.size()
-	for i in list.size():
-		mm.set_instance_transform(i, list[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	add_child(mmi)
-
-
 # --- the south front: the 140 m curtain, its Great Gate and four towers --------------
 
 func _south_front() -> void:
@@ -208,9 +172,6 @@ func _south_front() -> void:
 	for sx in [-1.0, 1.0]:
 		_block(sx * 11.0, FRONT_Z + 3.0, 0.0, 26.0, 9.0, 8.0)
 		_merlon_rect(sx * 11.0, FRONT_Z + 3.0, 8.4, 7.4, 26.0)
-		_slit(sx * 11.0, 20.0, FRONT_Z + 7.0)
-		_slit(sx * 11.0 - 2.4, 20.0, FRONT_Z + 7.0)
-		_slit(sx * 11.0 + 2.4, 20.0, FRONT_Z + 7.0)
 	_block(0.0, FRONT_Z + 3.0, 14.0, 26.0, 14.0, 8.0)
 	_merlon_line(Vector2(-6.5, FRONT_Z + 6.6), Vector2(6.5, FRONT_Z + 6.6), 26.0, 2.6)
 	var hollow := StandardMaterial3D.new()
@@ -225,8 +186,6 @@ func _south_front() -> void:
 	for sx in [-1.0, 1.0]:
 		_block(sx * 35.0, 0.5, 0.0, 25.0, 6.5, 7.0)
 		_merlon_rect(sx * 35.0, 0.5, 6.0, 6.5, 25.0)
-		_slit(sx * 35.0, 20.0, 4.0)
-		_slit(sx * 35.0, 12.0, 4.0)
 		_round_tower(sx * WALL_HALF, 0.0, 5.5, 17.5, 35.0, 3.6)
 
 
@@ -236,7 +195,6 @@ func _round_tower(x: float, z: float, r: float, platform: float, top: float, tur
 	_merlon_ring(x, z, r - 0.3, platform)
 	_cyl(x, z, platform, top, turret_r * 1.06, turret_r, ASHLAR, 8)
 	_merlon_ring(x, z, turret_r - 0.2, top)
-	_slit(x, platform * 0.6, z + r * 1.0)
 
 
 func _square_tower(x: float, z: float, w: float, top: float) -> void:
@@ -290,23 +248,16 @@ func _inner_castle() -> void:
 	# The Great Hall (wall 20 on the ward ground, a gabled slate roof) and the forebuilding bridge.
 	_block(0.0, -49.0, WARD_Y, 23.75, 14.0, 10.0)
 	_gable(0.0, -49.0, 23.75, 15.0, 5.5, 11.0)
-	for col in [-4.5, -1.5, 1.5, 4.5]:
-		_window(col, 17.0, -44.0)
-		_window(col, 20.5, -44.0)
 	_block(0.0, -56.0, 16.0, 18.5, 3.0, 4.0, DARK_WOOD)   # the Forebuilding Bridge into the keep
 	# The Chapel, west: a tall nave and a bell-cote.
 	_block(-31.0, -48.0, WARD_Y, 19.4, 7.5, 9.0)
 	_gable(-31.0, -48.0, 19.4, 8.2, 4.5, 9.8)
 	_block(-31.0, -43.5, 19.4, 24.0, 1.6, 1.6)
-	_window(-31.0, 16.5, -43.5)
 	# The Noble Wing, east, a flat roof with a parapet (36.4), and the Commandery (31.4).
 	_block(32.0, -50.0, WARD_Y, 19.0, 8.4, 11.0)
 	_merlon_rect(32.0, -50.0, 8.0, 10.5, 19.0)
-	for col in [-2.6, 0.0, 2.6]:
-		_window(32.0 + col, 15.5, -44.5)
 	_block(17.0, -42.0, WARD_Y, 15.9, 6.2, 4.0)
 	_merlon_rect(17.0, -42.0, 5.8, 3.6, 15.9)
-	_window(17.0, 14.0, -40.0)
 	# The Guard Quarters and the Archive (flat roofs, west).
 	_block(-17.0, -61.0, WARD_Y, 16.25, 6.2, 8.0)
 	_merlon_rect(-17.0, -61.0, 5.8, 7.6, 16.25)
@@ -347,12 +298,6 @@ func _keep() -> void:
 	_cyl(0.0, kz, 53.75, SPIRE_TOP, 3.4, 0.0, SLATE, 8)
 	_add_box(Vector3(0, SPIRE_TOP + 0.6, kz), Vector3(0.16, 1.4, 0.16), _mat_emit(Color(0.76, 0.64, 0.36), 0.2))
 	_add_box(Vector3(0, SPIRE_TOP + 0.9, kz), Vector3(0.6, 0.14, 0.14), _mat_emit(Color(0.76, 0.64, 0.36), 0.2))
-	# Lit windows on the keep's south face (z kz + 6): slits low, small lights on K2, two-lights on K3.
-	var face := kz + 6.0
-	for x in [-1.9, 1.9]:
-		_slit(x, 14.0, face)
-		_slit(x, 21.0, face)
-		_window(x * 0.85, 28.0, face)
 
 
 # --- the bailey: barracks, stables and the rest, mostly hidden behind the curtain -------
@@ -424,18 +369,16 @@ func _torches() -> void:
 		add_child(l)
 
 
-# Highcrown is 350 m from the start altar, far beyond where the zone fog hides things: the fog
-# leaves a hazy shape, and a beacon on each landmark tower (ignoring fog) shows the skyline.
-func _beacons() -> void:
-	var flame := _mat_emit(Color(1.0, 0.55, 0.2), 6.0, true)
-	var list: Array[Transform3D] = []
-	for p in [Vector3(-WALL_HALF, 36.0, 0.0), Vector3(WALL_HALF, 36.0, 0.0),
-			Vector3(-WALL_HALF, 38.5, RULE_Z), Vector3(WALL_HALF, 38.5, RULE_Z),
-			Vector3(-INNER_X, 45.0, NORTH_Z), Vector3(INNER_X, 45.0, NORTH_Z),
-			Vector3(71.0, 27.0, -23.4), Vector3(-6.5, 51.0, KEEP_Z + 6.0),
-			Vector3(0.0, SPIRE_TOP + 2.4, KEEP_Z)]:
-		list.append(Transform3D(Basis(), p))
-	_multi(list, Vector3(2.0, 1.3, 2.0), flame)
+## Where torches burn on the outside of the walls (looks only, drawn by castle_skyline.gd): each stands on a south face.
+static func wall_torches() -> Array[Vector3]:
+	var list: Array[Vector3] = []
+	for sx: float in [-1.0, 1.0]:
+		list.append(Vector3(sx * 8.2, 17.0, FRONT_Z + 7.2))    # the Great Gate's two blocks
+		list.append(Vector3(sx * 14.0, 17.0, FRONT_Z + 7.2))
+		list.append(Vector3(sx * 30.5, 11.0, FRONT_Z + 0.2))   # along the south curtain, between the banners
+		list.append(Vector3(sx * 54.0, 11.0, FRONT_Z + 0.2))
+		list.append(Vector3(sx * 35.0, 18.5, 4.2))             # the mid towers
+	return list
 
 
 func _exempt_from_fog() -> void:
@@ -463,4 +406,4 @@ func _raise_skyline() -> void:
 	var sky := SKYLINE.new()
 	sky.name = "Skyline"
 	apart.add_child(sky)
-	sky.build(walls, global_transform, _lit)
+	sky.build(walls, global_transform, _lit, wall_torches())

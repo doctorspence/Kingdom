@@ -115,3 +115,9 @@ Owner: "Yes improve ground up close next" and "Especially do filler grass, look 
 - **Testing:** nothing of it is built headless. Run one windowed game at a time for `visual_intro`: two at once fight over the network port and the second fails its first line.
 - **Checks:** `zone_check`, `realm_check`, `camp_check`, `tithe_overhaul_check` (raids 0/4, 4/4, 1/4, 3/4, as before), `visual_intro real` and `skip`: pass. Looked at by day, dusk, night and in rain, and at the Highcrown border (nothing grows past this zone's edge).
 - **Perf** (`perf_zone`, 1920x1080, 17 spots, two other copies of Godot running): the graphics card takes 1.1 ms longer a frame on average, 2.0 ms at worst (camp hearth). Switched on and off in the same run: 1.0 ms a frame in the deep woods (94 FPS), nothing measurable at the quarry (100 FPS).
+
+## Castle without lights (2026-12-26)
+Owner: "there is glowing lights above the castle, these need to be removed. i want to see the castle in the distance but no lights or un natural, you can put fire torches on outside of the castle walls". Before/after: `shots/castle_no_lights_before_after.jpg`. This replaces "Lit windows, a faint glow behind" in Round 7.
+- **Gone:** the glowing beacons on the towers and the spire, all lit windows, and most of the bright patch behind the keep (`GLOW_*` in `castle_skyline.gd`).
+- **New:** ten small torches on the outer walls (`highcrown_art.gd` `wall_torches`, `shaders/castle_skyline_torch.gdshader`), low on the gate, the curtain and the mid towers, with a little firelight on the stone. They burn from dusk to dawn; by day the castle has no light at all.
+- **Checks:** `zone_check`, `realm_check`: pass. Looked at in the open world by day, dusk and night from the start and from the Outpost road.
