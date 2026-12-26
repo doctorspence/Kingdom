@@ -94,7 +94,7 @@ func _save_scene(root: Node, path: String) -> int:
 	var err := ps.pack(root)
 	if err != OK:
 		return err
-	return ResourceSaver.save(ps, path)
+	return ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)
 
 
 func _bake() -> void:
@@ -109,10 +109,23 @@ func _bake() -> void:
 		if mat is Material:
 			var err := ResourceSaver.save(mat, BASE + "materials/%s.tres" % key, ResourceSaver.FLAG_CHANGE_PATH)
 			if err == OK:
+				# The baked pieces then point at this file instead of each keeping a copy of its own.
+				mat.take_over_path(BASE + "materials/%s.tres" % key)
 				saved += 1
 			else:
 				push_error("material %s: %d" % [key, err])
-	print("materials saved: ", saved)
+	# The craftsman's oak, iron and carving are shared the same way.
+	var n_craft := 0
+	for node: Node3D in built:
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			for s in mi.mesh.get_surface_count():
+				var mat := mi.mesh.surface_get_material(s)
+				if mat is ShaderMaterial and mat.resource_path == "":
+					n_craft += 1
+					var path := BASE + "materials/craft_%s.tres" % (mat as ShaderMaterial).shader.resource_path.get_file().get_basename()
+					ResourceSaver.save(mat, path)
+					mat.take_over_path(path)
+	print("materials saved: ", saved, " + ", n_craft)
 	# 2. Save each asset.
 	var total := 0
 	var ok := 0

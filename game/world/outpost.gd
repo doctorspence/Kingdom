@@ -114,7 +114,9 @@ func _north_gate() -> void:
 			b.box(oak, Vector3(cx + corner.x, gy + 7.1, z + corner.y), Vector3(0.25, 2.6, 0.25))
 		b.cyl(K.shingles(), Vector3(cx, gy + 8.3, z), Vector3(cx, gy + 10.3, z), 3.4, 0.15, 4)
 		# The Order's banner hanging on the road side.
-		b.box(K.banner_cloth(), Vector3(cx - s * 2.0, gy + 3.6, z + 2.3), Vector3(1.2, 2.6, 0.05))
+		b.push(Transform3D(Basis(), Vector3(cx - s * 1.5, gy + 4.95, z + 2.36)))
+		K.banner(b, K.banner_cloth(), 1.3, 2.7, "dagged", 3 + int(s), 3.0)
+		b.pop()
 		cols.append(["box", Vector3(cx, gy + 3.0, z), Vector3(4.0, 6.0, 4.0)])
 	# The walk over the road, with its rail, and the two gates folded back open against the towers.
 	b.box(oak, Vector3(0, y0 + 5.2, z), Vector3(half * 2.0 + 0.2, 0.35, 2.4))
@@ -123,9 +125,9 @@ func _north_gate() -> void:
 	b.box(oak, Vector3(0, y0 + 4.7, z), Vector3(half * 2.0 + 0.6, 0.5, 0.5))   # the lintel beam
 	for s in [-1.0, 1.0]:
 		var hinge := Vector3(s * half, y0, z - 0.4)
-		b.box(oak, hinge + Vector3(-s * 0.15, 2.1, -1.6), Vector3(0.22, 4.2, 3.2), Basis(), 0.01)
-		for k in 3:
-			b.box(K.iron(), hinge + Vector3(-s * 0.28, 0.8 + k * 1.4, -1.6), Vector3(0.04, 0.12, 3.0))
+		# The best leaves the craftsman ever made, their faces to the road.
+		K.craft(b, "door_of", [3.2, 4.2, false, false, int(s)],
+				Transform3D(Basis(Vector3.UP, -s * PI * 0.5), hinge + Vector3(-s * 0.15, 2.1, -1.6)), 0.0)
 	cols.append(["box", Vector3(0, y0 + 5.2, z), Vector3(half * 2.0, 0.4, 2.4)])
 	var node := K.asset("NorthGate", b, cols)
 	add_child(node)

@@ -1,9 +1,13 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/stripes.png" id="1_gu484"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/stripes.png" id="1_fnf02"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/stripes_n.png" id="2_hetj7"]
 
 [resource]
 resource_name = "linen_stripes"
-albedo_texture = ExtResource("1_gu484")
+albedo_texture = ExtResource("1_fnf02")
 metallic_specular = 0.15
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_hetj7")
 texture_filter = 5

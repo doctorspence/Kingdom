@@ -10,20 +10,14 @@ const CR := preload("res://assets/outpost/carpenter/carpenter.gd")
 
 
 ## A plank bench, seat at 0.45 m, length l (also CO17).
-static func _bench(b: HK.MB, l: float, m: Material) -> void:
-	b.box(m, Vector3(0, 0.44, 0), Vector3(l, 0.06, 0.32), Basis(), 0.005)
-	for x in [-l * 0.38, l * 0.38]:
-		for s in [-1.0, 1.0]:
-			CR._beam(b, m, Vector3(x + 0.04 * s, 0.0, s * 0.13), Vector3(x, 0.41, s * 0.05), 0.06)
+static func _bench(b: HK.MB, l: float, _m: Material) -> void:
+	K.craft(b, "bench", [l])
 
 
 ## A plank table on two A-frame trestles, top at 0.78 m.
+## The inn's own oak gets the clamped, carved table; weathered wood the old trestle kind.
 static func _table(b: HK.MB, l: float, d: float, m: Material) -> void:
-	b.box(m, Vector3(0, 0.75, 0), Vector3(l, 0.06, d), Basis(), 0.006)
-	for x in [-l * 0.36, l * 0.36]:
-		for s in [-1.0, 1.0]:
-			CR._beam(b, m, Vector3(x, 0.0, s * d * 0.38), Vector3(x, 0.72, s * d * 0.1), 0.07)
-	b.box(m, Vector3(0, 0.3, 0), Vector3(l * 0.72, 0.06, 0.06), Basis(), 0.003)
+	K.craft(b, "table" if m == K.oak() else "early_table", [l, d, 0.78])
 
 
 ## A turned wooden mug at c.
@@ -67,10 +61,7 @@ static func dining_table() -> Node3D:
 static func stools() -> Node3D:
 	var b := HK.MB.new(806)
 	for c in [Vector3(-0.3, 0, 0), Vector3(0.35, 0, 0.15)]:
-		b.cyl(K.oak(), c + Vector3(0, 0.42, 0), c + Vector3(0, 0.46, 0), 0.17, 0.17, 10)
-		for i in 3:
-			var a := TAU * i / 3.0
-			b.cyl(K.oak(), c + Vector3(cos(a) * 0.17, 0, sin(a) * 0.17), c + Vector3(cos(a) * 0.09, 0.43, sin(a) * 0.09), 0.02, 0.018, 5)
+		K.craft(b, "early_stool", [], Transform3D(Basis(Vector3.UP, c.x * 4.0), c))
 	return K.asset("IN06_wooden_stools", b, [["box", Vector3(0.02, 0.23, 0.07), Vector3(1.0, 0.46, 0.55)]])
 
 
@@ -83,9 +74,7 @@ static func ale_barrels() -> Node3D:
 	for i in 3:
 		var x := -0.62 + i * 0.62
 		b.push(Transform3D(Basis(Vector3(1, 0, 0), PI * 0.5), Vector3(x, 0.47, 0)))
-		b.lathe(oak, PackedVector2Array([Vector2(0.0005, -0.42), Vector2(0.25, -0.42), Vector2(0.31, 0.0), Vector2(0.25, 0.42), Vector2(0.0005, 0.42)]), 12, true)
-		for hy in [-0.3, 0.3]:
-			b.cyl(K.iron(), Vector3(0, hy - 0.02, 0), Vector3(0, hy + 0.02, 0), 0.295, 0.295, 12, 0.0, false)
+		K.craft(b, "barrel", [0.31, 0.84, i % 2], Transform3D(Basis(), Vector3(0, -0.42, 0)))
 		b.pop()
 	b.cyl(K.oak(), Vector3(0, 0.38, 0.42), Vector3(0, 0.38, 0.55), 0.025, 0.02, 6)
 	b.lathe(oak, PackedVector2Array([Vector2(0.0005, 0.0), Vector2(0.1, 0.0), Vector2(0.11, 0.14), Vector2(0.1, 0.14), Vector2(0.0005, 0.01)]), 10)
@@ -139,14 +128,8 @@ static func firewood_basket() -> Node3D:
 
 
 static func _bed(b: HK.MB) -> void:
-	var oak := K.oak()
-	for x in [-0.95, 0.95]:
-		for z in [-0.42, 0.42]:
-			b.box(oak, Vector3(x, 0.25 if x < 0.0 else 0.45, z), Vector3(0.08, 0.5 if x < 0.0 else 0.9, 0.08), Basis(), 0.003)
-	for z in [-0.42, 0.42]:
-		b.box(oak, Vector3(0, 0.28, z), Vector3(1.95, 0.12, 0.05), Basis(), 0.003)
-	b.box(oak, Vector3(0.95, 0.65, 0), Vector3(0.05, 0.3, 0.84), Basis(), 0.003)
-	b.box(K.straw(), Vector3(0, 0.4, 0), Vector3(1.85, 0.14, 0.8), Basis(), 0.03)
+	K.craft(b, "bed", [0.94, 2.0, 0.42, 0.9, 1.0, 1], Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO))
+	b.box(K.straw(), Vector3(0, 0.4, 0), Vector3(1.8, 0.14, 0.76), Basis(), 0.03)
 
 
 ## IN16: bed with a straw mattress: an oak frame with a headboard.
@@ -170,9 +153,7 @@ static func bed_linen() -> Node3D:
 static func wall_shelves() -> Node3D:
 	var b := HK.MB.new(818)
 	for y in [1.3, 1.7]:
-		b.box(K.oak(), Vector3(0, y, 0.13), Vector3(1.2, 0.04, 0.26), Basis(), 0.003)
-		for x in [-0.45, 0.45]:
-			b.box(K.iron(), Vector3(x, y - 0.08, 0.08), Vector3(0.02, 0.14, 0.14))
+		K.craft(b, "shelf", [1.2, 0.26], Transform3D(Basis(), Vector3(0, y + 0.02, 0)))
 	MK.pot(b, Vector3(-0.35, 1.32, 0.13), 0.22, 0.08, true, 8)
 	MK.bowl(b, Vector3(0.0, 1.32, 0.13), 0.09)
 	MK.bowl(b, Vector3(0.0, 1.35, 0.13), 0.09)

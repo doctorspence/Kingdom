@@ -1,9 +1,14 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_pennant.png" id="1_2e55o"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_pennant.png" id="1_6evnr"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_pennant_n.png" id="2_6n1uj"]
 
 [resource]
 resource_name = "wk_pennant_cloth"
-albedo_texture = ExtResource("1_2e55o")
+albedo_color = Color(0.9, 0.86, 0.8, 1)
+albedo_texture = ExtResource("1_6evnr")
 metallic_specular = 0.15
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_6n1uj")
 texture_filter = 5

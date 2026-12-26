@@ -13,6 +13,10 @@ var g: Gullet
 var rng := RandomNumberGenerator.new()
 var torch_count := 0
 var torch_points: Array[Vector2] = []
+## The chests' craftsman's ironwork (loaded late: his kit is built on this file). Half the sets have his forked
+## 11th-century straps, the others the ones ending in ram's horns.
+var _smith: GDScript = load("res://game/world/oak_craft.gd")
+var _forked := false
 
 ## Where the four gates are: no timber set within 3 m of any of them.
 const GATES := [Vector2(-18, 5.4), Vector2(5.8, 30), Vector2(-45, 4.0), Vector2(49, 22.6)]
@@ -292,6 +296,7 @@ func _build_set(ci: int, p: Vector2, y0: float, h: float, span: float, along_x: 
 		walk: bool) -> void:
 	var b := Batch.new(rng)
 	var tp := Vector3.INF
+	_forked = absi(int(p.x * 3.0) + int(p.y * 5.0)) % 2 == 0
 	match kind:
 		0:
 			_frame_sound(b, span, h, false)
@@ -330,9 +335,22 @@ func _post(b: Batch, x: float, top: float, lean: float, long_stub := false) -> v
 		var hx := x + lean
 		b.box(&"iron", Vector3(hx, top - 0.3, 0.0), Vector3(0.45, 0.09, 0.4), _iron(), Basis.IDENTITY, 0.0)
 		b.box(&"iron", Vector3(hx, top - 0.3, 0.2), Vector3(0.06, 0.06, 0.03), _iron(), Basis.IDENTITY, 0.0)
+		var down := Vector3(x - hx, -(top + 0.05), 0.0).normalized()
+		for z: float in [-1.0, 1.0]:
+			_strap(b, Vector3(hx, top - 0.02, z * 0.181), down, Vector3(0, 0, z), 0.85)
+
+
+## A nailed strap of the craftsman's, from p along dir on a face with normal n.
+func _strap(b: Batch, p: Vector3, dir: Vector3, n: Vector3, length: float) -> void:
+	if _forked:
+		_smith.forked_strap(b, p, dir, n, length, 0.09)
+	else:
+		_smith.strap(b, p, dir, n, length, 0.08, 1.1)
 
 
 func _cap_straps(b: Batch, x: float, cap_y: float) -> void:
+	for z: float in [-1.0, 1.0]:
+		_strap(b, Vector3(x + signf(x) * 0.36, cap_y, z * 0.252), Vector3(-signf(x), 0, 0), Vector3(0, 0, z), 0.95)
 	b.box(&"iron", Vector3(x, cap_y, 0.0), Vector3(0.09, 0.46, 0.55), _iron(), Basis.IDENTITY, 0.0)
 	b.box(&"iron", Vector3(x, cap_y + 0.12, 0.28), Vector3(0.07, 0.07, 0.03), _iron(), Basis.IDENTITY, 0.0)
 	b.box(&"iron", Vector3(x, cap_y - 0.12, 0.28), Vector3(0.07, 0.07, 0.03), _iron(), Basis.IDENTITY, 0.0)

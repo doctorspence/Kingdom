@@ -1,9 +1,15 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/linen.png" id="1_qjqw5"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/linen_aged.png" id="1_n7bjp"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/linen_aged_n.png" id="2_1h6o3"]
 
 [resource]
 resource_name = "linen"
-albedo_texture = ExtResource("1_qjqw5")
+albedo_color = Color(0.82, 0.77, 0.68, 1)
+albedo_texture = ExtResource("1_n7bjp")
 metallic_specular = 0.15
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_1h6o3")
+uv1_scale = Vector3(0.5, 0.5, 1)
 texture_filter = 5

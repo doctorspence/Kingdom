@@ -28,10 +28,7 @@ static func cottage_door() -> Node3D:
 	for x in [-0.62 * k, 0.62 * k]:
 		b.box(oak, Vector3(x, 1.05 * k, 0), Vector3(0.18 * k, 2.1 * k, 0.18 * k), Basis(), 0.006)
 	b.box(oak, Vector3(0, 2.14 * k, 0), Vector3(1.42 * k, 0.16 * k, 0.18 * k), Basis(), 0.006)
-	b.box(oak, Vector3(0, 1.0 * k, 0.02), Vector3(1.08 * k, 2.0 * k, 0.06), Basis(), 0.004)
-	for y in [0.4, 1.55]:
-		b.box(K.iron(), Vector3(-0.1, y * k, 0.06), Vector3(0.9 * k, 0.07, 0.012))
-	K.ring(b, K.iron(), Vector3(0.38 * k, 1.0 * k, 0.07), Vector3(0, 0, 1), 0.05, 0.008, 8, 4)
+	K.craft(b, "door_of", [1.07 * k, 2.0 * k, true], Transform3D(Basis(), Vector3(0, 1.0 * k, 0.02)), 0.0)
 	return K.asset("CO03_cottage_door", b, [["box", Vector3(0, 1.1 * k, 0), Vector3(1.42 * k, 2.2 * k, 0.2)]])
 
 

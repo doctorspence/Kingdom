@@ -17,6 +17,9 @@ static func wheel(b: HK.MB, c: Vector3, r: float, axis: Vector3, spokes := 10) -
 	var ax := axis.normalized()
 	var u := HK.basis_y(ax).x
 	var v := ax.cross(u)
+	if spokes != 6:   # (six spokes: the broken one lying about, still the plain kind)
+		K.craft(b, "wheel", [r], Transform3D(Basis(u, v, ax), c))
+		return
 	var oak := K.oak("weathered")
 	var segs := 16
 	for i in segs:
@@ -39,18 +42,8 @@ static func wheel(b: HK.MB, c: Vector3, r: float, axis: Vector3, spokes := 10) -
 ## A two-wheeled cart body: a plank bed with low sides, two shafts to the front (+Z), resting on
 ## its shafts' feet. width w, length l, wheel radius r. Returns the bed's floor height.
 static func cart(b: HK.MB, w: float, l: float, r: float, sides := 0.3) -> float:
-	var oak := K.oak("weathered")
-	var bed := r + 0.05
-	b.cyl(oak, Vector3(-w * 0.5 - 0.15, r, 0), Vector3(w * 0.5 + 0.15, r, 0), 0.05, 0.05, 6)
-	for s in [-1.0, 1.0]:
-		wheel(b, Vector3(s * (w * 0.5 + 0.12), r, 0), r, Vector3(1, 0, 0))
-	b.box(oak, Vector3(0, bed, 0), Vector3(w, 0.05, l), Basis(), 0.003)
-	for s in [-1.0, 1.0]:
-		b.box(oak, Vector3(s * w * 0.5, bed + sides * 0.5, 0), Vector3(0.04, sides, l), Basis(), 0.003)
-		b.box(oak, Vector3(s * w * 0.32, bed - 0.04, l * 0.5 + 0.7), Vector3(0.07, 0.07, 1.6), Basis(Vector3(1, 0, 0), -0.32), 0.003)
-	b.box(oak, Vector3(0, bed + sides * 0.5, -l * 0.5), Vector3(w, sides, 0.04), Basis(), 0.003)
-	b.box(oak, Vector3(0, bed + sides * 0.5, l * 0.5), Vector3(w, sides, 0.04), Basis(), 0.003)
-	return bed + 0.025
+	K.craft(b, "cart", [w, l, r, sides, r < 0.5])
+	return r + 0.13 + 0.025
 
 
 ## CR02: workbench (= the bench in B06, also a loose piece): heavy oak top on splayed legs,

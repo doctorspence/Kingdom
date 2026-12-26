@@ -40,35 +40,11 @@ static func _spear(b: HK.MB, foot: Vector3, tip: Vector3) -> void:
 
 ## A barrel made of flat staves (chunky facets) with iron hoops and a lid; the cross
 ## stencilled on its front (+Z). Sits on y = 0 at c.
-static func _barrel(b: HK.MB, c: Vector3, h: float, r_end: float, r_mid: float, yaw: float, stencil := true) -> void:
-	var staves := 14
-	var rings := 6
-	var rad := func(t: float) -> float: return r_end + (r_mid - r_end) * (1.0 - pow(2.0 * t - 1.0, 2.0))
+static func _barrel(b: HK.MB, c: Vector3, h: float, _r_end: float, r_mid: float, yaw: float, stencil := true) -> void:
+	# The radius just outside the staves, for the painted mark.
+	var rad := func(t: float) -> float: return lerpf(r_mid * 0.84, r_mid, 1.0 - absf(2.0 * t - 1.0)) * 1.02 + 0.004
 	b.push(Transform3D(Basis(Vector3.UP, yaw), c))
-	for s in staves:
-		var a0 := TAU * s / staves
-		var a1 := TAU * (s + 1) / staves
-		var am := (a0 + a1) * 0.5
-		for i in rings:
-			var t0 := float(i) / rings
-			var t1 := float(i + 1) / rings
-			var r0: float = rad.call(t0)
-			var r1: float = rad.call(t1)
-			var p00 := Vector3(cos(a0) * r0, t0 * h, sin(a0) * r0)
-			var p01 := Vector3(cos(a1) * r0, t0 * h, sin(a1) * r0)
-			var p10 := Vector3(cos(a0) * r1, t1 * h, sin(a0) * r1)
-			var p11 := Vector3(cos(a1) * r1, t1 * h, sin(a1) * r1)
-			var out := Vector3(cos(am), 0, sin(am))
-			var w := (a1 - a0) * r0
-			b.tri(K.oak(), p00, p01, p11, out, Vector2(t0 * h, 0), Vector2(t0 * h, w), Vector2(t1 * h, w))
-			b.tri(K.oak(), p00, p11, p10, out, Vector2(t0 * h, 0), Vector2(t1 * h, w), Vector2(t1 * h, 0))
-	for t in [0.07, 0.24, 0.76, 0.93]:
-		var y: float = t * h
-		var r: float = rad.call(t) + 0.008
-		b.cyl(K.iron(), Vector3(0, y - 0.022, 0), Vector3(0, y + 0.022, 0), r, r, staves, 0.0, false)
-	b.disc(K.oak(), h - 0.025, r_end - 0.01, staves)
-	b.disc(K.oak(), 0.0, r_end, staves, false)
-	b.cyl(K.oak(), Vector3(0, h - 0.03, 0), Vector3(0, h + 0.005, 0), r_end + 0.002, r_end + 0.002, staves, 0.0, false)
+	K.craft(b, "barrel", [r_mid, h, 0 if stencil else 1])
 	if stencil:
 		# A curved patch on the front, just off the staves.
 		var nu := 5
@@ -90,38 +66,17 @@ static func _barrel(b: HK.MB, c: Vector3, h: float, r_end: float, r_mid: float, 
 
 ## A plank crate with frame boards and a diagonal brace on each side, the cross stencilled
 ## on the front and both ends. Sits on y = 0 at c.
-static func _crate(b: HK.MB, c: Vector3, size: Vector3, yaw: float, stencil := true) -> void:
-	var oak := K.oak()
-	var dark := K.oak("weathered")
-	var hs := size * 0.5
-	var t := 0.035
+static func _crate(b: HK.MB, c: Vector3, size: Vector3, yaw: float, kind := 0) -> void:
 	b.push(Transform3D(Basis(Vector3.UP, yaw), c))
-	b.box(oak, Vector3(0, hs.y, 0), size, Basis(), 0.004)
-	# Frame boards round the four sides and a brace across each.
-	for side in 4:
-		var bas := Basis(Vector3.UP, side * PI * 0.5)
-		var w: float = size.x if side % 2 == 0 else size.z
-		var d: float = hs.z if side % 2 == 0 else hs.x
-		var fz := d + t * 0.5
-		for y in [t, size.y - t]:
-			b.box(dark, bas * Vector3(0, y, fz), Vector3(w, t * 2.0, t), bas, 0.003)
-		for x in [-w * 0.5 + t, w * 0.5 - t]:
-			b.box(dark, bas * Vector3(x, hs.y, fz), Vector3(t * 2.0, size.y, t), bas, 0.003)
-		var painted := stencil and side != 2
-		if not painted:
-			var a := bas * Vector3(-w * 0.5 + t * 2.0, t * 2.0, fz)
-			var e := bas * Vector3(w * 0.5 - t * 2.0, size.y - t * 2.0, fz)
-			b.box(dark, (a + e) * 0.5, Vector3(a.distance_to(e), t * 2.0, t), bas * Basis(Vector3(0, 0, 1), atan2(size.y - t * 4.0, w - t * 4.0)), 0.003)
-		else:
-			var sz := minf(size.y, w) * 0.62
-			var off := 0.004
-			var p0 := bas * Vector3(-sz * 0.5, hs.y + sz * 0.5, d + off)
-			var p1 := bas * Vector3(sz * 0.5, hs.y + sz * 0.5, d + off)
-			var p2 := bas * Vector3(sz * 0.5, hs.y - sz * 0.5, d + off)
-			var p3 := bas * Vector3(-sz * 0.5, hs.y - sz * 0.5, d + off)
-			K.face(b, K.stencil(), p0, p1, p2, p3, bas * Vector3(0, 0, 1))
-	for x in [-hs.x + t, 0.0, hs.x - t]:
-		b.box(dark, Vector3(x, size.y + t * 0.5, 0), Vector3(t * 2.0, t, size.z + t * 2.0), Basis(), 0.003)
+	K.craft(b, "crate_of", [size, kind])
+	if kind == 0:   # the Order's mark on the front and back
+		var sz := size.y * 0.55
+		var d := size.z * 0.5 - minf(size.x, minf(size.y, size.z)) * 0.046 + 0.019
+		for z in [-1.0, 1.0]:
+			var m := Vector3(0, size.y * 0.47, z * d)
+			var x := Vector3(z * sz * 0.5, 0, 0)
+			var y := Vector3(0, sz * 0.5, 0)
+			K.face(b, K.stencil(), m - x + y, m + x + y, m + x - y, m - x - y, Vector3(0, 0, z))
 	b.pop()
 
 
@@ -321,14 +276,7 @@ static func guard_shelter() -> Node3D:
 
 ## A trestle table: top at height y, legs in A-frames at the ends.
 static func _trestle(b: HK.MB, length: float, depth: float, y: float) -> void:
-	var oak := K.oak()
-	b.box(oak, Vector3(0, y - 0.04, 0), Vector3(length, 0.08, depth), Basis(), 0.006)
-	for x in [-length * 0.37, length * 0.37]:
-		for s in [-1.0, 1.0]:
-			_beam(b, oak, Vector3(x, 0.0, s * depth * 0.42), Vector3(x, y - 0.08, s * depth * 0.12), 0.07)
-		b.box(oak, Vector3(x, 0.03, 0), Vector3(0.08, 0.06, depth * 0.95), Basis(), 0.004)
-		b.box(oak, Vector3(x, y - 0.12, 0), Vector3(0.08, 0.07, depth * 0.85), Basis(), 0.004)
-	b.box(oak, Vector3(0, y * 0.4, 0), Vector3(length * 0.74, 0.07, 0.07), Basis(), 0.004)
+	K.craft(b, "early_table", [length, depth, y])
 
 
 ## CP09: toll and inspection table: a trestle table with an open ledger, an inkwell and quill,
@@ -360,9 +308,7 @@ static func toll_table() -> Node3D:
 	b.cyl(HK.plain(Color(0.78, 0.74, 0.66), 1.0), Vector3(0.18, y + 0.05, -0.18), Vector3(0.24, y + 0.26, -0.1), 0.005, 0.012, 4)
 	# Coin box and coins.
 	var cb := Vector3(0.52, y, -0.12)
-	b.box(K.oak(), cb + Vector3(0, 0.08, 0), Vector3(0.34, 0.16, 0.24), Basis(Vector3.UP, -0.2), 0.004)
-	b.box(K.iron(), cb + Vector3(0, 0.08, 0), Vector3(0.36, 0.04, 0.26), Basis(Vector3.UP, -0.2))
-	b.box(K.oak(), cb + Vector3(0, 0.17, 0), Vector3(0.36, 0.03, 0.26), Basis(Vector3.UP, -0.2), 0.003)
+	K.craft_chest(b, 0, 0.3, Transform3D(Basis(Vector3.UP, -0.2), cb))
 	for i in 4:
 		var p := Vector3(0.18 + i * 0.07, y, 0.12 + (i % 2) * 0.06)
 		var n := 2 + (i * 3) % 5
@@ -377,56 +323,29 @@ static func toll_table() -> Node3D:
 ## CP10: guard bench: a heavy plank on splayed legs, 1.8 m.
 static func guard_bench() -> Node3D:
 	var b := HK.MB.new(210)
-	var oak := K.oak()
-	b.box(oak, Vector3(0, 0.44, 0), Vector3(1.8, 0.07, 0.36), Basis(), 0.006)
-	for x in [-0.66, 0.66]:
-		for s in [-1.0, 1.0]:
-			_beam(b, oak, Vector3(x + s * 0.06, 0.0, s * 0.16), Vector3(x, 0.41, s * 0.06), 0.06)
-	b.box(oak, Vector3(0, 0.18, 0), Vector3(1.3, 0.06, 0.06), Basis(), 0.004)
+	K.craft(b, "bench", [1.8])
 	return K.asset("CP10_guard_bench", b, [["box", Vector3(0, 0.24, 0), Vector3(1.8, 0.48, 0.38)]])
 
 
 ## CP11: spear rack: a timber frame holding five spears upright (one slot empty), 1.8 m wide.
 static func spear_rack() -> Node3D:
 	var b := HK.MB.new(211)
-	var oak := K.oak()
-	b.box(oak, Vector3(0, 0.04, 0), Vector3(1.8, 0.08, 0.5), Basis(), 0.006)
-	for x in [-0.86, 0.86]:
-		b.box(oak, Vector3(x, 0.7, -0.1), Vector3(0.1, 1.3, 0.1), Basis(), 0.006)
-		_beam(b, oak, Vector3(x, 0.08, 0.2), Vector3(x, 0.7, -0.08), 0.07)
-	b.box(oak, Vector3(0, 1.3, -0.1), Vector3(1.86, 0.09, 0.12), Basis(), 0.006)
-	b.box(oak, Vector3(0, 0.3, 0.02), Vector3(1.76, 0.08, 0.14), Basis(), 0.006)
+	b.push(Transform3D(Basis(), Vector3(0, 0, 0.15)))
+	K.craft(b, "rack", [1.9], Transform3D(Basis(), Vector3(0, 0, -0.24)))
 	for i in 6:
 		if i == 4:
 			continue
 		var x := lerpf(-0.7, 0.7, i / 5.0)
-		_spear(b, Vector3(x, 0.08, 0.06), Vector3(x + 0.02, 2.75, -0.16))
-	return K.asset("CP11_spear_rack", b, [["box", Vector3(0, 0.65, -0.02), Vector3(1.86, 1.3, 0.5)]])
+		_spear(b, Vector3(x, 0.0, 0.08), Vector3(x + 0.02, 2.7, -0.2))
+	b.pop()
+	return K.asset("CP11_spear_rack", b, [["box", Vector3(0, 0.93, -0.045), Vector3(1.9, 1.86, 0.59)]])
 
 
 ## CP12: weapon storage chest: iron-bound oak with the emblem painted on the front, a lock
 ## plate and side handles. 1.2 x 0.6 x 0.65 m.
 static func weapon_chest() -> Node3D:
 	var b := HK.MB.new(212)
-	var oak := K.oak()
-	var ir := K.iron()
-	for x in [-0.52, 0.52]:
-		for z in [-0.24, 0.24]:
-			b.box(oak, Vector3(x, 0.03, z), Vector3(0.12, 0.06, 0.12), Basis(), 0.004)
-	b.box(oak, Vector3(0, 0.32, 0), Vector3(1.2, 0.52, 0.6), Basis(), 0.006)
-	b.box(oak, Vector3(0, 0.63, 0), Vector3(1.24, 0.1, 0.64), Basis(), 0.006)
-	for x in [-0.42, 0.42]:
-		b.box(ir, Vector3(x, 0.34, 0), Vector3(0.06, 0.66, 0.64))
-	for y in [0.1, 0.55]:
-		b.box(ir, Vector3(0, y, 0), Vector3(1.22, 0.04, 0.62))
-	# Painted emblem on the front, between the bands.
-	var c := Vector3(0, 0.34, 0.302)
-	K.face(b, K.emblem_paint(), c + Vector3(-0.2, 0.18, 0), c + Vector3(0.2, 0.18, 0), c + Vector3(0.2, -0.18, 0), c + Vector3(-0.2, -0.18, 0), Vector3(0, 0, 1))
-	# Lock and hasp under the lid, handles on the ends.
-	b.box(ir, Vector3(0, 0.52, 0.31), Vector3(0.12, 0.1, 0.02))
-	K.ring(b, ir, Vector3(0, 0.46, 0.325), Vector3(0, 0, 1), 0.025, 0.007, 6)
-	for x in [-0.61, 0.61]:
-		K.ring(b, ir, Vector3(x, 0.42, 0), Vector3(1, 0, 0), 0.06, 0.01, 8)
+	K.craft_chest(b, 0, 1.0)   # the boarded chest of chest_models.gd
 	return K.asset("CP12_weapon_storage_chest", b, [["box", Vector3(0, 0.34, 0), Vector3(1.24, 0.68, 0.64)]])
 
 
@@ -480,8 +399,8 @@ static func supply_barrels() -> Node3D:
 static func supply_crates() -> Node3D:
 	var b := HK.MB.new(215)
 	_crate(b, Vector3(-0.44, 0, 0), Vector3(0.8, 0.62, 0.62), 0.05)
-	_crate(b, Vector3(0.45, 0, 0.06), Vector3(0.8, 0.62, 0.62), -0.12)
-	_crate(b, Vector3(-0.1, 0.665, 0.02), Vector3(0.56, 0.42, 0.44), 0.3)
+	_crate(b, Vector3(0.45, 0, 0.06), Vector3(0.8, 0.62, 0.62), -0.12, 2)
+	_crate(b, Vector3(-0.1, 0.632, 0.02), Vector3(0.56, 0.42, 0.44), 0.3, 1)
 	return K.asset("CP15_supply_crates", b, [
 		["box", Vector3(-0.44, 0.33, 0), Vector3(0.86, 0.66, 0.68), Basis(Vector3.UP, 0.05)],
 		["box", Vector3(0.45, 0.33, 0.06), Vector3(0.86, 0.66, 0.68), Basis(Vector3.UP, -0.12)],

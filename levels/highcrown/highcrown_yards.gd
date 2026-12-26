@@ -450,13 +450,11 @@ func _timber_wagons() -> void:
 	var y := minf(_h(-50, 24), minf(_h(-50, 18), _h(-50, 30)))
 	var basis := Basis(Vector3.UP, PI * 0.5)
 	for k in 3:   # the same three wagons, in the same places, as castle_works' "wagons" cover
-		var c := Vector3(-50, y, 24) + basis.x * lerpf(-4.0, 4.0, (k + 0.5) / 3.0)
+		var c := Vector3(-50, y, 24) + basis.x * CastleWorks.wagon_place(k, 3)
 		var wb := basis.rotated(Vector3.UP, sin(k * 1.9) * 0.12)
-		_box(oak, Transform3D(wb, c + Vector3.UP * 0.82), Vector3(3.4, 0.2, 1.7), false)
+		_craft_at("wagon", CRAFT.wagon, [3.4, 1.7, 0.5, k % 2 == 0], Transform3D(wb.rotated(Vector3.UP, PI * 0.5), c), 90.0)
 		for s: float in [-1.0, 1.0]:
-			_box(oak, Transform3D(wb, c + Vector3.UP * 1.05 + wb.z * s * 0.82), Vector3(3.4, 0.5, 0.1), false)
 			for sx: float in [-1.0, 1.0]:
-				_wheel(c + wb.x * sx * 1.05 + wb.z * s * 0.95 + Vector3.UP * 0.5, wb * Basis(Vector3.RIGHT, PI * 0.5), 0.5)
 				_box(oak, Transform3D(wb, c + wb.x * sx * 1.5 + wb.z * s * 0.82 + Vector3.UP * 1.6), Vector3(0.1, 1.2, 0.1), false)
 		for l in 3:
 			for n in 4 - l:
@@ -466,13 +464,7 @@ func _timber_wagons() -> void:
 
 ## A cart wheel; `b.y` is its axle.
 func _wheel(c: Vector3, b: Basis, r: float) -> void:
-	var oak := _ym("oak_stained")
-	for k in 12:
-		var a := TAU * k / 12.0
-		_box(oak, Transform3D(b * Basis(Vector3.UP, -a), c + b * Vector3(cos(a) * r * 0.92, 0, sin(a) * r * 0.92)), Vector3(r * 0.16, 0.09, r * 0.54), false)
-	for k in 4:
-		_box(_ym("oak_weathered"), Transform3D(b * Basis(Vector3.UP, k * PI * 0.25), c), Vector3(r * 1.7, 0.06, 0.07), false)
-	_frustum(oak, c - b.y * 0.11, 0.11, 0.11, 0.22, 8, b, true)
+	_craft_at("wheel", CRAFT.wheel, [r], Transform3D(b * Basis(Vector3.RIGHT, -PI * 0.5), c))
 
 
 # ---- Siege yard: a great engine half built, stone shot, the hoist at the wall ----
@@ -552,14 +544,9 @@ func _wagons(x: float, z: float, yaw: float, length: float, load_: String) -> vo
 	var y := minf(_h(x, z), minf(_h(x + ex.x, z + ex.z), _h(x - ex.x, z - ex.z)))
 	var n := maxi(1, int(length / 4.0))
 	for k in n:
-		var c := Vector3(x, y, z) + basis.x * lerpf(-length * 0.5 + 2.0, length * 0.5 - 2.0, (k + 0.5) / n if n > 1 else 0.5)
+		var c := Vector3(x, y, z) + basis.x * CastleWorks.wagon_place(k, n)
 		var wb := basis.rotated(Vector3.UP, sin(k * 1.9) * 0.12)
-		_box(oak, Transform3D(wb, c + Vector3.UP * 0.82), Vector3(3.4, 0.2, 1.7), false)
-		for s: float in [-1.0, 1.0]:
-			_box(oak, Transform3D(wb, c + Vector3.UP * 1.1 + wb.z * s * 0.82), Vector3(3.4, 0.6, 0.1), false)
-			_box(oak, Transform3D(wb, c + Vector3.UP * 1.1 + wb.x * s * 1.68), Vector3(0.1, 0.6, 1.6), false)
-			for sx: float in [-1.0, 1.0]:
-				_wheel(c + wb.x * sx * 1.05 + wb.z * s * 0.95 + Vector3.UP * 0.5, wb * Basis(Vector3.RIGHT, PI * 0.5), 0.5)
+		_craft_at("wagon", CRAFT.wagon, [3.4, 1.66, 0.58, k % 2 == 1], Transform3D(wb.rotated(Vector3.UP, PI * 0.5), c), 90.0)
 		if load_ == "supply" and k % 2 == 0:
 			for i in 4:
 				for s: float in [-0.4, 0.4]:
@@ -573,8 +560,7 @@ func _wagons(x: float, z: float, yaw: float, length: float, load_: String) -> vo
 						_ellipsoid(_ym("cloth_burlap", Color(0.72, 0.68, 0.6)), c + wb * Vector3((i - 1.5) * 0.78, 1.15 + l * 0.36, s), Vector3(0.46, 0.24, 0.42), 7, 4, wb * Basis(Vector3.UP, 0.25 * (i + l)))
 		else:
 			for s: float in [-1.0, 1.0]:
-				_box(_ym("oak_stained"), Transform3D(wb, c + wb * Vector3(s * 0.85, 1.4, 0.0)), Vector3(1.5, 0.95, 1.4), false)
-				_box(IRON, Transform3D(wb, c + wb * Vector3(s * 0.85, 1.4, 0.0)), Vector3(0.1, 0.99, 1.44), false)
+				_craft_at("crate", CRAFT.crate_of, [Vector3(1.5, 1.0, 1.4), 0 if s < 0.0 else 2], Transform3D(wb, c + wb * Vector3(s * 0.8, 0.86, 0.0)))
 			for i in 7:   # pikes laid along the top
 				var o := wb * Vector3(0, 1.94 + (i % 2) * 0.08, (i - 3.0) * 0.16)
 				_tube(oak, c + o - wb.x * 1.65, c + o + wb.x * 1.6, 0.03, 5)
@@ -582,10 +568,8 @@ func _wagons(x: float, z: float, yaw: float, length: float, load_: String) -> vo
 
 
 func _barrel_at(foot: Vector3, r: float, h: float) -> void:
-	_frustum(_ym("oak_stained"), foot, r * 0.86, r, h * 0.5, 10)
-	_frustum(_ym("oak_stained"), foot + Vector3.UP * h * 0.5, r, r * 0.86, h * 0.5, 10, Basis(), true)
-	for t: float in [0.16, 0.8]:
-		_cylinder(IRON, foot + Vector3.UP * h * t, r * 0.96, 0.06, 10, false)
+	var spin := foot.x * 2.0 + foot.z
+	_craft_at("barrel", CRAFT.barrel, [r, h, absi(int(roundf(spin * 5.0))) % 3 / 2], Transform3D(Basis(Vector3.UP, spin), foot))
 
 
 # ==== Stage 3: the lower yard, east half ==============================================

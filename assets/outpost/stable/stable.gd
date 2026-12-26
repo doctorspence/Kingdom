@@ -30,13 +30,10 @@ static func stable_doors() -> Node3D:
 	for x in [-0.65, 0.65]:
 		b.box(oak, Vector3(x, 1.2, 0), Vector3(0.14, 2.4, 0.14), Basis(), 0.005)
 	b.box(oak, Vector3(0, 2.35, 0), Vector3(1.44, 0.14, 0.14), Basis(), 0.005)
-	b.box(oak, Vector3(0, 0.62, 0.0), Vector3(1.16, 1.1, 0.05), Basis(), 0.004)
-	b.box(oak, Vector3(0, 0.62, 0.035), Vector3(1.0, 0.08, 0.03), Basis(Vector3(0, 0, 1), 0.85), 0.0)
+	K.craft(b, "door_of", [1.15, 1.1, true], Transform3D(Basis(), Vector3(0, 0.62, 0)), 0.0)
 	var hinge := Vector3(-0.58, 1.24, 0.03)
 	var hb := Basis(Vector3.UP, -1.6)
-	b.box(oak, hinge + hb * Vector3(0.58, 0.5, 0), Vector3(1.16, 1.0, 0.05), hb, 0.004)
-	for y in [0.3, 0.95]:
-		b.box(K.iron(), Vector3(-0.3, y, 0.03), Vector3(0.6, 0.05, 0.01))
+	K.craft(b, "door_of", [1.15, 1.0, true], Transform3D(hb, hinge + hb * Vector3(0.58, 0.5, 0)), 0.0)
 	return K.asset("ST03_stable_doors", b, [["box", Vector3(0, 0.62, 0), Vector3(1.44, 1.24, 0.14)]])
 
 

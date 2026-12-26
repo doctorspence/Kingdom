@@ -46,7 +46,7 @@ static func stone_path() -> Node3D:
 ## ENV25: creek rocks: a cluster of rounded wet stones for a stream bed.
 static func creek_rocks() -> Node3D:
 	var b := HK.MB.new(1025)
-	var wet := K.painted("limestone_wet", "limestone", 1.0, {"rough": 0.45, "spec": 0.5, "tint": Color(0.72, 0.72, 0.7)})
+	var wet := K.painted("limestone_wet", "limestone_rough", 1.0, {"normal": 1.0, "rough": 0.45, "spec": 0.5, "tint": Color(0.88, 0.88, 0.86)})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1025
 	for i in 9:

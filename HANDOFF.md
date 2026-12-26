@@ -12,13 +12,19 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
-- **The craftsman's kit, WAITING FOR THE OWNER'S APPROVAL (2026-12-25):** the owner wants more than aged textures: doors,
-  furniture, carts, Gullet timbers and the Outpost should be redesigned as if the chests' maker built them. The designs are in
-  `game/world/oak_craft.gd` (same oak and iron as `chest_models.gd`), with 11th-century (EARLY) and 12th-century (LATE)
-  variations; labelled sheets in `docs/craft_kit/` (`tests/visual_craft_kit.gd` redraws them). **Nothing in the game uses the
-  kit yet**: roll it out only once the owner approves, in this order: doors and gates (`shortcut_gate.gd` `_classic_look`),
-  Highcrown furniture, carts/barrels/crates, Gullet timbers, Outpost. Also done: all 84 baked hideout props now have the aged
-  oak and iron (`tools/age_hideout_props.gd`; they carry their own material copies), and the Herald's strongbox is a coffer.
+- **The craftsman's kit is in the game (2026-12-25, owner: "Add all the other assets too, give a little variance where it's
+  relevant"):** doors, furniture, carts and ironwork now look made by whoever made the chests. All of it comes from
+  `game/world/oak_craft.gd` (sheets in `docs/craft_kit/`), in an 11th-century (EARLY: cleft boards, pegs, forked straps, zigzags,
+  plaits) and a 12th-century way (LATE: horned and scrolled straps, arcades, roses, locks); which one stands where is fixed by
+  its position, so it never changes between visits. Where: every gate outside the Gullet (`shortcut_gate.gd`), Highcrown's great
+  gate leaves, tables, benches, chairs, beds, shelves, racks, barrels, crates, wagons and the siege camp's cover; the roadside
+  cart (`tools/build_cart.gd`, run it after changing the kit's cart) and the logging cart; straps on the Gullet's supports;
+  the Outpost's doors, furniture, stores, cart and gate leaves (`K.craft` in `outpost_kit.gd`; run `tools/export_outpost.gd` after
+  changing the kit). A table is solid at its top and legs only.
+- **Outpost stone and cloth (2026-12-25, owner: banners "too white and clean", stone "way more realistic stones stacked with
+  mortar and not bricks"):** `tools/paint_stone_cloth.gd` paints irregular rubble in lime mortar, rough limestone, and stained,
+  weathered linen, banners and awnings, with normal maps. Then `--import`, then `tools/export_outpost.gd`. Highcrown's own
+  cloth uses the same linen; its cut-stone walls are unchanged. 🧪 Both wait for the owner's playtest.
 **The opening view of the Tithelands is rebuilt (25 Dec 2026, round 7, `docs/tithelands_overhaul/STATUS.md`).** Highcrown now stands clear on the skyline from the start point (`game/world/castle_skyline.gd`), the daytime air near the player is clearer, the shrines are real stone with a living flame, the far smoke is pale, the road no longer swallows boots on slopes, and tree leaves no longer turn silver at dusk. The ground up close followed (round 7b): a carpet of filler grass, fallen leaves and small stones around the camera (`game/world/turf_field.gd`), and a brown, stony Tithe Road with two wheel tracks toward the castle. Awaits the owner's playtest. Still open: the near-black character at dusk.
 
 **Highcrown's yards are filled (25 Dec 2026, stages 1 to 5 of `docs/highcrown/yards/YARDS_PLAN.md`).** Every open area inside the walls has one job, its own ground and its own landmark. `levels/highcrown/highcrown_yards.gd` places everything, `game/world/yard_kit.gd` holds the reusable building blocks, `levels/highcrown/yard_sounds.gd` the sounds. Buildings are outsides only; animals are a separate job. Awaits the owner's playtest.

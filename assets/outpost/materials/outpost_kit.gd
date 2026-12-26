@@ -36,6 +36,10 @@ static func painted(key: String, tex_name: String, meters: float, opts := {}) ->
 	if meters > 0.0:
 		var sc: Vector2 = opts.get("uv", Vector2(1.0 / meters, 1.0 / meters))
 		m.uv1_scale = Vector3(sc.x, sc.y, 1.0)
+	if opts.has("normal"):
+		m.normal_enabled = true
+		m.normal_texture = load(TEX % (tex_name + "_n"))
+		m.normal_scale = opts["normal"]
 	if opts.has("tint"):
 		m.albedo_color = opts["tint"]
 	if opts.get("scissor", false):
@@ -50,17 +54,17 @@ static func painted(key: String, tex_name: String, meters: float, opts := {}) ->
 
 ## Ivory banner cloth with the cross; frayed hem (alpha).
 static func banner_cloth() -> StandardMaterial3D:
-	return painted("wk_banner_cloth", "heraldry_banner", 0.0, {"rough": 1.0, "spec": 0.15, "scissor": true})
+	return painted("wk_banner_cloth", "heraldry_banner", 0.0, {"normal": 0.8, "tint": Color(0.9, 0.86, 0.8), "rough": 1.0, "spec": 0.15, "scissor": true})
 
 
 ## Pennant cloth: the cross by the hoist (heraldry_pennant).
 static func pennant_cloth() -> StandardMaterial3D:
-	return painted("wk_pennant_cloth", "heraldry_pennant", 0.0, {"rough": 1.0, "spec": 0.15})
+	return painted("wk_pennant_cloth", "heraldry_pennant", 0.0, {"normal": 0.8, "tint": Color(0.9, 0.86, 0.8), "rough": 1.0, "spec": 0.15})
 
 
 ## The square emblem painted on wood (shields, signboards, plaques).
 static func emblem_paint() -> StandardMaterial3D:
-	return painted("wk_emblem_paint", "heraldry_square", 0.0, {"rough": 0.85, "spec": 0.3})
+	return painted("wk_emblem_paint", "heraldry_square", 0.0, {"normal": 0.6, "rough": 0.85, "spec": 0.3})
 
 
 ## kind: "stained" (the Knights' dark, cared-for oak) or "weathered" (civilian, grey-brown).
@@ -77,11 +81,11 @@ static func gold() -> StandardMaterial3D:
 
 
 static func linen() -> StandardMaterial3D:
-	return painted("linen", "linen", 1.0, {"rough": 1.0, "spec": 0.15})
+	return painted("linen", "linen_aged", 2.0, {"normal": 0.8, "tint": Color(0.82, 0.77, 0.68), "rough": 1.0, "spec": 0.15})
 
 
 static func stripes() -> StandardMaterial3D:
-	return painted("linen_stripes", "stripes", 1.0, {"rough": 1.0, "spec": 0.15})
+	return painted("linen_stripes", "stripes", 1.0, {"normal": 0.8, "rough": 1.0, "spec": 0.15})
 
 
 static func rope() -> StandardMaterial3D:
@@ -89,12 +93,12 @@ static func rope() -> StandardMaterial3D:
 
 
 static func limestone() -> StandardMaterial3D:
-	return painted("limestone", "limestone", 1.0, {"rough": 0.95, "spec": 0.2})
+	return painted("limestone", "limestone_rough", 1.0, {"normal": 1.0, "rough": 0.95, "spec": 0.2})
 
 
 ## Limestone painted red (carved emblems): the stone shows through the paint.
 static func red_stone() -> StandardMaterial3D:
-	return painted("limestone_red", "limestone", 1.0, {"rough": 0.9, "spec": 0.2, "tint": Color(1.05, 0.42, 0.42)})
+	return painted("limestone_red", "limestone_rough", 1.0, {"normal": 1.0, "rough": 0.9, "spec": 0.2, "tint": Color(1.25, 0.42, 0.4)})
 
 
 static func parchment() -> StandardMaterial3D:
@@ -114,7 +118,7 @@ static func earth_floor() -> StandardMaterial3D:
 
 
 static func rubble() -> StandardMaterial3D:
-	return painted("rubble", "rubble", 1.0, {"rough": 0.95, "spec": 0.2})
+	return painted("rubble", "rubble", 2.5, {"normal": 1.3, "rough": 0.95, "spec": 0.2})
 
 
 static func inn_sign() -> StandardMaterial3D:
@@ -234,6 +238,31 @@ static func wax() -> StandardMaterial3D:
 ## An empty list means no collision (overhead or flat things).
 ## k: build the asset k times bigger (geometry, its textures and collision together), for
 ## comparing sizes. Lights and particles the builder adds itself must be placed with k too.
+## The chests' craftsman's kit (game/world/oak_craft.gd): doors, tables, barrels, crates, carts and ironwork.
+static func kit() -> GDScript:
+	return load("res://game/world/oak_craft.gd")
+
+
+## Puts a finished piece of the kit into the asset being built, standing at `xf` (in the builder's current space).
+## It becomes a mesh of its own, not drawn beyond `far` meters (0 = always drawn: doors, which close a hole).
+static func craft(b: HK.MB, what: String, args: Array, xf := Transform3D.IDENTITY, far := 70.0) -> void:
+	craft_mesh(b, kit().made(what, Callable(kit(), what), args), xf, far)
+
+
+static func craft_mesh(b: HK.MB, mesh: Mesh, xf := Transform3D.IDENTITY, far := 70.0) -> void:
+	var parts: Array = b.get_meta(&"craft", [])
+	parts.append([mesh, b.xf * xf, far])
+	b.set_meta(&"craft", parts)
+
+
+## One of the chests themselves, its lid shut or open.
+static func craft_chest(b: HK.MB, kind: int, size: float, xf := Transform3D.IDENTITY, open := false) -> void:
+	var m: Dictionary = (load("res://game/world/chest_models.gd") as GDScript).build(kind)
+	var at := xf * Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+	craft_mesh(b, m.body, at)
+	craft_mesh(b, m.lid, at * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(m.open_deg) if open else 0.0), m.hinge))
+
+
 static func asset(nm: String, b: HK.MB, cols: Array, k := 1.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = nm
@@ -244,12 +273,18 @@ static func asset(nm: String, b: HK.MB, cols: Array, k := 1.0) -> Node3D:
 			for i in vv.size():
 				vv[i] *= k
 			bk.v = vv
-	var mi := MeshInstance3D.new()
-	mi.name = "Mesh"
-	mi.mesh = b.build()
-	if tris(mi.mesh) > 2500:
-		mi.mesh = HK.with_lods(mi.mesh)
-	root.add_child(mi)
+	var mesh := b.build()
+	if mesh.get_surface_count() > 0:
+		var mi := MeshInstance3D.new()
+		mi.name = "Mesh"
+		mi.mesh = HK.with_lods(mesh) if tris(mesh) > 2500 else mesh
+		root.add_child(mi)
+	var parts: Array = b.get_meta(&"craft", [])
+	for i in parts.size():
+		var xf: Transform3D = parts[i][1]
+		var piece: MeshInstance3D = kit().node(parts[i][0], Transform3D(Basis.from_scale(Vector3.ONE * k) * xf.basis, xf.origin * k), parts[i][2])
+		piece.name = "Mesh" if root.get_child_count() == 0 else "Craft%d" % i
+		root.add_child(piece)
 	if not cols.is_empty():
 		var body := StaticBody3D.new()
 		body.name = "Collision"

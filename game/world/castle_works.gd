@@ -21,6 +21,7 @@ const IRON := preload("res://levels/common/materials/iron.tres")
 const WOOD := preload("res://levels/common/materials/dark_wood.tres")
 const PLANK := preload("res://levels/common/materials/wood.tres")
 const CLOTH := preload("res://levels/common/materials/cloth_white.tres")
+const CRAFT := preload("res://game/world/oak_craft.gd")
 const RED := preload("res://levels/common/materials/cloth_red.tres")
 const PLASTER := preload("res://levels/common/materials/plaster.tres")
 const CANVAS := preload("res://levels/common/materials/canvas.tres")
@@ -192,11 +193,16 @@ func _bake_key() -> String:
 	var tk: String = terrain.call(&"_cache_key") if terrain.has_method(&"_cache_key") else ""
 	if tk == "":
 		return ""
-	return BakeCache.key(["res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", (L as Script).resource_path if L is Script else ""], [tk, name])
+	return BakeCache.key(["res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/oak_craft.gd", "res://game/world/chest_models.gd", "res://game/world/gullet_timbers.gd", (L as Script).resource_path if L is Script else ""], [tk, name])
 
 
 func scene_kind() -> String:
 	return "castle_%s" % name
+
+
+## Where wagon k of a row of n stands along the row: nose to tail, not through each other (they are 3.4 m long).
+static func wagon_place(k: int, n: int) -> float:
+	return (k - (n - 1) * 0.5) * 3.75
 
 
 func scene_key() -> String:
@@ -921,7 +927,8 @@ func _gate(g: Array) -> void:
 			# The raised portcullis showing under the arch, and the open doors folded back.
 			_portcullis(basis, Vector3(p.x, ground + clear - 1.6, p.y) + basis.z * 4.0, w, 1.6, false)
 			for s: float in [-1.0, 1.0]:
-				_box(WOOD, Transform3D(basis.rotated(Vector3.UP, s * 1.4), Vector3(p.x, ground + clear * 0.42, p.y) + basis.x * s * (w * 0.5 - 0.3) - basis.z * 5.0), Vector3(w * 0.5, clear * 0.84, 0.3), false)
+				var leaf := CRAFT.made("door_of", CRAFT.door_of, [w * 0.5, clear * 0.84, false, false, int(s)])
+				add_child(CRAFT.node(leaf, Transform3D(basis.rotated(Vector3.UP, s * 1.4 + PI), Vector3(p.x, ground + clear * 0.42, p.y) + basis.x * s * (w * 0.5 - 0.3) - basis.z * 5.0), 0.0))
 		"gate":
 			var clear := 5.4
 			for s: float in [-1.0, 1.0]:
@@ -2468,21 +2475,30 @@ func _cover(cv: Array) -> void:
 	var at := Vector3(p.x, y, p.y)
 	match kind:
 		"crates":
-			_box(PLANK, Transform3D(basis, at + Vector3.UP * 0.6), Vector3(2.4, 1.2, 2.4), true)
-			_box(WOOD, Transform3D(basis.rotated(Vector3.UP, 0.3), at + Vector3.UP * 1.7 + basis.x * 0.4), Vector3(1.2, 1.0, 1.2), true)
-			_box(PLANK, Transform3D(basis.rotated(Vector3.UP, -0.2), at + Vector3.UP * 1.65 - basis.x * 0.6 + basis.z * 0.4), Vector3(1.0, 0.9, 1.0), true)
-			_cylinder(WOOD, at + basis.x * 1.8 + basis.z * 0.6, 0.45, 1.1, 8, true)
-			_cylinder(WOOD, at + basis.x * 1.9 - basis.z * 0.5, 0.45, 1.1, 8, true)
+			# Four great crates with two more on top and barrels beside; the solid shape is one box for the four.
+			_collision_box(Transform3D(basis, at + Vector3.UP * 0.6), Vector3(2.4, 1.2, 2.4))
+			for i in 4:
+				var o := basis.x * (0.605 if i % 2 else -0.605) + basis.z * (0.605 if i > 1 else -0.605)
+				_craft("crate", CRAFT.crate_of, [Vector3.ONE * 1.18, posmod(i + int(p.x), 3) if i != 1 else 0], Transform3D(basis, at + o))
+			for t: Array in [[0.3, basis.x * 0.4, Vector3(1.2, 1.0, 1.2), 2], [-0.2, basis.z * 0.4 - basis.x * 0.6, Vector3(1.0, 0.9, 1.0), 1]]:
+				if t[3] == 1:
+					t[1] -= basis.x * 0.2   # clear of the other
+				var tb := basis.rotated(Vector3.UP, t[0])
+				var foot: Vector3 = at + Vector3.UP * 1.18 + t[1]
+				_craft("crate", CRAFT.crate_of, [t[2], t[3]], Transform3D(tb, foot))
+				_collision_box(Transform3D(tb, foot + Vector3.UP * t[2].y * 0.5), t[2])
+			for s: float in [-0.5, 0.6]:
+				var foot := at + basis.x * 1.85 + basis.z * s
+				_craft("barrel", CRAFT.barrel, [0.45, 1.1, int(s > 0.0)], Transform3D(basis, foot))
+				_collision_box(Transform3D(basis, foot + Vector3.UP * 0.55), Vector3(0.8, 1.1, 0.8))
 		"wagons":
 			var n := maxi(1, int(length / 4.0))
 			for k in n:
-				var c := at + basis.x * lerpf(-length * 0.5 + 2.0, length * 0.5 - 2.0, (k + 0.5) / n if n > 1 else 0.5)
+				var c := at + basis.x * wagon_place(k, n)
 				var wb := basis.rotated(Vector3.UP, sin(k * 1.9) * 0.12)
-				_box(PLANK, Transform3D(wb, c + Vector3.UP * 1.0), Vector3(3.4, 0.7, 1.7), true)
-				_box(CANVAS, Transform3D(wb, c + Vector3.UP * 1.75), Vector3(3.2, 0.9, 1.6), true)
-				for sx: float in [-1.0, 1.0]:
-					for sz: float in [-1.0, 1.0]:
-						_box(WOOD, Transform3D(wb, c + wb.x * sx * 1.1 + wb.z * sz * 0.9 + Vector3.UP * 0.45), Vector3(0.9, 0.9, 0.12), false)
+				_craft("wagon", CRAFT.wagon, [3.4, 1.66, 0.55, k % 2 == 0], Transform3D(wb.rotated(Vector3.UP, PI * 0.5), c))
+				_collision_box(Transform3D(wb, c + Vector3.UP * 1.0), Vector3(3.4, 0.7, 1.7))
+				_box(CANVAS, Transform3D(wb, c + Vector3.UP * 1.62), Vector3(3.2, 1.1, 1.5), true)
 		"lowwall", "screen":
 			var hgt := 1.1 if kind == "lowwall" else 2.6
 			var thick := 0.7 if kind == "lowwall" else 0.6
@@ -2722,6 +2738,12 @@ func _box(mat: Material, xf: Transform3D, size: Vector3, collide: bool) -> void:
 	_quad(st, c[0], c[1], c[5], c[4])
 	if collide:
 		_collision_box(xf, size)
+
+
+## A piece of the craftsman's kit (oak_craft.gd), its foot at xf.
+func _craft(what: String, builder: Callable, args: Array, xf: Transform3D, far := 90.0) -> void:
+	if not _unseen:
+		add_child(CRAFT.node(CRAFT.made(what, builder, args), xf, far))
 
 
 func _collision_box(xf: Transform3D, size: Vector3) -> void:

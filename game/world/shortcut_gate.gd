@@ -10,6 +10,7 @@ extends StaticBody3D
 @export var open_flag := &""
 
 const TIM := preload("res://game/world/gullet_timbers.gd")
+const CRAFT := preload("res://game/world/oak_craft.gd")
 
 var _door: MeshInstance3D
 var _shape: CollisionShape3D
@@ -21,7 +22,7 @@ func _ready() -> void:
 	_door = MeshInstance3D.new()
 	_door.position.y = gate_height * 0.5
 	add_child(_door)
-	# Only the Gullet's gates get the worked look; every other zone's gates keep the plain one.
+	# The Gullet's gates are rough blocked passages; every other gate is a made door.
 	if String(gate_id).begins_with("gullet"):
 		_door.mesh = _door_mesh()
 		_dress_door()
@@ -211,35 +212,17 @@ func _show_open(animate: bool) -> void:
 		_door.position.y = -gate_height * 0.5 + 0.1
 
 
-## The plain look the other zones' gates still use (Highcrown, the Tithelands): a slab with straps, posts and a lintel.
+## The look of every gate outside the Gullet: made by the chests' craftsman (oak_craft.gd), in one of his three ways.
+## The frame stays when the door sinks.
 func _classic_look() -> void:
-	var m := BoxMesh.new()
-	m.size = Vector3(width, gate_height, 0.3)
-	m.material = load("res://levels/common/materials/dark_wood.tres")
-	_door.mesh = m
-	var iron: Material = load("res://levels/common/materials/iron.tres")
-	var timber: Material = load("res://levels/common/materials/wood.tres")
-	for face in [-1.0, 1.0]:
-		for frac in [0.18, 0.5, 0.82]:
-			var strap := MeshInstance3D.new()
-			var sm := BoxMesh.new()
-			sm.size = Vector3(width * 0.98, 0.2, 0.06)
-			sm.material = iron
-			strap.mesh = sm
-			strap.position = Vector3(0, (frac - 0.5) * gate_height, face * 0.18)
-			_door.add_child(strap)
-	for side in [-1.0, 1.0]:
-		var post := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.4, gate_height + 0.5, 0.55)
-		pm.material = timber
-		post.mesh = pm
-		post.position = Vector3(side * (width * 0.5 + 0.1), 0.25, 0)
-		_door.add_child(post)
-	var lintel := MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(width + 0.9, 0.4, 0.6)
-	lm.material = timber
-	lintel.mesh = lm
-	lintel.position = Vector3(0, gate_height * 0.5 + 0.3, 0)
-	_door.add_child(lintel)
+	var bar := open_flag == &""
+	var frame := MeshInstance3D.new()
+	frame.name = "GateFrame"
+	match String(gate_id).hash() % 3:
+		0:
+			_door.mesh = CRAFT.made("door", CRAFT.door, [width, gate_height, bar])
+			frame.mesh = CRAFT.made("frame", CRAFT.door_frame, [width, gate_height])
+		var way:   # 1: 12th century, 2: 11th century
+			_door.mesh = CRAFT.made("door_of", CRAFT.door_of, [width, gate_height, way == 2, bar])
+			frame.mesh = CRAFT.made("frame_of", CRAFT.frame_of, [width, gate_height, way == 2])
+	add_child(frame)

@@ -1,11 +1,14 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/limestone.png" id="1_u1ii8"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/limestone_rough.png" id="1_0g7in"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/limestone_rough_n.png" id="2_f0g7j"]
 
 [resource]
 resource_name = "limestone_red"
-albedo_color = Color(1.05, 0.42, 0.42, 1)
-albedo_texture = ExtResource("1_u1ii8")
+albedo_color = Color(1.25, 0.42, 0.4, 1)
+albedo_texture = ExtResource("1_0g7in")
 metallic_specular = 0.2
 roughness = 0.9
+normal_enabled = true
+normal_texture = ExtResource("2_f0g7j")
 texture_filter = 5

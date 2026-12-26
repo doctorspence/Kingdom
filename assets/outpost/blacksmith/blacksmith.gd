@@ -222,12 +222,8 @@ static func iron_tools() -> Node3D:
 ## BS19: weapon rack: a timber rack with finished swords and an axe, for the smith's customers.
 static func weapon_rack() -> Node3D:
 	var b := HK.MB.new(519)
-	var oak := K.oak("weathered")
-	for x in [-0.7, 0.7]:
-		b.box(oak, Vector3(x, 0.7, 0), Vector3(0.08, 1.4, 0.08), Basis(), 0.004)
-		b.box(oak, Vector3(x, 0.04, 0), Vector3(0.1, 0.08, 0.5), Basis(), 0.004)
-	b.box(oak, Vector3(0, 1.2, 0), Vector3(1.5, 0.07, 0.1), Basis(), 0.004)
-	b.box(oak, Vector3(0, 0.25, 0.1), Vector3(1.4, 0.06, 0.12), Basis(), 0.004)
+	b.push(Transform3D(Basis(), Vector3(0, 0, 0.12)))
+	K.craft(b, "rack", [1.6], Transform3D(Basis(), Vector3(0, 0, -0.14)))
 	for i in 4:
 		var x := -0.5 + i * 0.3
 		var foot := Vector3(x, 0.28, 0.1)
@@ -238,7 +234,8 @@ static func weapon_rack() -> Node3D:
 		K.knob(b, K.iron(), foot + bas * Vector3(0, 1.1, 0), 0.025, 6)
 	b.cyl(K.oak(), Vector3(0.62, 0.05, 0.12), Vector3(0.6, 1.15, 0.02), 0.018, 0.018, 5)
 	b.box(K.iron(), Vector3(0.6, 1.08, 0.08), Vector3(0.02, 0.18, 0.16), Basis(), 0.0)
-	return K.asset("BS19_weapon_rack", b, [["box", Vector3(0, 0.7, 0.03), Vector3(1.5, 1.4, 0.35)]])
+	b.pop()
+	return K.asset("BS19_weapon_rack", b, [["box", Vector3(0, 0.93, 0.005), Vector3(1.6, 1.86, 0.55)]])
 
 
 ## BS21: ash pile: grey ash and cinders raked out of the forge.

@@ -31,6 +31,7 @@ const RUG_BLUE := preload("res://assets/castle/materials/rug_blue.tres")
 const MOSAIC := preload("res://assets/castle/materials/mosaic.tres")
 const DISTRICT := 60.0
 const CHESTS := preload("res://game/world/chest_models.gd")
+const CRAFT := preload("res://game/world/oak_craft.gd")
 ## Rooms whose furniture is built by their own function below (stage E1), not by the generic extras.
 const DEDICATED := ["GreatHall", "NobleWing", "Commandery"]
 
@@ -80,7 +81,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/gullet_timbers.gd", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -661,7 +662,7 @@ func _keep_command(inner: Rect2, fy: float, ceil_y: float, holes: Array) -> void
 	for cz: float in [-89.2, -86.8]:
 		_k_chair(Vector3(tc.x + 1.9, fy, cz), Vector2(-1, 0))
 		_k_chair(Vector3(tc.x - 1.9, fy, cz), Vector2(1, 0))
-	_k_chair(Vector3(tc.x, fy, tc.y - 2.3), Vector2(0, 1))
+	_k_chair(Vector3(tc.x, fy, tc.y - 2.3), Vector2(0, 1), true)
 	# The clerk's desk on the south wall (a sloped top, a stool, an ink horn, a seal press, stacked notices) and a lectern with the great ledger.
 	_k_desk(Vector2(4.0, z1 - 0.6), fy)
 	_k_lectern(Vector2(-4.0, z1 - 0.5), fy)
@@ -1108,36 +1109,68 @@ func _chandelier(at: Vector3, r: float, n: int, chain_top_y: float) -> void:
 
 
 ## A table or bench: a top at height `h` on a slab base; the box collides.
+## A piece of the craftsman's kit (oak_craft.gd), its foot at `at`.
+func _craft(what: String, builder: Callable, args: Array, at: Vector3, basis := Basis.IDENTITY) -> void:
+	var mi := CRAFT.node(CRAFT.made(what, builder, args), Transform3D(basis, at))
+	add_child(mi)
+	if _ug:
+		mi.add_to_group(CastleWorks.UG_GROUP, true)
+
+
+## Which of the kit's variants stands at a spot: always the same one there.
+func _variant(x: float, z: float, count: int) -> int:
+	return absi(int(roundf(x * 7.0)) * 3 + int(roundf(z * 5.0))) % count
+
+
+## A table's woodwork; one too long for a single pair of trestles is several set end to end. Small ones (not `fine`)
+## are the old trestle kind here and there. `solid`: its top and its trestles stop a body, the open space under it is just that.
+func _craft_table(c: Vector2, fy: float, size: Vector2, h: float, solid: bool, fine := false) -> void:
+	var long_z := size.y >= size.x
+	var lng := maxf(size.x, size.y)
+	var n := ceili(lng / 5.5)
+	var args := [snappedf(lng / n, 0.01), minf(size.x, size.y), h]
+	var early := not fine and h > 0.6 and _variant(c.x, c.y, 3) == 0
+	for k in n:
+		var off := (k - (n - 1) * 0.5) * lng / n
+		_craft("early_table" if early else "table", CRAFT.early_table if early else CRAFT.table, args,
+				Vector3(c.x, fy, c.y) + (Vector3(0, 0, off) if long_z else Vector3(off, 0, 0)), CRAFT.turn(long_z))
+	if not solid:
+		return
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + h - 0.05, c.y)), Vector3(size.x, 0.1, size.y))
+	var l: float = args[0]
+	var d: float = args[1]
+	for k in n:
+		for sgn: float in [-1.0, 1.0]:
+			var x := (k - (n - 1) * 0.5) * lng / n + sgn * (l * 0.345 if early else l * 0.5 - minf(0.34, l * 0.22))
+			for z: float in ([-0.38, 0.38] if early else [0.0]):   # an old trestle has two legs, the other kind one board
+				var at := Vector2(z * d, x) if long_z else Vector2(x, z * d)
+				var foot := Vector2(0.1, 0.1) if early else (Vector2(d * 0.52, 0.09) if long_z else Vector2(0.09, d * 0.52))
+				_collision_box(Transform3D(Basis(), Vector3(c.x + at.x, fy + (h - 0.1) * 0.5, c.y + at.y)), Vector3(foot.x, h - 0.1, foot.y))
+
+
 func _table(c: Vector2, fy: float, size: Vector2, h: float) -> void:
 	if not _prop_ok(c, size * 0.5):
 		return
-	_box(PLANK, Transform3D(Basis(), Vector3(c.x, fy + h - 0.05, c.y)), Vector3(size.x, 0.1, size.y), false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + (h - 0.1) * 0.5, c.y)), Vector3(maxf(size.x - 0.3, 0.1), h - 0.1, maxf(size.y - 0.3, 0.1)), false)
-	# (The collider is the drawn base; the top overhangs it a little and is not solid.)
-	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + h * 0.5, c.y)), Vector3(maxf(size.x - 0.3, 0.1), h, maxf(size.y - 0.3, 0.1)))
+	_craft_table(c, fy, size, h, true)
 
 
-func _chair(at: Vector3, n: Vector2) -> void:
-	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(WOOD, Transform3D(b, at + Vector3(0, 0.45, 0)), Vector3(0.5, 0.08, 0.5), false)
-	_box(WOOD, Transform3D(b, at + Vector3(0, 0.22, 0)), Vector3(0.4, 0.4, 0.4), false)
-	_box(WOOD, Transform3D(b, at + Vector3(0, 0.95, 0) - b.z * 0.23), Vector3(0.5, 0.9, 0.07), false)
+func _chair(at: Vector3, n: Vector2, lord := false) -> void:
+	_craft("late_chair" if lord else "chair", CRAFT.late_chair if lord else CRAFT.chair, [], at, Basis(Vector3.UP, atan2(n.x, n.y)))
 
 
 func _barrel(foot: Vector3) -> void:
 	if not _prop_ok(Vector2(foot.x, foot.z), Vector2(0.5, 0.5)):
 		return
-	_cylinder(WOOD, foot, 0.42, 0.9, 8, false)
-	for y: float in [0.18, 0.7]:
-		_cylinder(IRON, foot + Vector3(0, y, 0), 0.45, 0.06, 8, false)
+	_craft("barrel", CRAFT.barrel, [0.44, 0.9, 1 if _variant(foot.x, foot.z, 3) == 0 else 0], foot, Basis(Vector3.UP, foot.x * 2.0 + foot.z))
 	_collision_cylinder(foot, 0.45, 0.9)
 
 
 func _crate(foot: Vector3, s: float) -> void:
 	if not _prop_ok(Vector2(foot.x, foot.z), Vector2(s * 0.5, s * 0.5)):
 		return
-	_box(PLANK, Transform3D(Basis(Vector3.UP, 0.15), foot + Vector3(0, s * 0.5, 0)), Vector3(s, s, s), true)
-	_box(IRON, Transform3D(Basis(Vector3.UP, 0.15), foot + Vector3(0, s * 0.5, 0)), Vector3(s + 0.04, 0.08, s + 0.04), false)
+	var b := Basis(Vector3.UP, 0.15)
+	_craft("crate", CRAFT.crate_of, [Vector3.ONE * s, _variant(foot.x, foot.z, 3)], foot, b)
+	_collision_box(Transform3D(b, foot + Vector3(0, s * 0.5, 0)), Vector3(s, s, s))
 
 
 ## A bunk: frame, mattress, blanket, pillow. `along_z` the long way; `head` +1/-1 the end the pillow is at.
@@ -1145,10 +1178,10 @@ func _bunk(c: Vector2, fy: float, along_z: bool, blanket: Material, head: float)
 	var sz := Vector3(1.0, 0.3, 2.0) if along_z else Vector3(2.0, 0.3, 1.0)
 	if not _prop_ok(c, Vector2(sz.x, sz.z) * 0.5):
 		return
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.3, c.y)), sz, false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.15, c.y)), Vector3(sz.x - 0.1, 0.3, sz.z - 0.1), false)
-	_box(CANVAS, Transform3D(Basis(), Vector3(c.x, fy + 0.52, c.y)), Vector3(sz.x - 0.12, 0.14, sz.z - 0.12), false)
 	var long_dir := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
+	var foot_way := -long_dir * head
+	_craft("bed", CRAFT.bed, [1.0, 2.0, 0.5, 0.95, 1.0, _variant(c.x, c.y, 2)], Vector3(c.x, fy, c.y), Basis(Vector3.UP, atan2(foot_way.x, foot_way.z)))
+	_box(CANVAS, Transform3D(Basis(), Vector3(c.x, fy + 0.52, c.y)), Vector3(sz.x - 0.2, 0.14, sz.z - 0.2), false)
 	var half_len := (sz.z if along_z else sz.x) * 0.5
 	var cover := Vector3(sz.x - 0.12, 0.1, (sz.z - 0.1) * 0.6) if along_z else Vector3((sz.x - 0.1) * 0.6, 0.1, sz.z - 0.12)
 	var pillow := Vector3(0.6, 0.14, 0.34) if not along_z else Vector3(0.6, 0.14, 0.34)
@@ -1195,18 +1228,13 @@ func _weapon_rack(c: Vector2, fy: float, along_z: bool) -> void:
 	if not _prop_ok(c, half):
 		return
 	var long_v := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
-	var sz := Vector3(0.25, 0.1, 1.8) if along_z else Vector3(1.8, 0.1, 0.25)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.5, c.y)), sz, false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 1.3, c.y)), sz, false)
-	for k in 6:
-		var o := long_v * lerpf(-0.75, 0.75, k / 5.0)
+	_craft("rack", CRAFT.rack, [1.9], Vector3(c.x, fy, c.y), CRAFT.turn(along_z))
+	for k in 6:   # three weapons a side, standing in the rails' notches
+		var o := long_v * lerpf(-0.7, 0.7, k / 5.0) + Vector3(long_v.z, 0, long_v.x) * (0.1 if k % 2 else -0.1)
 		_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 1.1, c.y) + o), Vector3(0.05, 2.2, 0.05), false)
 		_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 2.3, c.y) + o), Vector3(0.07, 0.25, 0.07), false)
-	for sgn: float in [-1.0, 1.0]:
-		_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.75, c.y) + long_v * sgn * 0.9), Vector3(0.12, 1.5, 0.12), false)
-	# A backboard the weapons hang on: the solid part (the collider is the board).
-	var bd := Vector3(0.12, 1.8, 1.9) if along_z else Vector3(1.9, 1.8, 0.12)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.9, c.y)), bd, true)
+	# The backboard is the solid part.
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.9, c.y)), Vector3(0.12, 1.8, 1.9) if along_z else Vector3(1.9, 1.8, 0.12))
 
 
 func _armour_stand(c: Vector2, fy: float, n: Vector2) -> void:
@@ -1565,14 +1593,12 @@ func _commandery(h: Array) -> void:
 func _bed(c: Vector2, fy: float) -> void:
 	if not _prop_ok(c, Vector2(1.3, 1.7)):
 		return
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.35, c.y)), Vector3(2.0, 0.5, 2.8), true)
+	_craft("bed", CRAFT.bed, [2.08, 2.9, 0.68, 2.3, 2.56], Vector3(c.x, fy, c.y))
+	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.35, c.y)), Vector3(2.0, 0.5, 2.8))
 	_box(CANVAS, Transform3D(Basis(), Vector3(c.x, fy + 0.7, c.y)), Vector3(1.8, 0.2, 2.6), false)
 	_box(RUG_BLUE, Transform3D(Basis(), Vector3(c.x, fy + 0.84, c.y + 0.4)), Vector3(1.85, 0.1, 1.7), false)
 	for sx: float in [-1.0, 1.0]:
 		_box(CLOTH, Transform3D(Basis(), Vector3(c.x + sx * 0.45, fy + 0.92, c.y - 1.0)), Vector3(0.7, 0.16, 0.4), false)
-		for sz: float in [-1.0, 1.0]:
-			_box(WOOD, Transform3D(Basis(), Vector3(c.x + sx * 0.98, fy + 1.3, c.y + sz * 1.38)), Vector3(0.12, 2.6, 0.12), false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 1.4, c.y - 1.45)), Vector3(2.0, 2.0, 0.12), false)
 	_box(RED, Transform3D(Basis(), Vector3(c.x, fy + 2.62, c.y)), Vector3(2.1, 0.12, 2.9), false)
 	for sx: float in [-1.0, 1.0]:
 		_box(RED, Transform3D(Basis(), Vector3(c.x + sx * 1.04, fy + 1.9, c.y + 0.9)), Vector3(0.06, 1.4, 0.9), false)
@@ -3342,33 +3368,12 @@ func _k_torch(at: Vector3, n: Vector2, lit: bool, soot := true, energy := 0.0, r
 
 ## A table on trestles; the collider is the whole top (so the drawn top never stands in a gap).
 func _k_table(c: Vector2, fy: float, size: Vector2, h: float) -> void:
-	var long_z := size.y >= size.x
-	var lng := size.y if long_z else size.x
-	var sht := size.x if long_z else size.y
-	var top_c := Vector3(c.x, fy + h - 0.05, c.y)
-	_box(PLANK, Transform3D(Basis(), top_c), Vector3(size.x, 0.1, size.y), false)
-	_box(WOOD, Transform3D(Basis(), top_c - Vector3(0, 0.1, 0)), Vector3(size.x - 0.1, 0.1, size.y - 0.1), false)
-	for sgn: float in [-1.0, 1.0]:
-		var off := (lng * 0.5 - 0.3) * sgn
-		var pc := Vector3(c.x, fy + (h - 0.1) * 0.5, c.y) + (Vector3(0, 0, off) if long_z else Vector3(off, 0, 0))
-		_box(WOOD, Transform3D(Basis(), pc), Vector3(sht * 0.8, h - 0.1, 0.1) if long_z else Vector3(0.1, h - 0.1, sht * 0.8), false)
-		var fc := Vector3(c.x, fy + 0.06, c.y) + (Vector3(0, 0, off) if long_z else Vector3(off, 0, 0))
-		_box(WOOD, Transform3D(Basis(), fc), Vector3(sht * 0.9, 0.12, 0.2) if long_z else Vector3(0.2, 0.12, sht * 0.9), false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.3, c.y)), Vector3(0.1, 0.1, lng - 0.6) if long_z else Vector3(lng - 0.6, 0.1, 0.1), false)
-	if _prop_ok(c, size * 0.5):
-		_collision_box(Transform3D(Basis(), top_c), Vector3(size.x, 0.1, size.y))
-		for sgn: float in [-1.0, 1.0]:
-			var off2 := (lng * 0.5 - 0.3) * sgn
-			var pc2 := Vector3(c.x, fy + (h - 0.1) * 0.5, c.y) + (Vector3(0, 0, off2) if long_z else Vector3(off2, 0, 0))
-			_collision_box(Transform3D(Basis(), pc2), Vector3(sht * 0.8, h - 0.1, 0.1) if long_z else Vector3(0.1, h - 0.1, sht * 0.8))
+	_craft_table(c, fy, size, h, _prop_ok(c, size * 0.5), size.x * size.y > 4.0)
 
 
 func _k_bench(c: Vector2, fy: float, long_x: bool, len_: float, collide: bool) -> void:
 	var sz := Vector3(len_, 0.08, 0.36) if long_x else Vector3(0.36, 0.08, len_)
-	_box(PLANK, Transform3D(Basis(), Vector3(c.x, fy + 0.46, c.y)), sz, false)
-	for sgn: float in [-1.0, 1.0]:
-		var o := (len_ * 0.5 - 0.25) * sgn
-		_box(WOOD, Transform3D(Basis(), Vector3(c.x + (o if long_x else 0.0), fy + 0.21, c.y + (0.0 if long_x else o))), Vector3(0.08, 0.42, 0.3) if long_x else Vector3(0.3, 0.42, 0.08), false)
+	_craft("bench", CRAFT.bench, [len_], Vector3(c.x, fy, c.y), CRAFT.turn(not long_x))
 	if collide and _k_ok(c, Vector2(sz.x, sz.z) * 0.5):
 		_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.46, c.y)), sz)
 		for sgn2: float in [-1.0, 1.0]:
@@ -3377,8 +3382,8 @@ func _k_bench(c: Vector2, fy: float, long_x: bool, len_: float, collide: bool) -
 
 
 ## A chair with a collider the size of the seat and back; it is left out only where it would stand in a lane.
-func _k_chair(at: Vector3, n: Vector2) -> void:
-	_chair(at, n)
+func _k_chair(at: Vector3, n: Vector2, lord := false) -> void:
+	_chair(at, n, lord)
 	if _k_ok(Vector2(at.x, at.z), Vector2(0.27, 0.27)):
 		var cb := Basis(Vector3.UP, atan2(n.x, n.y))
 		_collision_box(Transform3D(Basis(), Vector3(at.x, at.y + 0.25, at.z)), Vector3(0.5, 0.5, 0.5))
@@ -3392,12 +3397,7 @@ func _k_bed(c: Vector2, fy: float, along_z: bool, cover: Material, head: float, 
 	var b := Basis(Vector3.UP, yaw if head > 0.0 else yaw + PI)
 	var o := Vector3(c.x, fy, c.y)
 	var half := Vector2(0.5, 1.0) if along_z else Vector2(1.0, 0.5)
-	_box(WOOD, Transform3D(b, o + b * Vector3(-0.46, 0.27, 0)), Vector3(0.08, 0.54, 2.0), false)
-	_box(WOOD, Transform3D(b, o + b * Vector3(0.46, 0.27, 0)), Vector3(0.08, 0.54, 2.0), false)
-	_box(WOOD, Transform3D(b, o + b * Vector3(0, 0.6, 0.95)), Vector3(1.0, 1.2, 0.1), false)
-	_box(WOOD, Transform3D(b, o + b * Vector3(0, 0.3, -0.96)), Vector3(1.0, 0.6, 0.08), false)
-	for sx: float in [-0.46, 0.46]:
-		_box(_gold(), Transform3D(b, o + b * Vector3(sx, 1.22, 0.95)), Vector3(0.1, 0.1, 0.1), false)
+	_craft("bed", CRAFT.bed, [1.02, 2.02, 0.5, 1.15, 1.2, _variant(c.x, c.y, 2)], o, b.rotated(Vector3.UP, PI))
 	_box(CANVAS, Transform3D(b, o + b * Vector3(0, 0.42, 0)), Vector3(0.84, 0.16, 1.82), false)
 	if stripped:
 		_box(CANVAS, Transform3D(b, o + b * Vector3(0, 0.56, -0.7)), Vector3(0.7, 0.14, 0.4), false)
@@ -3487,9 +3487,7 @@ func _k_shelf(p: Vector2, n: Vector2, y: float, w: float) -> void:
 	var b := _k_basis(n)
 	for r in 2:
 		var yy := y + r * 0.75
-		_box(WOOD, Transform3D(b, Vector3(p.x, yy, p.y) + b.z * 0.17), Vector3(w, 0.06, 0.34), false)
-		for sgn: float in [-1.0, 1.0]:
-			_box(WOOD, Transform3D(b, Vector3(p.x, yy - 0.12, p.y) + b.x * sgn * (w * 0.5 - 0.1) + b.z * 0.1), Vector3(0.05, 0.22, 0.18), false)
+		_craft("shelf", CRAFT.shelf, [w], Vector3(p.x, yy + 0.03, p.y), b)
 		var cnt := int(w / 0.34)
 		for k in cnt:
 			var u := (float(k) + 0.5 - cnt * 0.5) * (w / cnt)

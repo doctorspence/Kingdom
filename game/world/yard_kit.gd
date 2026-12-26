@@ -27,7 +27,7 @@ func scene_key() -> String:
 	if tk == "":
 		return ""
 	return BakeCache.key(["res://game/world/yard_kit.gd", (get_script() as Script).resource_path, "res://game/world/castle_dressing.gd",
-		"res://game/world/bake_scene.gd", "res://game/world/generated_tree.gd", layout.resource_path], [tk, name])
+		"res://game/world/bake_scene.gd", "res://game/world/castle_works.gd", "res://game/world/oak_craft.gd", "res://game/world/chest_models.gd", "res://game/world/gullet_timbers.gd", "res://game/world/generated_tree.gd", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -66,6 +66,11 @@ func _st(mat: Material, at: Vector3) -> SurfaceTool:
 	return d[mat]
 
 
+## A piece of the craftsman's kit (oak_craft.gd) standing at xf.
+func _craft_at(what: String, builder: Callable, args: Array, xf: Transform3D, far := SMALL_RANGE) -> void:
+	add_child(CRAFT.node(CRAFT.made(what, builder, args), xf, far))
+
+
 func _commit() -> void:
 	for key: String in _batches:
 		var d: Dictionary = _batches[key]
@@ -88,6 +93,10 @@ func _ym(n: String, tint := Color.WHITE) -> StandardMaterial3D:
 		var m: StandardMaterial3D = (load(OM + n + ".tres") as StandardMaterial3D).duplicate()
 		m.resource_name = "yard_" + k
 		m.uv1_triplanar = true
+		if is_equal_approx(m.uv1_scale.x, m.uv1_scale.y):
+			m.uv1_scale = Vector3.ONE * m.uv1_scale.x   # the same size on every side of a wall
+		if n in ["linen", "linen_stripes", "limestone", "rubble"]:
+			tint = tint.lerp(Color.WHITE, 0.7)   # these are weathered in the picture itself now
 		m.albedo_color *= tint
 		_ymats[k] = m
 	return _ymats[k]

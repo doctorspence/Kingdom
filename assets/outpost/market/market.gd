@@ -318,14 +318,8 @@ static func leather_goods() -> Node3D:
 ## MK22: merchant coin chest: a small iron-bound chest, lid open, coins inside.
 static func coin_chest() -> Node3D:
 	var b := HK.MB.new(422)
-	b.box(K.oak(), Vector3(0, 0.12, 0), Vector3(0.46, 0.24, 0.3), Basis(), 0.004)
-	for x in [-0.17, 0.17]:
-		b.box(K.iron(), Vector3(x, 0.12, 0), Vector3(0.04, 0.25, 0.31))
-	b.box(K.goods("dark", Color(0.06, 0.04, 0.03)), Vector3(0, 0.236, 0), Vector3(0.4, 0.01, 0.24))
-	heap(b, Vector3(0, 0.0, 0), 0.18, 0.22, K.gold(), 16, 0.022, 221, Vector3(1, 0.35, 1))
-	var hinge := Vector3(0, 0.24, -0.15)
-	var lb := Basis(Vector3(1, 0, 0), -1.9)
-	b.box(K.oak(), hinge + lb * Vector3(0, 0.0, 0.15), Vector3(0.47, 0.05, 0.3), lb, 0.003)
+	K.craft_chest(b, 0, 0.4, Transform3D.IDENTITY, true)
+	heap(b, Vector3(0, 0.04, 0), 0.17, 0.2, K.gold(), 16, 0.022, 221, Vector3(1, 0.35, 0.8))
 	return K.asset("MK22_merchant_coin_chest", b, [["box", Vector3(0, 0.12, 0), Vector3(0.46, 0.24, 0.3)]])
 
 

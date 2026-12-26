@@ -232,17 +232,14 @@ static func _thatch_roof(b: HK.MB, hx: float, hz: float, plate: float, pitch_deg
 # ---------------------------------------------------------------- shared house parts
 
 ## Earth floor, a stone threshold and step, and a plank door standing open into the room.
-static func _floor_and_door(b: HK.MB, hx: float, hz: float, fl: float, door_x: float, door_w: float, cols: Array) -> void:
+static func _floor_and_door(b: HK.MB, hx: float, hz: float, fl: float, door_x: float, door_w: float, cols: Array, early := true) -> void:
 	b.box(K.earth_floor(), Vector3(0, fl - 0.06, 0), Vector3(hx * 2.0 - 0.16, 0.12, hz * 2.0 - 0.16))
 	b.box(K.limestone(), Vector3(door_x, fl - 0.02, hz), Vector3(door_w + 0.1, 0.09, 0.36), Basis(), 0.006)
 	b.box(K.limestone(), Vector3(door_x, 0.03, hz + 0.5), Vector3(door_w + 0.3, 0.07, 0.5), Basis(Vector3.UP, 0.05), 0.01)
 	cols.append(["box", Vector3(0, fl - 0.06, 0), Vector3(hx * 2.0, 0.12, hz * 2.0)])
 	var hinge := Vector3(door_x - door_w * 0.5 + 0.02, fl + 0.01, hz - 0.05)
 	var db := Basis(Vector3.UP, deg_to_rad(72.0))
-	b.box(K.oak("weathered"), hinge + db * Vector3(0.53, 0.99, 0), Vector3(1.06, 1.97, 0.05), db, 0.004)
-	for y in [0.4, 1.55]:
-		b.box(K.iron(), hinge + db * Vector3(0.45, y, 0.03), Vector3(0.9, 0.06, 0.012), db)
-	K.ring(b, K.iron(), hinge + db * Vector3(0.95, 1.0, 0.045), db * Vector3(0, 0, 1), 0.04, 0.007, 8)
+	K.craft(b, "door_of", [1.06, 1.97, early], Transform3D(db, hinge + db * Vector3(0.53, 0.99, 0)), 0.0)
 
 
 ## A rubble chimney outside one gable (s = -1 west, +1 east) and the hearth inside it: stone jambs,
@@ -733,7 +730,7 @@ static func inn(k := SIZE) -> Node3D:
 		b.box(oak, Vector3(x, 2.66, 0), Vector3(0.16, 0.18, hz * 2.0), Basis(), 0.004)
 		x += 1.1
 	cols.append(["box", Vector3(0, 2.75, 0), Vector3(hx * 2.0, 0.2, hz * 2.0)])
-	_floor_and_door(b, hx, hz, fl, door_x, door_w, cols)
+	_floor_and_door(b, hx, hz, fl, door_x, door_w, cols, false)
 	var fire := _chimney_and_hearth(b, -1.0, hx, 2.7, top, fl, cols)
 	b.box(K.rubble(), Vector3(-(hx + 0.51), 3.95, 0), Vector3(0.84, 2.5, 1.3), Basis(), 0.012)
 	# The bar: a counter across the east end and ale barrels on a rack behind it.

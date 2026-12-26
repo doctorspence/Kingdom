@@ -19,13 +19,10 @@ const MUD := Color(0.24, 0.19, 0.13)
 ## name -> [width, height, painter Callable]
 static func all() -> Dictionary:
 	return {
-		"heraldry_banner": [512, 1024, heraldry_banner],
-		"heraldry_square": [512, 512, heraldry_square],
-		"heraldry_pennant": [640, 256, heraldry_pennant],
+		# The heraldry, stripes, rubble, linen_aged and limestone_rough come from tools/paint_stone_cloth.gd.
 		# oak_stained, oak_weathered and iron come from tools/paint_aged_textures.gd now.
 		"gold": [128, 128, gold],
 		"linen": [256, 256, linen],
-		"stripes": [256, 256, stripes],
 		"rope": [64, 256, rope],
 		"limestone": [256, 256, limestone],
 		"parchment": [256, 320, parchment],
@@ -35,7 +32,6 @@ static func all() -> Dictionary:
 		"daub": [256, 256, daub],
 		"thatch": [256, 256, thatch],
 		"earth_floor": [256, 256, earth_floor],
-		"rubble": [256, 256, rubble],
 		"inn_sign": [256, 320, inn_sign],
 		"wicker": [256, 256, wicker],
 		"clay": [256, 256, clay],

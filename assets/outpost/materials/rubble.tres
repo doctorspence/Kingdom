@@ -1,10 +1,15 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/rubble.png" id="1_scdei"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/rubble.png" id="1_q7iu6"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/rubble_n.png" id="2_tjjpd"]
 
 [resource]
 resource_name = "rubble"
-albedo_texture = ExtResource("1_scdei")
+albedo_texture = ExtResource("1_q7iu6")
 metallic_specular = 0.2
 roughness = 0.95
+normal_enabled = true
+normal_scale = 1.3
+normal_texture = ExtResource("2_tjjpd")
+uv1_scale = Vector3(0.4, 0.4, 1)
 texture_filter = 5

@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/chest_oak.gdshader" id="1_db2t5"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood/color.jpg" id="2_mx5x0"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood/normal.jpg" id="3_02cbb"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood/rough.jpg" id="4_bn27c"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_db2t5")
+shader_parameter/scan = ExtResource("2_mx5x0")
+shader_parameter/scan_normal = ExtResource("3_02cbb")
+shader_parameter/scan_rough = ExtResource("4_bn27c")
+shader_parameter/tile_m = null
+shader_parameter/oak_dark = null
+shader_parameter/oak_mid = null
+shader_parameter/oak_light = null
+shader_parameter/oak_grey = null
+shader_parameter/bump = null

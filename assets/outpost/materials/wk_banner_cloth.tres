@@ -1,6 +1,7 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_banner.png" id="1_nj7oa"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_banner.png" id="1_twd35"]
+[ext_resource type="Texture2D" path="res://assets/outpost/materials/textures/heraldry_banner_n.png" id="2_e3k6a"]
 
 [resource]
 resource_name = "wk_banner_cloth"
@@ -8,6 +9,10 @@ transparency = 2
 alpha_scissor_threshold = 0.5
 alpha_antialiasing_mode = 1
 alpha_antialiasing_edge = 0.3
-albedo_texture = ExtResource("1_nj7oa")
+albedo_color = Color(0.9, 0.86, 0.8, 1)
+albedo_texture = ExtResource("1_twd35")
 metallic_specular = 0.15
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_e3k6a")
 texture_filter = 5

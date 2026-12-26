@@ -12,6 +12,8 @@ extends Node3D
 ## Positions are world x, z; heights come from the terrain. The node takes the terrain's own transform
 ## so the coordinates stay in the zone's metres when the zone streams in at an offset.
 
+const CRAFT := preload("res://game/world/oak_craft.gd")
+
 @export var terrain: SculptedTerrain
 
 ## Mill Lane's centreline (the land's road points), used to face the sites at the lane and to keep
@@ -459,36 +461,21 @@ func _beam_stack(lx: float, lz: float, phi: float) -> void:
 	_chips(xf, Vector3(0, 0, 0), 2.3, 8)
 
 
-## A two-wheeled timber cart: plank bed, solid plank wheels with iron tyres, shafts resting on the
-## ground, a few round props lashed on.
+## A two-wheeled timber cart, its shafts resting on the ground, a few round props lashed on.
 func _cart(lx: float, lz: float, phi: float) -> void:
 	var xf := _piece(lx, lz, phi)
 	var ay := 0.55   # axle height
 	var wr := 0.55
-	for sx in [-0.78, 0.78]:
-		# wheel: three boards pegged together, iron tyre as a slightly wider ring
-		_cyl(xf, Vector3(sx - 0.04, ay, 0), Vector3(sx + 0.04, ay, 0), wr - 0.02, "fresh" if sx < 0 else "aged", 14, true)
-		_cyl(xf, Vector3(sx - 0.05, ay, 0), Vector3(sx + 0.05, ay, 0), wr, "iron", 14, false)
-		_cyl(xf, Vector3(sx - 0.07, ay, 0), Vector3(sx + 0.07, ay, 0), 0.09, "dark", 8, true)
-	_cyl(xf, Vector3(-0.95, ay, 0), Vector3(0.95, ay, 0), 0.05, "dark", 7, true)
-	# bed on the axle, sloping down toward the shafts
-	var bed := Basis(Vector3.RIGHT, -0.07)
-	_box(xf, Vector3(0, ay + 0.12, -0.15), Vector3(1.4, 0.07, 1.9), "aged", bed)
-	for sx in [-0.7, 0.7]:
-		_box(xf, Vector3(sx, ay + 0.3, -0.15), Vector3(0.05, 0.3, 1.9), "aged", bed)
-	_box(xf, Vector3(0, ay + 0.3, -1.08), Vector3(1.4, 0.3, 0.05), "aged", bed)
-	# shafts reaching forward to the ground
-	for sx in [-0.5, 0.5]:
-		var gy := _gy(xf, Vector3(sx, 0, 2.2))
-		_cyl(xf, Vector3(sx, ay + 0.1, 0.6), Vector3(sx, gy + 0.06, 2.4), 0.045, "fresh", 6, true)
-	_cyl(xf, Vector3(-0.5, ay + 0.1, 2.0), Vector3(0.5, ay + 0.1, 2.0), 0.03, "rope", 5, false)
-	# the load: round props lashed across
+	# (the chests' craftsman made it: game/world/oak_craft.gd)
+	add_child(CRAFT.node(CRAFT.made("cart", CRAFT.cart, [1.4, 1.9, wr, 0.3, true]), xf, 90.0))
+	_cyl(xf, Vector3(-0.5, 0.26, 2.0), Vector3(0.5, 0.26, 2.0), 0.03, "rope", 5, false)
+	# the load: round props lashed across, lying on the end boards
 	for i in 5:
-		var py := ay + 0.26 + (i / 3) * 0.15
+		var py := ay + 0.5 + (i / 3) * 0.14
 		var px := (i % 3 - 1) * 0.3 + (0.15 if i >= 3 else 0.0)
 		_log(xf, Vector3(px, py, -1.35), Vector3(px, py + 0.04, 0.95 + _rng.randf_range(-0.2, 0.2)), 0.075, "bark", 7)
 	for lzz in [-0.5, 0.4]:
-		_cyl(xf, Vector3(-0.5, ay + 0.4, lzz), Vector3(0.5, ay + 0.4, lzz), 0.03, "rope", 5, false)
+		_cyl(xf, Vector3(-0.5, ay + 0.73, lzz), Vector3(0.5, ay + 0.73, lzz), 0.03, "rope", 5, false)
 	_shapes.append([xf * Transform3D(Basis.IDENTITY, Vector3(0, ay + 0.2, -0.2)), Vector3(1.7, 0.9, 2.3)])
 
 
