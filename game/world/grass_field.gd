@@ -16,6 +16,8 @@ extends Node3D
 ## 0 = the same even carpet as always. 1 = patches of tall and short, lush and dry grass, and rank
 ## growth along roads and walls (two fixed noise fields, so the same spot always looks the same).
 @export_range(0.0, 1.0) var patchiness := 0.0
+## More and thinner blades in each tuft, to stand among the filler grass (turf_field.gd): the Tithelands.
+@export var fine_blades := false
 
 var _chunks := {}  # Vector2i -> MultiMeshInstance3D
 var _tuft: ArrayMesh
@@ -38,7 +40,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		set_process(false)  # nothing to see: keep the automated checks fast
 		return
-	_tuft = _make_tuft()
+	_tuft = _make_tuft(fine_blades)
 	_n_big.seed = 8801
 	_n_big.frequency = 0.03
 	_n_small.seed = 8802
@@ -226,7 +228,10 @@ func _make_chunk(cell: Vector2i) -> MultiMeshInstance3D:
 		var scl := rng.randf_range(0.55, 1.45) * size_mult * (1.0 - 0.35 * shade)
 		if patchiness > 0.0:
 			scl = minf(scl, cap)
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * scl)
+		var grow := Vector3.ONE * scl
+		if fine_blades:   # a taller tuft is not a fatter one
+			grow = Vector3(pow(scl, 0.6), scl, pow(scl, 0.6))
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(grow)
 		spots.append(Transform3D(basis, Vector3(x, y - 0.04, z)))
 		if patchiness > 0.0:
 			dryness.append(clampf((1.0 - big) * 1.3 - 0.15 + 0.5 * trample + rng.randf_range(-0.08, 0.08), 0.0, 1.0) * patchiness)
@@ -264,24 +269,24 @@ func _dist_to_polyline(pts: PackedVector2Array, p: Vector2) -> float:
 ## One tuft: a clump of fine, tapering blades that bend as they rise. Most are short and
 ## leafy, a few stand taller (and a very few carry a seed head), all leaning outward from the
 ## middle like real grass. COLOR.r = height along the blade, COLOR.g = blade shade.
-func _make_tuft() -> ArrayMesh:
+func _make_tuft(fine := false) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var blades := 12
+	var blades := 22 if fine else 12
 	for b in blades:
 		var a := rng.randf() * TAU
 		var out := Vector3(cos(a), 0, sin(a))
 		# The blade's flat face is turned at random around its own length.
 		var face := rng.randf() * TAU
 		var side := Vector3(cos(face), 0, sin(face))
-		var dist := absf(rng.randfn(0.0, 0.07))
+		var dist := absf(rng.randfn(0.0, 0.11 if fine else 0.07))
 		var root := out * dist
 		var tall := rng.randf() < 0.22
 		var height := rng.randf_range(0.2, 0.42) if not tall else rng.randf_range(0.45, 0.78)
 		var lean := rng.randf_range(0.05, 0.28) * (1.0 + height)
-		var half := rng.randf_range(0.011, 0.02) * (1.0 + 0.5 * height)
+		var half := (rng.randf_range(0.006, 0.0105) if fine else rng.randf_range(0.011, 0.02)) * (1.0 + 0.5 * height)
 		var shade := rng.randf()
 		# Rows up the blade: height fraction, width fraction.
 		var rows := [Vector2(0.0, 1.0), Vector2(0.33, 0.9), Vector2(0.66, 0.62), Vector2(0.9, 0.3)]

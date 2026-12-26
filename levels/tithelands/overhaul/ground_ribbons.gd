@@ -119,6 +119,7 @@ uniform sampler2D tex_path : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D tex_dirt : source_color, repeat_enable, filter_linear_mipmap;
 
 varying vec3 wpos;
+const float STONES = 1.0;   // how strongly the bedded stones show
 
 float vn(vec2 p) {
 	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.9 + 0.5, 0.0, 1.0);
@@ -126,6 +127,34 @@ float vn(vec2 p) {
 
 float vs(vec2 p) {
 	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.1 + 0.5, 0.0, 1.0);
+}
+
+vec2 h2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Stones trodden into the earth, about `s` metres apart: xy = which way the face leans, z = stone, w = the dark gap round it.
+vec4 bedded(vec2 w, float s, float dens) {
+	vec2 p = w / s;
+	vec2 ip = floor(p);
+	float best = 9.0;
+	vec3 hit = vec3(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 c = ip + vec2(float(i), float(j));
+			vec2 h = h2(c);
+			vec2 k = h2(c + 31.7);
+			if (k.x > dens) { continue; }
+			vec2 d = p - c - 0.2 - 0.6 * h;
+			float a = h.x * 6.283;
+			vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, (cos(a) * d.y - sin(a) * d.x) * (1.15 + 0.7 * k.y));
+			float r = 0.16 + 0.24 * k.y * k.y + 0.05 * h.y;
+			float t = atan(q.y, q.x);
+			float e = length(q) / r * (1.0 + 0.13 * sin(t * 3.0 + h.y * 9.0) + 0.07 * sin(t * 5.0 + k.y * 20.0));
+			if (e < best) { best = e; hit = vec3(d / r, k.y); }
+		}
+	}
+	return vec4(hit.xy, (1.0 - smoothstep(0.7, 1.0, best)) * (0.4 + 0.6 * hit.z), 1.0 - smoothstep(0.9, 1.5, best));
 }
 
 void vertex() {
@@ -180,14 +209,36 @@ void fragment() {
 	// keep the earth muted and cool so it sits with the terrain at night
 	float lum = dot(col, vec3(0.33, 0.34, 0.33));
 	col = mix(vec3(lum), col, 0.62) * 0.8;
+	// brown earth, not mauve: older, darker drifts and paler dry ones a few metres across
+	col *= mix(vec3(0.74, 0.7, 0.6), vec3(1.0, 0.96, 0.84), smoothstep(0.25, 0.75, s1 * 0.5 + s2 * 0.5));
+	// stones trodden into the surface, thickest on the crown and along the edges, close to you only
+	vec2 lean = vec2(0.0);
+	float near = 1.0 - smoothstep(14.0, 30.0, length(VERTEX));
+	if (near > 0.01) {
+		float bed = smoothstep(0.4, 0.75, s2 * 0.55 + s3 * 0.45) * (1.0 - 0.75 * cut) * (1.0 - tongue);
+		vec2 rough_w = w + (vec2(n4, vn(w * 6.0 + 41.0)) - 0.5) * 0.035;   // chipped outlines
+		vec4 big = bedded(rough_w, 0.23, 0.42 * bed + 0.03);
+		vec4 small = bedded(rough_w + 4.3, 0.105, 0.6 * bed + 0.12);
+		vec4 st = big.z > 0.02 ? big : small;
+		float gap = max(big.w, 0.7 * small.w) * near;
+		col *= 1.0 - 0.3 * gap * STONES;
+		vec3 stone_c = mix(vec3(0.055, 0.049, 0.04), vec3(0.115, 0.107, 0.089), n4 * 0.6 + n3 * 0.4) * (0.75 + 9.0 * max(sp, -0.05));
+		stone_c = mix(stone_c, col, 0.55 * smoothstep(0.4, 0.75, n2 * 0.4 + n4 * 0.6));   // half of them wear a skin of mud
+		col = mix(col, stone_c * (1.0 - 0.35 * wetness), st.z * near * 0.85 * STONES);
+		lean = st.xy * st.z * near * STONES;
+	}
 	// damp shoulders: a darker band 1-2 m along each side, darker still when it rains
 	col *= 1.0 - damp * (0.1 + 0.32 * wetness);
 	float wet = wetness;
 	col *= 1.0 - 0.3 * wet * (0.4 + 0.6 * max(cut, patch * 0.5));
 	float rough = mix(0.95 + 0.04 * cut, 0.6, wet * (0.3 + 0.5 * max(groove, damp)));
+	// the wheel ruts hold the damp even in dry weather
+	float seep = cut * smoothstep(0.35, 0.8, groove + (n3 - 0.5) * 0.5);
+	col *= 1.0 - 0.22 * seep;
+	rough = mix(rough, 0.5, seep * 0.8);
 	// uneven pools: the deepest spots fill first, only when it rains; joining up when soaked
 	float pn = clamp(0.5 * vn(w * 1.3 + 31.0) + 0.5 * vn(w * 0.45 + 5.0), 0.0, 1.0);
-	float level = 1.75 - 1.3 * wet;
+	float level = 1.75 - 1.3 * max(wet, 0.4);
 	float amount = low * (0.5 + 1.0 * pn) + 0.25 * (n3 - 0.5);
 	float water = smoothstep(level, level + 0.2, amount);
 	vec3 nmap = vec3(0.5, 0.5, 1.0);
@@ -201,9 +252,12 @@ void fragment() {
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.15, 0.5, water);
-	NORMAL_MAP = nmap;
-	NORMAL_MAP_DEPTH = 1.0;
+	SPECULAR = mix(mix(0.15, 0.4, seep), 0.5, water);
+	if (water > 0.01) {
+		NORMAL_MAP = nmap;
+		NORMAL_MAP_DEPTH = 1.0;
+	}
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * 0.55 * (1.0 - water));
 	ALPHA = COLOR.a * (1.0 - 0.55 * tongue);
 }
 """
@@ -214,11 +268,13 @@ void fragment() {
 ## ROAD_SHADER by exact line swaps so the Tithe Road's own look cannot drift (every swap is asserted).
 static func _lane_shader_code() -> String:
 	var swaps := [
+		["const float STONES = 1.0;", "const float STONES = 0.55;"],
 		["varying vec3 wpos;", "varying vec3 wpos;\nuniform float lane_span = 3.8;"],
 		["vec3 col = mix(mud_c * vec3(1.1, 0.97, 0.87), dirt_c * vec3(1.1, 0.95, 0.85), s1);", "vec3 col = mix(mud_c * vec3(0.8, 0.72, 0.58), dirt_c * vec3(0.8, 0.7, 0.55), s1);"],
 		["col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.22 * s2);", "col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.08 * s2);"],
 		["sp * 1.6 * (0.4 + 0.6 * crown)", "sp * 0.22 * (0.4 + 0.6 * crown)"],
 		["col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));", "col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));\n\t// a little grass up the middle between the ruts, in patches\n\tfloat midg = (1.0 - smoothstep(0.1, 0.55, abs(UV.x) + (n3 - 0.5) * 0.45)) * smoothstep(0.32, 0.62, n2 + 0.3 * n3) * (1.0 - groove);\n\tcol = mix(col, vec3(0.06, 0.07, 0.035) * (0.8 + 0.5 * n4), midg * 0.75);"],
+		["col *= mix(vec3(0.74, 0.7, 0.6), vec3(1.0, 0.96, 0.84), smoothstep(0.25, 0.75, s1 * 0.5 + s2 * 0.5));", ""],
 		["col = mix(vec3(lum), col, 0.62) * 0.8;", "col = mix(vec3(lum), col, 0.42) * vec3(1.0, 0.88, 0.68) * 0.7;"],
 		["ALPHA = COLOR.a * (1.0 - 0.55 * tongue);", "float feather = 1.0 - smoothstep(lane_span * 0.32 + (n3 - 0.5) * 0.9, lane_span, abs(UV.x));\n\tALPHA = COLOR.a * feather * (1.0 - 0.4 * tongue);"],
 	]
@@ -490,7 +546,7 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			along += run[i].distance_to(run[i - 1])
 		# Ruts, round 3: depth and width wander, each rut breaks every 8-20 m on its own, the two drift apart
 		# and merge into one wide track, and a faint third track (the hoof line) comes and goes in the middle.
-		var df := clampf(0.5 + 1.0 * noise2.get_noise_2d(p.x, p.y) + 0.3 * noise.get_noise_2d(p.x * 2.0, p.y * 2.0), 0.1, 1.0)
+		var df := clampf(0.6 + 0.8 * noise2.get_noise_2d(p.x, p.y) + 0.3 * noise.get_noise_2d(p.x * 2.0, p.y * 2.0), 0.1, 1.0)
 		if p.y > 100.0 and p.y < 124.0 and absf(p.x) < 12.0:
 			df = minf(1.0, df + 0.3)
 		var merge := smoothstep(0.35, 0.65, brk.get_noise_2d(p.x * 0.5 + 300.0, p.y * 0.7))     # 0 apart .. 1 merged
@@ -503,9 +559,11 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 		var gw := (0.3 + 0.14 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)) * (1.0 + 0.5 * merge)
 		if lane:
 			gw = 0.19 + 0.05 * noise2.get_noise_2d(p.x * 3.0, p.y * 3.0)
-		# per-rut continuity: 1 where the rut runs, fading to 0 in the gaps (roughly 8-20 m apart)
-		var run_l := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9, p.y * 1.0))
-		var run_r := smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9 + 77.0, p.y * 1.0 + 40.0))
+		# per-rut continuity: 1 where the rut runs, fading in the gaps (roughly 8-20 m apart). Round 7: never quite gone on the
+		# Tithe Road, so two worn tracks always lead the eye on toward the castle.
+		var worn := 0.0 if lane else 0.62
+		var run_l := lerpf(worn, 1.0, smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9, p.y * 1.0)))
+		var run_r := lerpf(worn, 1.0, smoothstep(-0.1, 0.3, brk.get_noise_2d(p.x * 0.9 + 77.0, p.y * 1.0 + 40.0)))
 		var third := 0.5 * smoothstep(0.15, 0.55, brk.get_noise_2d(p.x * 0.7 + 150.0, p.y * 1.1))
 		if lane:
 			third = 0.0
