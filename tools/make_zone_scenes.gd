@@ -271,6 +271,7 @@ func _sallow_mire() -> void:
 	# The standing water: one sheet over the whole basin; the pools are where the ground dips under it.
 	var water := MeshInstance3D.new()
 	water.name = "Pools"
+	water.set_script(load("res://levels/sallow_mire/mire_pools.gd"))
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(400, 400)
 	pm.subdivide_width = 40

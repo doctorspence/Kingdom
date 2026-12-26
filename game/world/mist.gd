@@ -83,7 +83,7 @@ func _move_banks() -> void:
 	var day_seconds := _day_night.day_length() if _day_night else 2880.0
 	var night: float = DayNight.night
 	var rain := _day_night.rain_amount if _day_night else 0.0
-	var thickness := lerpf(1.1, 1.25, night) * lerpf(1.0, 1.4, rain)
+	var thickness := lerpf(1.1, 1.25, night) * lerpf(1.0, 1.4, rain) * (1.0 + 0.25 * (_day_night.storm if _day_night else 0.0))
 	for bank in _banks:
 		var pace: float = 1.0 + bank.pace
 		# Whole numbers of cycles per day, so nothing jumps when the day starts over.

@@ -173,7 +173,7 @@ func travel(zone_id: String, arrival_name: String) -> void:
 	arrival = arrival_name
 	start_zone = zone_id  # the open world loads that zone first (its zones are streamed)
 	if session:
-		session.call(&"save_world")  # remembers the new zone (GameSession.world_data)
+		session.call(&"save_world", true)  # remembers the new zone (GameSession.world_data)
 	_load_world_scene()
 
 
@@ -191,13 +191,10 @@ func _net_travel(zone_id: String, arrival_name: String) -> void:
 func _go_join(scene_path: String, arrival_name: String) -> void:
 	_traveling = true
 	_retries = 0
-	if multiplayer.multiplayer_peer:
-		multiplayer.multiplayer_peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	mode = Mode.JOIN
 	world_scene = scene_path
 	arrival = arrival_name
-	_load_world_scene()
+	_load_world_scene(true)
 
 
 ## Host -> a friend who just connected: the zone we're in. If they loaded
@@ -275,11 +272,21 @@ func start_connection() -> void:
 	multiplayer.multiplayer_peer = peer
 
 
-## Leave the game and go back to the main menu.
-func leave(reason := "") -> void:
+## Only after the old scene leaves the tree. An offline peer has ID 1, which
+## would give a guest ownership of the host's character during exit saves.
+func _close_peer() -> void:
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+
+## Leave the game and go back to the main menu.
+func leave(reason := "") -> void:
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	if session:
+		session.call(&"save_world", true)
+	get_tree().change_scene_to_file(MENU_SCENE)
+	_close_peer()
 	mode = Mode.OFFLINE
 	names = {}
 	_traveling = false
@@ -287,7 +294,6 @@ func leave(reason := "") -> void:
 	if zone_of(world_scene) != "":
 		world_scene = WORLD_SCENE
 		arrival = ""
-	get_tree().change_scene_to_file(MENU_SCENE)
 	if reason != "":
 		connection_failed.emit.call_deferred(reason)
 
@@ -431,12 +437,14 @@ func _apply_command_line() -> void:
 var _loading_layer: CanvasLayer
 
 
-func _load_world_scene() -> void:
+func _load_world_scene(reconnecting := false) -> void:
 	_show_loading(world_scene)
 	# Two frames so the screen is drawn before the load blocks the window.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(world_scene)
+	if reconnecting:
+		_close_peer()
 	var t := 0.0
 	while t < 120.0:
 		await get_tree().create_timer(0.25).timeout

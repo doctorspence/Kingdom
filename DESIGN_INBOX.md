@@ -26,6 +26,19 @@ Keep each entry short and concrete. "Idea" entries are for planning only: Claude
 
 ## Waiting
 
+### 2026-12-14: Tithelands round 6 questions answered
+- **Type:** decision
+- **Area:** zone 1
+- **Decision:** The owner answered the round-6 questions in chat (2026-12-14), in their words:
+  1. "idc dont ask me that rn": who burned the hamlet, who broke the bridge and what Hobb's men are all stay **OPEN**, and are not asked again for now.
+  2. Hobb's trophy pole by the lookout: not answered; left as it is.
+  3. "do ur recomended" (the mill can't be seen from the bridge): keep the zone fog as it is and open a narrow sightline by removing a few trees at the river bend, no terrain changes unless tiny.
+  4. "yes but want it mostly dark and cloudy rainy": build a fuller weather system (overcast, drizzle, rain, storm, only rarely a brief thinner-cloud break), gradual, host decides, no rain in caves, no frame-rate cost.
+  5. "yes but test it": the softer belt lantern also dims the cave lantern; accepted if it tests OK.
+- **Status:** decided (owner, in chat, 2026-12-14).
+- **Replaces:** the round-6 owner questions in `PRIORITIES.md`; "a fuller weather system is `idea, not decided yet`" (`CLAUDE_OUTBOX.md`, 2026-12-13).
+- **Filed (2026-12-14):** built and checked in Tithelands round 7 (`docs/tithelands_overhaul/ROUND7_PLAN.md`, `STATUS.md`, `QA_REPORT.md` "Round 7"). Weather recorded in `DESIGN.md` 11.4. Item 3 could not be done as planned: no trees stand on the line; the valley rim hides the mill, so it went back to the owner as a question (`PRIORITIES.md`). Item 5: QA found the cave lantern acceptable but short in unlit rooms, so caves now get a slightly stronger lantern (surface unchanged). `WORLD_BIBLE.md` unchanged (the questions were already OPEN). Answer in `CLAUDE_OUTBOX.md`.
+
 ### 2026-12-12: Tithelands round 5 proposals approved
 - **Type:** decision
 - **Area:** zone 1

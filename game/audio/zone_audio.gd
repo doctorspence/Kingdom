@@ -122,11 +122,12 @@ func _update_targets() -> void:
 	var cave := DayNight.cave
 	var night := DayNight.night
 	var rain := day_night.rain_amount if day_night else 0.0
+	var storm := day_night.storm if day_night else 0.0
 	var surface := 1.0 - cave
 	var duck := 1.0 - 0.7 * boss_level  # the ambience steps back during a boss fight
 	targets[&"forest"] = surface * lerpf(1.0, 0.35, night) * lerpf(1.0, 0.45, rain) * duck
-	targets[&"wind"] = surface * lerpf(0.3, 0.65, night) * lerpf(1.0, 1.4, rain) * duck
-	targets[&"rain"] = surface * rain * duck
+	targets[&"wind"] = surface * lerpf(0.3, 0.65, night) * lerpf(1.0, 1.4, rain) * (1.0 + 0.4 * storm) * duck
+	targets[&"rain"] = surface * minf(rain * (1.0 + 0.25 * storm), 1.0) * duck
 	targets[&"cave"] = cave * duck
 	targets[&"cave_deep"] = cave * 0.55 * duck
 

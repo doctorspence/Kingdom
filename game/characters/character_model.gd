@@ -546,6 +546,30 @@ func set_speed(speed: float) -> void:
 
 
 var _held_speed := -1.0
+var _anim_callback := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+var _skeleton_callback := Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE
+
+
+## EnemySleep only suspends looping poses. Never interrupt a draw, hit-stop
+## or a one-shot action, and leave code-animated creatures alone.
+func can_cull_idle() -> bool:
+	return _anim != null and _skeleton != null and not is_drawing() and _held_speed < 0.0 \
+		and _anim.speed_scale != 0.0 and _anim.is_playing() \
+		and _anim.get_animation(_current).loop_mode != Animation.LOOP_NONE
+
+
+## Skip pose evaluation only. Keep the networked speed, play counter,
+## character physics, equipment scripts and enemy timers running.
+func set_idle_culled(on: bool) -> void:
+	if on:
+		_anim_callback = _anim.callback_mode_process
+		_skeleton_callback = _skeleton.modifier_callback_mode_process
+		_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		_skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	else:
+		_anim.callback_mode_process = _anim_callback
+		_skeleton.modifier_callback_mode_process = _skeleton_callback
+
 
 ## Freeze the animation in place (hit-stop), then resume at the same speed.
 func hold(frozen: bool) -> void:

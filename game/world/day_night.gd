@@ -9,7 +9,23 @@ extends Node
 
 ## How dark it is right now, 0 (day) to 1 (deep night). Read by players (lantern) and enemies.
 static var night := 0.0
+## True while it is wet (drizzle, rain or storm). Scripts may still set it directly;
+## the weather then follows (true = rain, false = overcast).
 static var raining := false
+## The weather states, in the order the weather steps through them (never skipping one).
+const WEATHER_BREAK := 0  ## thinner cloud: a little lighter, rare and brief, never warm
+const WEATHER_OVERCAST := 1  ## the dry look: grey and dark
+const WEATHER_DRIZZLE := 2
+const WEATHER_RAIN := 3
+const WEATHER_STORM := 4  ## heavy rain, wind, thick fog
+const WEATHER_NAMES := ["break", "overcast", "drizzle", "rain", "storm"]
+## Chance to step toward the storm from each state (otherwise one step back toward the break).
+## The time shares this gives: break 8 %, overcast 31 %, drizzle 22 %, rain 26 %, storm 12 %.
+const WEATHER_STEP_UP := [1.0, 0.25, 0.65, 0.45, 0.0]
+## Rain amount (0..1) each state settles at; drives the rain streaks, the darkening and the sound.
+const WEATHER_RAIN_AMOUNT := [0.0, 0.0, 0.5, 1.0, 1.0]
+## How long the break lasts (minutes); the other states use weather_minutes.
+const BREAK_MINUTES := Vector2(1.5, 3.0)
 ## 0 on the surface, 1 deep underground (the Gullet): no sun, no rain, a dark warm gloom.
 static var cave := 0.0
 ## Below this height (in the zone's own metres) the camera counts as underground.
@@ -64,14 +80,21 @@ const RAIN_NIGHT := Color(0.1, 0.12, 0.17, 0.2)
 @export var night_minutes := 16.0
 ## Where the day starts when a new world begins (0 = dawn, 0.5 ≈ mid-afternoon).
 @export_range(0.0, 1.0) var start_time := 0.15
-## Rain: how often the weather may change (minutes, random in this range) and the chance of rain.
+## Weather: how long each state holds (minutes, random in this range). A world starts overcast.
 @export var weather_minutes := Vector2(4.0, 9.0)
+## Kept for old scenes and tests: 0 means it never gets wet (the weather stays overcast or breaks).
 @export_range(0.0, 1.0) var rain_chance := 0.35
 
 ## 0..1 through a full day; daylight is the first day_minutes of it.
 var time := 0.0
 ## How heavy the rain is right now (fades in and out).
 var rain_amount := 0.0
+## The weather state (WEATHER_*), chosen by the host and sent to everyone.
+var weather := WEATHER_OVERCAST
+## 0..1: how stormy it is (wind, thicker fog, darker), eased like the rain.
+var storm := 0.0
+## 0..1: how far the cloud has thinned in a break, eased.
+var thin_cloud := 0.0
 
 var _env: Environment
 var _sky: ProceduralSkyMaterial
@@ -83,6 +106,9 @@ var _stars: MeshInstance3D
 var _star_mat: ShaderMaterial
 var _glow: Material
 var _rain_mat: StandardMaterial3D
+var _rain_pm: ParticleProcessMaterial
+var _rain_mesh: QuadMesh
+var _storm_applied := -1.0
 var _rays: MeshInstance3D
 ## How soaked the ground is: rises quickly in rain, dries slowly after.
 var wet_ground := 0.0
@@ -132,7 +158,7 @@ func _ready() -> void:
 		add_child(_rays)
 	_build_rain()
 	_build_stars()
-	_weather_timer = _rng.randf_range(weather_minutes.x, weather_minutes.y) * 60.0
+	_weather_timer = hold_seconds(weather, _rng.randf(), weather_minutes)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	var zone_audio := ZoneAudio.new()  # the zone's ambience and music
 	zone_audio.name = "ZoneAudio"
@@ -175,17 +201,25 @@ func clock_text() -> String:
 
 func _process(delta: float) -> void:
 	time = fmod(time + delta / day_length(), 1.0)
-	var target_rain := 1.0 if raining else 0.0
+	if raining != is_wet(weather):
+		# A script set `raining` directly (cinematic, tests): the weather follows it.
+		weather = WEATHER_RAIN if raining else WEATHER_OVERCAST
+		_weather_timer = hold_seconds(weather, _rng.randf(), weather_minutes)
+	var target_rain: float = WEATHER_RAIN_AMOUNT[weather]
 	rain_amount = move_toward(rain_amount, target_rain, delta / 20.0)
+	storm = move_toward(storm, 1.0 if weather == WEATHER_STORM else 0.0, delta / 30.0)
+	thin_cloud = move_toward(thin_cloud, 1.0 if weather == WEATHER_BREAK else 0.0, delta / 20.0)
 	if multiplayer.is_server():
 		_weather_timer -= delta
 		if _weather_timer <= 0.0:
-			_weather_timer = _rng.randf_range(weather_minutes.x, weather_minutes.y) * 60.0
-			set_rain(_rng.randf() < rain_chance)
+			if rain_chance > 0.0:
+				set_weather(next_state(weather, _rng.randf(), true))
+			else:  # rain_chance 0 (picture and perf checks): hold the weather as it is
+				_weather_timer = hold_seconds(weather, _rng.randf(), weather_minutes)
 		_sync_timer -= delta
 		if _sync_timer <= 0.0 and multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
 			_sync_timer = 10.0
-			_net_sync.rpc(time, raining)
+			_net_sync.rpc(time, weather)
 	var cam := get_viewport().get_camera_3d()
 	# Underground = deep below the ground (the Gullet) or inside the quarry descent, where the light fades in with every stride.
 	var cave_target := 0.0
@@ -208,30 +242,72 @@ func _process(delta: float) -> void:
 	_apply()
 
 
-## Host: start or stop the rain.
-func set_rain(on: bool) -> void:
-	raining = on
+## True for the wet states.
+static func is_wet(state: int) -> bool:
+	return state >= WEATHER_DRIZZLE
+
+
+## The next weather state after `state`: one step only. `r` is a random 0..1.
+## With `allow_wet` false the weather never gets wetter than overcast.
+static func next_state(state: int, r: float, allow_wet := true) -> int:
+	var nxt := state + (1 if r < float(WEATHER_STEP_UP[state]) else -1)
+	nxt = clampi(nxt, WEATHER_BREAK, WEATHER_STORM)
+	if not allow_wet:
+		nxt = mini(nxt, WEATHER_OVERCAST)
+	return nxt
+
+
+## How long a state holds, in seconds. `r` is a random 0..1.
+static func hold_seconds(state: int, r: float, minutes: Vector2) -> float:
+	var m := BREAK_MINUTES if state == WEATHER_BREAK else minutes
+	return lerpf(m.x, m.y, r) * 60.0
+
+
+## Host: change the weather now (the debug key, the saved game, tests).
+func set_weather(state: int) -> void:
+	weather = clampi(state, WEATHER_BREAK, WEATHER_STORM)
+	raining = is_wet(weather)
+	_weather_timer = hold_seconds(weather, _rng.randf(), weather_minutes)
 	if multiplayer.is_server() and multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
-		_net_sync.rpc(time, raining)
+		_net_sync.rpc(time, weather)
+
+
+## Host: step to the next state in the list (the F6 debug key), wrapping round.
+func cycle_weather() -> void:
+	set_weather((weather + 1) % WEATHER_NAMES.size())
+
+
+func weather_name() -> String:
+	return WEATHER_NAMES[weather]
+
+
+## Host: start or stop the rain (true = rain, false = overcast).
+func set_rain(on: bool) -> void:
+	if on:
+		if not is_wet(weather):
+			set_weather(WEATHER_RAIN)
+	else:
+		set_weather(WEATHER_OVERCAST)
 
 
 ## Host (or tests): jump the clock.
 func set_time(t: float) -> void:
 	time = fposmod(t, 1.0)
 	if multiplayer.is_server() and multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
-		_net_sync.rpc(time, raining)
+		_net_sync.rpc(time, weather)
 	_apply()
 
 
 func _on_peer_connected(id: int) -> void:
 	if multiplayer.is_server():
-		_net_sync.rpc_id(id, time, raining)
+		_net_sync.rpc_id(id, time, weather)
 
 
-@rpc("authority", "call_remote", "unreliable_ordered")
-func _net_sync(t: float, rain: bool) -> void:
+@rpc("authority", "call_remote", "reliable")  # reliable: a lost change or join message would leave a guest in the wrong weather for up to 10 s
+func _net_sync(t: float, state: int) -> void:
 	time = t
-	raining = rain
+	weather = clampi(state, WEATHER_BREAK, WEATHER_STORM)
+	raining = is_wet(weather)
 
 
 ## How far into night (0..1), easing through dusk and dawn.
@@ -253,7 +329,7 @@ func _apply() -> void:
 	var gold := 0.0
 	if time < ds:
 		var arc_d := time / ds
-		gold = (1.0 - smoothstep(0.02, 0.24, minf(arc_d, 1.0 - arc_d))) * (1.0 - night) * (1.0 - 0.7 * wet)
+		gold = (1.0 - smoothstep(0.02, 0.24, minf(arc_d, 1.0 - arc_d))) * (1.0 - night) * (1.0 - 0.7 * wet) * (1.0 - thin_cloud)
 	wet_ground = move_toward(wet_ground, 1.0 if raining else 0.0, get_process_delta_time() / (25.0 if raining else 150.0))
 	RenderingServer.global_shader_parameter_set(&"wetness", wet_ground * (1.0 - cave))
 	if _glow == null and ResourceLoader.exists("res://assets/buildings/materials/glow.tres"):
@@ -269,29 +345,29 @@ func _apply() -> void:
 		else:
 			# The moon swings low across the southern sky, never far above the trees.
 			sun.rotation_degrees = Vector3(-lerpf(MOON_LOW, MOON_HIGH, sin(arc * PI)), lerpf(120.0, 230.0, arc), 0.0)
-		sun.light_energy = lerpf(_day.get("sun_energy", 0.9), NIGHT_MOON_ENERGY, night) * lerpf(1.0, 0.6, wet)
+		sun.light_energy = lerpf(_day.get("sun_energy", 0.9), NIGHT_MOON_ENERGY, night) * lerpf(1.0, 0.6, wet) * (1.0 - 0.12 * storm) * (1.0 + 0.25 * thin_cloud * (1.0 - night))
 		sun.light_color = (_day.get("sun_color", Color.WHITE) as Color).lerp(Color(1.0, 0.6, 0.32), gold * 0.45).lerp(NIGHT_MOON_COLOR, night)
-		sun.light_volumetric_fog_energy = lerpf(_day.get("sun_fog", 1.0), NIGHT_MOON_FOG, night) * (1.0 - 0.7 * wet)
+		sun.light_volumetric_fog_energy = lerpf(_day.get("sun_fog", 1.0), NIGHT_MOON_FOG, night) * (1.0 - 0.7 * wet) * (1.0 - 0.4 * storm)
 		sun.shadow_enabled = night < 0.95
 	if _env:
-		_env.ambient_light_energy = lerpf(_day.ambient, NIGHT_AMBIENT, night) * lerpf(1.0, 0.85, wet)
+		_env.ambient_light_energy = lerpf(_day.ambient, NIGHT_AMBIENT, night) * lerpf(1.0, 0.85, wet) * (1.0 - 0.03 * storm) * (1.0 + 0.1 * thin_cloud * (1.0 - night))
 		_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if cave > 0.5 else Environment.REFLECTION_SOURCE_SKY
 		# At night the light comes from a cold moonlit color, not the black sky.
 		_env.ambient_light_color = Color(0.4, 0.48, 0.66).lerp(NIGHT_AMBIENT_COLOR, night)
 		_env.ambient_light_sky_contribution = lerpf(1.0, 0.0, night)
-		_env.fog_light_color = (_day.fog_color as Color).lerp(Color(0.55, 0.42, 0.38), gold * 0.18).lerp(NIGHT_FOG_COLOR, night).darkened(0.12 * wet)
+		_env.fog_light_color = (_day.fog_color as Color).lerp(Color(0.55, 0.42, 0.38), gold * 0.18).lerp(NIGHT_FOG_COLOR, night).darkened(0.12 * wet + 0.04 * storm).lightened(0.07 * thin_cloud * (1.0 - night))
 		_env.fog_light_energy = lerpf(_day.fog_energy, 0.8, night)
-		_env.fog_density = lerpf(_day.fog_density, NIGHT_FOG_DENSITY, night) * lerpf(1.0, 1.35, wet)
+		_env.fog_density = lerpf(_day.fog_density, NIGHT_FOG_DENSITY, night) * lerpf(1.0, 1.35, wet) * (1.0 + 0.35 * storm) * (1.0 - 0.25 * thin_cloud)
 		_env.volumetric_fog_albedo = (_day.vol_albedo as Color).lerp(NIGHT_VOL_ALBEDO, night)
 		_env.volumetric_fog_anisotropy = lerpf(_day.vol_anisotropy, NIGHT_ANISOTROPY, night)
-		_env.volumetric_fog_density = lerpf(_day.vol_density, NIGHT_VOL_DENSITY, night) * lerpf(1.0, 1.4, wet)
+		_env.volumetric_fog_density = lerpf(_day.vol_density, NIGHT_VOL_DENSITY, night) * lerpf(1.0, 1.4, wet) * (1.0 + 0.35 * storm) * (1.0 - 0.25 * thin_cloud)
 		# Low ground fog thickens downward, so it fades out underground or it would bury the Gullet.
 		_env.fog_height_density = float(_day.fog_height_density) * (1.0 - cave)
 		# Deep woodland: the light under the canopy is a lifted green, never black
 		# (brief: shadows lean to #354536), with a little more haze for light shafts.
 		var cw := canopy * (1.0 - night)
 		# Eyes adjust where it is darkest (and a little in rain): softer contrast, more light.
-		var dim := clampf(maxf(maxf(night, cave), maxf(maxf(canopy, mood.z), 0.6 * wet)), 0.0, 1.0)
+		var dim := clampf(maxf(maxf(night, cave), maxf(maxf(canopy, mood.z), 0.6 * wet + 0.12 * storm)), 0.0, 1.0)
 		var colour_back := maxf(night, cave)  # night stays blue, the Gullet stays warm
 		_env.adjustment_brightness = lerpf(_day.brightness, EASED_BRIGHTNESS, dim)
 		_env.adjustment_contrast = lerpf(_day.contrast, EASED_CONTRAST, dim)
@@ -300,6 +376,7 @@ func _apply() -> void:
 		# Under the trees exposure also rises gently with the canopy (readable, still dim).
 		_env.tonemap_exposure = lerpf(_day.exposure, EASED_EXPOSURE, dim) * (1.0 + 0.45 * cw)
 		_env.tonemap_exposure = lerpf(_env.tonemap_exposure, NIGHT_EXPOSURE, night * (1.0 - cave))
+		_env.tonemap_exposure *= 1.0 + 0.15 * storm * (1.0 - cave)  # eyes adjust to the storm's dark (not underground: caves stay as dark in any weather)
 		if cw > 0.0:
 			_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.45, 0.53, 0.42), cw)
 			_env.ambient_light_sky_contribution = lerpf(_env.ambient_light_sky_contribution, 0.35, cw)
@@ -321,8 +398,8 @@ func _apply() -> void:
 			_env.fog_light_color = _env.fog_light_color.lerp(Color(0.34, 0.4, 0.46), 0.4 * ow * (1.0 - night))
 			_env.volumetric_fog_density *= 1.0 + 0.7 * ow
 		if _sky:
-			_sky.sky_top_color = (_day.sky_top as Color).lerp(Color(0.26, 0.27, 0.38), gold * 0.4).lerp(NIGHT_SKY_TOP, night).darkened(0.2 * wet)
-			_sky.sky_horizon_color = (_day.sky_horizon as Color).lerp(Color(0.62, 0.42, 0.32), gold * 0.45).lerp(NIGHT_SKY_HORIZON, night).darkened(0.2 * wet)
+			_sky.sky_top_color = (_day.sky_top as Color).lerp(Color(0.26, 0.27, 0.38), gold * 0.4).lerp(NIGHT_SKY_TOP, night).darkened(0.2 * wet + 0.08 * storm).lightened(0.1 * thin_cloud * (1.0 - night))
+			_sky.sky_horizon_color = (_day.sky_horizon as Color).lerp(Color(0.62, 0.42, 0.32), gold * 0.45).lerp(NIGHT_SKY_HORIZON, night).darkened(0.2 * wet + 0.08 * storm).lightened(0.1 * thin_cloud * (1.0 - night))
 			_sky.ground_horizon_color = _sky.sky_horizon_color
 	if cave > 0.0:
 		if sun:
@@ -341,17 +418,24 @@ func _apply() -> void:
 		var cam_s := get_viewport().get_camera_3d()
 		if cam_s:
 			_stars.global_position = cam_s.global_position
-		var vis := smoothstep(0.35, 0.95, night) * (1.0 - cave) * (1.0 - wet)
+		var vis := smoothstep(0.35, 0.95, night) * (1.0 - cave) * (1.0 - clampf(wet * 1.5, 0.0, 1.0))
 		_stars.visible = vis > 0.01
 		_star_mat.set_shader_parameter("amount", vis)
 		if sun:
 			_star_mat.set_shader_parameter("moon_dir", sun.global_transform.basis.z)
 	if _rays:
-		_rays.set(&"strength", smoothstep(0.5, 1.0, night) * (1.0 - cave) * (1.0 - wet))
+		_rays.set(&"strength", smoothstep(0.5, 1.0, night) * (1.0 - cave) * (1.0 - clampf(wet * 1.5, 0.0, 1.0)))
 	if _rain:
 		_rain_mat.albedo_color = RAIN_DAY.lerp(RAIN_NIGHT, night)
 		_rain.amount_ratio = wet * (1.0 - cave)
 		_rain.emitting = wet * (1.0 - cave) > 0.01
+		if absf(storm - _storm_applied) > 0.02:
+			# Wind in a storm: the rain slants, falls faster and the streaks are heavier.
+			_storm_applied = storm
+			_rain_pm.direction = Vector3(0.1 + 0.5 * storm, -1.0, 0.05 + 0.12 * storm)
+			_rain_pm.initial_velocity_min = 16.0 * (1.0 + 0.3 * storm)
+			_rain_pm.initial_velocity_max = 20.0 * (1.0 + 0.3 * storm)
+			_rain_mesh.size = Vector2(0.01 + 0.003 * storm, 0.55 + 0.2 * storm)
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			_rain.global_position = cam.global_position + Vector3.UP * 8.0
@@ -417,8 +501,10 @@ func _build_rain() -> void:
 	pm.initial_velocity_max = 20.0
 	pm.gravity = Vector3(0, -9.8, 0)
 	_rain.process_material = pm
+	_rain_pm = pm
 	var streak := QuadMesh.new()
 	streak.size = Vector2(0.01, 0.55)
+	_rain_mesh = streak
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -432,13 +518,17 @@ func _build_rain() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"time": time, "raining": raining}
+	return {"time": time, "raining": raining, "weather": weather}
 
 
 func load_dict(d: Dictionary) -> void:
 	time = fposmod(float(d.get("time", start_time)), 1.0)
-	raining = bool(d.get("raining", false))
-	rain_amount = 1.0 if raining else 0.0
+	# Old saves only have "raining" (true = rain, false = overcast).
+	var old_state := WEATHER_RAIN if bool(d.get("raining", false)) else WEATHER_OVERCAST
+	set_weather(int(d.get("weather", old_state)))
+	rain_amount = WEATHER_RAIN_AMOUNT[weather]
+	storm = 1.0 if weather == WEATHER_STORM else 0.0
+	thin_cloud = 1.0 if weather == WEATHER_BREAK else 0.0
 	_apply()
 
 

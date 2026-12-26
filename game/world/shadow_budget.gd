@@ -11,13 +11,18 @@ extends Node
 @export var max_distance := 40.0
 
 var _lights: Array[Light3D] = []
-var _rescan := 0.0
+var _scope: Node
 var _tick := 0.0
 
 
-func _process(delta: float) -> void:
+func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
+		set_process(false)
 		return
+	_find_lights()
+
+
+func _process(delta: float) -> void:
 	_tick -= delta
 	if _tick > 0.0:
 		return
@@ -25,14 +30,17 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	_rescan -= 0.25
-	if _rescan <= 0.0:
-		_rescan = 5.0
-		_find_lights()
+	_apply_budget(cam.global_position)
+
+
+func _apply_budget(camera_position: Vector3) -> void:
 	var ranked: Array = []
-	for l in _lights:
-		if is_instance_valid(l) and l.is_inside_tree():
-			ranked.append([l.global_position.distance_to(cam.global_position), l])
+	for i in range(_lights.size() - 1, -1, -1):
+		var light := _lights[i]
+		if not is_instance_valid(light) or not _scope.is_ancestor_of(light) or light.get_viewport() != get_viewport():
+			_lights.remove_at(i)
+			continue
+		ranked.append([light.global_position.distance_to(camera_position), light])
 	ranked.sort_custom(func(a, b): return a[0] < b[0])
 	var used := 0
 	for r in ranked:
@@ -48,10 +56,23 @@ func _process(delta: float) -> void:
 
 
 func _find_lights() -> void:
-	for l in get_parent().find_children("*", "Light3D", true, false):
-		if l is DirectionalLight3D or _lights.has(l):
-			continue
-		# Remember lights that were built to cast shadows.
-		if (l as Light3D).shadow_enabled or l.has_meta(&"shadow_wanted"):
-			l.set_meta(&"shadow_wanted", true)
-			_lights.append(l)
+	# In the realm the zones are siblings of Core. In a standalone zone the
+	# parent is already the whole scene. Scan once, then track streamed lights.
+	_scope = get_parent()
+	if _scope.get_parent() and _scope.get_parent().is_in_group(&"realm"):
+		_scope = _scope.get_parent()
+	for light in _scope.find_children("*", "Light3D", true, false):
+		_remember(light)
+	get_tree().node_added.connect(_remember)
+
+
+func _remember(node: Node) -> void:
+	if not node is Light3D or node is DirectionalLight3D:
+		return
+	var light := node as Light3D
+	if not light.shadow_enabled and not light.has_meta(&"shadow_wanted"):
+		return
+	if light.get_viewport() != get_viewport() or not _scope.is_ancestor_of(light) or _lights.has(light):
+		return
+	light.set_meta(&"shadow_wanted", true)
+	_lights.append(light)

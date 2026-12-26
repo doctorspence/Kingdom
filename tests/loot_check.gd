@@ -188,6 +188,19 @@ func _run() -> void:
 			cure_uid = uid
 	_check("antidote cures poison", player.use_item(cure_uid) == "" and player.effects.poison_left <= 0.0)
 
+	# Start a real roll with two local entries so this check needs no network peer.
+	var pending := Loot._next_id
+	Loot._host_spawn(rare, player.global_position, [player, player])
+	Loot.restore_piles([])
+	_check("restoring piles leaves ordinary loot and pending rolls alone",
+			Loot._drops.has(pending) and Loot._rolls.has(pending))
+	scene.queue_free()
+	await _frames(3)
+	_check("leaving a world clears drops, reservations and rolls",
+			Loot.drop_count() == 0 and Loot._host_drops.is_empty() and Loot._rolls.is_empty())
+	Loot._resolve_roll(pending)  # the old timer can still fire
+	_check("an old roll cannot claim a future drop", Loot._next_id > pending and Loot.drop_count() == 0)
+
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

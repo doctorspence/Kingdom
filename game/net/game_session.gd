@@ -15,6 +15,7 @@ const PLAYER_SCENE := preload("res://game/player/player.tscn")
 
 ## The world (time, weather, opened shortcuts, death piles) is saved this often, and when you leave.
 const AUTOSAVE_INTERVAL := 300.0
+var _saved_for_exit := false
 
 
 func _ready() -> void:
@@ -87,6 +88,9 @@ func _arrivals(name_: String) -> Node:
 
 
 func _update_party_size() -> void:
+	# A peer can leave during the same frame the host closes the world.
+	if not is_inside_tree():
+		return
 	var count := 0
 	for c in players_root.get_children():
 		if not c.is_queued_for_deletion():
@@ -112,7 +116,10 @@ func _clock() -> Node:
 ## Start of play: bring back the saved world, or start a fresh one.
 func _load_world() -> void:
 	WorldState.reset()
-	var data := SaveSystem.load_world(Net.world_name) if _saves_world() else {}
+	# In the streamed world, Core enters before the first terrain. Builders
+	# need the saved flags in place before adding that terrain's shortcuts.
+	var can_load := Net.save_settings_enabled and (get_tree().has_group(&"realm") or get_tree().has_group(&"zone_terrain"))
+	var data := SaveSystem.load_world(Net.world_name) if can_load else {}
 	apply_world(data)
 
 
@@ -192,20 +199,25 @@ func world_data() -> Dictionary:
 	}
 
 
-## Only real zones are saved (not the test arenas), and never by automated checks.
-func _saves_world() -> bool:
-	return Net.save_settings_enabled and get_tree().get_first_node_in_group(&"zone_terrain") != null
-
-
-func save_world() -> void:
-	if not multiplayer.is_server() or Net.mode == Net.Mode.JOIN or not _saves_world():
+## Take the last snapshot before the terrain disappears. A second write on
+## exit would overwrite the backup and could lose the zone under each pile.
+func save_world(leaving := false) -> void:
+	if _saved_for_exit or Net.mode == Net.Mode.JOIN or not multiplayer.is_server():
 		return
-	SaveSystem.save_world(world_data())
+	if not Net.save_settings_enabled or not get_tree().has_group(&"zone_terrain"):
+		return
+	if SaveSystem.save_world(world_data()):
+		_saved_for_exit = leaving
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		save_world(true)
 
 
 func _exit_tree() -> void:
-	save_world()
-	Loot.clear_piles()
+	save_world(true)
+	Loot.clear_world_loot()
 
 
 ## Test key (editor and debug builds only): F9 takes the whole party to the next zone,

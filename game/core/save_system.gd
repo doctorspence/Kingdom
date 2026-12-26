@@ -23,9 +23,22 @@ static func _path_for(dir: String, character_name: String) -> String:
 		safe = "wanderer"
 	var path := dir.path_join(safe + ".json")
 	var held := _read(path)
-	if not held.is_empty() and str(held.get("name", character_name)) != character_name:
-		path = dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
-	return path
+	if not held.is_empty() and str(held.get("name", character_name)) == character_name:
+		return path
+	# Keep an existing collision slot even if the original name was deleted.
+	# _read also finds a slot midway through a save with only a .tmp or .bak.
+	var hashed := dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
+	var other := _read(hashed)
+	if other.get("name") == character_name:
+		return hashed
+	# A literal name can itself match the old hashed filename. The extra dot
+	# here cannot occur in a cleaned name, so that save stays separate too.
+	var alternate := dir.path_join("save.%s.json" % character_name.sha256_text())
+	if _read(alternate).get("name") == character_name:
+		return alternate
+	if held.is_empty():
+		return path
+	return hashed if other.is_empty() else alternate
 
 
 ## Save safely: write a temporary file, keep the old save as .bak, then move the

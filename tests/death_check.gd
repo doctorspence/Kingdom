@@ -123,6 +123,20 @@ func _run() -> void:
 	_check("piles crumble when their time runs out (%d -> %d)" % [had, Loot.pile_count()], had == 1 and Loot.pile_count() == 0)
 	Loot.pile_minutes = 60.0
 
+	# Model a reconnect on the host: the character stays the same, the peer ID changes.
+	Net.names[42] = "Alda"
+	Net.names[43] = "Bryn"
+	Loot._host_create_pile(42, "Alda", [], 10, 0, Vector3.ZERO)
+	Loot._host_create_pile(43, "Bryn", [], 20, 0, Vector3.RIGHT)
+	multiplayer.peer_disconnected.emit(42)
+	_check("a disconnected player's pile remains unclaimed", Loot.pile_count() == 2 and Loot.piles()[0].owner_peer == 0)
+	Net.names[44] = "Alda"
+	Loot._host_create_pile(44, "Alda", [], 30, 0, Vector3.LEFT)
+	var piles := Loot.save_piles()
+	_check("dying after reconnect replaces only your own pile", piles.size() == 2
+			and piles.any(func(p): return p.name == "Alda" and p.coins == 30)
+			and piles.any(func(p): return p.name == "Bryn" and p.coins == 20))
+
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

@@ -67,8 +67,8 @@ func build_camp() -> void:
 	var fire := Gullet.px(765, 400)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	# Central fire with log seats and stools around it.
-	g._asset("Camp_Equipment/campfire_communal", fire)
+	# Gullet._build_lights builds the live fire, stone ring and solid footprint here.
+	# A second fire at this spot washed the logs and embers out to white.
 	for i in 5:
 		var a := TAU * (i + 0.5) / 5.0
 		g._asset("Camp_Equipment/stool_%d" % (i % 3), fire + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0), rng.randf() * TAU)
@@ -123,7 +123,7 @@ func build_camp() -> void:
 
 # ---- Scavenged cloth, canvas and rope --------------------------------------------------------------
 
-## One merged mesh: three torn hangings on the walkway's south edge and two awnings above head height.
+## One merged mesh for the walkway hangings, awnings and suspended quarry canvas.
 ## The table awning is a shallow lean-to under the deck soffit (z -13.1..-12.3), below the archers lines. Kept clear of: the deck archers' firing lines (B12 at x -5, B13 at x 18: nothing hangs within 3 m of either),
 ## the west stair top (x -13..-8) and the east ladder (x 21..25), the powder barrels and their 4.5 m rings, the
 ## campfire ring and every spawn. Nothing here has collision.
@@ -149,10 +149,84 @@ func _camp_canvas() -> void:
 	_awning(b, c1, c2, c3, c4, Color(0.46, 0.42, 0.33), 0.26)
 	for k in [c1, c2, c3]:  # the front-right corner is tied back to the wall: a pole there crosses the deck archers lines
 		_pole_to_floor(b, k, 0.06)
+	# Keep the stairs and ladders on their original random sequence.
+	var saved_state := art.state
+	art.seed = 4317
+	_quarry_canvas(b)
+	art.state = saved_state
 	var mi := MeshInstance3D.new()
 	mi.name = "CampCanvas"
 	mi.mesh = b.to_mesh()
 	g.add_child(mi)
+
+
+## Patched sails hung from old quarry spars. The open strip between them leaves
+## the fire's smoke, the roof holes and the archers' views down into camp clear.
+func _quarry_canvas(b) -> void:
+	var rust := Color(0.85, 0.23, 0.10)
+	var ochre := Color(0.92, 0.60, 0.23)
+	var linen := Color(0.81, 0.70, 0.49)
+	# Two different bolts of cloth stitched over the north stores, tied to the
+	# same low spar. A torn strip hangs between the lamps on its leading edge.
+	var a := Vector3(0.4, 7.8, -12.9)
+	var d := Vector3(11.4, 7.05, -12.6)
+	var c := Vector3(1.2, 5.6, -7.85)
+	var e := Vector3(11.6, 5.6, -7.85)
+	_spar(b, a, d)
+	_spar(b, c, e)
+	var seam := a.lerp(d, 0.42)
+	var hem := c.lerp(e, 0.42)
+	_rope_line(b, seam, hem, 0.035)
+	_awning(b, a, seam, c, hem, ochre, 0.52)
+	_awning(b, seam, d, hem, e, rust, 0.66)
+	_hanging(b, Vector3(6.4, 5.51, -7.82), 3.65, 1.28, linen, 2, 0.24)
+	_spar_lamp(b, c.lerp(e, 0.16), 0.96)
+	_spar_lamp(b, c.lerp(e, 0.83), 0.78)
+	# A lower, sun-bleached fly over the south beds, seen across the entrance.
+	a = Vector3(1.35, 6.35, 8.3)
+	d = Vector3(8.05, 6.95, 8.1)
+	c = Vector3(1.1, 4.75, 3.95)
+	e = Vector3(8.2, 4.32, 4.15)
+	_spar(b, a, d)
+	_spar(b, c, e)
+	_awning(b, a, d, c, e, rust, 0.46)
+	_spar_lamp(b, c.lerp(e, 0.64), 0.84)
+	# An old windbreak behind the east stores catches the light at the far
+	# end of the room. Its torn hem stops short of the exit to the Excavation.
+	a = Vector3(26.65, 7.3, -11.5)
+	d = Vector3(26.65, 6.4, -4.65)
+	c = Vector3(24.2, 4.25, -11.4)
+	e = Vector3(24.2, 4.65, -4.9)
+	_spar(b, a, d)
+	_spar(b, c, e)
+	_awning(b, a, d, c, e, ochre, 0.3)
+	_spar_lamp(b, c.lerp(e, 0.59), 0.75)
+
+
+func _spar(b, a: Vector3, end: Vector3) -> void:
+	var axis := (end - a).normalized()
+	b.pole(&"wood", a - axis * 0.25, end + axis * 0.25, 0.12, 0.09, _wood(), 8, 0.0)
+	for p: Vector3 in [a, end]:
+		_lash(b, p, axis, 0.115)
+		_rope_line(b, p, Vector3(p.x, 11.0, p.z), 0.037)
+
+
+## Open-sided iron cages. Only the small pool below each lamp needs a light.
+func _spar_lamp(b, hook: Vector3, drop: float) -> void:
+	var centre := hook - Vector3.UP * drop
+	_rope_line(b, hook, centre + Vector3.UP * 0.24, 0.023)
+	b.box(&"flame", centre, Vector3(0.22, 0.38, 0.22), Color.WHITE)
+	for side in [-1.0, 1.0]:
+		b.box(&"iron", centre + Vector3.UP * (side * 0.215), Vector3(0.39, 0.06, 0.39), _iron())
+		for edge in [-1.0, 1.0]:
+			b.box(&"iron", centre + Vector3(side * 0.14, 0, edge * 0.14), Vector3(0.034, 0.4, 0.034), _iron())
+	var lamp := OmniLight3D.new()
+	lamp.position = centre
+	lamp.light_color = Color(1.0, 0.72, 0.42)
+	lamp.light_energy = 4.5
+	lamp.omni_range = 6.8
+	lamp.shadow_enabled = false
+	g.add_child(lamp)
 
 
 ## One torn two-sided triangle pair per cell; `s` is the cloth slot of the batch.

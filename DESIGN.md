@@ -503,7 +503,7 @@ Rest to heal, refill flasks, respawn enemies and set your respawn point. Also: *
 ### 11.4 Map, time & weather
 - **Fog-of-war map**: reveals as you explore (saved per character, per world). Shows found shrines and party members.
 - **Day/night cycle**: about 48 real minutes per day (32 day, 16 night) *(start, a server setting)*. Nights are very dark and more dangerous; you carry a belt lantern. *(2026-11-25)* Distance sinks into blue-black; the lantern, fires and lit windows show what is close, with just enough moonlight to make out shapes and fight.
-- **Weather**: mostly overcast and foggy, with rain showers on and off.
+- **Weather**: mostly overcast and foggy, with rain showers on and off. *(Owner, 2026-12-14: "mostly dark and cloudy rainy"; built in Tithelands round 7:)* the weather moves step by step between a rare, brief **break** (thinner cloud, never warm), **overcast** (the usual dry look), **drizzle**, **rain** and **storm** (wind-slanted rain, thicker fog, darker). Roughly 8 / 31 / 22 / 27 / 12 % of the time, so it is wet more often than not. Each state holds 4-9 minutes (the break 1.5-3) and changes fade over 20-30 s. The host decides, guests follow; no rain underground. Lightning: not built.
 
 ### 11.5 The Camp and night raids *(my first design: tell me and I'll change any of it)*
 A place that is yours, that the Dark Ages and the White Knights' stragglers try to take at night.

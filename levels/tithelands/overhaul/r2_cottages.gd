@@ -226,11 +226,16 @@ class Bld:
 			var big := mb.rng.randf() < 0.3
 			var y := mb.rng.randf_range(-0.02, 0.42)
 			var r := Vector3(mb.rng.randf_range(0.18, 0.34) * (1.4 if big else 1.0), mb.rng.randf_range(0.12, 0.2), 0.14)
-			Arch.dome(mb, moss, Vector3(u, y, 0.2), Vector3(r.z, r.y * 0.9, r.x), 0.0, 6)  # faces out of the wall, long side along it
+			# A dome grows along local Y. Turn it onto the plinth and bed
+			# its flat face inside the stone. Don't let the last step overshoot.
+			var center := clampf(u, u0 + r.x, u1 - r.x)
+			mb.push(Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN), Vector3(center, y, 0.16)))
+			Arch.dome(mb, moss, Vector3.ZERO, Vector3(r.x, 0.11, r.y * 0.9), 0.0, 6)
+			mb.pop()
 			# a clump on the ground at the foot
 			if mb.rng.randf() < 0.5:
-				var g := gnd(u, 0.4)
-				Arch.dome(mb, moss, Vector3(u, g - 0.01, 0.4), Vector3(mb.rng.randf_range(0.2, 0.38), 0.08, mb.rng.randf_range(0.16, 0.26)), mb.rng.randf() * PI, 6)
+				var g := gnd(center, 0.4)
+				Arch.dome(mb, moss, Vector3(center, g - 0.01, 0.4), Vector3(mb.rng.randf_range(0.2, 0.38), 0.08, mb.rng.randf_range(0.16, 0.26)), mb.rng.randf() * PI, 6)
 
 	## The ale-stake's bush: a drooping clump of dark leaf lumps hanging from `c`.
 	func bush(c: Vector3, r: float) -> void:
@@ -921,19 +926,26 @@ func _hamlet(b: Bld, variant: int) -> void:
 	# a scorched rag tied to the boards
 	var f := b.frame
 	b.cloth_piece(f * Vector3(u1 - 0.1, y1 + 0.02, 0.36), f * Vector3(u1 + 0.3, y1 + 0.04, 0.37), 0.7, Color(0.16, 0.14, 0.12), 0.9, 0.0, f.basis * Vector3(0, 0, 1))
-	# fallen boards: three planks on the ground, one still leaning
+	# Keep the broken ends outside the stone plinth. Seat both ends in the
+	# dirt instead of giving every board the same uphill tilt.
 	for k in 3:
 		var u := lerpf(u0 - 0.2, u1 + 0.5, (k + 0.3) / 3.0)
-		var v := 0.42 + b.mb.rng.randf_range(0.0, 0.3)  # round 6: nearer the wall (at 1.3x the old 0.7-1.2 reached a lane, K3)
-		var g := b.gnd(u, v)
+		var v := 0.69 + b.mb.rng.randf_range(0.0, 0.045)
 		var ang := b.mb.rng.randf_range(-0.7, 0.7)
-		b.mb.push(Transform3D(Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, -0.06), Vector3(u, g + 0.03, v)))
-		b.mb.box(b.boards, Vector3.ZERO, Vector3(0.15, 0.035, b.mb.rng.randf_range(0.8, 1.2)), Basis(), 0.004)
-		b.mb.pop()
-	var gl := b.gnd(u1 + 0.4, 0.6)
-	Arch.bar(b.mb, b.boards, Vector3(u1 + 0.55, gl, 0.7), Vector3(u1 + 0.45, gl + 1.15, 0.27), 0.15, 0.035, Vector3.RIGHT, 0.004)
-	b.note("fallen boards", "front", u0 - 0.4, u1 + 0.9, 0.2, 1.2, 0.25)  # flat on the grass (under 0.3 m)
-	b.note("leaning board", "front", u1 + 0.35, u1 + 0.7, 0.2, 0.95, 1.2)
+		var rot := Basis(Vector3.UP, ang)
+		var half := rot.z * b.mb.rng.randf_range(0.4, 0.46)
+		var a := Vector3(u, 0, v) - half
+		var end := Vector3(u, 0, v) + half
+		a.y = b.gnd(a.x, a.z) + 0.014
+		end.y = b.gnd(end.x, end.z) + 0.014
+		Arch.bar(b.mb, b.boards, a, end, 0.15, 0.035, rot.x, 0.004)
+		var extent := half.abs() + rot.x.abs() * 0.075 + Vector3.ONE * 0.008
+		b.note("fallen boards", "front", u - extent.x, u + extent.x, v - extent.z, v + extent.z, maxf(a.y, end.y) + 0.025)
+	# Brace the remaining board against the window's right oak jamb.
+	var foot := Vector3(u1 + 0.55, b.gnd(u1 + 0.55, 0.7) + 0.0015, 0.7)
+	var jamb := Vector3(u1 + 0.11, foot.y + 1.15, 0.135)
+	Arch.bar(b.mb, b.boards, foot, jamb, 0.15, 0.035, (jamb - foot).cross(Vector3.UP), 0.004)
+	b.note("leaning board", "front", u1, u1 + 0.7, 0.05, 0.8, jamb.y + 0.05)
 	b.leave()
 	# soot on the gable that faced the burning (the -x wall, toward the burned houses): scorch sheets
 	b.enter("left")
