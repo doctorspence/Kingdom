@@ -84,7 +84,10 @@ func lunge_speed() -> float:
 	return attack.lunge_distance / (span / attack.anim_speed)
 
 
-## Who is inside the swing right now (each target only once per attack).
+func edge_kind() -> int:
+	return Blade.edge_of(_blade.scene_file_path) if is_instance_valid(_blade) else Blade.Edge.NONE
+
+
 ## Integrate displacement in clip space. A paused windup contributes no motion.
 func drive(dt: float) -> float:
 	var a := attack
@@ -127,6 +130,7 @@ func find_new_targets(attacker: Node3D, forward: Vector3, group: StringName) -> 
 	if sweep and is_instance_valid(_blade) and _blade.get_parent() is BoneAttachment3D:
 		tip = _blade.global_transform * (Vector3.UP * _length)
 	if w != _last_window:
+		_previous_tip = Vector3.INF
 		_last_window = w
 		hit_targets.clear()
 	for n in attacker.get_tree().get_nodes_in_group(group):

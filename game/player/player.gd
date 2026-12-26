@@ -825,6 +825,12 @@ func respawn() -> void:
 	flasks = tuning.flask_count
 	_poise = max_poise()
 	_sprint_locked = false
+	_check_exhaustion()
+	_since_roll = 99.0
+	_sprint_attack_cd = 0.0
+	_guard_react = 0.0
+	_perfect_guard = false
+	_regen_cooldown = 0.0
 	_iframe_timer = 0.0
 	_hitstop = 0.0
 	is_blocking = false
@@ -1858,6 +1864,7 @@ func _set_state(new_state: State) -> void:
 		_end_sprint_attack()
 	if new_state in [State.ROLL, State.GUARD_BREAK, State.STAGGER, State.DEAD, State.DOWNED]:
 		_counter_left = 0.0
+		_perfect_guard = false
 	if state == State.ATTACK and new_state != State.ATTACK:
 		_charging = false
 		_counter_strike = false
@@ -1976,7 +1983,7 @@ func _state_move(delta: float) -> void:
 	else:
 		is_walking = not run_wanted
 	is_sprinting = _wants_sprint() and amount > 0.3 and not overloaded and not _sprint_locked \
-			and stamina > 0.0 and not is_blocking
+			and stamina > 0.0 and not is_blocking and (not exhausted or not tuning.deliberate_combat)
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
 		is_crouching = false
 
@@ -2172,7 +2179,7 @@ func _try_sprint_attack(a: AttackData, dir: Vector3, heavy: bool) -> void:
 	var base: AttackData = weapon.heavy if heavy else (weapon.light_combo[0] if not weapon.light_combo.is_empty() else a)
 	var cost := (base.stamina_cost if base else a.stamina_cost) \
 			* (tuning.sprint_heavy_stamina_mult if heavy else tuning.sprint_light_stamina_mult)
-	if not _can_afford(cost * effects.product("stamina_cost")):
+	if not tuning.deliberate_combat and not _can_afford(cost * effects.product("stamina_cost")):
 		return
 	var entry_speed := Vector3(velocity.x, 0.0, velocity.z).length()
 	# Strike the way you're running (a locked target or soft target still turns you, as usual).
@@ -2330,7 +2337,10 @@ func _state_attack(delta: float) -> void:
 			pace *= 1.12
 	_attack.step(delta, mult * pace)
 	if tuning.deliberate_combat and _charging and _attack.t >= a.windup_until and Input.is_action_pressed("heavy_attack"):
-		_attack.t = minf(_attack.t, a.windup_until)
+		_attack.t = a.windup_until
+		if _attack.previous < a.windup_until:
+			model.seek(a.windup_until)
+			model.set_speed(0.0)
 	# Whirlwind: spin on the spot through the hit window.
 	if tuning.contact_feedback and not _swing_cued and not _ability_strike and a.projectile_speed <= 0.0 \
 			and mult > 0.0 and _attack.t >= maxf(0.0, a.hit_start - 0.035):
@@ -2342,11 +2352,11 @@ func _state_attack(delta: float) -> void:
 		model.face_instantly(model.forward().rotated(Vector3.UP, TAU / 0.5 * delta * tuning.attack_speed))
 
 	# Stay locked toward the target during the wind-up.
-	if _attack.sweep and not _attack.past(a.hit_start) and not _is_riposte:
+	if _attack.sweep and not _attack.past(a.hit_start) and not _is_riposte and mult > 0.0:
 		if is_instance_valid(_attack_target):
 			_strike_heading = _attack_target.global_position - global_position
 		model.turn_toward(_strike_heading, deg_to_rad(tuning.attack_turn * weapon.tracking) * delta)
-	elif targeting.has_target() and not _attack.past(a.hit_start) and not _is_riposte:
+	elif not _attack.sweep and targeting.has_target() and not _attack.past(a.hit_start) and not _is_riposte:
 		model.turn_toward(targeting.target_point() - global_position, deg_to_rad(360.0) * delta)
 
 	# Lunge forward (but don't shove through whoever you're hitting).
@@ -2542,6 +2552,10 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	var body := target.get(&"model") as CharacterModel
 	if body and shot_at.is_finite():
 		hit.trace_shot(shot_at, shot_way, body)
+	elif body and model.current_anim() == OverheadChop.HIGH:
+		var contact := target.global_position + Vector3.UP * 1.4
+		hit.trace_shot(contact, Vector3.DOWN, body)
+		hit.edge = _attack.edge_kind()
 	elif body:
 		hit.trace(model, a, _attack.t, body)
 	var dmg := weapon_damage() * a.damage_mult
@@ -2578,6 +2592,11 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	hit.hit_stop = 0.15 if hit.is_crit else a.hit_stop
 	if tuning.deliberate_combat:
 		hit.hit_stop *= weapon.impact
+		if model.current_anim() == OverheadChop.HIGH:
+			# The legacy limb sampler replays the spinning source animation.
+			# The new high cut strikes from above, with no deferred impact.
+			hit.dir = (model.forward() * 0.35 + Vector3.DOWN).normalized()
+			hit.wait = 0.0
 	if _ability_strike and a == _ability_strike.attack:
 		caster.modify_strike_hit(_ability_strike, hit, target)
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
@@ -2784,12 +2803,13 @@ func _state_roll(delta: float) -> void:
 		var heavy := _has_buffered(&"heavy")
 		_consume(&"heavy" if heavy else &"light")
 		_since_roll = 0.0
-		_iframe_timer = minf(_iframe_timer, 0.05)
 		if heavy:
 			_start_heavy_attack(_input_direction())
 		else:
 			_start_light_attack(_input_direction())
-		return
+		if state != State.ROLL:
+			_iframe_timer = minf(_iframe_timer, 0.05)
+			return
 	# Guard out of the end of a roll.
 	if u >= tuning.roll_guard_from and Input.is_action_pressed("block"):
 		var keep := minf(tuning.run_speed, _roll_distance / _roll_duration) * 0.4

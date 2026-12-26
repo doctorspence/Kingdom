@@ -130,12 +130,7 @@ func move(kind: StringName) -> AttackData:
 
 
 func is_heavy(a: AttackData) -> bool:
-	if a == heavy or kind_is_heavy(a):
-		return true
-	for v in _variants.values():
-		if v == a and v != null and a.damage_mult >= 1.0 and kind_is_heavy(a):
-			return true
-	return false
+	return a != null and (a == heavy or kind_is_heavy(a))
 
 
 func kind_is_heavy(a: AttackData) -> bool:

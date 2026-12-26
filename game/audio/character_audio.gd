@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 	if interval <= 0.0 or voice == &"beast":
 		_step_clock = interval * 0.5  # the first step comes quickly
 		return
-	_step_clock += delta * maxf(model.get_speed(), 0.0)
+	_step_clock += delta * absf(model.get_speed())
 	if _step_clock >= interval:
 		_step_clock = 0.0
 		Audio.sfx(&"footstep_heavy" if voice == &"boss" else &"footstep", model.global_position + Vector3.UP * 0.1)
