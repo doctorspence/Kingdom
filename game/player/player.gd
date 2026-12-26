@@ -297,6 +297,10 @@ func _ready() -> void:
 		explore_timer.timeout.connect(_explore)
 		add_child(explore_timer)
 		camera_rig.activate()
+		if OS.is_debug_build() and Net.mode == Net.Mode.OFFLINE:
+			var menu := preload("res://game/player/playtest_menu.gd").new()
+			menu.name = "PlaytestMenu"
+			add_child(menu)
 		if DisplayServer.get_name() != "headless":
 			add_child(preload("res://game/combat/edge_trail.gd").new())
 		_face_spawn_direction()
