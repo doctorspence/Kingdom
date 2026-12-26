@@ -38,6 +38,12 @@ Page Up: gain a level    Page Down: back to level 1"""
 const StealthEyeScript := preload("res://game/ui/stealth_eye.gd")
 ## Enemy names (and bars) show out to this far from the camera, in meters.
 const TAG_RANGE := 30.0
+## After a blow, the health just lost stays on the bar in light red for this long...
+const TRAIL_HOLD := 0.3
+## ...then slides down to the new health: this share of the bar per second, and
+## faster for big blows so no slide takes much over a third of a second.
+const TRAIL_SPEED := 0.8
+const TRAIL_COLOR := Color(1.0, 0.5, 0.45)
 const CHAT_LINES := 8
 const CHAT_FADE_TIME := 12.0
 
@@ -49,6 +55,8 @@ var _eye: Control  # the stealth eye, shown while crouched
 var _flask_label: Label
 var _prompt_label: Label
 var _marker: Control
+## Per enemy (instance id): the health bar's trailing light red part.
+var _trails: Dictionary = {}
 var _debug_label: Label
 var _help_label: Label
 var _hint_label: Label
@@ -170,6 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_health_trails(delta)
 	_marker.queue_redraw()
 	if _death_label.visible:
 		_death_fade = minf(1.0, _death_fade + delta * 0.8)
@@ -629,6 +638,36 @@ func _draw_marker() -> void:
 	_marker.draw_circle(pos, 4.5, Color(0.95, 0.9, 0.8, 0.95))
 
 
+## Follows every enemy's health, seen or not, so a bar always drains from where it
+## really was. "at" is the far end of the light red part (a share of the bar).
+func _update_health_trails(delta: float) -> void:
+	var next := {}
+	for n in get_tree().get_nodes_in_group(&"enemies"):
+		var e := n as Enemy
+		if e == null:
+			continue
+		var id := e.get_instance_id()
+		var ratio := clampf(e.health_ratio(), 0.0, 1.0) if e.state != Enemy.State.DEAD else 0.0
+		var t: Dictionary = _trails.get(id, {"at": ratio, "last": ratio, "wait": 0.0, "speed": TRAIL_SPEED})
+		if ratio < float(t.last):
+			t.wait = TRAIL_HOLD
+			t.speed = maxf(TRAIL_SPEED, (float(t.at) - ratio) * 3.0)
+		t.last = ratio
+		if ratio >= float(t.at):
+			t.at = ratio
+		elif float(t.wait) > 0.0:
+			t.wait = float(t.wait) - delta
+		else:
+			t.at = move_toward(float(t.at), ratio, float(t.speed) * delta)
+		next[id] = t
+	_trails = next
+
+
+func _trail_of(e: Enemy) -> float:
+	var t: Dictionary = _trails.get(e.get_instance_id(), {})
+	return float(t.get("at", 0.0))
+
+
 ## Over every enemy's head: its name, and once you have hit it (or locked on) its
 ## health bar. A bar that has been hit also shows the hit points left.
 func _draw_enemy_tags(cam: Camera3D) -> void:
@@ -637,7 +676,12 @@ func _draw_enemy_tags(cam: Camera3D) -> void:
 	var skip := Enemy.see_through(get_tree())
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e == null or not e.can_be_locked():  # dead
+		if e == null:
+			continue
+		# A killing blow still drains the bar before it goes.
+		var dead := not e.can_be_locked()
+		var trail := _trail_of(e)
+		if dead and trail <= 0.0:
 			continue
 		var at := e.bar_point()
 		var distance := cam.global_position.distance_to(at)
@@ -649,18 +693,21 @@ func _draw_enemy_tags(cam: Camera3D) -> void:
 			continue
 		var fade := clampf((TAG_RANGE - distance) / 6.0, 0.0, 1.0)
 		var p := cam.unproject_position(at)
-		var hurt := e.wants_health_bar()
+		var hurt := e.wants_health_bar() or dead
 		if CombatFx.show_enemy_health_bars and (hurt or player.targeting.target == e):
 			var w := 120.0
 			var h := 16.0 if hurt else 7.0
 			var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, h))
 			_marker.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8))
-			_marker.draw_rect(Rect2(r.position, Vector2(w * clampf(e.health_ratio(), 0.0, 1.0), h)), Color(0.62, 0.08, 0.06))
-			if hurt:
+			var left := 0.0 if dead else clampf(e.health_ratio(), 0.0, 1.0)
+			_marker.draw_rect(Rect2(r.position, Vector2(w * trail, h)), TRAIL_COLOR)
+			_marker.draw_rect(Rect2(r.position, Vector2(w * left, h)), Color(0.62, 0.08, 0.06))
+			if hurt and not dead:
 				# never "0" while it still stands
 				var points := "%d / %d" % [maxi(ceili(e.health), 1), ceili(e.max_health)]
 				_draw_tag_text(font, p + Vector2(0, 13), points, 14, Color(1, 1, 1))
-			_draw_balance(Rect2(r.position + Vector2(0, h + 3), Vector2(w, 4)), e.balance_ratio())
+			if not dead:
+				_draw_balance(Rect2(r.position + Vector2(0, h + 3), Vector2(w, 4)), e.balance_ratio())
 		var color := Color(0.95, 0.8, 0.45) if e.is_named() else Color(0.93, 0.9, 0.83)
 		_draw_tag_text(font, p + Vector2(0, -6), e.display_name(), 8, Color(color, fade))
 
@@ -724,6 +771,7 @@ func _draw_boss_bar() -> void:
 		var r := Rect2(Vector2((size.x - w) * 0.5, 52.0), Vector2(w, 12))
 		_marker.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.85))
 		_marker.draw_rect(r, Color(0.14, 0.03, 0.03))
+		_marker.draw_rect(Rect2(r.position, Vector2(w * _trail_of(b), r.size.y)), TRAIL_COLOR)
 		_marker.draw_rect(Rect2(r.position, Vector2(w * clampf(b.health_ratio(), 0.0, 1.0), r.size.y)), Color(0.66, 0.1, 0.07))
 		if b.data.phase2_at > 0.0:
 			_marker.draw_rect(Rect2(r.position + Vector2(w * b.data.phase2_at - 1.0, -2.0), Vector2(2, r.size.y + 4.0)), Color(0.9, 0.8, 0.5, 0.8))
