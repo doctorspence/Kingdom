@@ -88,10 +88,10 @@ func _enemies() -> Dictionary:
 		"enemy_bleacher": [H, ORD, {"main_hand": "bronze_mace", "legs": "leather_breeches", "feet": "leather_boots"}, [["lye_cake", 0.6, 1, 2], ["scrap_leather", 0.25, 1, 1]], knight_food, []],
 		"enemy_wk_executioner": [H, ELITE, {"main_hand": "steel_2h_sword", "head": "leather_hood", "chest": "chainmail_body", "hands": "leather_gloves", "legs": "leather_breeches", "feet": "leather_boots"},
 				knight_mats, knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
-		# The Town Headsman: what he wears (his double axe is not a player item yet), and very rarely the Executioner's Greatsword.
+		# The Town Headsman: what he wears and very rarely his own axe.
 		"enemy_headsman": [H, ELITE, {"head": "leather_hood", "legs": "leather_breeches", "feet": "leather_boots"},
 				knight_mats + [["frayed_rope", 1.0, 1, 1], ["order_seal", 0.6, 1, 1]], knight_food,
-				[["executioners_greatsword", 0.02, 1, 1, 4]]],
+				[["executioners_axe", 0.02, 1, 1, 4]]],
 		"enemy_wk_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food,
 				[["mystic_staff", 0.2, 1, 1, 2]]],
 		"enemy_wh_hunter": [H, ORD, {"main_hand": "steel_sword", "off_hand": "iron_buckler", "chest": "leather_body", "hands": "leather_gloves", "feet": "leather_boots"},

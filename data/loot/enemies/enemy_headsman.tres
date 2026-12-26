@@ -10,7 +10,7 @@
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="8_ij1kp"]
 [ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="9_qtww8"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_le30u"]
-[ext_resource type="Resource" path="res://data/items/weapons/item_executioners_greatsword.tres" id="11_1woda"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_executioners_axe.tres" id="11_1woda"]
 
 [sub_resource type="Resource" id="Resource_v3o5q"]
 script = ExtResource("1_m588v")
