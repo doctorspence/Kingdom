@@ -49,7 +49,7 @@ static var TERRACES := [
 static var RAMPS := [
 	[-4.0, 42.3, 4.0, 54.9, BAILEY_Y, YARD_Y],      # out of the Gate Yard up to the bailey
 	[-4.5, -23.4, 4.5, 9.0, INNER_Y, BAILEY_Y],     # up through the Rule Gate
-	[-3.5, 80.1, 3.5, 99.0, SIEGE_Y, SIEGE_Y],      # under the drawbridge: kept at road level
+	[-3.5, 80.1, 3.5, 89.0, SIEGE_Y, SIEGE_Y],      # the gate passage: at road level up to the drawbridge, which has the ditch under it
 ]
 
 ## Stone walls that hold the ground back beside the Rule Gate ramp (yard plan, piece 44):

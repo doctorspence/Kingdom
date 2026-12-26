@@ -259,7 +259,14 @@ func clutter(x: float, z: float) -> float:
 	return 0.3 if z > 100.8 and absf(x) < 148.5 and absf(x) > 6.0 else 0.0
 
 
+## The road end of the drawbridge: nothing grows up through its boards.
+func _on_bridge_end(x: float, z: float) -> bool:
+	return absf(x) < 4.0 and z > 98.0 and z < 101.5
+
+
 func undergrowth(x: float, z: float) -> float:
+	if _on_bridge_end(x, z):
+		return 0.0
 	if _out(x, z, -136.8, -104.4, 136.8, 86.4) < 0.1 and not _overgrown(x, z):
 		return 0.0
 	return 0.05 + 0.4 * forest(x, z)
@@ -270,6 +277,8 @@ func ferns(x: float, z: float) -> float:
 
 
 func weeds(x: float, z: float) -> float:
+	if _on_bridge_end(x, z):
+		return 0.0
 	if _out(x, z, -136.8, -104.4, 136.8, 86.4) < 0.1:
 		return 0.12 if _overgrown(x, z) else 0.0   # the yards are trodden bare (highcrown_ground.tres)
 	return 0.15

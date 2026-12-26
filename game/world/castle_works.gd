@@ -2375,6 +2375,20 @@ func _drawbridge() -> void:
 		if g[5] == "great":
 			face = g[2] + 7.0
 	var ring_z := a.z - 0.55
+	# The stone it rests on at both sides of the ditch: under the gatehouse's front, and in the bank by the road.
+	var under := a.y - 0.64   # the bearers' underside (OakCraft.drawbridge)
+	for q: Vector3 in [Vector3(face - 2.2, face - 0.06, w + 0.1), Vector3(a.z - 0.7, a.z + 1.1, w + 0.6)]:
+		_box(STONE, Transform3D(Basis(), Vector3(a.x, under * 0.5, (q.x + q.y) * 0.5)), Vector3(q.z, under, q.y - q.x), true)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(a.x, under - 0.2, face + 0.1)), Vector3(w + 0.1, 0.4, 0.5), true)
+	_box(DARK_STONE, Transform3D(Basis(), Vector3(a.x, under - 0.2, a.z - 0.8)), Vector3(w + 1.0, 0.4, 0.5), true)
+	# The rails' solid part, and by the road a low stone wall on each side of the way on to the bridge.
+	var r0 := face + 0.05
+	var r1 := a.z + 0.21
+	for s: float in [-1.0, 1.0]:
+		var rx := a.x + s * (w * 0.5 + 0.1)
+		_collision_box(Transform3D(Basis(), Vector3(rx, a.y + 0.3, (r0 + r1) * 0.5)), Vector3(0.16, 1.6, r1 - r0))
+		_box(STONE, Transform3D(Basis(), Vector3(rx + s * 0.13, a.y - 1.0, a.z + 1.1)), Vector3(0.46, 3.6, 1.7), true)
+		_box(DARK_STONE, Transform3D(Basis(), Vector3(rx + s * 0.13, a.y + 0.86, a.z + 1.1)), Vector3(0.58, 0.14, 1.82), true)
 	# Bevelled ends down to the road and the gate passage: no lip to trip on.
 	var drop := 0.45
 	var run := 1.4
