@@ -230,8 +230,7 @@ func _add_enemies(enemies: Node3D) -> void:
 ## zones' night also halves how far enemies see; not here: these men hunt in the dark.
 func _follow_time() -> void:
 	var sky := get_node_or_null(^"Weather")
-	var name_: String = String(sky.get(&"time_name")) if sky else "night"
-	var night: float = {"night": 1.0, "dusk": 0.5}.get(name_, 0.0)
+	var night: float = sky.get(&"night_amount") if sky else 1.0
 	if is_equal_approx(night, DayNight.night):
 		return
 	DayNight.night = night

@@ -102,8 +102,11 @@ func _net_world_name(world_name: String) -> void:
 	Net.world_name = world_name
 
 
-func _day_night() -> DayNight:
-	return get_tree().get_first_node_in_group(&"day_night") as DayNight
+## What keeps this map's time (to_dict / load_dict): DayNight, or Blackthorn Vale's own mostly-night clock
+## (witch_hunter_weather.gd). Both count the same 0..1 day, so the time carries over between zones.
+func _clock() -> Node:
+	var dn := get_tree().get_first_node_in_group(&"day_night")
+	return dn if dn else get_tree().get_first_node_in_group(&"zone_clock")
 
 
 ## Start of play: bring back the saved world, or start a fresh one.
@@ -118,7 +121,7 @@ func apply_world(data: Dictionary) -> void:
 	for key in data.get("flags", {}):
 		WorldState.flags[StringName(key)] = data.flags[key]
 		WorldState.flag_changed.emit(StringName(key), data.flags[key])
-	var dn := _day_night()
+	var dn := _clock()
 	if dn and data.has("time"):
 		dn.load_dict(data.time)
 	# Death piles belong to one zone (older saves: all in the Tithelands). Only
@@ -166,7 +169,7 @@ func _this_zone() -> String:
 
 
 func world_data() -> Dictionary:
-	var dn := _day_night()
+	var dn := _clock()
 	var flags := {}
 	for key in WorldState.flags:
 		flags[String(key)] = WorldState.flags[key]

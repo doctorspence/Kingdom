@@ -75,6 +75,9 @@ func _run() -> void:
 	if "open" in args:  # the undercroft after the Witchfinder's death
 		WorldState.set_flag(&"vale_witchfinder_killed", true)
 		await _secs(2.0)
+	for look: String in ["sunrise", "sunset"]:
+		if look in args:
+			get_tree().current_scene.get_node(^"Weather").set_time(look)
 	for v: Array in VIEWS:  # after the folder: "fight" for only the frame rate in town, or view names
 		if args.size() > 2 and not v[0] in args:
 			continue

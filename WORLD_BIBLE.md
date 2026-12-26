@@ -159,6 +159,8 @@ The companion concept image illustrates the intended emotional range: a lone adv
   (placeholder name) waits at the Blackwood's deepest clearing: antlers, a black veil, layers of rotting cloth, bones on cords.
   Who she was is not decided (**OPEN**).
   - Pictures: `docs/witch_hunter/`. What is in the vials is not decided (**OPEN**).
+- **The valley is mostly night: ESTABLISHED (owner, 2026-12-25).** The day is only a dim sunrise and a sunset under heavy cloud; the
+  sun is never seen. Why is not decided (**OPEN**).
 - **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
 - **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.
   The chapter's master, the Witchfinder, has no name yet; the game calls him "The Witchfinder".

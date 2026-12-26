@@ -252,7 +252,17 @@ reference pictures (used for mood only; the designs are our own).
 - **The Last Brother** (`enemy_vale_brother`, level 18, 2,000 health, slow and heavy): `WH_brother.scn` and `WH_clapper.scn`. Only at night
   (`SpawnPoint.night_only`). The bell (`bell_toll.res`, made by `tools/make_bell_toll.gd`) tolls every 26-48 s while he walks.
 - **Night:** `witch_hunter_play.gd` passes the valley's time to `DayNight.night`. Enemies' sight is NOT halved here as in the other zones.
-  `EnemyData.night_damage_mult` is 1.15 for Mire Witches and Drowned. The valley has no clock: it is always night unless F10 is used.
+  `EnemyData.night_damage_mult` is 1.15 for Mire Witches and Drowned. The valley had no clock yet (see the next entry).
 - **Not built:** the signature rares (section 6 of the plan) wait for the loot "pouch" decision.
 - **Checks:** `vale_hunters_check` (now the lore and the night too), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
   `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS (`combat_check` failed once on a busy computer, a player combo, then passed 4 of 4). Not playtested by hand.
+
+## 2026-12-25: mostly night (owner's decision)
+- Owner: "mostly night", the day "just sunrise and sunset", "mostly dark and cloudy so it never really light out or showing sunlight".
+- `witch_hunter_weather.gd` now runs a 48-minute clock: about 8 minutes of sunrise, 8 of sunset, 32 of night. The old bright "day" and "dusk"
+  looks are gone. No sun or moon smear shows by day. The host runs the clock; friends get it every 10 s.
+- `DayNight.night` goes down to 0.25, never 0. At sunrise and sunset the Last Brother and his bell are gone, torches are down, camps get up.
+- `game_session.gd` saves this clock like the other zones' (same 0..1 number), and keeps their rain. Fixed: saving in the valley used to
+  write no time at all, which reset the other zones to morning.
+- **Checks:** `vale_hunters_check` (now the clock and the save), `net_vale_check` (a friend sees the same sunset), `save_check`, `realm_check`, `zone_check`,
+  `enemy_check`, `combat_check`, both travel checks and the 3-player net check PASS. Pictures: `docs/witch_hunter/night_sunrise_sunset.jpg`.

@@ -49,6 +49,7 @@ func _host() -> void:
 	if not ok:
 		return
 	var friend := _other()
+	get_tree().current_scene.get_node(^"Weather").set_time("sunset")
 	_result(friend != null and p.global_position.distance_to(friend.global_position) < 200.0, "the friend's character is here (%s)" % (friend.global_position.round() if friend else Vector3.ZERO))
 	var t := 0.0
 	while t < 180.0 and not _friend_ready:
@@ -96,6 +97,12 @@ func _friend() -> void:
 		var own := "WH_hat" if String(e.data.id) == "enemy_wh_hunter" else "WH_helm"
 		return e.model.get("outfit") is PackedScene and own in e.model.outfit.resource_path)
 	_result(dressed.size() == pair.size(), "...hunters in hats, crossbowmen in helms")
+	var sky := get_tree().current_scene.get_node(^"Weather")
+	t = 0.0
+	while t < 30.0 and String(sky.time_name) != "sunset":  # the host moved the clock to sunset
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	_result(String(sky.time_name) == "sunset" and DayNight.night < 0.5, "the same sunset as the host's")
 	Net.send_chat(SEEN)
 	p = await _wait_scene("Realm", 180.0)
 	_result(p != null, "followed the party to the open world")

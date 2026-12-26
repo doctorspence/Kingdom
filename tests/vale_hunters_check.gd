@@ -316,14 +316,27 @@ func _night_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 		if e.data.id == &"enemy_vale_witch":
 			witch = e
 	var dark := witch.make_hit(0).damage
-	sky.set_time("day")
+	sky.set_time("sunrise")
 	await _secs(1.0)
-	_ok(DayNight.night < 0.1, "day comes")
+	_ok(absf(DayNight.night - 0.25) < 0.05, "a dim sunrise comes (night %.2f)" % DayNight.night)
 	_ok(not sp.spawned.any(func(x) -> bool: return is_instance_valid(x)) and not lore.bell_should_ring(), "by day he is gone and the bell is still")
-	_ok(is_equal_approx(dark, witch.make_hit(0).damage * 1.15), "the coven hits 15% harder at night")
+	_ok(is_equal_approx(dark, witch.make_hit(0).damage * 1.15 / lerpf(1.0, 1.15, DayNight.night)), "the coven hits 15% harder at night")
 	scene.get_node(^"SpawnDirector").on_rest()
 	await _secs(1.0)
 	_ok(sp.spawned.is_empty(), "a rest by day doesn't bring him")
+	# The clock: a third of it sunrise and sunset, the rest night, never bright, and saved with the world.
+	var dark_share := 0.0
+	var brightest := 0.0
+	for i in 200:
+		sky.load_dict({"time": i / 200.0, "raining": true})
+		dark_share += 1.0 / 200.0 if sky.night_amount > 0.95 else 0.0
+		brightest = maxf(brightest, sky._base.ambient * sky._base.exposure + sky._base.moon)
+	_ok(dark_share > 0.65 and dark_share < 0.75, "it is night %d%% of the time" % roundi(dark_share * 100.0))
+	_ok(brightest < 2.5, "it never gets light (at most %.2f; night is 2.09)" % brightest)
+	sky.load_dict({"time": 0.42, "raining": true})
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	var saved: Dictionary = session.world_data().time
+	_ok(absf(float(saved.time) - 0.42) < 0.01 and saved.raining, "the time goes into the save, with the other zones' rain")
 	sky.set_time("night")
 	await _secs(1.0)
 	_ok(sp.spawned.size() == 1, "he is back when night falls")
