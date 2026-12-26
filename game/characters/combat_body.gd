@@ -81,6 +81,7 @@ const VARIANTS := [
 	[-10.0, 14.0, -3.0, 0.04, 17.0, -0.06],  # driving
 ]
 
+var duel: RefCounted
 var _model: Node3D
 var _anim: AnimationPlayer
 var _b := {}  # name -> bone index
@@ -186,7 +187,7 @@ static func _peak_factor(zeta: float) -> float:
 
 static func _step_spring(s: Vector2, spring: Vector2, delta: float, target := 0.0) -> Vector2:
 	# Semi-implicit Euler in small steps: stable at any frame rate.
-	var steps := ceili(delta / 0.005)
+	var steps := maxi(1, ceili(delta / 0.005))
 	var h := delta / float(steps)
 	for i in steps:
 		var acc := -spring.x * spring.x * (s.x - target) - 2.0 * spring.y * spring.x * s.y
@@ -343,6 +344,13 @@ func _process_modification_with_delta(delta: float) -> void:
 				if not WEAPON_GUARD.POSES.get(style, {}).has("off"):
 					arm_side += vs[5] * env
 
+	if duel:
+		pitch += duel.rotation.x
+		side_lean += duel.rotation.y
+		twist += duel.rotation.z
+		sink += duel.dip
+		hip_shift += duel.shift
+		sword_raise += duel.raise
 	var active := absf(pitch) + absf(side_lean) + absf(twist) + absf(head) + absf(head_side) \
 			+ absf(sink) * 10.0 + absf(drop) * 10.0 + absf(arm_back) * 10.0 + absf(arm_up) * 10.0 \
 			+ absf(arm_side) * 10.0 + absf(lag) + absf(sword_raise) + absf(thigh_tuck) + hip_shift.length() * 10.0

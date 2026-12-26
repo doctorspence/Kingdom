@@ -123,6 +123,7 @@ var _anim: AnimationPlayer
 var _skeleton: Skeleton3D
 var _meshes: Array[MeshInstance3D] = []
 var _current: StringName
+var blend_scale := 1.0
 var _overlay: StandardMaterial3D
 var _overlay_kind := ""
 
@@ -474,7 +475,7 @@ func play(anim_name: StringName, blend := 0.15, speed := 1.0, restart := false) 
 			anim_started.emit(anim_name)
 		return
 	_current = anim_name
-	_anim.play(anim_name, blend)
+	_anim.play(anim_name, blend * blend_scale)
 	_offset_loop(anim_name)
 	play_count += 1
 	anim_started.emit(anim_name)
@@ -531,18 +532,18 @@ func set_speed(speed: float) -> void:
 		_anim.speed_scale = speed
 
 
-var _held_speed := -1.0
+var _held_speed := NAN
 
 ## Freeze the animation in place (hit-stop), then resume at the same speed.
 func hold(frozen: bool) -> void:
 	if _anim == null:
 		return
-	if frozen and _held_speed < 0.0:
+	if frozen and is_nan(_held_speed):
 		_held_speed = _anim.speed_scale
 		_anim.speed_scale = 0.0
-	elif not frozen and _held_speed >= 0.0:
+	elif not frozen and not is_nan(_held_speed):
 		_anim.speed_scale = _held_speed
-		_held_speed = -1.0
+		_held_speed = NAN
 
 
 func seek(time: float) -> void:

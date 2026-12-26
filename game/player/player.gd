@@ -133,6 +133,7 @@ var _sprint_held := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
+var _pose := preload("res://game/characters/duel_pose.gd").new()
 var _combo_index := 0
 ## A light swing just played out: a light press before this runs down carries on the combo.
 var _combo_keep := 0.0
@@ -252,7 +253,9 @@ func _ready() -> void:
 	# Each local test and network pawn owns its settings.
 	tuning = tuning.duplicate(true) as PlayerTuning
 	add_to_group(&"player")
-	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
+	model.combat_life = true
+	if is_multiplayer_authority() and model._combat_body:
+		model._combat_body.set(&"duel", _pose)  # guard walk, low roll, attack variants (combat_body.gd)
 	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
 	model.walk_relax = tuning.walk_relax  # laid-back stroll posture (StrideScale)
 	_make_lantern()
@@ -1679,7 +1682,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _placed:
 		return
+	model.blend_scale = tuning.blend_scale if tuning.layered_motion else 1.0
 	_authority_update(delta)
+	if _hitstop <= 0.0:
+		_pose.update(self, delta)
 	_write_net_state()
 
 
@@ -2843,6 +2849,7 @@ func _state_air(delta: float) -> void:
 
 func _land() -> void:
 	last_fall_height = maxf(0.0, _fall_peak_y - global_position.y)
+	_pose.land(last_fall_height)
 	_off_floor_time = 0.0
 	var damage := tuning.fall_damage_fraction(last_fall_height) * max_health()
 	_died_falling = damage >= health
