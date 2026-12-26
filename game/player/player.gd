@@ -139,6 +139,11 @@ var _combo_keep := 0.0
 var _combo_next := 0
 var _charge := 0.0
 var _charging := false
+var _strike_heading := Vector3.ZERO
+var _counter_left := 0.0
+var _counter_strike := false
+var _perfect_guard := false
+var _counter_source: Node3D
 var _is_riposte := false
 var _riposte_victim: Node3D
 var _poise := 30.0
@@ -512,6 +517,8 @@ func _begin_guard() -> void:
 	else:
 		_guard_spam = 0
 	_deflect_window = base * pow(tuning.deflect_spam_mult, _guard_spam)
+	if tuning.deliberate_combat:
+		_deflect_window *= tuning.parry_scale
 	_block_started = _clock
 	_last_guard_press = _clock
 	_try_steady()
@@ -596,7 +603,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			_last_deflect_at = _clock
 			CombatFx.sparks(chest + model.forward() * 0.4, to_attacker, true, 1.0 + tuning.deflect_chain_pitch * _deflect_chain)
 			_share_fx(2, chest + model.forward() * 0.4, to_attacker)
-			CombatFx.word(chest + Vector3.UP * 0.5, "Deflect!")
+			_offer_counter(hit, _clock - _block_started <= tuning.perfect_parry)
+			CombatFx.word(chest + Vector3.UP * 0.5, "Perfect!" if _perfect_guard else "Deflect!")
 			freeze(0.1)
 			camera_rig.add_shake(0.25)
 			caster.on_blocked()
@@ -608,6 +616,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			model.play(&"ual2/Sword_Block", 0.04, 1.6, true)
 			_react(-to_attacker, 0.35, &"block")  # a clean deflect barely moves you
 			return HitInfo.Result.PARRIED
+		_offer_counter(hit, false)
 		var held := _shield_in_hand()
 		var reduction := shield.block_reduction if held else weapon.block_reduction
 		_spend_stamina(_block_hit_cost(hit, held), tuning.block_hit_regen_delay)
@@ -659,11 +668,17 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.slow > 0.0:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 		CombatFx.word(chest + Vector3.UP * 0.5, "Slowed")
-	_poise -= hit.poise_damage * effects.product("poise_taken")  # Iron Resolve
+	var armor_mult := 1.0
+	if tuning.deliberate_combat and state == State.ATTACK and weapon.two_handed \
+			and weapon.is_heavy(_attack.attack) and _attack.in_hit_window():
+		armor_mult = 0.55
+	_poise -= hit.poise_damage * effects.product("poise_taken") * armor_mult  # Iron Resolve
 	_poise_timer = tuning.poise_regen_delay
 	if _poise <= 0.0:
 		_poise = max_poise()
 		_stagger(tuning.stagger_time)
+		if tuning.deliberate_combat:
+			velocity += spurt * tuning.impact_push * clampf(damage / 18.0, 0.5, 2.0)
 	elif _caught_winding_up():
 		# Swung into their blade: a light attack still winding up is knocked away.
 		_stagger(tuning.flinch_time)
@@ -672,6 +687,14 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 
 
 ## The body gives with a blow (CharacterModel.react), here and on every other screen.
+func _offer_counter(hit: HitInfo, perfect: bool) -> void:
+	if not tuning.deliberate_combat:
+		return
+	_counter_source = hit.attacker
+	_counter_left = tuning.counter_window
+	_perfect_guard = perfect
+
+
 func _react(push: Vector3, strength: float, kind: StringName) -> void:
 	push.y = 0.0
 	push = push.normalized() if push.length() > 0.001 else -model.forward()
@@ -761,6 +784,7 @@ func rest_at(spawn_point: Transform3D, shrine_id := &"") -> void:
 func respawn() -> void:
 	_died_falling = false
 	_jump_left = 0.0
+	_counter_left = 0.0
 	_off_floor_time = 0.0
 	_buffered = &""
 	_combo_keep = 0.0
@@ -1392,7 +1416,7 @@ func can_start_ability() -> bool:
 
 ## A strike ability (Shield Bash, Hamstring, Behead, Cleave): a weapon swing.
 func start_ability_strike(a: AbilityData) -> void:
-	_start_attack(a.attack, _input_direction())
+	_start_attack(a.attack, _input_direction(), true, -1.0, true)
 	_ability_strike = a
 
 
@@ -1722,6 +1746,7 @@ func _authority_update(delta: float) -> void:
 		return
 	model.hold(false)
 
+	_counter_left = maxf(0.0, _counter_left - delta)
 	_state_time += delta
 	_since_roll += delta
 	_iframe_timer = maxf(0.0, _iframe_timer - delta)
@@ -1802,6 +1827,16 @@ func _set_state(new_state: State) -> void:
 	# starts its cooldown and stamina pause.
 	if _sprint_attack and state == State.ATTACK:
 		_end_sprint_attack()
+	if new_state in [State.ROLL, State.GUARD_BREAK, State.STAGGER, State.DEAD, State.DOWNED]:
+		_counter_left = 0.0
+	if state == State.ATTACK and new_state != State.ATTACK:
+		_charging = false
+		_counter_strike = false
+		_is_riposte = false
+		_riposte_victim = null
+		_ability_strike = null
+		_air_attack = false
+		_plunging = false
 	state = new_state
 	_state_time = 0.0
 
@@ -2082,7 +2117,8 @@ func _start_heavy_attack(dir: Vector3) -> void:
 	if variant:
 		_start_attack(variant, dir)
 		return
-	_start_attack(weapon.heavy, dir)
+	if not _start_attack(weapon.heavy, dir):
+		return
 	_charging = true
 	_charge = 0.0
 
@@ -2111,7 +2147,8 @@ func _try_sprint_attack(a: AttackData, dir: Vector3, heavy: bool) -> void:
 		return
 	var entry_speed := Vector3(velocity.x, 0.0, velocity.z).length()
 	# Strike the way you're running (a locked target or soft target still turns you, as usual).
-	_start_attack(a, dir if dir.length() > 0.1 else model.forward(), true, cost)
+	if not _start_attack(a, dir if dir.length() > 0.1 else model.forward(), true, cost):
+		return
 	_sprint_attack = true
 	# Slowing evenly from entry_speed to 0 over T covers entry_speed * T / 2 = the lunge distance.
 	_sprint_carry = entry_speed
@@ -2142,7 +2179,8 @@ func _try_air_attack() -> bool:
 		a = weapon.move(&"jump_heavy" if heavy else &"jump_light")
 	if a == null:
 		return false
-	_start_attack(a, dir, false)
+	if not _start_attack(a, dir, false):
+		return false
 	_air_attack = true
 	_plunging = plunge
 	return true
@@ -2155,15 +2193,30 @@ func _height_above_ground() -> float:
 
 
 ## `cost` overrides the attack's own stamina cost (sprinting attacks set it).
-func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0) -> void:
-	# Chaining straight from a sprinting attack into another swing ends it properly first.
+func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, ability := false) -> bool:
+	if a == null:
+		return false
+	var price := (a.stamina_cost if cost < 0.0 else cost) * effects.product("stamina_cost")
+	if tuning.deliberate_combat and not ability:
+		price *= tuning.attack_cost
+		if price > 0.0 and not _can_afford(price):
+			return false
+	_counter_strike = _counter_left > 0.0 and a == weapon.move(&"guard_counter")
+	_counter_left = 0.0
+	_strike_heading = Vector3.ZERO
 	if _sprint_attack:
 		_end_sprint_attack()
 	_attack_target = null
 	_reach_used = 0.0
 	if aim:
-		_aim_attack(dir)
-	_tempo_spent = (a.stamina_cost if cost < 0.0 else cost) * effects.product("stamina_cost")
+		if tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0:
+			_strike_heading = dir.normalized() if dir.length() > 0.1 else model.forward()
+			_attack_target = targeting.target if targeting.has_target() else targeting.find_soft_target(_strike_heading)
+			if is_instance_valid(_attack_target):
+				_strike_heading = _attack_target.global_position - global_position
+		else:
+			_aim_attack(dir)
+	_tempo_spent = price
 	_tempo_used = false
 	_tempo_open_at = -99.0
 	_spend_stamina(_tempo_spent)
@@ -2178,9 +2231,11 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0) -> vo
 	_arrow_fired = false
 	_set_state(State.ATTACK)
 	_attack.start(a, model)
+	_attack.sweep = tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0
 	# Heavy swings take their time: the raise plays slower, so they hit with weight (and can be read).
 	if a == weapon.heavy and a.projectile_speed <= 0.0:
 		_attack.windup_scale = tuning.heavy_windup_scale
+	return true
 
 
 ## Turn toward the locked target, or the best nearby enemy, or where you push.
@@ -2226,26 +2281,39 @@ func _state_attack(delta: float) -> void:
 	if _charging:
 		if Input.is_action_pressed("heavy_attack") and _attack.t >= a.windup_until \
 				and _charge < weapon.heavy_charge_time:
-			_charge += delta
-			mult = 0.12
+			_charge = minf(weapon.heavy_charge_time, _charge + delta)
+			mult = 0.0 if tuning.deliberate_combat else 0.12
 		elif _attack.t >= a.windup_until:
 			_charging = false
 	if _plunging and _attack.t >= a.hit_start - 0.05:
 		mult = 0.0  # hold the raised blade until we land
-	_attack.step(delta, mult * tuning.attack_speed * effects.product("attack_speed"))
+	var pace := tuning.attack_speed * effects.product("attack_speed")
+	if _attack.sweep:
+		pace *= weapon.tempo
+		if _counter_strike:
+			pace *= 1.12
+	_attack.step(delta, mult * pace)
+	if tuning.deliberate_combat and _charging and _attack.t >= a.windup_until and Input.is_action_pressed("heavy_attack"):
+		_attack.t = minf(_attack.t, a.windup_until)
 	# Whirlwind: spin on the spot through the hit window.
 	if _ability_strike and _ability_strike.kind == AbilityData.Kind.WHIRLWIND \
 			and _attack.t >= a.hit_start - 0.1 and _attack.t <= a.hit_end + 0.1:
 		model.face_instantly(model.forward().rotated(Vector3.UP, TAU / 0.5 * delta * tuning.attack_speed))
 
 	# Stay locked toward the target during the wind-up.
-	if targeting.has_target() and not _attack.past(a.hit_start):
+	if _attack.sweep and not _attack.past(a.hit_start) and not _is_riposte:
+		if is_instance_valid(_attack_target):
+			_strike_heading = _attack_target.global_position - global_position
+		model.turn_toward(_strike_heading, deg_to_rad(tuning.attack_turn * weapon.tracking) * delta)
+	elif targeting.has_target() and not _attack.past(a.hit_start) and not _is_riposte:
 		model.turn_toward(targeting.target_point() - global_position, deg_to_rad(360.0) * delta)
 
 	# Lunge forward (but don't shove through whoever you're hitting).
-	var lunge := _attack.lunge_speed() * tuning.attack_speed * effects.product("attack_speed")
+	var lunge := _attack.lunge_speed() * pace
+	if _attack.sweep:
+		lunge = _attack.drive(delta) * weapon.drive * tuning.lunge_scale
 	if not _air_attack:
-		var assist := _reach_speed(a)
+		var assist := 0.0 if mult == 0.0 else _reach_speed(a)
 		if assist > lunge:
 			_reach_used += (assist - lunge) * delta
 			lunge = assist
@@ -2271,6 +2339,8 @@ func _state_attack(delta: float) -> void:
 	move_and_slide()
 	if _air_attack and is_on_floor() and velocity.y <= 0.0:
 		_air_attack_landed()
+		if state != State.ATTACK:
+			return
 
 	if _plunging:
 		pass  # no blows until we land
@@ -2281,21 +2351,23 @@ func _state_attack(delta: float) -> void:
 				_fire_arrow(a)
 		else:
 			for target in _attack.find_new_targets(self, model.forward(), &"hittable"):
-				_land_hit(target)
+				if not _is_riposte or target == _riposte_victim:
+					_land_hit(target)
 
 	# What comes next: chain, cancel or finish.
-	if _attack.past(a.chain_time) and _has_buffered(&"light") and not _is_riposte \
+	var chain_at := a.chain_time + tuning.chain_delay
+	if _attack.past(chain_at) and _has_buffered(&"light") and not _is_riposte \
 			and a in weapon.light_combo and not _air_attack and stamina > 0.0:
 		_consume(&"light")
 		_combo_index = (weapon.light_combo.find(a) + 1) % weapon.light_combo.size()
 		_start_attack(weapon.light_combo[_combo_index], _input_direction())
 		return
 	# (Sprinting attacks don't chain: they always play out their recovery.)
-	if _attack.past(a.chain_time) and _has_buffered(&"heavy") and not _is_riposte and not _air_attack \
+	if _attack.past(chain_at) and _has_buffered(&"heavy") and not _is_riposte and not _air_attack \
 			and not _sprint_attack and stamina > 0.0:
 		_consume(&"heavy")
-		_start_attack(weapon.heavy, _input_direction())
-		_charging = true
+		if _start_attack(weapon.heavy, _input_direction()):
+			_charging = true
 		return
 	# Steady: the moment the recovery begins, a fresh tap of guard gives stamina back.
 	if _attack.past(a.cancel_time) and _tempo_open_at < 0.0 and not _tempo_used:
@@ -2455,8 +2527,16 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		dmg *= tuning.evade_damage_mult
 		hit.poise_damage *= tuning.evade_balance_mult
 		_evade_timer = 0.0
+	if tuning.deliberate_combat and not _ability_strike:
+		dmg *= tuning.strike_damage
+		hit.poise_damage *= tuning.strike_poise
+		if _counter_strike and target == _counter_source:
+			dmg *= tuning.counter_power
+			hit.poise_damage *= 1.6 if _perfect_guard else 1.25
 	hit.damage = dmg
 	hit.hit_stop = 0.15 if hit.is_crit else a.hit_stop
+	if tuning.deliberate_combat:
+		hit.hit_stop *= weapon.impact
 	if _ability_strike and a == _ability_strike.attack:
 		caster.modify_strike_hit(_ability_strike, hit, target)
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
@@ -2501,6 +2581,9 @@ func _find_riposte_victim() -> Node3D:
 			continue
 		var to := e.global_position - global_position
 		to.y = 0.0
+		if tuning.deliberate_combat and (absf(e.global_position.y - global_position.y) > 1.5 \
+				or model.forward().dot(to.normalized()) < 0.0 or not AttackRunner.clear_path(self, e)):
+			continue
 		if to.length() <= tuning.riposte_range:
 			return e
 	return null
