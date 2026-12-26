@@ -146,9 +146,9 @@ The pictures are brightened, and the ones from above have the fog switched off. 
 - `yard_sounds.gd`: hammer, saw, axe, mason, creaking hoists, the cage's chain, dogs, pots, wings and crows. The work sounds stop when
   a player comes within about 15 m. Each player's game makes its own; nothing is sent over the network.
 - Smoke from every chimney, steam off the wash tubs and the muck heap, flies on what is foul. Highcrown's older smoke now has round puffs.
-- `tests/yards_chase_check.gd` sets a guard on a player hiding behind each new thing (`bare` = without the yards). A guard loses you
-  behind the bigger closed ones (brewhouse, wash-house, hay barn, charcoal shed, sty, winter wood), just as behind the castle's
-  older halls: enemies stop knowing where you are when you are out of sight and earshot. That is enemy behaviour, not changed here.
+- `tests/yards_chase_check.gd` sets a guard on a player hiding behind each new thing (`bare` = without the yards). The guard is
+  taunted, so it always knows where you are. It passes since 2026-12-26, when enemies learned to find the whole way round a building
+  (`game/enemies/enemy_route.gd`). An ordinary guard still loses you behind the bigger closed ones, out of sight and earshot.
 
 ## Stages 2 to 4 as built
 - `levels/highcrown/highcrown_yards.gd` builds the areas, one function each, at the plan's positions. `game/world/yard_kit.gd` is the

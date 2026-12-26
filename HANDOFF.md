@@ -12,6 +12,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Guards find their way round buildings (2026-12-26):** `tests/yards_chase_check.gd` passes; it had failed since the day it was written
+  (25 Dec), with 9 guards stuck. Two causes, both in `game/enemies/enemy.gd`: a taunted enemy or a boss is meant never to lose you
+  (`STEALTH_PLAN.md`), but only came round a building if it could see or hear you; and it only looked one hop to the side, so L-shaped houses
+  and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
+  a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
+  you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
 - **The zones touch (2026-12-26, owner: "they need to be touching, no transition"):** the bare land between the Tithelands, Highcrown and
   the Sallow Mire is gone: out of the village gate you are in the war camp, and out of the castle's North Postern a short bank leads into the
   swamp. How: `trim_*` on `ZoneTerrain`, numbers in `CASTLE_SWAMP_PLAN.md`. The Mire's exit to Blackthorn Vale is 30 m closer and marked by
