@@ -88,6 +88,12 @@ const RELAXED_STRIDE_GAIN := 1.06
 ## see weapon_guard.gd). "" = the guard animation as it is (a shield takes the blow).
 var guard_style := &""
 
+## Both hands stay on the weapon all the time (WeaponData.both_hands_always, see two_hand_hold.gd).
+## Set before attach_to_hand().
+var both_hands := false
+var _two_hand_hold: SkeletonModifier3D
+const TWO_HAND_HOLD := preload("res://game/characters/two_hand_hold.gd")
+
 const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
 const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
 const COMBAT_BODY := preload("res://game/characters/combat_body.gd")
@@ -192,6 +198,14 @@ func _ready() -> void:
 		_combat_body = body
 	else:
 		body.free()
+	# a long weapon kept in both hands, over every arm pose above
+	var both: SkeletonModifier3D = TWO_HAND_HOLD.new()
+	both.name = "TwoHandHold"
+	if both.setup_hold(_skeleton, self):
+		_skeleton.add_child(both)
+		_two_hand_hold = both
+	else:
+		both.free()
 	# on a ladder the hands and feet go on the rungs (ladder_climb.gd), over the guard and combat poses
 	var ladder_mod := LadderClimb.new()
 	ladder_mod.name = "LadderClimb"
@@ -663,6 +677,8 @@ func _place_in_hand(item: Node3D) -> void:
 	# the head along -Z in this frame, so the edge has to be turned round the haft to lead the swing.
 	if _is_axe(item):
 		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
+	if both_hands and mirror < 0.0:
+		item.position -= item.basis.y.normalized() * TWO_HAND_HOLD.CHOKE
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):
@@ -673,6 +689,8 @@ func is_gripping(side: String) -> bool:
 	# hands closed round the rungs on a ladder
 	if _climb_stow:
 		return true
+	if side == "l" and both_hands and _two_hand_hold and _two_hand_hold.call(&"has_left"):
+		return is_gripping("r")
 	# the second hand on the handle while guarding with a two-handed weapon
 	if side == "l" and _current in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] and WEAPON_GUARD.POSES.get(guard_style, {}).has("off"):
 		return is_gripping("r")

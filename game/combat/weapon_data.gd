@@ -21,6 +21,8 @@ extends Resource
 @export var scaling_intellect := 0.0
 ## Two-handed weapons can't be used with a shield.
 @export var two_handed := false
+## Both hands stay on the handle all the time, not just in the guard (game/characters/two_hand_hold.gd).
+@export var both_hands_always := false
 ## Status buildup on every hit (axes: bleed).
 @export var status := Effects.Status.NONE
 @export var status_amount := 0.0

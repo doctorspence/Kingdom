@@ -289,6 +289,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"") -> v
 		_model.add_child(body)
 		_turntable.add_child(_model)
 	_model.clear_hands()
+	_model.both_hands = weapon != null and weapon.both_hands_always
 	if weapon and weapon.visual_scene:
 		_model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:

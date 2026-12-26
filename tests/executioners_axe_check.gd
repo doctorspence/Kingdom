@@ -9,6 +9,10 @@ const CELL := Vector2i(420, 420)
 var _fails := 0
 var _cam: Camera3D
 var _rows: Array[Image] = []
+var _hold: Object
+var _ticks := 0
+var _held_ticks := 0
+var _worst := 0.0
 
 
 func _ready() -> void:
@@ -85,6 +89,9 @@ func _run() -> void:
 	p.reset_physics_interpolation()
 	await _physics(30)
 	_ok(p.weapon == w, "a player can equip it")
+	_ok(w.both_hands_always, "it is held in both hands all the time")
+	_hold = p.model.get(&"_two_hand_hold")
+	get_tree().physics_frame.connect(_measure)
 	await _row(p, out)
 	p.stamina = p.max_stamina()
 	Input.action_press("block")
@@ -93,6 +100,24 @@ func _run() -> void:
 	await _row(p, out)
 	Input.action_release("block")
 	await _physics(30)
+	_report("standing and guarding")
+	for move: Array in [["running", "", 0.8], ["sprinting", "dodge_sprint", 0.9], ["rolling", "dodge_sprint", 0.25]]:
+		p.stamina = p.max_stamina()
+		p.global_position = Vector3(0, 0.05, 12)
+		Input.action_press("move_forward")
+		if move[1] != "" and InputMap.has_action(move[1]):
+			Input.action_press(move[1])
+			if move[0] == "rolling":
+				await _physics(3)
+				Input.action_release("dodge_sprint")
+		await _physics(int(float(move[2]) * 60.0))
+		print("  (%s: clip %s)" % [move[0], p.model.current_anim()])
+		await _row(p, out, true)
+		Input.action_release("move_forward")
+		if move[1] != "" and InputMap.has_action(move[1]):
+			Input.action_release(move[1])
+		await _physics(50)
+		_report(move[0])
 	for kind: StringName in [&"light", &"heavy"]:
 		p.stamina = p.max_stamina()
 		var before := p.stamina
@@ -103,6 +128,7 @@ func _run() -> void:
 		_ok(p.stamina < before, "...and swing it (%s)" % kind)
 		await _row(p, out, true)
 		await _physics(100)
+		_report("a %s swing" % kind)
 	if out != "":
 		DirAccess.make_dir_recursive_absolute(out)
 		var sheet := Image.create(CELL.x * VIEWS.size(), CELL.y * _rows.size(), false, Image.FORMAT_RGB8)
@@ -110,6 +136,21 @@ func _run() -> void:
 			sheet.blit_rect(_rows[i], Rect2i(Vector2i.ZERO, _rows[i].get_size()), Vector2i(0, i * CELL.y))
 		sheet.save_png(out.path_join("axe_in_hand.png"))
 	_end()
+
+
+## Every tick: is the left hand on the haft?
+func _measure() -> void:
+	_ticks += 1
+	if _hold.get(&"holding"):
+		_held_ticks += 1
+		_worst = maxf(_worst, _hold.get(&"miss"))
+
+
+func _report(what: String) -> void:
+	_ok(_held_ticks >= _ticks - 14 and _worst < 0.012, "both hands on the haft: %s (%d of %d moments, off by %.3f at worst)" % [what, _held_ticks, _ticks, _worst])
+	_ticks = 0
+	_held_ticks = 0
+	_worst = 0.0
 
 
 ## One row of the sheet: the same moment from each view (the game is held still for a swing).

@@ -131,6 +131,7 @@ poise_damage = 28.0
 scaling_strength = 0.9
 scaling_agility = 0.2
 two_handed = true
+both_hands_always = true
 status = 1
 status_amount = 18.0
 light_combo = Array[ExtResource("1_attack")]([SubResource("Attack_light1"), SubResource("Attack_light2")])
