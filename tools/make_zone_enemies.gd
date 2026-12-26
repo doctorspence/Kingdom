@@ -167,6 +167,91 @@ func _vale() -> void:
 		"loot": "loot_vale", "poise": 50.0, "dmg": 1.6, "faction": &"white_knights",
 		"visual": look, "outfit_scene": wh + "WH_helm.scn", "crossbow": true, "weapon": wh + "WH_crossbow.scn",
 	})
+	# ---- round 3: the chapter's other men ----
+	_enemy("wh_pyre_keeper", ED + "enemy_wk_cleanser.tres", EN + "wk_cleanser.tscn", {
+		"display_name": "Pyre-keeper", "max_health": 420.0, "level": 16, "armor": 30.0, "xp": 440,
+		"loot": "loot_vale", "poise": 80.0, "dmg": 1.75, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_keeper.scn",
+	})
+	_enemy("wh_bellringer", ED + "enemy_wk_bellringer.tres", EN + "wk_bellringer.tscn", {
+		"display_name": "Bell-ringer", "max_health": 300.0, "level": 16, "armor": 25.0, "xp": 380,
+		"loot": "loot_vale", "dmg": 1.8, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_handler.scn",
+	})
+	_enemy("wh_handler", ED + "enemy_wk_recruit.tres", EN + "wk_recruit.tscn", {
+		"display_name": "Hound Handler", "max_health": 330.0, "level": 16, "armor": 35.0, "xp": 390,
+		"loot": "loot_vale", "poise": 60.0, "dmg": 1.8, "perception": 1.2, "faction": &"white_knights",
+		"visual": look, "outfit_scene": wh + "WH_handler.scn",
+	})
+	_enemy("wh_hound", ED + "enemy_war_dog.tres", EN + "war_dog.tscn", {
+		"display_name": "Chapter Hound", "max_health": 230.0, "level": 16, "armor": 15.0, "xp": 260,
+		"loot": "loot_vale", "dmg": 1.7, "faction": &"white_knights", "body_tint": Color(0.13, 0.12, 0.12),
+	})
+	# ---- round 3: the coven and what it woke ----
+	_enemy("vale_witch", ED + "enemy_mire_witch.tres", EN + "mire_witch.tscn", {
+		"display_name": "Mire Witch", "max_health": 300.0, "night_damage_mult": 1.15, "level": 17, "armor": 18.0, "xp": 460,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_drowned", ED + "enemy_drowned.tres", EN + "drowned.tscn", {
+		"display_name": "Drowned", "max_health": 360.0, "night_damage_mult": 1.15, "level": 16, "armor": 20.0, "xp": 360,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_hound", ED + "enemy_mire_hound.tres", EN + "mire_hound.tscn", {
+		"display_name": "Mire Hound", "max_health": 230.0, "level": 17, "armor": 14.0, "xp": 300,
+		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
+	})
+	_enemy("vale_brute", ED + "enemy_bog_brute.tres", EN + "bog_brute.tscn", {
+		"display_name": "Bog Brute", "max_health": 950.0, "level": 18, "armor": 45.0, "xp": 1100,
+		"loot": "loot_vale", "dmg": 1.25, "call_family": &"coven",
+	})
+	# ---- round 4: the Old Keep's readers, the raiders, the rares and the Coven Mother ----
+	_loot("loot_vale_named", 1.0, Vector2i(1, 2), Vector2i(16, 20), Vector2i(180, 320), Vector2i(260, 420))
+	_enemy("wh_acolyte", ED + "enemy_wk_acolyte.tres", EN + "wk_acolyte.tscn", {
+		"display_name": "Chapter Acolyte", "max_health": 260.0, "level": 17, "armor": 15.0, "xp": 420,
+		"loot": "loot_vale", "dmg": 1.7, "visual": look, "outfit_scene": wh + "WH_scholar.scn",
+	})
+	_enemy("vale_raider", ED + "enemy_da_raider.tres", EN + "da_raider.tscn", {
+		"display_name": "Dark Ages Raider", "max_health": 420.0, "level": 16, "armor": 42.0, "xp": 420,
+		"loot": "loot_vale", "dmg": 1.15,
+	})
+	_enemy("wh_inquisitor", ED + "enemy_wk_inquisitor.tres", EN + "wk_inquisitor.tscn", {
+		"display_name": "The Inquisitor", "max_health": 1500.0, "level": 18, "armor": 40.0, "xp": 3200,
+		"loot": "loot_vale_named", "poise": 150.0, "dmg": 1.3, "visual": look, "outfit_scene": wh + "WH_inquisitor.scn",
+	})
+	_enemy("wh_templar", ED + "enemy_wk_templar.tres", EN + "wk_templar.tscn", {
+		"display_name": "Templar Champion", "max_health": 1800.0, "level": 18, "armor": 60.0, "xp": 3400,
+		"loot": "loot_vale_named", "poise": 190.0, "dmg": 1.35,
+	})
+	_enemy("vale_mother", ED + "enemy_mire_witch.tres", EN + "mire_witch.tscn", {
+		"display_name": "The Coven Mother", "max_health": 2200.0, "level": 19, "armor": 30.0, "xp": 5200,
+		"loot": "loot_vale_named", "poise": 220.0, "scale": 1.3, "dmg": 1.6, "keep_distance": 7.0,
+		"call_family": &"coven", "visual": look, "outfit_scene": wh + "WH_mother.scn", "weapon": W + "Staves/knotted_staff.scn",
+		"attack_cooldown_min": 0.6, "attack_cooldown_max": 1.4,
+	}, func(d: EnemyData) -> void:
+		_fire_slam(d, "Witchfire (unblockable, burning ground)", 62.0)
+		_make_boss(d, &"", "She calls the hounds!", "vale_hound", 2, [])
+		d.phase2_tint = Color(0.75, 1.0, 0.75)
+		d.leash_range = 34.0
+		d.aggro_range = 16.0)
+	# ---- round 5: the chapter's master, over the sealed undercroft in the Abbey ----
+	_loot("loot_vale_boss", 1.0, Vector2i(2, 3), Vector2i(18, 21), Vector2i(500, 800), Vector2i(900, 1300))
+	_enemy("wh_witchfinder", ED + "enemy_wk_cleanser.tres", EN + "wk_cleanser.tscn", {
+		"display_name": "The Witchfinder", "max_health": 5600.0, "level": 20, "armor": 60.0, "xp": 9000,
+		"loot": "loot_vale_boss", "poise": 380.0, "scale": 1.3, "dmg": 2.3, "combo_chance": 0.45, "delay_chance": 0.4,
+		"block_chance": 0.0, "walk_speed": 1.5, "run_speed": 4.4, "perception": 1.3,
+		"visual": look, "outfit_scene": wh + "WH_finder.scn", "weapon": W + "Swords/steel_sword.scn",
+	}, _witchfinder_moves)
+	# ---- round 6: the monastery's last monk (night only), slow and heavy ----
+	_enemy("vale_brother", ED + "enemy_wk_bellringer.tres", EN + "wk_bellringer.tscn", {
+		"display_name": "The Last Brother", "max_health": 2000.0, "level": 18, "armor": 25.0, "xp": 3600,
+		"loot": "loot_vale_named", "poise": 220.0, "scale": 1.22, "dmg": 2.5, "anim_speed": 0.85, "caller": false,
+		"walk_speed": 1.0, "run_speed": 2.7, "perception": 1.0, "sight_range": 18.0, "named": true, "faction": &"none",
+		"visual": look, "outfit_scene": wh + "WH_brother.scn", "weapon": wh + "WH_clapper.scn",
+	}, func(d: EnemyData) -> void:
+		_headsman_charge(d)
+		var toll: AttackData = d.attacks[d.attacks.size() - 1]
+		toll.display_name = "The toll (parryable, slow and heavy)"
+		toll.fire_radius = 0.0)
 
 
 func _factions(zealot: String) -> void:
@@ -349,6 +434,44 @@ func _headsman_charge(d: EnemyData) -> void:
 	d.attacks.append(a)
 
 
+## The Witchfinder: sword and torch, a lunge, blackthorn stakes thrown at anyone who keeps away;
+## at half health he calls two of his hunters and burns the floor around him.
+func _witchfinder_moves(d: EnemyData) -> void:
+	var overhead: AttackData = d.attacks[2]
+	_headsman_charge(d)
+	var lunge: AttackData = d.attacks[d.attacks.size() - 1]
+	lunge.display_name = "Judgement (parryable lunge)"
+	lunge.fire_radius = 0.0
+	var stake: AttackData = overhead.duplicate()
+	stake.display_name = "Blackthorn stake (blockable, not parryable)"
+	stake.anim = &"Spell_Simple_Shoot"
+	stake.recovery_anim = &""
+	stake.anim_speed = 0.8
+	stake.windup_until = 0.2
+	stake.windup_speed_mult = 0.45
+	stake.hit_start = 0.24
+	stake.hit_end = 0.34
+	stake.end_time = 1.0
+	stake.track_until = 0.22
+	stake.telegraph_time = 0.1
+	stake.base_damage = 42.0
+	stake.base_poise_damage = 20.0
+	stake.lunge_distance = 0.0
+	stake.parryable = false
+	stake.projectile_speed = 26.0
+	stake.projectile_range = 40.0
+	stake.min_use_distance = 6.0
+	stake.max_use_distance = 24.0
+	stake.weight = 1.2
+	d.attacks.append(stake)
+	d.far_attacks = true
+	_make_boss(d, &"vale_witchfinder_killed", "Burn them all!", "wh_hunter", 2, [])
+	var tmp := EnemyData.new()
+	tmp.attacks = [overhead] as Array[AttackData]
+	_fire_slam(tmp, "The pyre (unblockable, burning ground)", 85.0)
+	d.phase2_attacks.append(tmp.attacks[1])
+
+
 ## A close-range slam that leaves burning ground (casters' answer to being rushed).
 func _fire_slam(d: EnemyData, title: String, damage: float) -> void:
 	var a: AttackData = d.attacks[d.attacks.size() - 1].duplicate()
@@ -411,7 +534,7 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 	for key in ["display_name", "max_health", "level", "armor", "xp", "poise", "scale", "block_chance",
 			"combo_chance", "delay_chance", "guard_after_hits", "counter_chance", "walk_speed", "run_speed", "caller",
 			"call_range", "call_family", "perception", "sight_range", "hearing_range", "calm_style",
-			"named", "faction", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
+			"named", "faction", "night_damage_mult", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
 		if o.has(key):
 			d.set(key, o[key])
 	if o.has("loot"):

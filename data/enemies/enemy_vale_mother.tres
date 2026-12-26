@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="PackedScene" path="res://game/enemies/vale_hound.tscn" id="1_c6e8o"]
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="2_4tex6"]
+[ext_resource type="Resource" path="res://data/loot/loot_vale_named.tres" id="3_hnxg2"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="4_3pew6"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Staves/knotted_staff.scn" id="5_r4odk"]
+
+[sub_resource type="Resource" id="Resource_11ox5"]
+script = ExtResource("2_4tex6")
+display_name = "Arrow (blockable, not parryable)"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+windup_until = 0.2
+windup_speed_mult = 0.55
+hit_start = 0.22
+hit_end = 0.26
+track_until = 0.2
+extra_hits = PackedVector2Array()
+base_damage = 40.96000000000001
+base_poise_damage = 8.0
+status = 2
+status_amount = 30.0
+reach = 24.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+projectile_speed = 22.0
+projectile_range = 26.0
+parryable = false
+weight = 1.5
+max_use_distance = 20.0
+
+[sub_resource type="Resource" id="Resource_2cdbc"]
+script = ExtResource("2_4tex6")
+display_name = "Cornered stab"
+anim = &"ual2/Sword_Regular_A"
+anim_speed = 1.1
+windup_until = 0.1
+windup_speed_mult = 0.6
+hit_start = 0.15
+hit_end = 0.28
+track_until = 0.1
+extra_hits = PackedVector2Array()
+telegraph_time = 0.02
+base_damage = 30.720000000000006
+base_poise_damage = 8.0
+status = 2
+status_amount = 30.0
+reach = 1.9
+arc_degrees = 100.0
+lunge_distance = 0.4
+lunge_start = 0.05
+lunge_end = 0.25
+weight = 5.0
+max_use_distance = 2.6
+
+[sub_resource type="Resource" id="Resource_hfnd6"]
+script = ExtResource("2_4tex6")
+display_name = "Witchfire (unblockable, burning ground)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.55
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.02
+base_damage = 62.0
+base_poise_damage = 50.0
+status = 2
+status_amount = 30.0
+reach = 3.4
+arc_degrees = 140.0
+lunge_distance = 0.4
+lunge_start = 0.05
+lunge_end = 0.25
+parryable = false
+unblockable = true
+max_use_distance = 3.8
+fire_radius = 3.0
+fire_ahead = 2.6
+fire_time = 7.0
+
+[sub_resource type="Resource" id="Resource_6apm5"]
+script = ExtResource("2_4tex6")
+display_name = "Arrow (blockable, not parryable)"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8800000000000001
+windup_until = 0.2
+windup_speed_mult = 0.55
+hit_start = 0.22
+hit_end = 0.26
+track_until = 0.2
+extra_hits = PackedVector2Array()
+base_damage = 49.15200000000001
+base_poise_damage = 8.0
+status = 2
+status_amount = 30.0
+reach = 24.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+projectile_speed = 22.0
+projectile_range = 26.0
+parryable = false
+weight = 1.5
+max_use_distance = 20.0
+
+[sub_resource type="Resource" id="Resource_cckkp"]
+script = ExtResource("2_4tex6")
+display_name = "Cornered stab"
+anim = &"ual2/Sword_Regular_A"
+anim_speed = 1.2100000000000002
+windup_until = 0.1
+windup_speed_mult = 0.6
+hit_start = 0.15
+hit_end = 0.28
+track_until = 0.1
+extra_hits = PackedVector2Array()
+telegraph_time = 0.02
+base_damage = 36.864000000000004
+base_poise_damage = 8.0
+status = 2
+status_amount = 30.0
+reach = 1.9
+arc_degrees = 100.0
+lunge_distance = 0.4
+lunge_start = 0.05
+lunge_end = 0.25
+weight = 5.0
+max_use_distance = 2.6
+
+[sub_resource type="Resource" id="Resource_vi7q6"]
+script = ExtResource("2_4tex6")
+display_name = "Witchfire (unblockable, burning ground)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8800000000000001
+windup_until = 0.3
+windup_speed_mult = 0.55
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.02
+base_damage = 74.39999999999999
+base_poise_damage = 50.0
+status = 2
+status_amount = 30.0
+reach = 3.4
+arc_degrees = 140.0
+lunge_distance = 0.4
+lunge_start = 0.05
+lunge_end = 0.25
+parryable = false
+unblockable = true
+max_use_distance = 3.8
+fire_radius = 3.0
+fire_ahead = 2.6
+fire_time = 7.0
+
+[resource]
+script = ExtResource("4_3pew6")
+id = &"enemy_vale_mother"
+display_name = "The Coven Mother"
+max_health = 2200.0
+level = 19
+armor = 30.0
+xp = 5200
+loot_table = ExtResource("3_hnxg2")
+poise = 220.0
+walk_speed = 1.5
+run_speed = 3.8
+sight_range = 28.0
+hearing_range = 7.0
+named = true
+aggro_range = 16.0
+leash_range = 34.0
+attack_range = 18.0
+attack_cooldown_max = 1.4
+attacks = Array[ExtResource("2_4tex6")]([SubResource("Resource_11ox5"), SubResource("Resource_2cdbc"), SubResource("Resource_hfnd6")])
+body_tint = Color(0.34, 0.38, 0.28, 1)
+scale = 1.3
+weapon_scene = ExtResource("5_r4odk")
+boss = true
+phase2_at = 0.5
+phase2_attacks = Array[ExtResource("2_4tex6")]([SubResource("Resource_6apm5"), SubResource("Resource_cckkp"), SubResource("Resource_vi7q6")])
+phase2_speed_mult = 1.2
+adds_scene = ExtResource("1_c6e8o")
+keep_distance = 7.0
+call_family = &"coven"
+phase2_text = "She calls the hounds!"
+phase2_tint = Color(0.75, 1, 0.75, 1)

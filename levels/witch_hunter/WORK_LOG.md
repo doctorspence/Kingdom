@@ -206,3 +206,63 @@ reference pictures (used for mood only; the designs are our own).
 - **Checks:** `vale_hunters_check`, `net_vale_check` (a friend sees hats on hunters, helms on crossbowmen), `enemy_check`, `enemy_loot_check`,
   `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check` and the 3-player `run_net_check.ps1` PASS. 112-144 FPS at the
   posts, 129 average in a town fight (round 2: 117). Not playtested by hand.
+
+## 2026-12-25: enemies round 3, the coven and the chapter's other men
+- **New enemies** (`tools/make_zone_enemies.gd -- vale`, levels 16-18): Pyre-keeper, Bell-ringer, Hound Handler, Chapter Hound; Mire
+  Witch, Drowned, Mire Hound, Bog Brute. The coven's four call each other (`call_family` "coven"), never the hunters.
+- **Look:** two new outfits, `WH_keeper.scn` (12,900 triangles) and `WH_handler.scn` (15,700, the Bell-ringer wears it too): hooded, no
+  hat. The coven keeps the Sallow Mire's models.
+- **Posts** (15 more in `POSTS`, about 43 enemies in all): Drowned lie in the Mire's pools and rise when you are within 7 m; 2-3 witches at a new
+  fire on the far bank; the Bog Brute is there 12% of the time (`"chance"` in a post makes a rare). Blackwood: witches in the
+  stone circle and one moonlit clearing, two hound packs. The Hollow: 3 hounds. The deepest clearing (307, 262) is kept for the Coven Mother.
+- **Checks:** `vale_hunters_check` (also: the Drowned lie still, a witch casts), `net_vale_check` (a friend sees the coven),
+  `enemy_check`, `enemy_loot_check`, `posts_check`, `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS.
+- **Frame rate:** 78-144 FPS at the posts. Town fight 57-92 average with the new men, 89-110 without, while another project copy was
+  running its own tests; to be measured again on a quiet computer. Not playtested by hand.
+
+## 2026-12-25: enemies round 4, the rares and the empty areas
+- **New enemies:** Coven Mother (level 19, 2,200 health, boss bar, witchfire slam, two Mire Hounds at half health; no kill flag, she comes back
+  when you rest), The Inquisitor (18, 1,500), Templar Champion (18, 1,800), Chapter Acolyte (17), Dark Ages Raider (16).
+- **Look:** `WH_mother.scn` (20,000 triangles), `WH_inquisitor.scn` (15,900), `WH_scholar.scn` (14,200, the acolytes). The plan kept the
+  Inquisitor's old model; it looked out of place beside the new hunters, so he got a robe in their style.
+- **Posts** (15 more, about 68 enemies in all): Coven Mother (307, 262) by her own fire; Inquisitor and Templar 12% each; Old Keep 3 acolytes
+  and 2 hunters; Cemetery Hill 2 diggers and a Pyre-keeper; ridge camp 4 hunters and a crossbowman on the platform; watchtower
+  crossbowman, handler, 2 hounds; monastery 2-3 raiders; Abbey gate 2 and yard 2 hunters.
+- **Not built:** the Executioner (the owner has eight concept looks to pick from).
+- **Checks:** `vale_hunters_check` (now also the Coven Mother's fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. One earlier run on a very busy computer had the
+  hunter fight fail once; the same order then passed three times in a row. Not playtested by hand.
+
+## 2026-12-25: enemies round 5, the Witchfinder
+- **The boss** (`enemy_wh_witchfinder`, level 20, 5,600 health, +80% per extra player): `WH_finder.scn` (19,500 triangles). Moves: three-hit
+  combo, bash, overhead, torch sweep (burning ground), a lunge from 4-7.5 m, blackthorn stakes from 6-24 m; at half health two
+  Witch-Hunters come and he adds a pyre slam. `EnemyData.far_attacks` (new, off for everyone else) lets him use the long moves on the way in.
+- **The arena:** the whole Abbey church (`ARENA`, `ARENA_GATES` in `witch_hunter_play.gd`): a BossRoom and four FogGates, in the west,
+  cloister, aisle and transept doors. A flood fill of the walkable floor found no fifth way in. A death pile waits outside the west door.
+- **The sealed undercroft** (`sealed_undercroft.gd`, map 229.4, 273): chained oak leaves; opens for good on `vale_witchfinder_killed`.
+  The stair ends in the dark: the dungeon isn't built, and what lies below stays OPEN. He returns when you rest, like the other bosses.
+- **Checks:** `vale_hunters_check` (now the whole boss fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. Damage and health are a first guess: not
+  playtested by hand, and the boss fight itself was not tested with a friend.
+
+## 2026-12-25: round 6, lore to find, and the night
+- **Six things to find** (`vale_lore.gd`): the town board (100.8, 171), two cages by the Hall (102.8, 188), four unmarked graves (176, 231), the
+  hermit's note (194, 108), the ledger in the round keep (320.4, 325.8), the filled steps in the cloister (302.9, 105.3). Interact opens
+  a panel, again or walking off closes it, each player sees only their own. The villagers can't be freed. Texts are PROPOSED lore.
+- **The Last Brother** (`enemy_vale_brother`, level 18, 2,000 health, slow and heavy): `WH_brother.scn` and `WH_clapper.scn`. Only at night
+  (`SpawnPoint.night_only`). The bell (`bell_toll.res`, made by `tools/make_bell_toll.gd`) tolls every 26-48 s while he walks.
+- **Night:** `witch_hunter_play.gd` passes the valley's time to `DayNight.night`. Enemies' sight is NOT halved here as in the other zones.
+  `EnemyData.night_damage_mult` is 1.15 for Mire Witches and Drowned. The valley had no clock yet (see the next entry).
+- **Not built:** the signature rares (section 6 of the plan) wait for the loot "pouch" decision.
+- **Checks:** `vale_hunters_check` (now the lore and the night too), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS (`combat_check` failed once on a busy computer, a player combo, then passed 4 of 4). Not playtested by hand.
+
+## 2026-12-25: mostly night (owner's decision)
+- Owner: "mostly night", the day "just sunrise and sunset", "mostly dark and cloudy so it never really light out or showing sunlight".
+- `witch_hunter_weather.gd` now runs a 48-minute clock: about 8 minutes of sunrise, 8 of sunset, 32 of night. The old bright "day" and "dusk"
+  looks are gone. No sun or moon smear shows by day. The host runs the clock; friends get it every 10 s.
+- `DayNight.night` goes down to 0.25, never 0. At sunrise and sunset the Last Brother and his bell are gone, torches are down, camps get up.
+- `game_session.gd` saves this clock like the other zones' (same 0..1 number), and keeps their rain. Fixed: saving in the valley used to
+  write no time at all, which reset the other zones to morning.
+- **Checks:** `vale_hunters_check` (now the clock and the save), `net_vale_check` (a friend sees the same sunset), `save_check`, `realm_check`, `zone_check`,
+  `enemy_check`, `combat_check`, both travel checks and the 3-player net check PASS. Pictures: `docs/witch_hunter/night_sunrise_sunset.jpg`.

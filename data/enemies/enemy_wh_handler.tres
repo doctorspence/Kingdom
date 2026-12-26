@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_8kohq"]
+[ext_resource type="Resource" path="res://data/loot/loot_vale.tres" id="2_36mbh"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="3_b2qos"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/iron_sword.scn" id="4_fl64y"]
+
+[sub_resource type="Resource" id="Resource_xon8f"]
+script = ExtResource("1_8kohq")
+display_name = "Two-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.85
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 1.9
+track_until = 0.9
+extra_hits = PackedVector2Array(0.62, 0.76)
+telegraph_time = 0.02
+base_damage = 27.720000000000006
+base_poise_damage = 10.0
+hit_stop = 0.06
+reach = 2.3
+arc_degrees = 140.0
+lunge_start = 0.1
+lunge_end = 1.0
+weight = 2.0
+max_use_distance = 2.7
+
+[sub_resource type="Resource" id="Resource_fh4es"]
+script = ExtResource("1_8kohq")
+display_name = "Chop (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.9
+windup_until = 0.33
+windup_speed_mult = 0.5
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 39.6
+base_poise_damage = 18.0
+hit_stop = 0.08
+reach = 2.4
+arc_degrees = 70.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+max_use_distance = 2.7
+
+[resource]
+script = ExtResource("3_b2qos")
+id = &"enemy_wh_handler"
+display_name = "Hound Handler"
+max_health = 330.0
+level = 16
+armor = 35.0
+xp = 390
+loot_table = ExtResource("2_36mbh")
+poise = 60.0
+combo_chance = 0.35
+delay_chance = 0.2
+walk_speed = 1.5
+run_speed = 3.8
+hearing_range = 7.0
+perception = 1.2
+faction = &"white_knights"
+leash_range = 40.0
+attack_range = 2.5
+attack_cooldown_min = 0.7
+attacks = Array[ExtResource("1_8kohq")]([SubResource("Resource_xon8f"), SubResource("Resource_fh4es")])
+calm_style = "disciplined"
+body_tint = Color(0.42, 0.34, 0.26, 1)
+scale = 1.08
+weapon_scene = ExtResource("4_fl64y")
+call_family = &"white_knights"

@@ -734,7 +734,7 @@ func _add_wood_floor() -> void:
 		_wood_wisps.append(wisp)
 
 
-## Moon shafts, mist and glows belong to the night: by dusk they are half, by day the shafts
+## Moon shafts, mist and glows belong to the night: at sunrise and sunset the shafts
 ## are faint, the mist thinner and the glows and wood wisps gone. Rain dims the moon shafts.
 func _follow_weather() -> void:
 	if _weather == null and _weather_tries < 20:
@@ -742,16 +742,15 @@ func _follow_weather() -> void:
 		var root := get_tree().current_scene
 		if root:
 			_weather = root.find_child("Weather", true, false)
-	var time := "night"
+	var night := 1.0
 	var rain := 0.0
 	if _weather:
-		time = str(_weather.get("time_name"))
+		night = float(_weather.get("night_amount"))
 		rain = float(_weather.get("strength"))
-	var key := "%s %.1f" % [time, rain]
+	var key := "%.2f %.1f" % [night, rain]
 	if key == _mood_key:
 		return
 	_mood_key = key
-	var night := 1.0 if time == "night" else (0.5 if time == "dusk" else 0.0)
 	var wet := smoothstep(0.0, 1.0, rain)
 	for light in _night_lights:
 		light.light_energy = float(light.get_meta(&"e")) * (0.12 + 0.88 * night) * (1.0 - 0.6 * wet)

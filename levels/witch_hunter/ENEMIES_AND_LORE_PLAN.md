@@ -115,7 +115,7 @@ north through the Drowned Mire, or east up the road to the hunters' town → Cem
 the Abbey. The south gate is now the far end of the valley (it can lead on to a later zone). The Old Keep and the Hollow are
 optional and hold the best secrets and loot. Four shrines (west way-in, town, Blackwood edge, Abbey).
 
-**Day and night:** the zone already has night, dusk and day. At night the hunters carry torches (easier to see,
+**Day and night (owner, 2026-12-25): "mostly night", the day only a sunrise and a sunset, always dark and cloudy, never really light, no sunlight. Built.** At night the hunters carry torches (easier to see,
 harder to sneak past), the Drowned and the witches hit harder, and the Last Brother appears. This would come after
 the basic enemies work.
 
@@ -149,10 +149,10 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 2. **DONE 2026-12-23 (WORK_LOG.md): both kinds, at the gate, Marshwatch and the town, with the cloak and hat.** Not placed yet, and
    not in any round below: the Pyre-keepers, the Bell-ringer, and the Handlers with their hounds (section 4). **The hunters:** the Witch-Hunter and Crossbowman data and placements for the gate, the settlement and
    Marshwatch, using today's looks. Then the cloak-and-hat look.
-3. **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
-4. **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
-5. **The Witchfinder** (needs his own model) and the sealed undercroft door.
-6. **Lore dressing and items** from sections 5 and 6, then night behaviour.
+3. **DONE 2026-12-25 (WORK_LOG.md), with the Pyre-keepers, Bell-ringer, Handler and hounds.** **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
+4. **DONE 2026-12-25 (WORK_LOG.md), except the rare Executioner at the Abbey and the Old Keep. (The Executioner in the town square is built: last section.)** **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
+5. **DONE 2026-12-25 (WORK_LOG.md).** **The Witchfinder** (needs his own model) and the sealed undercroft door.
+6. **DONE 2026-12-25 (WORK_LOG.md), except the signature rares: they wait for the owner's "pouch" decision (section 6).** **Lore dressing and items** from sections 5 and 6, then night behaviour.
 
 Each round: walk tests, enemy checks, 3-player network check, screenshots.
 

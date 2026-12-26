@@ -870,7 +870,8 @@ func make_hit(attack_index: int) -> HitInfo:
 	hit.attacker = self
 	hit.attack = a
 	hit.origin = global_position
-	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt")
+	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt") \
+			* lerpf(1.0, data.night_damage_mult, DayNight.night)
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
 	hit.status = a.status
@@ -1475,7 +1476,7 @@ func _state_chase(delta: float) -> void:
 		_start_attack(dist)
 		return
 	# A gap-closer (an attack meant for further than its normal reach): use it from range.
-	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
+	if not archer and (not data.boss or data.far_attacks) and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
 			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
 		_start_attack(dist)
 		return
@@ -1526,7 +1527,7 @@ func _has_charge_for(dist: float) -> bool:
 		return false
 	for a in _attacks():
 		if a.min_use_distance > data.attack_range and dist >= a.min_use_distance and dist <= a.max_use_distance \
-				and a.projectile_speed <= 0.0:
+				and (a.projectile_speed <= 0.0 or data.far_attacks):
 			return true
 	return false
 

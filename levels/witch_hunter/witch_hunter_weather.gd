@@ -1,7 +1,12 @@
 extends Node3D
 ## Weather of the witch-hunter zone: a flat, overcast Van Helsing sky and rain that comes and
 ## goes. Works on the environment and moon light the zone scene already has, at runtime.
-## Press F8 to flip the rain by hand, F10 to step through night, dusk and day.
+## Press F8 to flip the rain by hand, F10 (the host) to step through night, sunrise and sunset.
+##
+## The valley's clock (owner, 2026-12-25: "mostly night", the day only a sunrise and a sunset, always dark
+## and cloudy, never really light). It is the same 48-minute clock as the other zones' (DayNight), saved
+## with the world, but here the day is a third of it: 8 minutes of sunrise that turn straight into 8 of
+## sunset, then 32 of night. The sun itself never shows. The host runs it and tells everyone else.
 
 const ZONE := preload("res://levels/witch_hunter/witch_hunter_zone.gd")
 const DRY_TIME := Vector2(50.0, 100.0)    # seconds of dry weather, min and max
@@ -9,20 +14,33 @@ const RAIN_TIME := Vector2(40.0, 80.0)
 const FADE := 0.12                         # rain strength change per second
 
 var raining := false
-var time_name := "night"
+var time_name := "night"  # the nearest of the three looks
+## 1 in full night, down to LIGHTEST at the height of sunrise and sunset.
+var night_amount := 1.0
+const LIGHTEST := 0.25
+const DAY_SECONDS := 48.0 * 60.0
+## The clock when a new world starts here (tests too): deep night.
+const START := 0.6
+## The looks through the 48 minutes, eased from one to the next.
+const CLOCK := [[0.0, "night"], [0.06, "sunrise"], [0.13, "sunrise"], [0.20, "sunset"], [0.27, "sunset"], [0.333, "night"], [1.0, "night"]]
+const JUMP := {"night": START, "sunrise": 0.095, "sunset": 0.235}
+var time := START
+var _shown := -1.0
+var _sync_left := 0.0
+var _other_rain := false                   # the other zones' weather, kept for the save
 const TIMES := {
 	"night": {"amb": Color(0.42, 0.47, 0.53), "ambient": 1.35, "fog": Color(0.25, 0.28, 0.31), "exposure": 1.1,
 		"zenith": Color(0.045, 0.055, 0.072), "horizon": Color(0.20, 0.225, 0.255),
 		"cloud_dark": Color(0.06, 0.07, 0.088), "cloud_light": Color(0.27, 0.30, 0.34),
 		"moon_col": Color(0.62, 0.70, 0.80), "moon": 0.6, "pitch": -28.0},
-	"dusk": {"amb": Color(0.50, 0.46, 0.48), "ambient": 1.5, "fog": Color(0.36, 0.30, 0.30), "exposure": 1.1,
-		"zenith": Color(0.11, 0.11, 0.14), "horizon": Color(0.48, 0.34, 0.30),
-		"cloud_dark": Color(0.13, 0.11, 0.13), "cloud_light": Color(0.55, 0.38, 0.32),
-		"moon_col": Color(1.0, 0.62, 0.40), "moon": 1.0, "pitch": -9.0},
-	"day": {"amb": Color(0.64, 0.65, 0.66), "ambient": 2.9, "fog": Color(0.46, 0.49, 0.51), "exposure": 1.2,
-		"zenith": Color(0.30, 0.33, 0.37), "horizon": Color(0.52, 0.56, 0.59),
-		"cloud_dark": Color(0.26, 0.29, 0.33), "cloud_light": Color(0.66, 0.70, 0.73),
-		"moon_col": Color(0.90, 0.90, 0.88), "moon": 2.0, "pitch": -50.0},
+	"sunrise": {"amb": Color(0.45, 0.46, 0.50), "ambient": 1.7, "fog": Color(0.335, 0.30, 0.275), "exposure": 1.1,
+		"zenith": Color(0.075, 0.082, 0.100), "horizon": Color(0.44, 0.345, 0.27),
+		"cloud_dark": Color(0.085, 0.088, 0.102), "cloud_light": Color(0.41, 0.355, 0.32),
+		"moon_col": Color(0.66, 0.66, 0.72), "moon": 0.5, "pitch": -28.0},
+	"sunset": {"amb": Color(0.47, 0.43, 0.46), "ambient": 1.5, "fog": Color(0.30, 0.255, 0.26), "exposure": 1.1,
+		"zenith": Color(0.070, 0.066, 0.088), "horizon": Color(0.37, 0.225, 0.19),
+		"cloud_dark": Color(0.088, 0.072, 0.086), "cloud_light": Color(0.36, 0.26, 0.245),
+		"moon_col": Color(0.70, 0.60, 0.62), "moon": 0.45, "pitch": -28.0},
 }
 var strength := 0.0                        # 0 dry .. 1 full rain
 var hold := false                          # tests: stop the automatic on/off cycle
@@ -32,6 +50,7 @@ var _env: Environment
 var _sky: ShaderMaterial
 var _moon: DirectionalLight3D
 var _base := {}
+var _moon_smear := Color(0.60, 0.68, 0.80)
 var _rain: GPUParticles3D
 var _mist: GPUParticles3D
 var _sheltered := false
@@ -44,6 +63,7 @@ var _cover := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"zone_clock")
 	_rng.seed = 4242
 	_rain = _make_rain()
 	add_child(_rain)
@@ -65,15 +85,67 @@ func _find() -> void:
 		return
 	if _env.sky and _env.sky.sky_material is ShaderMaterial:
 		_sky = _env.sky.sky_material
-	set_time("night")
+		var smear: Variant = _sky.get_shader_parameter("moon_color")
+		if smear is Color:
+			_moon_smear = smear
+	_show_time()
 
 
-## Time of day: "night", "dusk" or "day". All of them stay overcast; F10 steps through them.
-func set_time(name: String) -> void:
+## Jump the clock to a look: "night", "sunrise" or "sunset" (F10 and the tests).
+func set_time(look: String) -> void:
+	time = JUMP.get(look, START)
+	_show_time()
+	_tell_friends()
+
+
+## The save's time (game_session.gd): the same number every zone uses.
+func to_dict() -> Dictionary:
+	return {"time": time, "raining": _other_rain}
+
+
+func load_dict(d: Dictionary) -> void:
+	time = fposmod(float(d.get("time", START)), 1.0)
+	_other_rain = bool(d.get("raining", false))
+	_show_time()
+
+
+func _run_clock(delta: float) -> void:
+	time = fmod(time + delta / DAY_SECONDS, 1.0)
+	if absf(time - _shown) > 0.0004:  # about once a second
+		_show_time()
+	if multiplayer.is_server():
+		_sync_left -= delta
+		if _sync_left <= 0.0:
+			_tell_friends()
+
+
+func _tell_friends() -> void:
+	_sync_left = 10.0
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
+		_net_time.rpc(time)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _net_time(t: float) -> void:
+	time = t
+
+
+## The sky, haze and light for the clock's time.
+func _show_time() -> void:
 	if _env == null:
 		return
-	var t: Dictionary = TIMES.get(name, TIMES["night"])
-	time_name = name
+	_shown = time
+	var i := 0
+	while i < CLOCK.size() - 2 and time >= float(CLOCK[i + 1][0]):
+		i += 1
+	var k := smoothstep(float(CLOCK[i][0]), float(CLOCK[i + 1][0]), time)
+	var from: String = CLOCK[i][1]
+	var to: String = CLOCK[i + 1][1]
+	time_name = from if k < 0.5 else to
+	night_amount = lerpf(1.0 if from == "night" else LIGHTEST, 1.0 if to == "night" else LIGHTEST, k)
+	var t := {}
+	for key: String in TIMES[from]:
+		t[key] = lerp(TIMES[from][key], TIMES[to][key], k)
 	_env.ambient_light_color = t["amb"]
 	_env.ambient_light_energy = t["ambient"]
 	_env.fog_light_color = t["fog"]
@@ -84,6 +156,8 @@ func set_time(name: String) -> void:
 	if _sky:
 		for key in ["zenith", "horizon", "cloud_dark", "cloud_light"]:
 			_sky.set_shader_parameter(key, t[key])
+		# The moon's faint smear behind the clouds goes with the night; the sun never gets one.
+		_sky.set_shader_parameter("moon_color", _moon_smear * smoothstep(0.5, 1.0, night_amount))
 	# Far mountains: darker shades of the horizon haze, nearest layer darkest.
 	for hill in get_tree().get_nodes_in_group(&"far_hills"):
 		var mat := (hill as MeshInstance3D).material_override as StandardMaterial3D
@@ -107,7 +181,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
 		raining = not raining
 		_left = _span()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10 and multiplayer.is_server():
 		var names := TIMES.keys()
 		set_time(names[(names.find(time_name) + 1) % names.size()])
 
@@ -118,6 +192,7 @@ func _span() -> float:
 
 
 func _process(delta: float) -> void:
+	_run_clock(delta)
 	_left -= delta
 	if _left <= 0.0 and not hold:
 		raining = not raining

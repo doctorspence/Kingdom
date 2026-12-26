@@ -1,0 +1,371 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="PackedScene" path="res://game/enemies/wh_hunter.tscn" id="1_olldq"]
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="2_3gwfs"]
+[ext_resource type="Resource" path="res://data/loot/loot_vale_boss.tres" id="3_qetgg"]
+[ext_resource type="PackedScene" path="res://game/enemies/torch_offhand.tscn" id="4_6pk8y"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="5_8t6tx"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/steel_sword.scn" id="6_u0lmg"]
+
+[sub_resource type="Resource" id="Resource_8q8ap"]
+script = ExtResource("2_3gwfs")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.85
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 39.675
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_0mt37"]
+script = ExtResource("2_3gwfs")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.7
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 31.74
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_5w1ui"]
+script = ExtResource("2_3gwfs")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.85
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 68.77
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_rfqlw"]
+script = ExtResource("2_3gwfs")
+display_name = "Torch sweep (burning ground)"
+anim = &"ual2/Sword_Regular_B"
+anim_speed = 0.8
+windup_until = 0.18
+windup_speed_mult = 0.5
+hit_start = 0.22
+hit_end = 0.36
+end_time = 1.0
+track_until = 0.18
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 46.0
+base_poise_damage = 18.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.6
+fire_radius = 2.2
+fire_ahead = 2.4
+fire_time = 7.0
+
+[sub_resource type="Resource" id="Resource_u3n4l"]
+script = ExtResource("2_3gwfs")
+display_name = "Judgement (parryable lunge)"
+anim = &"ual2/Sword_Regular_B"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.35
+hit_start = 0.22
+hit_end = 0.36
+end_time = 1.0
+track_until = 0.34
+extra_hits = PackedVector2Array()
+telegraph_time = 0.25
+base_damage = 57.5
+base_poise_damage = 40.0
+hit_stop = 0.09
+reach = 2.8
+arc_degrees = 70.0
+lunge_distance = 5.0
+lunge_start = 0.28
+lunge_end = 0.44
+max_use_distance = 7.5
+fire_ahead = 2.4
+fire_time = 7.0
+min_use_distance = 4.0
+
+[sub_resource type="Resource" id="Resource_ktagc"]
+script = ExtResource("2_3gwfs")
+display_name = "Blackthorn stake (blockable, not parryable)"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+windup_until = 0.2
+windup_speed_mult = 0.45
+hit_start = 0.24
+hit_end = 0.34
+end_time = 1.0
+track_until = 0.22
+extra_hits = PackedVector2Array()
+telegraph_time = 0.1
+base_damage = 42.0
+base_poise_damage = 20.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.0
+lunge_start = 0.3
+lunge_end = 0.45
+projectile_speed = 26.0
+parryable = false
+weight = 1.2
+max_use_distance = 24.0
+min_use_distance = 6.0
+
+[sub_resource type="Resource" id="Resource_yrt8i"]
+script = ExtResource("2_3gwfs")
+display_name = "Three-hit combo (parryable)"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.935
+windup_until = 0.12
+windup_speed_mult = 0.5
+hit_start = 0.15
+end_time = 2.6
+track_until = 1.4
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+telegraph_time = 0.02
+base_damage = 47.60999999999999
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 2.0
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_7uooi"]
+script = ExtResource("2_3gwfs")
+display_name = "Shield bash"
+anim = &"ual2/Shield_OneShot"
+anim_speed = 0.77
+windup_until = 0.04
+windup_speed_mult = 0.35
+hit_start = 0.05
+hit_end = 0.25
+track_until = 0.04
+extra_hits = PackedVector2Array()
+base_damage = 38.087999999999994
+base_poise_damage = 45.0
+hit_stop = 0.08
+reach = 2.0
+arc_degrees = 90.0
+lunge_distance = 0.8
+lunge_end = 0.2
+parryable = false
+max_use_distance = 2.4
+
+[sub_resource type="Resource" id="Resource_nia1v"]
+script = ExtResource("2_3gwfs")
+display_name = "Overhead (parryable)"
+anim = &"Sword_Attack"
+anim_speed = 0.935
+windup_until = 0.33
+windup_speed_mult = 0.45
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.15
+track_until = 0.32
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 82.52399999999999
+base_poise_damage = 25.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.2
+max_use_distance = 2.8
+
+[sub_resource type="Resource" id="Resource_jwjpi"]
+script = ExtResource("2_3gwfs")
+display_name = "Torch sweep (burning ground)"
+anim = &"ual2/Sword_Regular_B"
+anim_speed = 0.8800000000000001
+windup_until = 0.18
+windup_speed_mult = 0.5
+hit_start = 0.22
+hit_end = 0.36
+end_time = 1.0
+track_until = 0.18
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 55.199999999999996
+base_poise_damage = 18.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.6
+fire_radius = 2.2
+fire_ahead = 2.4
+fire_time = 7.0
+
+[sub_resource type="Resource" id="Resource_1xo83"]
+script = ExtResource("2_3gwfs")
+display_name = "Judgement (parryable lunge)"
+anim = &"ual2/Sword_Regular_B"
+anim_speed = 0.8800000000000001
+windup_until = 0.3
+windup_speed_mult = 0.35
+hit_start = 0.22
+hit_end = 0.36
+end_time = 1.0
+track_until = 0.34
+extra_hits = PackedVector2Array()
+telegraph_time = 0.25
+base_damage = 69.0
+base_poise_damage = 40.0
+hit_stop = 0.09
+reach = 2.8
+arc_degrees = 70.0
+lunge_distance = 5.0
+lunge_start = 0.28
+lunge_end = 0.44
+max_use_distance = 7.5
+fire_ahead = 2.4
+fire_time = 7.0
+min_use_distance = 4.0
+
+[sub_resource type="Resource" id="Resource_sykta"]
+script = ExtResource("2_3gwfs")
+display_name = "Blackthorn stake (blockable, not parryable)"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8800000000000001
+windup_until = 0.2
+windup_speed_mult = 0.45
+hit_start = 0.24
+hit_end = 0.34
+end_time = 1.0
+track_until = 0.22
+extra_hits = PackedVector2Array()
+telegraph_time = 0.1
+base_damage = 50.4
+base_poise_damage = 20.0
+hit_stop = 0.09
+reach = 2.6
+arc_degrees = 60.0
+lunge_distance = 0.0
+lunge_start = 0.3
+lunge_end = 0.45
+projectile_speed = 26.0
+parryable = false
+weight = 1.2
+max_use_distance = 24.0
+min_use_distance = 6.0
+
+[sub_resource type="Resource" id="Resource_vt5qh"]
+script = ExtResource("2_3gwfs")
+display_name = "The pyre (unblockable, burning ground)"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.55
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.15
+track_until = 0.3
+extra_hits = PackedVector2Array()
+telegraph_time = 0.18
+base_damage = 85.0
+base_poise_damage = 50.0
+hit_stop = 0.09
+reach = 3.4
+arc_degrees = 140.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.45
+parryable = false
+unblockable = true
+max_use_distance = 3.8
+fire_radius = 3.0
+fire_ahead = 2.6
+fire_time = 7.0
+
+[resource]
+script = ExtResource("5_8t6tx")
+id = &"enemy_wh_witchfinder"
+display_name = "The Witchfinder"
+max_health = 5600.0
+level = 20
+armor = 60.0
+xp = 9000
+loot_table = ExtResource("3_qetgg")
+poise = 380.0
+combo_chance = 0.45
+delay_chance = 0.4
+walk_speed = 1.5
+run_speed = 4.4
+sight_range = 24.0
+perception = 1.3
+caller = true
+call_range = 14.0
+martyr_fury = true
+named = true
+aggro_range = 18.0
+leash_range = 60.0
+attack_range = 2.6
+attack_cooldown_min = 0.7
+attack_cooldown_max = 1.5
+attacks = Array[ExtResource("2_3gwfs")]([SubResource("Resource_8q8ap"), SubResource("Resource_0mt37"), SubResource("Resource_5w1ui"), SubResource("Resource_rfqlw"), SubResource("Resource_u3n4l"), SubResource("Resource_ktagc")])
+calm_style = "disciplined"
+body_tint = Color(0.72, 0.7, 0.63, 1)
+scale = 1.3
+weapon_scene = ExtResource("6_u0lmg")
+offhand_scene = ExtResource("4_6pk8y")
+boss = true
+phase2_at = 0.5
+phase2_attacks = Array[ExtResource("2_3gwfs")]([SubResource("Resource_yrt8i"), SubResource("Resource_7uooi"), SubResource("Resource_nia1v"), SubResource("Resource_jwjpi"), SubResource("Resource_1xo83"), SubResource("Resource_sykta"), SubResource("Resource_vt5qh")])
+phase2_speed_mult = 1.2
+adds_scene = ExtResource("1_olldq")
+far_attacks = true
+kill_flag = &"vale_witchfinder_killed"
+call_family = &"white_knights"
+phase2_text = "Burn them all!"
