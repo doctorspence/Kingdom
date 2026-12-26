@@ -127,6 +127,10 @@ lunge_end = 0.0
 
 [resource]
 script = ExtResource("1_weapon")
+tempo = 1
+drive = 1.14
+impact = 0.94
+tracking = 0.84
 id = &"weapon_boar_spear"
 display_name = "Boar Spear"
 visual_scene = ExtResource("3_visual")

@@ -51,13 +51,19 @@ extends Resource
 ## Light attack right after a backstep.
 @export var backstep_attack: AttackData
 
+@export_group("Handling")
+@export_range(0.6, 1.4) var tempo := 1.0
+@export_range(0.5, 1.6) var drive := 1.0
+@export_range(0.5, 1.6) var impact := 1.0
+@export_range(0.4, 1.5) var tracking := 1.0
+
 var _variants := {}
 
 
 ## One of the extra moves: the one set in the data file, or one made from the
 ## basic light and heavy attacks (stronger, longer reach, more stamina).
 func move(kind: StringName) -> AttackData:
-	var explicit: AttackData = get(kind)
+	var explicit: AttackData = get(kind) if kind != &"running_light" else null
 	if explicit:
 		return explicit
 	if _variants.has(kind):
@@ -124,7 +130,7 @@ func move(kind: StringName) -> AttackData:
 
 
 func is_heavy(a: AttackData) -> bool:
-	if a == heavy:
+	if a == heavy or kind_is_heavy(a):
 		return true
 	for v in _variants.values():
 		if v == a and v != null and a.damage_mult >= 1.0 and kind_is_heavy(a):

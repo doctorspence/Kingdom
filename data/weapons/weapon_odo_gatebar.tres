@@ -122,6 +122,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("2_weapon")
+tempo = 0.94
+drive = 0.94
+impact = 1.22
+tracking = 0.63
 id = &"weapon_odo_gatebar"
 display_name = "Odo Vane's Gatebar"
 visual_scene = ExtResource("3_visual")
