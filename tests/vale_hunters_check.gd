@@ -258,6 +258,7 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	e._die()
 	await _secs(2.5)
 	_ok(way_down.is_open() and WorldState.get_flag(&"vale_witchfinder_killed", false), "his death opens the way down")
+	_ok(Loot._host_drops.values().any(func(d: Dictionary) -> bool: return String(d.item.get("id", d.item.get("base", ""))) == "item_witchfinders_hat"), "his hat falls the first time")
 	_ok(mist.all(func(g: FogGate) -> bool: return not g.is_sealed()), "the mist opens again")
 	for x: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		if x.is_fighting():

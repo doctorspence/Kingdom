@@ -238,10 +238,27 @@ func _bosses_and_named() -> void:
 			absf(bars / float(n) - 0.1) < 0.01 and legendary and seals)
 	var nooses := int(_drops_of("enemy_hobb", 2000).get(&"item_hobbs_noose", 0))
 	_check("Hobb always drops his noose (%d / 2000)" % nooses, nooses == 2000)
+	_witchfinders_hat()
 	# Bosses and elites get better gear odds than ordinary enemies.
 	var rules := ItemDB.enemy_rules
 	_check("gear odds rise with tier (ordinary < elite < boss)", rules.equipment_chance[0] < rules.equipment_chance[1]
 			and rules.equipment_chance[1] < rules.equipment_chance[2] and rules.uncommon_chance[0] < rules.uncommon_chance[2])
+
+
+## He wears it, so he can drop it: always the first time in a world, then about 1 kill in 50.
+func _witchfinders_hat() -> void:
+	var loot := _loot("enemy_wh_witchfinder")
+	var flag: StringName = loot.signature[0].first_time_flag
+	WorldState.flags.erase(flag)
+	var first: Array[ItemInstance] = []
+	Loot._first_time(loot, first)
+	var again: Array[ItemInstance] = []
+	Loot._first_time(loot, again)
+	WorldState.flags.erase(flag)
+	_check("the Witchfinder's Hat: one, Legendary, on the first kill in a world; not promised again", first.size() == 1
+			and first[0].base.id == &"item_witchfinders_hat" and first[0].rarity == ItemInstance.Rarity.LEGENDARY and again.is_empty())
+	var hats := int(_drops_of("enemy_wh_witchfinder", 50000).get(&"item_witchfinders_hat", 0))
+	_check("...after that about 1 in 50 (%d in 50000)" % hats, hats > 850 and hats < 1150)
 
 
 ## Chests, raid rewards and vendors still roll their own tables, unchanged.

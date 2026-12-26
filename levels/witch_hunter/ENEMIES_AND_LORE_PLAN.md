@@ -131,9 +131,12 @@ Short notes, item descriptions and set dressing, in the style the bible asks for
 6. **The Monastery**: the floor slabs the raiders prised up show steps going down, filled with rubble.
 7. **Item descriptions** on each enemy's rare drop carry most of the rest (section 6).
 
-## 6. Loot worth chasing (PROPOSED, depends on the open loot decision)
+## 6. Loot worth chasing (decided 2026-12-26)
 
-Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec review proposed a small
+**The owner's decision, 2026-12-26: "No, only what they carry."** So the hat below is built, because he wears it. The Needle, the
+Charm and the Brand are off: nobody is seen carrying them. The first proposal, kept for the record:
+
+The rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec review proposed a small
 "pouch" exception for rare finds; that is still the owner's call. With either rule, each enemy type here gets
 **one signature rare** at old-school odds (1 in 256 to 1 in 1,000) with its own line of lore, for example:
 - Witch-Hunter: **Pricker's Needle**, a long thin dagger. *"Used to find the mark that proves a witch. It always found one."*
@@ -152,7 +155,7 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 3. **DONE 2026-12-25 (WORK_LOG.md), with the Pyre-keepers, Bell-ringer, Handler and hounds.** **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
 4. **DONE 2026-12-25 (WORK_LOG.md), except the rare Executioner at the Abbey and the Old Keep. (The Executioner in the town square is built: last section.)** **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
 5. **DONE 2026-12-25 (WORK_LOG.md).** **The Witchfinder** (needs his own model) and the sealed undercroft door.
-6. **DONE 2026-12-25 (WORK_LOG.md), except the signature rares: they wait for the owner's "pouch" decision (section 6).** **Lore dressing and items** from sections 5 and 6, then night behaviour.
+6. **DONE 2026-12-25 (WORK_LOG.md). The only signature rare is the Witchfinder's Hat (section 6).** **Lore dressing and items** from sections 5 and 6, then night behaviour.
 
 Each round: walk tests, enemy checks, 3-player network check, screenshots.
 
@@ -170,7 +173,7 @@ Each round: walk tests, enemy checks, 3-player network check, screenshots.
    The Witchfinder's name is still to be chosen.
 
 Still OPEN: what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the
-Hollow's hermit is a witch; who first accused whom; the loot "pouch" rule (section 6).
+Hollow's hermit is a witch; who first accused whom.
 
 ## The Executioner, the town's mini boss (built 2026-12-25; files are named "headsman")
 Owner's pick: concept A with ripped-off sleeves, a black knee-length cloak, a knotted rope belt and a

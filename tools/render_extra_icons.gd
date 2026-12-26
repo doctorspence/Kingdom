@@ -40,6 +40,7 @@ const LIST := [
 	["item_leather_gloves", "Armor", "object", "gloves_leather"],
 	["item_mail_gauntlets", "Armor", "object", "gloves_mail"],
 	["item_leather_boots", "Armor", "object", "boots_leather"],
+	["item_witchfinders_hat", "Armor", "object", "finder_hat"],
 	["item_mail_chausses", "Armor", "armor", "chainmail_legs:dark"],
 ]
 
@@ -185,6 +186,8 @@ func _torus(m, mat, c: Vector3, big: float, small: float, seg := 24, squash := 1
 
 
 func _make(build: String) -> Node3D:
+	if build == "finder_hat":  # the real one
+		return (load("res://assets/characters/witch_hunter/WH_finder_hat.scn") as PackedScene).instantiate()
 	var m := Mesh2.new()
 	var iron = Kit.get_mat("iron")
 	var steel = Kit.get_mat("steel")

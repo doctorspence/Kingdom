@@ -194,7 +194,7 @@ An untracked plate experiment from 15 Dec (`assets/armor/`) hasn't been looked a
   - Should zone 1 stay dangerous at a high level?
   - Is the Vanguard meant to be this tough?
 - **Loot:**
-  - Allow the pouch exception to "drops only what it carries"?
+  - Allow the pouch exception to "drops only what it carries"? **Answered 2026-12-26: no.**
   - Creatures: body parts only, or a very rare find in the belly?
   - The Soul Broker: keep his random stock without uniques, or sell consumables only?
   - In a party, does a very rare drop roll once for the group or once per player?
