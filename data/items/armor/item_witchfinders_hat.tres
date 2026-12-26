@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/characters/witch_hunter/WH_finder_hat.scn" id="2_model"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_witchfinders_hat.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item_witchfinders_hat"
+display_name = "Witchfinder's Hat"
+flavor = "Wide-brimmed and black. Ash does not show on it."
+slot = 1
+grid_size = Vector2i(2, 2)
+weight = 1.2
+value = 200
+min_rarity = 4
+required_level = 18
+icon_color = Color(0.12, 0.11, 0.11, 1)
+icon = ExtResource("3_icon")
+model_scene = ExtResource("2_model")
+tier = &"leather"
+armor = 5.0
+stats = {
+"agility": 2,
+"vitality": 2
+}

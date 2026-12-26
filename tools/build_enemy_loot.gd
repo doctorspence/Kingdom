@@ -39,7 +39,7 @@ const BANDIT := {"chest": "leather_body", "hands": "leather_gloves", "legs": "le
 const KNIGHT := {"chest": "chainmail_body", "hands": "mail_gauntlets", "legs": "mail_chausses"}
 
 ## Per enemy: kind, tier, gear (slot -> item name without "item_"), materials and consumables
-## [[item, chance, min, max]], signature [[item, chance, min, max, rarity]], extra settings.
+## [[item, chance, min, max]], signature [[item, chance, min, max, rarity, first-time flag]], extra settings.
 func _enemies() -> Dictionary:
 	var bandit_mats := [["scrap_leather", 0.6, 1, 2], ["frayed_rope", 0.3, 1, 1]]
 	var bandit_food := [["bread", 0.12, 1, 1], ["cooked_meat", 0.06, 1, 1], ["health_potion", 0.02, 1, 1]]
@@ -107,7 +107,7 @@ func _enemies() -> Dictionary:
 		"enemy_wh_acolyte": [H, ORD, {"main_hand": "wooden_staff", "feet": "leather_boots"}, mystic_mats, mystic_food, []],
 		"enemy_wh_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food, []],
 		"enemy_wh_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, []],
-		"enemy_wh_witchfinder": [H, ELITE, {"main_hand": "steel_sword", "chest": "leather_body", "hands": "mail_gauntlets", "feet": "leather_boots"}, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food, []],
+		"enemy_wh_witchfinder": [H, ELITE, {"main_hand": "steel_sword", "chest": "leather_body", "hands": "mail_gauntlets", "feet": "leather_boots"}, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food, [["witchfinders_hat", 0.02, 1, 1, -1, "vale_finder_hat_found"]]],
 		"enemy_vale_raider": [H, ORD, _with(BANDIT, {"main_hand": "woodcutters_axe", "off_hand": "iron_shield"}), dark_mats, dark_food, []],
 		# --- Blackthorn Vale's coven ---
 		"enemy_vale_brother": [H, ELITE, {"main_hand": "iron_mace", "feet": "leather_boots"}, [["frayed_rope", 1.0, 1, 1], ["candle_stub", 0.6, 1, 3]], mystic_food, []],
@@ -230,6 +230,7 @@ func _entries(list: Array) -> Array[LootEntry]:
 		e.chance = l[1]
 		e.count = Vector2i(l[2], l[3])
 		e.rarity = l[4] if l.size() > 4 else 0
+		e.first_time_flag = StringName(l[5]) if l.size() > 5 else &""
 		out.append(e)
 	return out
 

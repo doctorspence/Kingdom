@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="8_ijfwv"]
 [ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="9_dgsh0"]
 [ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_4ir1g"]
+[ext_resource type="Resource" path="res://data/items/armor/item_witchfinders_hat.tres" id="11_hat"]
 
 [sub_resource type="Resource" id="Resource_67pxs"]
 script = ExtResource("2_pgk2l")
@@ -44,6 +45,12 @@ chance = 1.0
 count = Vector2i(1, 2)
 rarity = 0
 
+[sub_resource type="Resource" id="Resource_hat"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("11_hat")
+chance = 0.02
+first_time_flag = &"vale_finder_hat_found"
+
 [resource]
 script = ExtResource("10_4ir1g")
 enemy_id = &"enemy_wh_witchfinder"
@@ -57,3 +64,4 @@ materials = Array[ExtResource("2_pgk2l")]([SubResource("Resource_1h13y"), SubRes
 consumables = Array[ExtResource("2_pgk2l")]([SubResource("Resource_67pxs"), SubResource("Resource_i3t8n")])
 coins = Vector2i(500, 800)
 souls = Vector2i(900, 1300)
+signature = Array[ExtResource("2_pgk2l")]([SubResource("Resource_hat")])

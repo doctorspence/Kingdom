@@ -109,6 +109,8 @@ static func build(kind: String, mats: Dictionary) -> Node3D:
 			_last_brother(m)
 		"captive":
 			_captive(m)
+		"finder_hat":  # his hat alone, for a player to wear (item_witchfinders_hat)
+			_black_hat(m, Color(0.115, 0.108, 0.105))
 		_:
 			_helm_hunter(m)
 	return _scene("WH_" + kind, m, true)

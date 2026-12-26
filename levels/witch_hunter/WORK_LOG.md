@@ -266,3 +266,10 @@ reference pictures (used for mood only; the designs are our own).
   write no time at all, which reset the other zones to morning.
 - **Checks:** `vale_hunters_check` (now the clock and the save), `net_vale_check` (a friend sees the same sunset), `save_check`, `realm_check`, `zone_check`,
   `enemy_check`, `combat_check`, both travel checks and the 3-player net check PASS. Pictures: `docs/witch_hunter/night_sunrise_sunset.jpg`.
+
+## 2026-12-26: the Witchfinder's Hat; no hidden rare finds (owner's decision)
+- Owner, on rare drops that enemies don't visibly carry: "No, only what they carry." The "pouch" idea is dropped.
+- The hat he wears is now an item (`item_witchfinders_hat`, Legendary, level 18), worn by both player bodies, with its own icon. Certain on
+  the first kill in a world (saves from before this count as not yet found), then 1 in 50. In a party the usual Need/Greed roll decides who gets it.
+- Model `WH_finder_hat.scn` (`tools/build_hunters.gd -- finder_hat`), picture `tests/visual_finder_hat.gd`.
+- Checks: `enemy_loot_check`, `vale_hunters_check finder`, `save_check`, `zone_check` PASS.
