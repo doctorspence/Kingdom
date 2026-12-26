@@ -9,6 +9,14 @@ const VIEWS := [
 	["marsh_gallery", 38.0, 118.0, 3.0, 30.5, 110.0, 4.0],
 	["gate", 174.0, 24.0, 2.4, 180.0, 8.0, 2.5],
 	["gate_wall", 170.0, 17.0, 3.0, 168.5, 4.5, 7.0],
+	["lore_board", 98.0, 173.8, 1.9, 100.8, 171.0, 1.2],
+	["lore_cages", 105.6, 183.6, 2.0, 102.8, 188.6, 1.0],
+	["lore_graves", 179.6, 227.2, 2.3, 176.4, 231.2, 0.1],
+	["lore_hermit", 195.6, 105.4, 3.2, 193.2, 109.0, 2.4],
+	["lore_ledger", 317.4, 323.0, 2.1, 320.6, 326.0, 0.8],
+	["lore_steps", 300.4, 102.6, 2.5, 303.2, 105.6, 0.0],
+	["last_brother", 292.6, 91.6, 1.7, 289.2, 95.6, 1.4],
+	["ridge_camp_night", 50.0, 273.6, 2.4, 45.5, 277.4, 0.4],
 	["witchfinder", 212.0, 273.0, 2.4, 224.5, 273.0, 1.9],
 	["undercroft", 226.3, 270.4, 2.6, 229.6, 273.2, 0.6],
 	["abbey_mist_north", 212.0, 281.5, 2.2, 214.0, 278.2, 1.9],
@@ -74,6 +82,10 @@ func _run() -> void:
 		EnemySleep.wake_points = [from] as Array[Vector3]
 		cam.look_at_from_position(from, _at(z, v[4], v[5], v[6]))
 		cam.current = true
+		if v[0] == "lore_ledger" and "read" in args:
+			var note: Node3D = get_tree().current_scene.get_node(^"Lore").notes["Ledger"]
+			p.global_position = note.global_position + Vector3(-1.2, -0.8, 1.2)
+			note.interact(p)
 		await _secs(2.5)
 		await _shot(out.path_join(String(v[0]) + ".png"))
 	if "old" in args:  # without the keepers and the bell-ringer, to compare

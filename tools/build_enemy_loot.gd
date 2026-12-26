@@ -106,6 +106,7 @@ func _enemies() -> Dictionary:
 		"enemy_wh_witchfinder": [H, ELITE, {"main_hand": "steel_sword", "chest": "leather_body", "hands": "mail_gauntlets", "feet": "leather_boots"}, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food, []],
 		"enemy_vale_raider": [H, ORD, _with(BANDIT, {"main_hand": "woodcutters_axe", "off_hand": "iron_shield"}), dark_mats, dark_food, []],
 		# --- Blackthorn Vale's coven ---
+		"enemy_vale_brother": [H, ELITE, {"main_hand": "iron_mace", "feet": "leather_boots"}, [["frayed_rope", 1.0, 1, 1], ["candle_stub", 0.6, 1, 3]], mystic_food, []],
 		"enemy_vale_mother": [H, ELITE, {"main_hand": "knotted_staff"}, mire_mats + [["ash_salts", 0.6, 1, 2]], mire_food, []],
 		"enemy_vale_witch": [H, ORD, {"main_hand": "wooden_staff"}, mire_mats + [["ash_salts", 0.35, 1, 1]], mire_food, []],
 		"enemy_vale_drowned": [H, ORD, {"main_hand": "iron_dagger"}, mire_mats, mire_food, [], {"coins_chance": 0.2}],

@@ -93,7 +93,9 @@ const POSTS := [
 	{"node": "RidgeHandler", "who": "wh_handler", "at": Vector2(80, 319), "look": Vector2(80, 305), "post": "watch"},
 	{"node": "RidgeHounds", "who": "wh_hound", "count": Vector2(2, 2), "at": Vector2(83, 316), "look": Vector2(84, 304), "post": "watch"},
 	# The Forgotten Monastery: raiders come for whatever the monks left.
-	{"node": "MonkRaiders", "who": "vale_raider", "count": Vector2(2, 3), "at": Vector2(300.5, 105), "look": Vector2(306, 100)},
+	# At night the bell tower's last monk walks at its foot (vale_lore.gd rings the bell).
+	{"node": "LastBrother", "who": "vale_brother", "at": Vector2(289.5, 95.2), "look": Vector2(290, 86), "night": true},
+	{"node": "MonkRaiders", "who": "vale_raider", "count": Vector2(2, 3), "at": Vector2(299.2, 105), "look": Vector2(303, 105)},
 	# Blackthorn Abbey: the hunters on its walls and in its forecourt.
 	{"node": "AbbeyGate", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(225.5, 248.5), "look": Vector2(222, 238), "post": "watch"},
 	{"node": "AbbeyYard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(206, 256), "look": Vector2(204, 244), "post": "watch"},
@@ -105,7 +107,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	pass
+	DayNight.night = 0.0
 
 
 func _is_test() -> bool:
@@ -193,6 +195,7 @@ func _add_enemies(enemies: Node3D) -> void:
 			table.weights = PackedFloat32Array([d.chance, 1.0 - d.chance])
 		sp.table = table
 		sp.radius = 2.0
+		sp.night_only = d.get("night", false)
 		sp.post = d.get("post", "auto")
 		var up: float = d.get("up", 0.0)
 		if up > 0.0 or d.has("lift"):  # "lift": on a built floor, a little above the land
@@ -205,6 +208,13 @@ func _add_enemies(enemies: Node3D) -> void:
 			route.append(sp.global_transform.affine_inverse() * _world(q, 0.05))
 		sp.patrol = route
 	_add_arena()
+	_lore = LORE_SCRIPT.new()
+	_lore.name = "Lore"
+	_lore.set(&"place", _world)
+	_lore.set(&"enemies", enemies)
+	add_child(_lore)
+	_lore.call(&"build")
+	_follow_time()
 	var director := SpawnDirector.new()
 	director.name = "SpawnDirector"
 	director.enemies_root = enemies
@@ -213,6 +223,37 @@ func _add_enemies(enemies: Node3D) -> void:
 	var sleep := EnemySleep.new()
 	sleep.name = "EnemySleep"
 	add_child(sleep)
+
+
+## The valley's own time of day (witch_hunter_weather.gd) is what the rest of the game reads as night:
+## hunters on watch hold up torches, the ridge camp sleeps by its fire, the coven hits harder. The other
+## zones' night also halves how far enemies see; not here: these men hunt in the dark.
+func _follow_time() -> void:
+	var sky := get_node_or_null(^"Weather")
+	var name_: String = String(sky.get(&"time_name")) if sky else "night"
+	var night: float = {"night": 1.0, "dusk": 0.5}.get(name_, 0.0)
+	if is_equal_approx(night, DayNight.night):
+		return
+	DayNight.night = night
+	var director := get_node_or_null(^"SpawnDirector") as SpawnDirector
+	if director == null or not multiplayer.is_server():
+		return
+	for sp: SpawnPoint in get_node(^"EnemyPosts").get_children():
+		if not sp.night_only:
+			continue
+		sp.spawned = sp.spawned.filter(func(e) -> bool: return is_instance_valid(e) and not e.is_queued_for_deletion())
+		if night >= 0.5 and sp.spawned.is_empty():
+			director._spawn(sp, sp.table.scenes[0], 0, 1)
+		elif night < 0.5:
+			for e: Enemy in sp.spawned:
+				if not e.is_fighting():
+					e.queue_free()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _terrain:
+		_follow_time()
 
 
 ## The Abbey: the boss's room, the mist in its doorways, and the sealed undercroft.
@@ -243,6 +284,8 @@ func _add_arena() -> void:
 	seal.global_position = _world(UNDERCROFT, 0.2)
 
 
+const LORE_SCRIPT := preload("res://levels/witch_hunter/vale_lore.gd")
+var _lore: Node3D
 var _terrain: ZoneTerrain
 
 

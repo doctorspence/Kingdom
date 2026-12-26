@@ -76,5 +76,6 @@ attacks = Array[ExtResource("1_ss7bj")]([SubResource("Resource_vb3yb"), SubResou
 body_tint = Color(0.34, 0.38, 0.28, 1)
 scale = 1.05
 weapon_scene = ExtResource("4_ae60k")
+night_damage_mult = 1.15
 keep_distance = 9.0
 call_family = &"coven"

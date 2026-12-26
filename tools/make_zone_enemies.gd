@@ -189,11 +189,11 @@ func _vale() -> void:
 	})
 	# ---- round 3: the coven and what it woke ----
 	_enemy("vale_witch", ED + "enemy_mire_witch.tres", EN + "mire_witch.tscn", {
-		"display_name": "Mire Witch", "max_health": 300.0, "level": 17, "armor": 18.0, "xp": 460,
+		"display_name": "Mire Witch", "max_health": 300.0, "night_damage_mult": 1.15, "level": 17, "armor": 18.0, "xp": 460,
 		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
 	})
 	_enemy("vale_drowned", ED + "enemy_drowned.tres", EN + "drowned.tscn", {
-		"display_name": "Drowned", "max_health": 360.0, "level": 16, "armor": 20.0, "xp": 360,
+		"display_name": "Drowned", "max_health": 360.0, "night_damage_mult": 1.15, "level": 16, "armor": 20.0, "xp": 360,
 		"loot": "loot_vale", "dmg": 1.3, "call_family": &"coven",
 	})
 	_enemy("vale_hound", ED + "enemy_mire_hound.tres", EN + "mire_hound.tscn", {
@@ -241,6 +241,17 @@ func _vale() -> void:
 		"block_chance": 0.0, "walk_speed": 1.5, "run_speed": 4.4, "perception": 1.3,
 		"visual": look, "outfit_scene": wh + "WH_finder.scn", "weapon": W + "Swords/steel_sword.scn",
 	}, _witchfinder_moves)
+	# ---- round 6: the monastery's last monk (night only), slow and heavy ----
+	_enemy("vale_brother", ED + "enemy_wk_bellringer.tres", EN + "wk_bellringer.tscn", {
+		"display_name": "The Last Brother", "max_health": 2000.0, "level": 18, "armor": 25.0, "xp": 3600,
+		"loot": "loot_vale_named", "poise": 220.0, "scale": 1.22, "dmg": 2.5, "anim_speed": 0.85, "caller": false,
+		"walk_speed": 1.0, "run_speed": 2.7, "perception": 1.0, "sight_range": 18.0, "named": true, "faction": &"none",
+		"visual": look, "outfit_scene": wh + "WH_brother.scn", "weapon": wh + "WH_clapper.scn",
+	}, func(d: EnemyData) -> void:
+		_headsman_charge(d)
+		var toll: AttackData = d.attacks[d.attacks.size() - 1]
+		toll.display_name = "The toll (parryable, slow and heavy)"
+		toll.fire_radius = 0.0)
 
 
 func _factions(zealot: String) -> void:
@@ -523,7 +534,7 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 	for key in ["display_name", "max_health", "level", "armor", "xp", "poise", "scale", "block_chance",
 			"combo_chance", "delay_chance", "guard_after_hits", "counter_chance", "walk_speed", "run_speed", "caller",
 			"call_range", "call_family", "perception", "sight_range", "hearing_range", "calm_style",
-			"named", "faction", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
+			"named", "faction", "night_damage_mult", "keep_distance", "ambush_range", "body_tint", "attack_cooldown_min", "attack_cooldown_max"]:
 		if o.has(key):
 			d.set(key, o[key])
 	if o.has("loot"):

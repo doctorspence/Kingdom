@@ -105,6 +105,10 @@ static func build(kind: String, mats: Dictionary) -> Node3D:
 			_coven_mother(m)
 		"finder":
 			_witchfinder(m)
+		"brother":
+			_last_brother(m)
+		"captive":
+			_captive(m)
 		_:
 			_helm_hunter(m)
 	return _scene("WH_" + kind, m, true)
@@ -1136,6 +1140,95 @@ static func _inquisitor(m) -> void:
 
 
 ## One antler: a curved beam with tines, r = thickness at the root.
+## A deep monk's cowl: a pointed hood standing well forward of the face, falling onto the shoulders.
+static func _cowl(m, c: Color) -> void:
+	m.set_skin_fn(func(p: Vector3) -> Array:
+		var up := smoothstep(1.50, 1.62, p.y)
+		return _w({"Head": up, "neck_01": (1.0 - up) * 0.4, "spine_03": (1.0 - up) * 0.6}))
+	# [y, half width, how far the edge stands forward, depth behind]: from the shoulders up to the crown
+	var hoops := [[1.500, 0.190, 0.110, 0.170], [1.545, 0.150, 0.128, 0.150], [1.600, 0.128, 0.150, 0.146], [1.660, 0.124, 0.168, 0.150],
+			[1.720, 0.122, 0.180, 0.154], [1.780, 0.114, 0.186, 0.152], [1.830, 0.094, 0.186, 0.140], [1.868, 0.062, 0.180, 0.116], [1.886, 0.024, 0.172, 0.088], [1.894, 0.0, 0.166, 0.080]]
+	for layer in 2:  # the cloth, then its lining a little inside, near black
+		var rings := []
+		for h: Array in hoops:
+			var ring := PackedVector3Array()
+			for i in 25:
+				var u := i / 24.0 * 2.0 - 1.0  # -1 the right edge, 0 behind the head, 1 the left edge
+				var a := absf(u)
+				var side := signf(u) * float(h[1]) * minf(1.0, sin(minf(a * 1.45, 1.0) * PI * 0.5)) * lerpf(1.0, 0.80 if float(h[0]) < 1.85 else 0.0, smoothstep(0.75, 1.0, a))
+				var z := lerpf(-float(h[3]), float(h[2]), smoothstep(0.12, 1.0, a))
+				var f := 0.004 * sin(u * 15.0 + float(h[0]) * 30.0)
+				var k := 1.0 if layer == 0 else 0.93
+				ring.append(Vector3((side + f) * k, float(h[0]) - 0.010 * layer, z * (1.0 if a > 0.9 else k) + f))
+			rings.append(ring)
+		if layer == 1:
+			rings.reverse()  # faces inward
+		m.loft(m.tint(CL, c if layer == 0 else c * 0.22), rings, false, false, false)
+		if layer == 0:
+			var lip := []
+			var rr := []
+			for k in rings.size():
+				lip.append(rings[k][24])
+				rr.append(0.011)
+			for k in range(rings.size() - 1, -1, -1):
+				lip.append(rings[k][0])
+				rr.append(0.011)
+			m.tube(m.tint(CL, c * 1.1), lip, rr, 6, true)
+
+
+## The Last Brother: a monk's brown habit gone to rags, a deep hood with bandage where the face was, a rope
+## belt with a torn length of bell rope, and grave earth up to the knees.
+static func _last_brother(m) -> void:
+	var brown := Color(0.205, 0.160, 0.120)
+	var linen := Color(0.46, 0.41, 0.32)
+	_face(m)
+	m.set_skin_fn(func(_p: Vector3) -> Array: return _w({"Head": 1.0}))
+	for k in 8:  # the wrappings, brow to chin, a slit left for the eyes
+		var y: float = [1.560, 1.583, 1.606, 1.629, 1.655, 1.718, 1.742, 1.766][k]
+		_coil(m, CL, linen * (0.62 + 0.05 * (k % 3)), y, 0.083, 0.106, 0.098, 0.0165, 0.004, 0.012 * (1.0 if k % 2 else -1.0), 26, 6, 0.12)
+	_cowl(m, brown * 0.8)
+	_legs(m, brown * 0.6, Color(0.115, 0.090, 0.072))
+	_robe(m, brown, 0.10, 0.06, _ragged(0.060, 5.0), 10.0)
+	m.set_skin_fn(_coat_w)  # the scapular, front and back, darker
+	for from: float in [PI * 0.5, -PI * 0.5]:
+		var rows := []
+		for k in 8:
+			var t := k / 7.0
+			rows.append(_coat_row(lerpf(1.12, 0.36, t), 0.014 + 0.026 * t + 0.045 * t * t, 0.0))
+		_drape(m, CL, brown * 0.55, rows, _ragged(0.050, 7.0 + from), {"seg": 16, "from": from - 0.40, "to": from + 0.40, "folds": 4.0, "edge": brown * 0.35})
+	m.set_skin_fn(_torso_w)
+	var rope := Color(0.40, 0.33, 0.22)
+	for k in 3:
+		_coil(m, CL, rope * (0.9 + 0.08 * k), 1.125 - 0.026 * k, 0.192, 0.188, 0.172, 0.0135, 0.010, 0.004, 28, 6, 0.07)
+	m.set_skin_fn(func(p: Vector3) -> Array: return WK._skirt_w(p, 0.0))
+	for s: float in [1.0, -1.0]:
+		var top := _coat_point(1.08, PI * 0.5 + 0.55 + 0.10 * s, 0.030)
+		m.tube(m.tint(CL, rope), [top, top + Vector3(-0.012, -0.25, 0.022), top + Vector3(-0.030 * s, -0.50 - 0.09 * s, 0.040)], [0.0135, 0.0130, 0.019], 6, true, true, true)
+	_belt_bones(m, -1.0)
+	_irons(m, PI - 0.4, 1.09)
+	_sleeves(m, CL, brown * 0.6, 0.003)
+	_wide_sleeves(m, brown * 0.92, 0.120)
+	m.tint(LE, Color(0.15, 0.115, 0.09))
+	m.tint(ST, IRON * 0.5)
+	_knight_part(WK.gauntlets, m, LE)
+	m.hang_fn(_cape_w)
+	_drape(m, CL, brown * 0.72, [[1.575, 0.116, 0.116, 0.128, 0.0, 0.0], [1.550, 0.165, 0.142, 0.154, 0.001, 0.0], [1.516, 0.220, 0.160, 0.172, 0.003, 0.0], [1.476, 0.266, 0.174, 0.188, 0.005, 0.0],
+			[1.430, 0.296, 0.184, 0.200, 0.008, 0.0], [1.375, 0.312, 0.191, 0.209, 0.012, 0.0], [1.310, 0.322, 0.196, 0.216, 0.016, 0.0]], _ragged(0.030, 9.0), {"seg": 60, "folds": 8.0, "edge": brown * 0.45})
+
+
+## One of the villagers in the cages: sackcloth and a rag hood, nothing else left to them.
+static func _captive(m) -> void:
+	var sack := Color(0.37, 0.33, 0.265)
+	_face(m)
+	_scarf(m, sack * 0.7)
+	_hood(m, sack * 0.62)
+	_legs(m, sack * 0.55, Color(0.20, 0.16, 0.125))
+	_robe(m, sack, 0.42, 0.10, _ragged(0.050, 4.0), 8.0)
+	m.set_skin_fn(_torso_w)
+	_coil(m, CL, sack * 0.6, 1.11, 0.190, 0.186, 0.170, 0.012, 0.010, 0.004, 28, 6, 0.05)
+	_sleeves(m, CL, sack * 0.85, 0.004)
+
+
 static func _antler(m, s: float, root: Vector3, c: Color) -> void:
 	var beam := [root, root + Vector3(0.075 * s, 0.085, -0.045), root + Vector3(0.170 * s, 0.185, -0.055), root + Vector3(0.215 * s, 0.315, -0.010), root + Vector3(0.190 * s, 0.440, 0.055)]
 	m.tube(m.tint(LE, c), beam, [0.021, 0.018, 0.015, 0.011, 0.003], 7, true, true, true)
@@ -1321,6 +1414,26 @@ static func _witchfinder(m) -> void:
 
 
 # ------------------------------------------------------------------ what they hold
+
+## A bell's clapper torn off its hinge: an iron shaft, an eye at the bottom, the ball at the top. Grip at the
+## origin, the head along +Y (like the maces).
+static func clapper(mats: Dictionary) -> Node3D:
+	var m = start(mats, false)
+	var c := IRON * 1.25
+	m.tube(m.tint(ST, c), [Vector3(0, -0.17, 0), Vector3(0, 0.10, 0), Vector3(0.004, 0.45, 0), Vector3(0, 0.70, 0)], [0.017, 0.018, 0.021, 0.027], 9, true, true, true)
+	var eye := []
+	var er := []
+	for j in 13:
+		var t := TAU * j / 12.0
+		eye.append(Vector3(cos(t) * 0.042, -0.205 + sin(t) * 0.042, 0))
+		er.append(0.012)
+	m.tube(m.tint(ST, c * 0.85), eye, er, 7, true)
+	for k in 6:
+		_coil(m, LE, WOOD * 0.9, -0.09 + 0.035 * k, 0.022, 0.022, 0.022, 0.009, 0.0, 0.004, 12, 5, 0.1)
+	m.lathe(m.tint(ST, c * 1.1), Transform3D(Basis.IDENTITY, Vector3(0, 0.78, 0)), [[0.026, -0.115], [0.062, -0.085], [0.092, -0.030], [0.096, 0.020], [0.076, 0.070], [0.046, 0.095], [0.036, 0.135], [0.0, 0.142]], 18, true, false)
+	m.lathe(m.tint(ST, c * 1.5), Transform3D(Basis.IDENTITY, Vector3(0, 0.78, 0)), [[0.0965, -0.022], [0.101, -0.004], [0.0975, 0.014]], 18, true, false)
+	return _scene("WH_clapper", m, false)
+
 
 ## An iron buckler: a dished plate, a heavy boss, scarred. Grip at the origin, face along -X.
 static func buckler(mats: Dictionary) -> Node3D:

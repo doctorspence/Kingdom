@@ -165,6 +165,13 @@ The companion concept image illustrates the intended emotional range: a lone adv
 - **The Witchfinder: built 2026-12-25 from the approved plan.** He stands in the Abbey church under the bell tower, over a
   chained and sealed way down before the high altar. All in black: the widest hat in the valley, a steel half-mask, a coat
   lined dark red, the chapter's cross on iron. His death breaks the seal. What is below stays **OPEN**.
+- **The Last Brother: built 2026-12-25 from the approved plan** (placeholder name). At night a hooded monk walks at the foot of the
+  Forgotten Monastery's bell tower with the bell's own clapper for a weapon, and the bell is heard down the valley though
+  nobody is on the rope. Whether he is alive is not decided (**OPEN**).
+- **Found lore: the wording is PROPOSED** (built 2026-12-25; the texts are in `levels/witch_hunter/vale_lore.gd`). Five accusations on
+  the town's board; villagers in cages by the Hunters' Hall; four unnamed fresh graves on Cemetery Hill, a wooden horse on
+  the smallest; the Old Keep's ledger of things seized and "put to use"; the hermit's note, which can be read either way;
+  steps under the monastery floor that somebody filled with rubble on purpose. None says who began it or what lies below.
 - **PROPOSED:** the monks kept something under the Abbey that was disturbed a generation ago; the hunters keep and use
   the relics they seize, at the Old Keep (this would show the White Knights' established hypocrisy, section 6).
 - **OPEN:** what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the Hollow's

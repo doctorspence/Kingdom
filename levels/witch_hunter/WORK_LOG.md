@@ -244,3 +244,15 @@ reference pictures (used for mood only; the designs are our own).
 - **Checks:** `vale_hunters_check` (now the whole boss fight), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
   `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS. Damage and health are a first guess: not
   playtested by hand, and the boss fight itself was not tested with a friend.
+
+## 2026-12-25: round 6, lore to find, and the night
+- **Six things to find** (`vale_lore.gd`): the town board (100.8, 171), two cages by the Hall (102.8, 188), four unmarked graves (176, 231), the
+  hermit's note (194, 108), the ledger in the round keep (320.4, 325.8), the filled steps in the cloister (302.9, 105.3). Interact opens
+  a panel, again or walking off closes it, each player sees only their own. The villagers can't be freed. Texts are PROPOSED lore.
+- **The Last Brother** (`enemy_vale_brother`, level 18, 2,000 health, slow and heavy): `WH_brother.scn` and `WH_clapper.scn`. Only at night
+  (`SpawnPoint.night_only`). The bell (`bell_toll.res`, made by `tools/make_bell_toll.gd`) tolls every 26-48 s while he walks.
+- **Night:** `witch_hunter_play.gd` passes the valley's time to `DayNight.night`. Enemies' sight is NOT halved here as in the other zones.
+  `EnemyData.night_damage_mult` is 1.15 for Mire Witches and Drowned. The valley has no clock: it is always night unless F10 is used.
+- **Not built:** the signature rares (section 6 of the plan) wait for the loot "pouch" decision.
+- **Checks:** `vale_hunters_check` (now the lore and the night too), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
+  `vale_travel_check`, `zone_travel_check`, `combat_check`, 3-player `run_net_check.ps1` PASS (`combat_check` failed once on a busy computer, a player combo, then passed 4 of 4). Not playtested by hand.

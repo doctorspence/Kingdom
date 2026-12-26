@@ -870,7 +870,8 @@ func make_hit(attack_index: int) -> HitInfo:
 	hit.attacker = self
 	hit.attack = a
 	hit.origin = global_position
-	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt")
+	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt") \
+			* lerpf(1.0, data.night_damage_mult, DayNight.night)
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
 	hit.status = a.status

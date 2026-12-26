@@ -31,7 +31,7 @@ func _run() -> void:
 		if only.is_empty() or "materials" in only:
 			ResourceSaver.save(Outfits.make_mat(n), path)
 		mats[n] = load(path)
-	for what: String in ["hat", "helm", "keeper", "handler", "scholar", "inquisitor", "mother", "finder", "buckler", "crossbow"]:
+	for what: String in ["hat", "helm", "keeper", "handler", "scholar", "inquisitor", "mother", "finder", "brother", "captive", "buckler", "crossbow", "clapper"]:
 		if not only.is_empty() and not what in only:
 			continue
 		var root: Node3D
@@ -40,6 +40,8 @@ func _run() -> void:
 				root = Outfits.buckler(mats)
 			"crossbow":
 				root = Outfits.crossbow(mats)
+			"clapper":
+				root = Outfits.clapper(mats)
 			_:
 				root = Outfits.build(what, mats)
 		_save(root)

@@ -152,7 +152,7 @@ Today's rule is "enemies drop only what they carry" (`LOOT_PLAN.md`). The 17 Dec
 3. **DONE 2026-12-25 (WORK_LOG.md), with the Pyre-keepers, Bell-ringer, Handler and hounds.** **The coven:** Mire Witches, Drowned, hounds, the Bog Brute in the Mire and the Blackwood.
 4. **DONE 2026-12-25 (WORK_LOG.md), except the Executioner: his look waits for the owner's pick of eight concepts.** **Rares and named:** Inquisitor, Templar, Executioner, Coven Mother, the Old Keep.
 5. **DONE 2026-12-25 (WORK_LOG.md).** **The Witchfinder** (needs his own model) and the sealed undercroft door.
-6. **Lore dressing and items** from sections 5 and 6, then night behaviour.
+6. **DONE 2026-12-25 (WORK_LOG.md), except the signature rares: they wait for the owner's "pouch" decision (section 6).** **Lore dressing and items** from sections 5 and 6, then night behaviour.
 
 Each round: walk tests, enemy checks, 3-player network check, screenshots.
 

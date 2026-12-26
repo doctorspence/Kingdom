@@ -59,6 +59,10 @@ func _run() -> void:
 			await _mother_test(p, points["CovenMother"])
 			await _fight_test(p, points["MarshRoad"], scene)
 		return _end()
+	if "lore" in OS.get_cmdline_user_args():
+		await _lore_test(p, scene)
+		await _night_test(p, points["LastBrother"], scene)
+		return _end()
 	if "finder" in OS.get_cmdline_user_args():
 		await _finder_test(p, points["Witchfinder"], scene)
 		return _end()
@@ -75,6 +79,8 @@ func _run() -> void:
 	await _patrol_test(p, points["TownPatrol"])
 	await _mother_test(p, points["CovenMother"])
 	await _finder_test(p, points["Witchfinder"], scene)
+	await _lore_test(p, scene)
+	await _night_test(p, points["LastBrother"], scene)
 	_end()
 
 
@@ -260,6 +266,83 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	scene.get_node(^"SpawnDirector").on_rest()
 	await _secs(1.5)
 	_ok(sp.spawned.filter(func(x) -> bool: return is_instance_valid(x)).size() == 1 and way_down.is_open(), "he is back after a rest; the way down stays open")
+
+
+## Every found thing can be reached on foot, reads when you press interact, and closes when you walk off.
+func _lore_test(p: Player, scene: Node) -> void:
+	var lore := scene.get_node(^"Lore")
+	_ok(lore.notes.size() == 6, "6 things to find")
+	for n: Node3D in lore.notes.values():
+		var stood := false
+		for i in 16:
+			var a := TAU * i / 16.0
+			var at: Vector3 = n.global_position + Vector3(cos(a), 0, sin(a)) * 1.5
+			var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.6, 0), at - Vector3(0, 3.5, 0), 1)
+			var hit: Dictionary = n.get_world_3d().direct_space_state.intersect_ray(q)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.7:
+				continue
+			var c := CapsuleShape3D.new()
+			c.radius = 0.3
+			c.height = 1.4
+			var sq := PhysicsShapeQueryParameters3D.new()
+			sq.shape = c
+			sq.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3(0, 1.1, 0))
+			sq.collision_mask = 1
+			if not n.get_world_3d().direct_space_state.intersect_shape(sq, 1).is_empty():
+				continue
+			_stand(p, hit.position + Vector3(0, 0.05, 0))
+			await _secs(0.4)
+			if p.nearest_interactable() == n:
+				stood = true
+				break
+		_ok(stood, "%s: you can stand by it and it is what you'd use" % n.name)
+		n.interact(p)
+		_ok(n.is_open() and n.text.length() > 40, "%s opens" % n.name)
+		_stand(p, p.global_position + Vector3(0, 6.0, 0))
+		await _secs(0.2)
+		_ok(not n.is_open(), "%s closes when you leave" % n.name)
+	await _go_away(p)
+
+
+## Night: torches, the ridge camp asleep, the Last Brother and his bell. By day he is gone.
+func _night_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
+	var sky := scene.get_node(^"Weather")
+	var lore := scene.get_node(^"Lore")
+	_ok(DayNight.night > 0.9, "the valley's night counts as night")
+	_ok(is_equal_approx(Enemy.sight_mult, 1.0), "the hunters see as far as before in the dark")
+	_ok(sp.spawned.size() == 1 and lore.bell_should_ring(), "the Last Brother walks and the bell rings")
+	var witch: Enemy = null
+	for e: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if e.data.id == &"enemy_vale_witch":
+			witch = e
+	var dark := witch.make_hit(0).damage
+	sky.set_time("day")
+	await _secs(1.0)
+	_ok(DayNight.night < 0.1, "day comes")
+	_ok(not sp.spawned.any(func(x) -> bool: return is_instance_valid(x)) and not lore.bell_should_ring(), "by day he is gone and the bell is still")
+	_ok(is_equal_approx(dark, witch.make_hit(0).damage * 1.15), "the coven hits 15% harder at night")
+	scene.get_node(^"SpawnDirector").on_rest()
+	await _secs(1.0)
+	_ok(sp.spawned.is_empty(), "a rest by day doesn't bring him")
+	sky.set_time("night")
+	await _secs(1.0)
+	_ok(sp.spawned.size() == 1, "he is back when night falls")
+	await _fight_named(p, sp.spawned[0])
+
+
+## A named enemy notices the player in front of him and swings.
+func _fight_named(p: Player, e: Enemy) -> void:
+	_stand(p, e.global_position + e.model.forward() * 5.0 + Vector3(0, 0.3, 0))
+	var swung := false
+	var until := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < until and not swung:
+		await get_tree().physics_frame
+		_heal(p)
+		swung = e.state == Enemy.State.ATTACK
+	if not swung:
+		print("    state %s, %.1f m off, %.1f m up, player health %.0f" % [Enemy.State.keys()[e.state], e.global_position.distance_to(p.global_position), p.global_position.y - e.global_position.y, p.health])
+	_ok(swung, "%s fights" % e.data.display_name)
+	await _go_away(p)
 
 
 func _stand(p: Player, at: Vector3) -> void:
