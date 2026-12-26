@@ -7,7 +7,7 @@ extends Node3D
 ## GROUPS : [centre_x, centre_z, turn_deg, [ITEM, ...]]   ITEM = [asset, x, z, turn_deg, lift, opts]
 ##   asset: "outpost:folder/ID_name", "props:folder/ID_name", "hideout:folder/name", "nature:id" or res://...
 ##   opts : solid (default false: collision removed), tilt (Vector3 degrees, local, after the turn),
-##          scale (float), shadow (bool; default on only if taller than 2.5 m, or solid and taller than 1 m), settle (default true for
+##          align (bool: lies with the slope of the ground), scale (float), shadow (bool; default on only if taller than 2.5 m, or solid and taller than 1 m), settle (default true for
 ##          tilted items: rest the lowest point on the ground, lift then means sink if negative).
 ## DEBRIS : ["disc", source, cx, cz, radius, count, seed, scale_min, scale_max, sink, opts]
 ##          ["line", source, which, off_min, off_max, per_100m, seed, scale_min, scale_max, sink, z_min, z_max]
@@ -33,6 +33,7 @@ extends Node3D
 const KeepOut := preload("res://levels/tithelands/overhaul/keep_out.gd")
 const Ribbons := preload("res://levels/tithelands/overhaul/ground_ribbons.gd")
 const FenceRun := preload("res://levels/tithelands/overhaul/fence_run.gd")
+const Land := preload("res://levels/tithelands/tithelands_land.gd")
 const DATA := [
 	preload("res://levels/tithelands/overhaul/dressing_spawn.gd"),
 	preload("res://levels/tithelands/overhaul/dressing_village.gd"),
@@ -194,6 +195,9 @@ func _place_group(g: Array) -> void:
 		var yaw := deg_to_rad(float(it[3]) + turn)
 		var tilt: Vector3 = opts.get("tilt", Vector3.ZERO)
 		var basis := Basis(Vector3.UP, yaw) * Basis.from_euler(tilt * (PI / 180.0))
+		if opts.get("align", false):
+			var up := Vector3(terrain.height_at(p.x - 1.0, p.y) - terrain.height_at(p.x + 1.0, p.y), 2.0, terrain.height_at(p.x, p.y - 1.0) - terrain.height_at(p.x, p.y + 1.0))
+			basis = Basis(Quaternion(Vector3.UP, up.normalized())) * basis
 		var sc: float = opts.get("scale", 1.0)
 		basis = basis.scaled(Vector3.ONE * sc)
 		var lift: float = it[4]
@@ -497,6 +501,9 @@ func _debris_ok(x: float, z: float, size: float, tall: float, y: float) -> bool:
 	var h2 := terrain.height_at(x, z + 1.0)
 	if absf(h1 - y) + absf(h2 - y) > 0.8:
 		return false
+	for hay: Vector3 in Land.HAY_CLEAR:
+		if Vector2(x - hay.x, z - hay.y).length() < hay.z + size * 0.5:
+			return false
 	var box := AABB(Vector3(x - size * 0.5, y, z - size * 0.5), Vector3(size, tall, size))
 	return KeepOut.check(get_parent(), terrain, Vector3(x, y, z), box, false, "").is_empty()
 

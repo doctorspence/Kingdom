@@ -12,6 +12,8 @@ var noise: FastNoiseLite
 
 ## The White Knights Outpost: its pads, yards, road and moat are added in _init().
 const OL := preload("res://levels/tithelands/outpost_layout.gd")
+## The hay standing in the village (overhaul/dressing_village.gd): (x, z, radius). No bush or weed grows into it.
+const HAY_CLEAR: Array[Vector3] = [Vector3(22.0, 86.0, 1.8), Vector3(19.2, 88.0, 1.5), Vector3(19.8, 84.0, 1.5), Vector3(25.6, 89.2, 1.4)]
 
 # ---- the river: points west to east; each point has a half width, a depth,
 # a water level and how wide its banks slope (small = steep gorge banks).
@@ -811,6 +813,8 @@ func _init() -> void:
 	keep_clear.append(Vector3(-150.0, -86.0, 4.0))  # the quarry ladder
 	for lt: Array in landmark_trees:
 		keep_clear.append(Vector3(lt[1], lt[2], 6.0 if String(lt[0]).begins_with("oak_anc") else 3.5))
+	for hay: Vector3 in HAY_CLEAR:
+		keep_clear.append(Vector3(hay.x, hay.y, hay.z + 1.6))  # 1.6: the spread of a big bush
 
 
 ## Round 3 T1 (env-A): low relief on the green, verges and field edges, baked into the height grid by

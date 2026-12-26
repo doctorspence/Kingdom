@@ -6,6 +6,8 @@ extends SceneTree
 ##   3. Bake every asset to <folder>/<ID_name>.scn and the shared materials to materials/*.tres:
 ##        Godot_console --headless --path . --script res://tools/export_outpost.gd
 ## Step 3 alone is enough after changing a builder; steps 1-2 only after changing painter.gd.
+## Names after "--" limit the work: texture names after "textures", or asset ID starts (ST04 ST05) for a
+## bake of only those (materials that already have a file are shared as they are, not saved again).
 
 const Painter := preload("res://assets/outpost/materials/painter.gd")
 const Kit := preload("res://assets/outpost/materials/outpost_kit.gd")
@@ -58,7 +60,7 @@ func _run() -> void:
 	if args.size() > 0 and args[0] == "textures":
 		_textures(args.slice(1))
 	else:
-		_bake()
+		_bake(args)
 	quit()
 
 
@@ -97,8 +99,10 @@ func _save_scene(root: Node, path: String) -> int:
 	return ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)
 
 
-func _bake() -> void:
+func _bake(only: Array) -> void:
 	var entries := Catalog.entries()
+	if not only.is_empty():
+		entries = entries.filter(func(e: Array) -> bool: return only.any(func(id: String) -> bool: return String(e[1]).begins_with(id)))
 	# 1. Build everything once so every shared material exists, then save the materials.
 	var built: Array = []
 	for e in entries:
@@ -107,6 +111,9 @@ func _bake() -> void:
 	for key: String in Kit._cache.keys():
 		var mat = Kit._cache[key]
 		if mat is Material:
+			if not only.is_empty() and FileAccess.file_exists(BASE + "materials/%s.tres" % key) and not key.begins_with("hay"):
+				mat.take_over_path(BASE + "materials/%s.tres" % key)
+				continue
 			var err := ResourceSaver.save(mat, BASE + "materials/%s.tres" % key, ResourceSaver.FLAG_CHANGE_PATH)
 			if err == OK:
 				# The baked pieces then point at this file instead of each keeping a copy of its own.

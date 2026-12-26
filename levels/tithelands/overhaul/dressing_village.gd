@@ -44,10 +44,10 @@ static func groups() -> Array:
 	items.append([CR + "CR12_cart_wheels", 17.0, 66.8, 65.0, 0.0, {"tilt": Vector3(0.0, 0.0, 78.0)}])
 	# (the split-rail fence is in fences() below)
 	# ---- Big readable pieces along the north road: hay at the east milestone, a woodstore and a stranded wain on the west.
-	items.append([ST + "ST04_rectangular_hay_bales", 15.5, 88.5, 20.0, 0.0, {"scale": 1.5}])
-	items.append([ST + "ST04_rectangular_hay_bales", 18.2, 90.3, -35.0, 0.0, {"scale": 1.5}])
-	items.append([ST + "ST04_rectangular_hay_bales", 16.6, 89.2, 8.0, 1.5, {"scale": 1.4}])
-	items.append([ST + "ST05_loose_hay_piles", 13.6, 91.6, 80.0, 0.0, {"scale": 1.5}])
+	# (hay stands on the level ground east of the slope; its spots are also in tithelands_land.gd HAY_CLEAR so no bush grows into it)
+	items.append([ST + "ST26_hay_truss_stack", 22.0, 86.0, 20.0, -0.03, {"scale": 1.15, "align": true, "shadow": true}])
+	items.append([ST + "ST04_rectangular_hay_bales", 19.2, 88.0, -35.0, -0.03, {"scale": 1.1, "align": true, "shadow": true}])
+	items.append([ST + "ST05_loose_hay_piles", 19.8, 84.0, 80.0, -0.03, {"scale": 1.3, "align": true}])
 	items.append([BS + "BS13_firewood_stack", -12.4, 83.6, 95.0, 0.0, {"scale": 2.2, "solid": true}])
 	items.append([BS + "BS13_firewood_stack", -12.1, 80.6, 85.0, 0.0, {"scale": 1.8}])
 	items.append([CR + "CR08_cut_logs", -14.6, 86.4, 60.0, 0.0, {"scale": 1.0}])
@@ -64,7 +64,7 @@ static func groups() -> Array:
 	items.append(["outpost:market/MK08_grain_sacks", -29.0, 90.4, 20.0, 0.0])
 	items.append(["outpost:inn/IN13_firewood_basket", -31.0, 91.4, -15.0, 0.0])
 	# Smithy cottage (VillageE): hay for the horses it shoes, the farrier's box.
-	items.append([ST + "ST04_rectangular_hay_bales", 24.4, 91.2, 40.0, 0.0])
+	items.append([ST + "ST04_rectangular_hay_bales", 25.6, 89.2, 40.0, -0.03, {"align": true, "shadow": true}])
 	# Harvest cottage (VillageS): a woodpile against its back wall and a trough.
 	items.append([BS + "BS13_firewood_stack", -24.6, 127.6, 37.0, 0.0, {"scale": 1.4}])
 	items.append([ST + "ST07_wooden_feeding_trough", -23.0, 119.2, 30.0, 0.0])
@@ -168,7 +168,7 @@ static func decals() -> Array:
 		# woodpile chips and trodden grass under the north-road woodstore
 		["path_wear", -12.4, 82.4, 90.0, 4.0, 3.0], ["leaf_litter", -14.0, 85.0, 20.0, 3.0, 2.4],
 		# hay trodden at the east bales
-		["path_wear", 16.2, 90.0, 20.0, 4.0, 3.0],
+		["path_wear", 21.4, 86.4, 20.0, 4.0, 3.0],
 		# the burned hamlet
 		["scorch", -84.0, 48.0, 0.0, 3.0, 3.0], ["scorch", -82.6, 67.8, 30.0, 3.0, 2.6], ["scorch", -57.4, 66.0, 70.0, 3.0, 2.6],
 		# moss on the collapsed wall
