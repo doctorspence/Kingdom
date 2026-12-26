@@ -11,7 +11,7 @@ extends Node3D
 
 @export var terrain: SculptedTerrain
 ## Pieces on a square metre close to you.
-@export var blades := 340
+@export var blades := 680
 @export var leaves := 34
 @export var stones := 9
 @export var seed_value := 11

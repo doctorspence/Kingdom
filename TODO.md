@@ -219,7 +219,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Chapel and barrow built; mill race, sluice gate and tailrace cut; terrain bake cached on disk
 - [x] Round 7, the opening view (2026-12-25): the castle clear on the skyline from the start, clearer daytime air, stone shrines with a living flame, pale far smoke, boots no longer sunk in the road, no silver leaves at dusk (`docs/tithelands_overhaul/STATUS.md`)
 - [x] Round 7b, the ground up close (2026-12-25): filler grass, fallen leaves, small stones, a browner stony road with two wheel tracks (`docs/tithelands_overhaul/STATUS.md`)
-- [ ] 🧪 Walk the first zone by day and at night: is the filler grass thick enough, too thick, or about right?
+- [x] Filler grass twice as thick (2026-12-26, owner picked it from pictures: `docs/tithelands_overhaul/shots/filler_grass_thickness.jpg`)
+- [ ] 🧪 Run through the first zone by day and at night: does the thicker grass look right in motion, and does the game stay smooth?
 - [ ] 🧪 Start a new game and look north: can you see the castle, does it pull you toward it, and is it too big, too small or too dark? Look at it again at night and in rain
 - [ ] Later: a walkable Highcrown (needs the zone extended north), LODs for distant trees
 
