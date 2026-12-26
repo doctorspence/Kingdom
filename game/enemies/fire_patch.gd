@@ -7,7 +7,7 @@ const TICK := 0.5
 
 var radius := 3.0
 var time := 8.0
-var damage := 7.0
+var damage := 12.0
 
 var _age := 0.0
 var _tick := 0.0

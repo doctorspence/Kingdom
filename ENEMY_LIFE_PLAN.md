@@ -187,6 +187,18 @@ Each stage is playable on its own and ends with the checks and pictures.
 - A kill by the other side always drops its loot and coins as usual, but the XP only goes to players who damaged it (none if nobody did). A Knight keeps after its rival even once that rival turns on a player, so it can finish it.
 - Warnings (`EnemyPost.alert_friends`) only go to the same side: a bandit that spots you no longer pulls nearby Knights onto you.
 
+**Fighting together, "dangerous but fair" (built 2026-12-25, owner's request: harder fights like Dark Souls, where a group needs thought):**
+All in `game/enemies/enemy_tactics.gd` (host only; `enemy.gd` asks it). Numbers are *(start)*, waiting for the owner's playtest. Bosses keep their scripted behaviour (their blows are still counted, so nobody else lands on top of them).
+- **Blows take turns.** Blows (swings and arrows) from two different enemies on one player land at least 0.45 s apart. At most 2 still swing at once. A swing that would clash waits, then goes.
+- **Every swing can be read.** No first blow lands sooner than 0.4 s after the swing starts, or 0.65 s if it starts from behind you (more than 100 degrees off the way you face). Quick swings (hound bites, the first cut of a bandit combo) have a slower start; the rest is as before.
+- **Your back.** With 3 or more on you, one that is waiting works round behind you.
+- **Openings.** Drinking a flask or having your guard broken near them: after a short reaction they come in (most of the time).
+- **Friends join.** A calm friend within 7 m of a fight, with a clear line, joins after 0.5-0.9 s (longer if sitting or asleep). It pulls nobody further. Friends farther off or behind a wall stay, so one can still be drawn out. The 10 m warning when they first notice you is unchanged.
+- **Archers** no longer take a place in the melee ring. With no clear shot they step to the side to find one, or come closer. Perched ones don't move.
+- **No free hits on the way home.** Struck while walking back (within its leash), it turns and fights.
+- Check: `tests/tactics_check.gd`.
+- Not covered: stamina exhaustion other than a broken guard (`Player.exhausted` isn't shared over the network).
+
 ## Questions for the owner (answered above, kept for the record)
 1. **Weapons while calm:** A (sword held low, quick) or B (sword on the belt or back and drawn when the fight starts, slower to build and the draw is faked)?
 2. **Sneaking:** is it OK that sitting, working or sleeping enemies take a moment to get up, so a careful player gets a free first hit? Should hitting an unaware enemy from behind do extra damage (a backstab), or just the free hit?

@@ -4,6 +4,8 @@ extends SceneTree
 ## setup stays right), then changes its name, numbers, look and moves. Run it again after
 ## changing anything below; it overwrites only the files it makes:
 ##   Godot_console --headless --path . --script res://tools/make_zone_enemies.gd
+## WARNING (2026-12-25): the damage numbers in this file are from before the Dark Souls
+## difficulty pass. Running it again would undo that pass for the enemies it makes.
 ## Output: data/enemies/enemy_<id>.tres, data/loot/loot_<zone>*.tres, game/enemies/<id>.tscn,
 ## game/enemies/torch_offhand.tscn. Looks (BD_<outfit>.scn) come from tools/build_bandit.gd.
 

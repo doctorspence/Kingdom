@@ -104,6 +104,14 @@ func _landed(r: Dictionary) -> void:
 	wait = r.wait
 
 
-## Armor reduction (DESIGN.md 5.12): armor ÷ (armor + 60 + 15 × attacker level), max 75%.
+## Armor against blows that land on a PLAYER (DESIGN.md 5.12): armor² ÷ (armor² + K²),
+## K = 35 + 3 × attacker level, capped at 55%. Armor matters, but a player always bleeds.
+static func player_armor_reduction(armor: float, attacker_level: int) -> float:
+	var a := maxf(armor, 0.0)
+	var k := 90.0 + 2.0 * attacker_level
+	return clampf(a / (a + k), 0.0, 0.6)
+
+
+## Armor reduction for blows that land on enemies (DESIGN.md 5.12): armor ÷ (armor + 60 + 15 × attacker level), max 75%.
 static func armor_reduction(armor: float, attacker_level: int) -> float:
 	return clampf(armor / (armor + 60.0 + 15.0 * attacker_level), 0.0, 0.75)

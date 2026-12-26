@@ -359,3 +359,10 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 - [ ] 🧪 Walk every area by day: is each one's job clear at a glance? Do the hammer, saw and axe stop as you come near? Is any sound too loud?
 - [ ] 🧪 Fight in the drill court, the stable lane and the orchard: enough room? Do guards get caught on anything?
 - [ ] Horses, pigs, hens and doves (a separate job: the game has no models for them)
+
+## Deadlier enemies and group AI (2026-12-25)
+
+- [x] Enemy damage raised in every area; group AI added
+- [ ] 🧪 Fight a bandit group at level 1-5 and a Mire group at level 12+: dangerous but fair?
+- [ ] 🧪 Can you still pull one enemy away from a camp?
+- [ ] Decide how tough the Vanguard should be

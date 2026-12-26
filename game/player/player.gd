@@ -581,7 +581,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	to_attacker.y = 0.0
 	var holding_line := effects.any("block_all")
 	var in_front := holding_line or rad_to_deg(model.forward().angle_to(to_attacker)) <= tuning.block_arc * 0.5
-	var damage := hit.damage * (1.0 - HitInfo.armor_reduction(stats.effective_armor() if stats else armor(), hit.attacker_level)) * effects.damage_taken_mult()
+	var damage := hit.damage * (1.0 - HitInfo.player_armor_reduction(stats.effective_armor() if stats else armor(), hit.attacker_level)) * effects.damage_taken_mult()
 	if (is_blocking or holding_line) and in_front and not hit.unblockable:
 		if hit.parryable and is_parrying():
 			# Deflects in a row ring higher each time: the rhythm you can hear.

@@ -12,7 +12,8 @@ extends RefCounted
 ## other out unseen.
 
 ## Blows between rival factions deal this share of their damage and balance damage.
-const RIVAL_DAMAGE := 0.25
+const RIVAL_DAMAGE := 0.11
+const RIVAL_STATUS := 0.25
 const RIVAL_POISE := 0.35
 ## Spots a rival this far away (metres), if it can see it.
 const SPOT_RANGE := 16.0
@@ -177,7 +178,7 @@ func strike(index: int) -> void:
 		var hit := enemy.make_hit(index)
 		hit.damage *= RIVAL_DAMAGE
 		hit.poise_damage *= RIVAL_POISE
-		hit.status_amount *= RIVAL_DAMAGE
+		hit.status_amount *= RIVAL_STATUS
 		hit.slow = 0.0
 		hit.trace(enemy.model, hit.attack, enemy._attack.t, e.model)
 		e.receive_hit(hit)
