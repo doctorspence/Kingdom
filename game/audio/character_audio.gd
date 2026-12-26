@@ -16,6 +16,7 @@ var voice := &"human"
 var model: CharacterModel
 var _step_clock := 0.0
 var _dead := false
+var timed_swing := false
 
 
 func _ready() -> void:
@@ -50,6 +51,8 @@ func _at() -> Vector3:
 
 
 func _on_anim(anim: StringName) -> void:
+	if timed_swing:
+		return
 	var name := String(anim)
 	# Calling for help: a boss roars (its second phase). Knights used to blow a horn, which
 	# sounded like a honk, so now they raise the alarm silently (the camp raid horn is separate).

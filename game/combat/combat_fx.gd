@@ -199,6 +199,23 @@ func make_whole(model: CharacterModel) -> void:
 
 # --- Sparks and glints --------------------------------------------------------
 
+var _dust: SphereMesh
+
+
+func dust(where: Vector3, force: float) -> void:
+	if _dust == null:
+		_dust = SphereMesh.new()
+		_dust.radius = 0.065
+		_dust.height = 0.09
+		_dust.radial_segments = 5
+		_dust.rings = 2
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.44, 0.36, 0.26, 0.22)
+		_dust.material = mat
+	_burst(where + Vector3.UP * 0.04, Vector3.UP, 9, _dust, 0.5, force, 0.32, Vector3.DOWN * 6.0)
+
+
 ## Metal sparks for blocks and parries.
 func sparks(where: Vector3, direction: Vector3, big := false, pitch := 1.0) -> void:
 	Audio.sfx(&"clang_parry" if big else &"clang_block", where, 0.0, pitch)

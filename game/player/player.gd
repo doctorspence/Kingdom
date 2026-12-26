@@ -141,6 +141,9 @@ var _combo_next := 0
 var _charge := 0.0
 var _charging := false
 var _strike_heading := Vector3.ZERO
+var _swing_cued := false
+var _pad_id := -1
+var last_damage_dealt := 0.0
 var _counter_left := 0.0
 var _counter_strike := false
 var _perfect_guard := false
@@ -294,6 +297,8 @@ func _ready() -> void:
 		explore_timer.timeout.connect(_explore)
 		add_child(explore_timer)
 		camera_rig.activate()
+		if DisplayServer.get_name() != "headless":
+			add_child(preload("res://game/combat/edge_trail.gd").new())
 		_face_spawn_direction()
 		if not multiplayer.is_server():
 			# Joined a friend's game: wait for the host to say where we start.
@@ -610,7 +615,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			_share_fx(2, chest + model.forward() * 0.4, to_attacker)
 			_offer_counter(hit, _clock - _block_started <= tuning.perfect_parry)
 			CombatFx.word(chest + Vector3.UP * 0.5, "Perfect!" if _perfect_guard else "Deflect!")
-			freeze(0.1)
+			_impact(to_attacker, 1.35 if _perfect_guard else 0.9)
+			freeze(0.115 if _perfect_guard else 0.1)
 			camera_rig.add_shake(0.25)
 			caster.on_blocked()
 			restore_stamina(tuning.deflect_stamina_gain)
@@ -627,6 +633,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		_spend_stamina(_block_hit_cost(hit, held), tuning.block_hit_regen_delay)
 		CombatFx.sparks(chest + model.forward() * 0.4, to_attacker)
 		_share_fx(1, chest + model.forward() * 0.4, to_attacker)
+		_impact(to_attacker, 0.58)
 		freeze(hit.hit_stop)
 		camera_rig.add_shake(0.2)
 		caster.on_blocked()
@@ -765,7 +772,16 @@ func take_damage(amount: float, ignore_iframes := false) -> void:
 
 ## Hit-stop: freeze in place for a moment on impact.
 func freeze(duration: float) -> void:
-	_hitstop = maxf(_hitstop, duration)
+	_hitstop = maxf(_hitstop, duration * (tuning.hitstop_scale if tuning.contact_feedback else 1.0))
+
+
+func _impact(direction: Vector3, power: float) -> void:
+	if not tuning.contact_feedback:
+		return
+	camera_rig.kick(direction, power)
+	if _using_pad and _pad_id >= 0 and tuning.rumble > 0.0:
+		var strength := clampf(power * tuning.rumble, 0.0, 1.0)
+		Input.start_joy_vibration(_pad_id, strength, strength * 0.65, 0.045 + power * 0.025)
 
 
 ## Rest at a shrine: full health and flasks, cures statuses, sets your respawn point.
@@ -1558,8 +1574,9 @@ func _state_cast(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Keyboard runs by default (shift held sprints, caps lock held walks); a gamepad stick keeps its analog walk / run.
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_pad_id = event.device
 		_using_pad = true
-	elif event is InputEventKey and event.pressed:
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
@@ -2238,7 +2255,10 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, abili
 	is_sprinting = false
 	_arrow_fired = false
 	_set_state(State.ATTACK)
+	_swing_cued = false
+	model.audio.timed_swing = tuning.contact_feedback and not ability and a.projectile_speed <= 0.0
 	_attack.start(a, model)
+	model.audio.timed_swing = false
 	_attack.sweep = tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0
 	# Heavy swings take their time: the raise plays slower, so they hit with weight (and can be read).
 	if a == weapon.heavy and a.projectile_speed <= 0.0:
@@ -2304,6 +2324,11 @@ func _state_attack(delta: float) -> void:
 	if tuning.deliberate_combat and _charging and _attack.t >= a.windup_until and Input.is_action_pressed("heavy_attack"):
 		_attack.t = minf(_attack.t, a.windup_until)
 	# Whirlwind: spin on the spot through the hit window.
+	if tuning.contact_feedback and not _swing_cued and not _ability_strike and a.projectile_speed <= 0.0 \
+			and mult > 0.0 and _attack.t >= maxf(0.0, a.hit_start - 0.035):
+		_swing_cued = true
+		var cue := &"swing_heavy" if weapon.is_heavy(a) or _is_riposte else &"swing_light"
+		Audio.sfx(cue, global_position + Vector3.UP, 0.0, clampf(1.0 / weapon.impact, 0.85, 1.15))
 	if _ability_strike and _ability_strike.kind == AbilityData.Kind.WHIRLWIND \
 			and _attack.t >= a.hit_start - 0.1 and _attack.t <= a.hit_end + 0.1:
 		model.face_instantly(model.forward().rotated(Vector3.UP, TAU / 0.5 * delta * tuning.attack_speed))
@@ -2549,6 +2574,8 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		caster.modify_strike_hit(_ability_strike, hit, target)
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
 	if result == HitInfo.Result.HIT or result == HitInfo.Result.KILLED:
+		last_damage_dealt = hit.damage
+		_impact(global_position - target.global_position, weapon.impact * (1.4 if hit.is_crit else 0.85))
 		freeze(hit.hit_stop)
 		camera_rig.add_shake(0.35 if hit.is_crit else (0.25 if weapon.is_heavy(a) else 0.15))
 		caster.on_hit_landed(hit, weapon.is_heavy(a))
@@ -2850,6 +2877,8 @@ func _state_air(delta: float) -> void:
 func _land() -> void:
 	last_fall_height = maxf(0.0, _fall_peak_y - global_position.y)
 	_pose.land(last_fall_height)
+	if tuning.contact_feedback and last_fall_height > 0.9 and _water_mult() >= 1.0:
+		CombatFx.dust(global_position, clampf(last_fall_height, 1.1, 2.5))
 	_off_floor_time = 0.0
 	var damage := tuning.fall_damage_fraction(last_fall_height) * max_health()
 	_died_falling = damage >= health
