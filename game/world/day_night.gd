@@ -55,6 +55,12 @@ const CAVE_FOG_COLOR := Color(0.004, 0.0035, 0.003)
 const CAVE_FOG_DENSITY := 0.006
 const CAVE_VOL_DENSITY := 0.01
 const CAVE_SSAO := 1.8
+## Clearer air (docs/tithelands_overhaul/ROUND7_PLAN.md, section 2.1): by day this share of the fog is left in the zones below.
+## Colours and light stay as dark as they were. Zone id -> z (its own metres) where the full fog is, and where the
+## air is clear: the Tithelands are back to full fog at the border with Highcrown, whose own look is made for it.
+const CLEAR_AIR := {&"tithelands": Vector2(-178.0, -120.0)}
+const CLEAR_FOG := 0.62
+const CLEAR_HAZE := 0.5
 const RAIN_DAY := Color(0.6, 0.66, 0.74, 0.2)
 const RAIN_NIGHT := Color(0.1, 0.12, 0.17, 0.2)
 
@@ -90,6 +96,11 @@ var wet_ground := 0.0
 var canopy := 0.0
 var mood := Vector3.ZERO  ## (deep woods, quarry, chapel and barrow), eased as the camera moves
 var _mood_target := Vector3.ZERO
+var air := 0.0  ## how clear the air is where the camera is (0 = the full fog), eased as it moves
+var _air_target := 0.0
+## What the clearer air leaves of the fog and the haze right now (the opening cinematic sets its own fog and undoes these).
+var air_fog := 1.0
+var air_haze := 1.0
 var _canopy_timer := 0.0
 var _land: Object
 var _rng := RandomNumberGenerator.new()
@@ -203,8 +214,10 @@ func _process(delta: float) -> void:
 	if _canopy_timer <= 0.0 and cam:
 		_canopy_timer = 0.25
 		_mood_target = _mood_at(cam.global_position)
+		_air_target = _air_at(cam.global_position)
 	mood = mood.move_toward(_mood_target, delta * 0.6)
 	canopy = mood.x
+	air = move_toward(air, _air_target, delta * 0.4)
 	_apply()
 
 
@@ -285,6 +298,10 @@ func _apply() -> void:
 		_env.volumetric_fog_albedo = (_day.vol_albedo as Color).lerp(NIGHT_VOL_ALBEDO, night)
 		_env.volumetric_fog_anisotropy = lerpf(_day.vol_anisotropy, NIGHT_ANISOTROPY, night)
 		_env.volumetric_fog_density = lerpf(_day.vol_density, NIGHT_VOL_DENSITY, night) * lerpf(1.0, 1.4, wet)
+		air_fog = lerpf(1.0, CLEAR_FOG, air * (1.0 - night))
+		air_haze = lerpf(1.0, CLEAR_HAZE, air * (1.0 - night))
+		_env.fog_density *= air_fog
+		_env.volumetric_fog_density *= air_haze
 		# Low ground fog thickens downward, so it fades out underground or it would bury the Gullet.
 		_env.fog_height_density = float(_day.fog_height_density) * (1.0 - cave)
 		# Deep woodland: the light under the canopy is a lifted green, never black
@@ -367,7 +384,11 @@ uniform float amount = 0.0;
 uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0);
 varying vec3 dir;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-void vertex() { dir = VERTEX; }
+void vertex() {
+	dir = VERTEX;
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	POSITION.z = POSITION.w * 0.0000001;  // at the very back: nothing in the world is behind the stars
+}
 void fragment() {
 	vec3 d = normalize(dir);
 	vec3 p = d * 110.0;
@@ -456,6 +477,14 @@ func _mood_at(p: Vector3) -> Vector3:
 	for o: Vector2 in [Vector2.ZERO, Vector2(8, 0), Vector2(-8, 0), Vector2(0, 8), Vector2(0, -8)]:
 		s += _land.call("mood", p.x + o.x, p.z + o.y)
 	return s / 5.0
+
+
+func _air_at(p: Vector3) -> float:
+	var t := ZoneTerrain.at(get_tree(), p)
+	if t == null or not CLEAR_AIR.has(t.zone_id):
+		return 0.0
+	var z: Vector2 = CLEAR_AIR[t.zone_id]
+	return smoothstep(z.x, z.y, t.to_zone(p).z)
 
 
 static var _grade: ImageTexture3D

@@ -238,7 +238,9 @@ func scene_kind() -> String:
 func _scene_key(ck: String) -> String:
 	if ck == "":
 		return ""
-	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/bake_scene.gd"],
+	# The tree scripts too: the saved scene holds their materials, so a changed leaf must rebuild it.
+	return BakeCache.key(["res://game/world/forest_scatter.gd", "res://game/world/bake_scene.gd",
+			"res://game/world/tree_species.gd", "res://game/world/generated_tree.gd"],
 			[ck, per_tree_lod, near_until, shadow_proxy, leaf_shadows, DisplayServer.get_name() == "headless", _far_end()])
 
 

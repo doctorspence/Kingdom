@@ -10,6 +10,9 @@ extends Node3D
 ## Great Gate; the bailey; the Rule Wall; the inner castle with the Great Hall, Chapel, Noble Wing,
 ## Commandery and the keep (roof terrace 78 m, spire 108 m, above every tower, which top out at 76).
 ## Everything shares a handful of materials; merlons and windows are one MultiMesh each.
+##
+## From far off the fog would hide all of it, so castle_skyline.gd draws it as a dark shape in the mist instead
+## (docs/tithelands_overhaul/ROUND7_PLAN.md); the walls below are only drawn while that shape is fading out.
 
 const ASHLAR := preload("res://assets/castle/materials/ashlar.tres")
 const ASHLAR_DARK := preload("res://assets/castle/materials/ashlar_dark.tres")
@@ -20,6 +23,7 @@ const DARK_WOOD := preload("res://levels/common/materials/dark_wood.tres")
 const PLASTER := preload("res://levels/common/materials/plaster.tres")
 const THATCH := preload("res://levels/common/materials/thatch.tres")
 const WOOD := preload("res://levels/common/materials/wood.tres")
+const SKYLINE := preload("res://game/world/castle_skyline.gd")
 
 const WALL_HALF := 70.0
 const WALL_H := 18.0
@@ -37,6 +41,7 @@ var _rng := RandomNumberGenerator.new()
 var _merlons: Array[Transform3D] = []
 var _windows: Array[Transform3D] = []
 var _slits: Array[Transform3D] = []
+var _lit: Array[Material] = []   # the materials that are lights (windows, beacons, torches)
 
 
 func _ready() -> void:
@@ -58,6 +63,7 @@ func _ready() -> void:
 	_flush_windows()
 	_beacons()
 	_exempt_from_fog()
+	_raise_skyline()
 
 
 # --- helpers ----------------------------------------------------------------------
@@ -69,6 +75,8 @@ func _mat_emit(color: Color, energy: float, fogless := false) -> StandardMateria
 	m.emission = color
 	m.emission_energy_multiplier = energy
 	m.disable_fog = fogless
+	if energy >= 1.0:
+		_lit.append(m)
 	return m
 
 
@@ -436,3 +444,23 @@ func _exempt_from_fog() -> void:
 		var mi := c as GeometryInstance3D
 		if mi != null:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The far-off view. The walls move under one node, which the skyline switches on only while it fades; the
+## skyline itself hangs under a plain Node, so it stays up when realm.gd hides this stand-in for the real castle.
+func _raise_skyline() -> void:
+	var walls := Node3D.new()
+	walls.name = "Walls"
+	for c in get_children():
+		if c.is_queued_for_deletion():
+			continue
+		remove_child(c)
+		walls.add_child(c)
+	add_child(walls)
+	var apart := Node.new()
+	apart.name = "Apart"
+	add_child(apart)
+	var sky := SKYLINE.new()
+	sky.name = "Skyline"
+	apart.add_child(sky)
+	sky.build(walls, global_transform, _lit)

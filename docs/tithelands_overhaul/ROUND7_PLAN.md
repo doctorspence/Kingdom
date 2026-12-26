@@ -1,6 +1,8 @@
-# Tithelands overhaul, round 7: the opening view (proposal, nothing built)
+# Tithelands overhaul, round 7: the opening view
 
-*2026-12-25. Owner in chat: "scan the starting zone and look for opportunity to visually improve and make more real. I need to wow and capture attention of player in first zone" and "want to be able to see the castle in background better from starting area so that it can guide direction". **The castle is asked for; everything else here waits for the owner's yes.***
+*2026-12-25. Owner in chat: "scan the starting zone and look for opportunity to visually improve and make more real. I need to wow and capture attention of player in first zone" and "want to be able to see the castle in background better from starting area so that it can guide direction". Then, to "What should I build first?" with castle, air and shrine recommended: "U can keep working" and "Yes".*
+
+**Built 2026-12-25:** section 1 (the castle), finds 1 to 4 in section 2, and the silver leaves of find 6 (cause: the low sun's shine on the flat leaf cards). What was built, and where it differs from this plan, is in `STATUS.md` "Round 7". Still open: find 5 (the ground up close) and the near-black character at dusk (find 6).
 
 Pictures: `shots/round7_castle_before_after.jpg` (now, and a preview made in memory only), `shots/round7_shrine_now.jpg`.
 

@@ -63,16 +63,23 @@ const RAIN_FAR := 9.0
 const RAIN_ALPHA := 0.6
 
 
+## The far-off castle bows out this many metres earlier: the thin fog shows the real one from further away.
+const Skyline := preload("res://game/world/castle_skyline.gd")
+const SKYLINE_BACK := 140.0
+
+
 static func tune(cin: Node, dn: DayNight, env: Environment, shot: String, out: float, mists: Array[FogMaterial]) -> void:
 	var look: float = cin.get(&"_look_blend") if cin.get(&"_look_blend") != null else 1.0
+	Skyline.stand_back = SKYLINE_BACK * look
 	var g: Dictionary = OUTDOOR.get(shot, {})
 	if g.is_empty():
 		# Unknown shot name: the plain thinner-fog, brighter look.
 		g = {"exposure": Route.EXPOSURE_MULT, "fog": Route.FOG_MULT, "mist": Route.MIST_MULT}
 	var o := clampf(out, 0.0, 1.0)
 
-	env.fog_density *= lerpf(1.0, g.get("fog", 1.0), o)
-	env.volumetric_fog_density *= lerpf(1.0, g.get("fog", 1.0), o)
+	# (The shares are of the full fog, so the zone's own clearer air is taken out again: see DayNight.air_fog.)
+	env.fog_density *= lerpf(1.0, float(g.get("fog", 1.0)) / dn.air_fog, o)
+	env.volumetric_fog_density *= lerpf(1.0, float(g.get("fog", 1.0)) / dn.air_haze, o)
 	env.tonemap_exposure *= lerpf(1.0, g.get("exposure", 1.0), o)
 	env.adjustment_contrast += g.get("contrast", 0.0) * o
 	env.adjustment_saturation *= lerpf(1.0, g.get("saturation", 1.0), o)

@@ -338,6 +338,23 @@ static func build(terrain: ZoneTerrain, parent: Node3D, specs: Array) -> Array:
 	return [nodes, tris]
 
 
+## The terrain mesh's own height at a point: the higher of the two ways its square can be split into triangles.
+static func _drawn_height(terrain: ZoneTerrain, q: Vector2) -> float:
+	var half := terrain.size * 0.5
+	var f := (q + Vector2(half, half)) / terrain.cell
+	var i := f.floor()
+	var u := f.x - i.x
+	var w := f.y - i.y
+	var at := i * terrain.cell - Vector2(half, half)
+	var h00 := terrain.height_at(at.x, at.y)
+	var h10 := terrain.height_at(at.x + terrain.cell, at.y)
+	var h01 := terrain.height_at(at.x, at.y + terrain.cell)
+	var h11 := terrain.height_at(at.x + terrain.cell, at.y + terrain.cell)
+	var one := h00 + u * (h10 - h00) + w * (h11 - h10) if u > w else h00 + w * (h01 - h00) + u * (h11 - h01)
+	var two := h00 + u * (h10 - h00) + w * (h01 - h00) if u + w < 1.0 else h11 + (1.0 - u) * (h01 - h11) + (1.0 - w) * (h10 - h11)
+	return maxf(one, two)
+
+
 ## The points of a line every STEP metres, split into runs of about PATCH metres (and wherever the
 ## line leaves the rectangle `inside`).
 static func _resample(line: PackedVector2Array, inside: Rect2, step: float = STEP) -> Array:
@@ -523,12 +540,14 @@ static func _road_mesh(terrain: ZoneTerrain, run: PackedVector2Array, half: floa
 			st.set_uv(Vector2(lt, along))
 			st.set_uv2(Vector2(damp, toward))
 			st.set_color(Color(clampf(gm * clampf(df * 1.6, 0.0, 1.0), 0.0, 1.0), clampf(lowness, 0.0, 1.0), 1.0 - smoothstep(0.1, 0.7, a), rim))
-			# Sit on the highest ground within half a metre: the terrain mesh's own triangles bulge above the
-			# interpolated height on the curved ditch and shoulders, and poked through as flat green patches.
+			# Sit just clear of the ground's bumps: the terrain mesh's own triangles bulge above the interpolated height
+			# on the curved ditch and shoulders, and poked through as flat green patches. Only the bend of the ground
+			# counts, not its slope (the middle of two opposite points), or on a hillside the road floats and hides your boots.
 			var gy := terrain.height_at(q.x, q.y)
-			for o: Vector2 in [Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.5), Vector2(0.0, -0.5)]:
-				gy = maxf(gy, terrain.height_at(q.x + o.x, q.y + o.y))
-			st.add_vertex(Vector3(q.x, gy + y, q.y))
+			for o: Vector2 in [Vector2(0.5, 0.0), Vector2(0.0, 0.5)]:
+				gy = maxf(gy, (terrain.height_at(q.x + o.x, q.y + o.y) + terrain.height_at(q.x - o.x, q.y - o.y)) * 0.5)
+			var floor_y := _drawn_height(terrain, q) + 0.035   # the ruts never cut below the grass
+			st.add_vertex(Vector3(q.x, maxf(gy + y, floor_y), q.y))
 	for i in run.size() - 1:
 		for c in n - 1:
 			var a := i * n + c

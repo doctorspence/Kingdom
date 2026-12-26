@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+**The opening view of the Tithelands is rebuilt (25 Dec 2026, round 7, `docs/tithelands_overhaul/STATUS.md`).** Highcrown now stands clear on the skyline from the start point (`game/world/castle_skyline.gd`), the daytime air near the player is clearer, the shrines are real stone with a living flame, the far smoke is pale, the road no longer swallows boots on slopes, and tree leaves no longer turn silver at dusk. Awaits the owner's playtest. Still open: the ground up close, and the near-black character at dusk.
+
 **Highcrown's yards are filled (25 Dec 2026, stages 1 to 5 of `docs/highcrown/yards/YARDS_PLAN.md`).** Every open area inside the walls has one job, its own ground and its own landmark. `levels/highcrown/highcrown_yards.gd` places everything, `game/world/yard_kit.gd` holds the reusable building blocks, `levels/highcrown/yard_sounds.gd` the sounds. Buildings are outsides only; animals are a separate job. Awaits the owner's playtest.
 
 - **Game wiki, round two (2026-12-25, owner: "keep going"):** each built zone has a plan of who stands where, read from its

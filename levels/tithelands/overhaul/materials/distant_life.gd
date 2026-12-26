@@ -37,7 +37,24 @@ static func glow_texture() -> ImageTexture:
 	return _glow_tex
 
 
-## A thin, slow, leaning column of grey smoke. `lifetime` x speed is its height (about 40 m).
+const COLUMN_SHADER := """
+shader_type spatial;
+render_mode unshaded, fog_disabled, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
+uniform sampler2D puff : filter_linear_mipmap;
+uniform float lift = 0.075;
+void vertex() {
+	// Face the camera, keep the particle's own size.
+	mat4 face = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
+	face = face * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	MODELVIEW_MATRIX = VIEW_MATRIX * face;
+}
+void fragment() {
+	ALBEDO = vec3(1.0) + vec3(1.0, 1.0, 1.02) * lift * texture(puff, UV).a * COLOR.a;
+}
+"""
+
+
+## A thin, slow, leaning column of pale smoke. `lifetime` x speed is its height (about 40 m).
 static func smoke_column() -> GPUParticles3D:
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -64,22 +81,14 @@ static func smoke_column() -> GPUParticles3D:
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	pm.color_ramp = gt
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.billboard_keep_scale = true
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = smoke_texture()
-	# Round 4: drawn past the fog but dark grey-brown and alpha 0.5, so they read as faint dark bands.
-	# Round 5: wider quads and 32 puffs so the columns read in day fog; cool grey at alpha 0.45 (brown at 0.62 read as ink stains).
-	mat.albedo_color = Color(0.22, 0.22, 0.23, 0.45)
-	_smoke_mats.append([mat, Color(0.22, 0.22, 0.23), 0.45])
-	mat.disable_fog = true  # dark and half transparent: faint bands, never a glow (round 4 decision)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.disable_receive_shadows = true
+	# Round 7: a pale thread that lightens the haze behind it a little (never a colour of its own), so it reads as
+	# smoke by day, at night and in rain alike. The dark puffs of rounds 4 and 5 read as smudges on the sky.
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = COLUMN_SHADER
+	mat.set_shader_parameter("puff", smoke_texture())
 	var quad := QuadMesh.new()
-	quad.size = Vector2(8.5, 12.0)
+	quad.size = Vector2(5.0, 9.0)
 	quad.material = mat
 	var p := GPUParticles3D.new()
 	p.process_material = pm

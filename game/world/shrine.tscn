@@ -2,20 +2,64 @@
 
 [ext_resource type="Script" path="res://game/world/shrine.gd" id="1_shrine"]
 [ext_resource type="ArrayMesh" path="res://game/world/shrine_wayside.res" id="2_model"]
+[ext_resource type="Shader" path="res://game/world/shaders/shrine_flame.gdshader" id="3_flame"]
 
-[sub_resource type="StandardMaterial3D" id="Mat_flame"]
-shading_mode = 0
-albedo_color = Color(1, 0.6, 0.25, 1)
-emission_enabled = true
-emission = Color(1, 0.55, 0.22, 1)
-emission_energy_multiplier = 4.0
+[sub_resource type="ShaderMaterial" id="Mat_flame"]
+shader = ExtResource("3_flame")
 
-[sub_resource type="SphereMesh" id="Mesh_flame"]
+[sub_resource type="QuadMesh" id="Mesh_flame"]
 material = SubResource("Mat_flame")
-radius = 0.17
-height = 0.5
-radial_segments = 8
-rings = 4
+size = Vector2(0.78, 0.86)
+center_offset = Vector3(0, 0.4, 0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_coals"]
+albedo_color = Color(0.12, 0.05, 0.03, 1)
+emission_enabled = true
+emission = Color(1, 0.36, 0.08, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="CylinderMesh" id="Mesh_coals"]
+material = SubResource("Mat_coals")
+top_radius = 0.24
+bottom_radius = 0.24
+height = 0.03
+radial_segments = 10
+rings = 1
+
+[sub_resource type="Gradient" id="Grad_ember"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 0.72, 0.3, 1, 1, 0.35, 0.08, 0.9, 0.5, 0.08, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="Ramp_ember"]
+gradient = SubResource("Grad_ember")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="Proc_ember"]
+emission_shape = 1
+emission_sphere_radius = 0.13
+direction = Vector3(0, 1, 0)
+spread = 26.0
+initial_velocity_min = 0.35
+initial_velocity_max = 0.8
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.5
+scale_max = 1.0
+color_ramp = SubResource("Ramp_ember")
+turbulence_enabled = true
+turbulence_noise_strength = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_ember"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="SphereMesh" id="Mesh_ember"]
+material = SubResource("Mat_ember")
+radius = 0.011
+height = 0.022
+radial_segments = 4
+rings = 2
 
 [sub_resource type="CylinderShape3D" id="Shape_shrine"]
 height = 2.4
@@ -28,9 +72,25 @@ script = ExtResource("1_shrine")
 mesh = ExtResource("2_model")
 
 [node name="Flame" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
 cast_shadow = 0
 mesh = SubResource("Mesh_flame")
+
+[node name="Coals" type="MeshInstance3D" parent="Flame"]
+position = Vector3(0, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_coals")
+
+[node name="Embers" type="GPUParticles3D" parent="Flame"]
+position = Vector3(0, 0.12, 0)
+cast_shadow = 0
+visibility_range_end = 40.0
+amount = 7
+lifetime = 1.7
+preprocess = 1.7
+visibility_aabb = AABB(-1, -0.3, -1, 2, 2.6, 2)
+process_material = SubResource("Proc_ember")
+draw_pass_1 = SubResource("Mesh_ember")
 
 [node name="FlameLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 1.85, 0)

@@ -673,7 +673,7 @@ static func _leaf_mat(kind: String) -> StandardMaterial3D:
 	m.alpha_scissor_threshold = 0.45
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.85 if kind != "beech" else 0.65
-	m.metallic_specular = 0.2
+	m.metallic_specular = 0.05   # any more and a low sun glances off the flat cards: silver leaves at dusk
 	# Sun through the leaves: the lit side glows a little from behind.
 	m.backlight_enabled = kind != "yew"
 	m.backlight = Color(0.22, 0.26, 0.1)

@@ -604,6 +604,7 @@ func _put_game_back() -> void:
 	EnemySleep.wake_points = []
 	if RenderingServer.frame_pre_draw.is_connected(_tune_look):
 		RenderingServer.frame_pre_draw.disconnect(_tune_look)
+	Look.Skyline.stand_back = 0.0
 	for g in _gates:
 		if is_instance_valid(g):
 			g.visible = true

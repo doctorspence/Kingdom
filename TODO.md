@@ -217,6 +217,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] **Buildings pass**: stake palisades (pointed logs and rails), a timber-framed mill with a spoked water wheel and loft hoist, a crenellated watchtower with arrow slits, a barred shortcut gate, muted textured thatch, cobbled paving at the crossroads and checkpoint
 - [x] Highcrown as a walled stronghold town backdrop, visible from the start altar (`game/world/highcrown_art.gd`); checkpoint banners, market stalls, notice board and braziers, ferns, puddles and a daytime cloud layer (`game/world/tithe_extras.gd`)
 - [x] Chapel and barrow built; mill race, sluice gate and tailrace cut; terrain bake cached on disk
+- [x] Round 7, the opening view (2026-12-25): the castle clear on the skyline from the start, clearer daytime air, stone shrines with a living flame, pale far smoke, boots no longer sunk in the road, no silver leaves at dusk (`docs/tithelands_overhaul/STATUS.md`)
+- [ ] 🧪 Start a new game and look north: can you see the castle, does it pull you toward it, and is it too big, too small or too dark? Look at it again at night and in rain
 - [ ] Later: a walkable Highcrown (needs the zone extended north), LODs for distant trees
 
 ## Inventory and character screen ✅ built 2026-11-23 (waiting for your test; DESIGN.md 9.2-9.3)
