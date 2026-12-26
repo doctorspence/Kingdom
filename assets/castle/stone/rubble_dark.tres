@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/castle_stone.gdshader" id="1_jxar0"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_macro.png" id="2_ov6xa"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_rubble.png" id="3_s0brn"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_rubble_n.png" id="4_mplv5"]
+
+[resource]
+resource_name = "rubble_dark"
+render_priority = 0
+shader = ExtResource("1_jxar0")
+shader_parameter/stone = ExtResource("3_s0brn")
+shader_parameter/stone_n = ExtResource("4_mplv5")
+shader_parameter/macro = ExtResource("2_ov6xa")
+shader_parameter/tile = 8.0
+shader_parameter/tint = Color(0.86, 0.86, 0.82, 1)
+shader_parameter/moss = 1.0
+shader_parameter/by_uv = false
+shader_parameter/joints = 0.0

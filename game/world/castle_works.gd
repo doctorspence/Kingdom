@@ -13,8 +13,20 @@ extends Node3D
 @export var layout: Script
 @export var terrain: ZoneTerrain
 
-const STONE := preload("res://assets/castle/materials/ashlar.tres")
-const DARK_STONE := preload("res://assets/castle/materials/ashlar_dark.tres")
+# Rough stones in mortar for whole walls, plain dressed blocks for corners, corbels and steps, dressed courses (with
+# joints) for long bands (tools/paint_castle_stone.gd).
+const STONE := preload("res://assets/castle/stone/rubble.tres")
+const DARK_STONE := preload("res://assets/castle/stone/rubble_dark.tres")
+const TRIM := preload("res://assets/castle/stone/dressed.tres")
+const TRIM_DARK := preload("res://assets/castle/stone/dressed_dark.tres")
+const BAND := preload("res://assets/castle/stone/band.tres")
+const BAND_DARK := preload("res://assets/castle/stone/band_dark.tres")
+## The same stone mapped round a tower instead of along a wall (_round_side).
+const ROUND := {
+	STONE: preload("res://assets/castle/stone/rubble_round.tres"),
+	DARK_STONE: preload("res://assets/castle/stone/rubble_dark_round.tres"),
+	K_ASHLAR: preload("res://assets/castle/stone/keep_rubble_round.tres"),
+}
 const SLATE := preload("res://assets/castle/materials/slate.tres")
 const FLAG := preload("res://assets/castle/materials/flagstone.tres")
 const IRON := preload("res://levels/common/materials/iron.tres")
@@ -487,7 +499,7 @@ func _wall_piece(wi: int, tc: float, c: Vector2, dir: Vector2, length: float, to
 	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
 	_box(STONE, Transform3D(basis, Vector3(c.x, (base + top) * 0.5, c.y)), Vector3(thick, top - base, length + 0.04), true)
 	_box(DARK_STONE, Transform3D(basis, Vector3(c.x, gr.x + 0.8, c.y)), Vector3(thick + 1.0, 3.6, length + 0.04), false)
-	_box(DARK_STONE, Transform3D(basis, Vector3(c.x, top - 0.3, c.y)), Vector3(thick + 0.4, 0.6, length + 0.04), false)
+	_box(BAND, Transform3D(basis, Vector3(c.x, top - 0.3, c.y)), Vector3(thick + 0.8, 0.6, length + 0.04), false)
 	# Merlons and a low parapet on both sides of the walk, left open on the side where a
 	# stair arrives, and no merlons where a stair climbs the wall top itself.
 	for s: float in [-1.0, 1.0]:
@@ -502,6 +514,7 @@ func _wall_piece(wi: int, tc: float, c: Vector2, dir: Vector2, length: float, to
 				continue
 			var at := Vector3(c.x, top + 0.75, c.y) + off + basis.z * f
 			_box(STONE, Transform3D(basis, at), Vector3(0.6, 1.5, 1.4), true)
+			_box(TRIM, Transform3D(basis, at + Vector3.UP * 0.78), Vector3(0.74, 0.1, 1.54), false)
 		var t0 := tc - length * 0.5
 		var seg_from := t0
 		var steps := maxi(1, ceili(length / 0.5))
@@ -519,7 +532,7 @@ func _wall_piece(wi: int, tc: float, c: Vector2, dir: Vector2, length: float, to
 		var nc := maxi(1, int(length / 1.8))
 		for k in nc:
 			var along := basis.z * lerpf(-length * 0.5 + 0.9, length * 0.5 - 0.9, (k + 0.5) / nc if nc > 1 else 0.5)
-			_box(DARK_STONE, Transform3D(basis, Vector3(c.x, top - 1.1, c.y) + face * 1.08 + along), Vector3(0.5, 0.9, 0.45), false)
+			_corbel(basis.rotated(Vector3.UP, PI * 0.5 * s), Vector3(c.x, top - 0.6, c.y) + face + along)
 		var slit_y := top - 6.0
 		if slit_y > gr.y + 2.5:
 			_box(_dark_mat(), Transform3D(basis, Vector3(c.x, slit_y, c.y) + face * 1.01), Vector3(0.05, 1.6, 0.25), false)
@@ -546,9 +559,13 @@ func _tower(t: Array, idx := -1) -> void:
 	var spec: Dictionary = _hollow.get(idx, {})
 	var ways := _tower_ways(p, r, top)
 	if t[5] == "round":
-		_cylinder(STONE, Vector3(p.x, base, p.y), r, top - base, 22, true)
-		_cylinder(DARK_STONE, Vector3(p.x, gr.x - 0.5, p.y), r + 0.6, 3.2, 22, false)
-		_cylinder(DARK_STONE, Vector3(p.x, top - 0.6, p.y), r + 0.45, 0.7, 22, false)
+		_cylinder(STONE, Vector3(p.x, base, p.y), r, top - base, 32, true)
+		_cylinder(DARK_STONE, Vector3(p.x, gr.x - 0.5, p.y), r + 0.6, 3.2, 32, false)
+		_cylinder(BAND, Vector3(p.x, top - 0.6, p.y), r + 0.45, 0.7, 32, false)
+		var nc := int(TAU * r / 1.2)
+		for k in nc:
+			var ca := TAU * k / nc
+			_corbel(Basis(Vector3.UP, PI * 0.5 - ca), Vector3(p.x + cos(ca) * (r - 0.03), top - 0.6, p.y + sin(ca) * (r - 0.03)))
 		# A low parapet ring, merlons on every other piece, open where a walk or a stair comes in.
 		var count := int(TAU * r / 1.1)
 		for k in count:
@@ -560,6 +577,7 @@ func _tower(t: Array, idx := -1) -> void:
 			_box(STONE, xf, Vector3(0.6, 0.6, TAU * (r - 0.3) / count + 0.08), true)
 			if k % 4 == 0:
 				_box(STONE, xf.translated(Vector3.UP * 0.5), Vector3(0.6, 1.6, 1.2), true)
+				_box(TRIM, xf.translated(Vector3.UP * 1.33), Vector3(0.74, 0.1, 1.34), false)
 	else:
 		var s := r * 2.0
 		if spec.is_empty():
@@ -567,7 +585,13 @@ func _tower(t: Array, idx := -1) -> void:
 		else:
 			_hollow_tower(p, r, top, base, spec)
 		_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, gr.x + 0.8, p.y)), Vector3(s + 1.0, 3.6, s + 1.0), false)
-		_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, top - 0.3, p.y)), Vector3(s + 0.5, 0.6, s + 0.5), false)
+		_box(BAND, Transform3D(Basis(), Vector3(p.x, top - 0.3, p.y)), Vector3(s + 0.8, 0.6, s + 0.8), false)
+		_quoins(Basis(), Vector3(p.x, 0, p.y), Vector2(r, r), gr.x + 2.6, top - 0.6)
+		var nc := maxi(2, int(s / 1.3))
+		for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			for k in nc:
+				var q := side * r + Vector2(-side.y, side.x) * lerpf(-r + 0.45, r - 0.45, k / float(nc - 1))
+				_corbel(Basis(Vector3.UP, atan2(side.x, side.y)), Vector3(p.x + q.x, top - 0.6, p.y + q.y))
 		var n := int(s / 0.55)
 		for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			var along := Vector2(-side.y, side.x)
@@ -581,10 +605,11 @@ func _tower(t: Array, idx := -1) -> void:
 				_box(STONE, xf, Vector3(0.6, 0.6, (s - 0.6) / n + 0.06), true)
 				if k % 4 == 1:
 					_box(STONE, xf.translated(Vector3.UP * 0.5), Vector3(0.6, 1.6, 1.1), true)
+					_box(TRIM, xf.translated(Vector3.UP * 1.33), Vector3(0.74, 0.1, 1.24), false)
 	if turret > top:
 		var tr := r * 0.45
 		_cylinder(STONE, Vector3(p.x, top, p.y), tr, turret - top, 16, true)
-		_cylinder(DARK_STONE, Vector3(p.x, turret - 0.5, p.y), tr + 0.4, 0.6, 16, false)
+		_cylinder(BAND, Vector3(p.x, turret - 0.5, p.y), tr + 0.4, 0.6, 16, false)
 		_cone(SLATE, Vector3(p.x, turret, p.y), tr + 0.7, tr * 2.6, 16)
 		_banner(Basis(), Vector3(p.x, turret - 1.0, p.y + tr + 0.08), 1.6, 6.0)
 		for k in 3:
@@ -748,7 +773,7 @@ func _spiral(c: Vector2, sp: Dictionary) -> void:
 	var n_steps := maxi(8, ceili(rise / 0.27))
 	var dth := total / n_steps
 	# The post, and a floor disc under the foot.
-	_cylinder(STONE, Vector3(c.x, y0 - 0.1, c.y), rp, rise + 0.1, 20, true)
+	_cylinder(TRIM, Vector3(c.x, y0 - 0.1, c.y), rp, rise + 0.1, 20, true)
 	if sp.get("floor", false):
 		_cylinder(FLAG, Vector3(c.x, y0 - 0.6, c.y), ro + 0.05, 0.6, 28, true)
 	# The steps (a picture).
@@ -756,7 +781,7 @@ func _spiral(c: Vector2, sp: Dictionary) -> void:
 		var top_i := y0 + rise * (i + 1) / n_steps
 		var a := phi0 + dirn * dth * i
 		var b := phi0 + dirn * dth * (i + 1)
-		_wedge(STONE, c, rp - 0.05, ro + 0.05, minf(a, b), maxf(a, b), top_i - 0.6, top_i, top_i - 0.6, top_i, false)
+		_wedge(TRIM, c, rp - 0.05, ro + 0.05, minf(a, b), maxf(a, b), top_i - 0.6, top_i, top_i - 0.6, top_i, false)
 	# The walking surface: a slope along the step noses (it starts one step before the foot, flush with
 	# the floor, and is level for the last step), as the straight stairs do.
 	var nc := ceili((total + dth) / deg_to_rad(7.5))
@@ -910,17 +935,19 @@ func _gate(g: Array) -> void:
 				var c := Vector3(p.x, 0, p.y) + basis.x * s * (w * 0.5 + 3.4)
 				var cg := _ground_range(Vector2(c.x, c.z), Vector2(0, 1), 3.4, 7.0)
 				_box(STONE, Transform3D(basis, Vector3(c.x, (cg.x - 3.0 + plat) * 0.5, c.z)), Vector3(6.8, plat - cg.x + 3.0, 14.0), true)
-				_box(DARK_STONE, Transform3D(basis, Vector3(c.x, plat - 0.3, c.z)), Vector3(7.3, 0.6, 14.5), false)
+				_box(BAND, Transform3D(basis, Vector3(c.x, plat - 0.3, c.z)), Vector3(7.3, 0.6, 14.5), false)
+				_quoins(basis, c, Vector2(3.4, 7.0), cg.x - 0.5, plat - 0.6)
 				for k in 4:
 					var along := basis.z * lerpf(-6.0, 6.0, k / 3.0)
 					_box(STONE, Transform3D(basis, Vector3(c.x, plat + 0.8, c.z) + along + basis.x * s * 3.1), Vector3(0.6, 1.6, 1.4), true)
+					_box(TRIM, Transform3D(basis, Vector3(c.x, plat + 1.63, c.z) + along + basis.x * s * 3.1), Vector3(0.74, 0.1, 1.54), false)
 				_banner(basis, Vector3(c.x, plat - 2.0, c.z) + basis.z * 7.05, 2.4, 10.0)
 				for k in 3:
 					_box(IRON, Transform3D(basis, Vector3(c.x, ground + 6.0 + k * 6.0, c.z) + basis.z * 7.03), Vector3(0.3, 1.8, 0.1), false)
 			# The arch, with a projecting gallery over the gate (murder holes underneath).
 			var clear := 7.0
 			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + plat) * 0.5, p.y)), Vector3(w + 0.2, plat - ground - clear, 14.0), true)
-			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y) + basis.z * 7.0), Vector3(w + 1.0, 0.7, 0.6), false)
+			_box(BAND, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y) + basis.z * 7.0), Vector3(w + 1.0, 0.7, 0.6), false)
 			_box(STONE, Transform3D(basis, Vector3(p.x, run_top - 2.0, p.y) + basis.z * 7.8), Vector3(w + 10.0, 3.0, 1.8), false)
 			for k in 7:
 				_box(_dark_mat(), Transform3D(basis, Vector3(p.x - (w + 8.0) * 0.5 + k * (w + 8.0) / 6.0, run_top - 3.52, p.y) + basis.z * 7.8), Vector3(0.8, 0.05, 1.2), false)
@@ -936,12 +963,12 @@ func _gate(g: Array) -> void:
 				var cg := _ground_range(Vector2(c.x, c.z), Vector2(0, 1), 1.0, 2.4)
 				_box(DARK_STONE, Transform3D(basis, Vector3(c.x, (cg.x - 2.0 + run_top) * 0.5, c.z)), Vector3(1.4, run_top - cg.x + 2.0, thick + 0.6), true)
 			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + run_top) * 0.5, p.y)), Vector3(w + 0.2, run_top - ground - clear, thick), true)
-			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y)), Vector3(w + 1.6, 0.6, thick + 0.4), false)
+			_box(BAND, Transform3D(basis, Vector3(p.x, ground + clear + 0.3, p.y)), Vector3(w + 1.6, 0.6, thick + 0.4), false)
 			_banner(basis, Vector3(p.x, ground + clear + 4.0, p.y) + basis.z * (thick * 0.5 + 0.1), 1.8, 3.4)
 		"door":
 			var clear := 3.4
 			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + run_top) * 0.5, p.y)), Vector3(w + 0.2, run_top - ground - clear, thick), true)
-			_box(DARK_STONE, Transform3D(basis, Vector3(p.x, ground + clear + 0.2, p.y)), Vector3(w + 0.8, 0.4, thick + 0.3), false)
+			_box(BAND, Transform3D(basis, Vector3(p.x, ground + clear + 0.2, p.y)), Vector3(w + 0.8, 0.4, thick + 0.3), false)
 
 
 func _breach(b: Array) -> void:
@@ -952,7 +979,7 @@ func _breach(b: Array) -> void:
 	for k in 16:
 		var off := Vector3(rng.randf_range(-3.0, 3.0), 0, rng.randf_range(-b[2] * 0.6, b[2] * 0.6))
 		var s := rng.randf_range(0.5, 1.5)
-		_box(STONE, Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)), Vector3(p.x, y + s * 0.2, p.y) + off), Vector3(s * 1.4, s, s * 1.1), false)
+		_box(TRIM, Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)), Vector3(p.x, y + s * 0.2, p.y) + off), Vector3(s * 1.4, s, s * 1.1), false)
 
 
 func _portcullis(basis: Basis, foot: Vector3, w: float, h: float, collide: bool) -> void:
@@ -968,7 +995,7 @@ func _portcullis(basis: Basis, foot: Vector3, w: float, h: float, collide: bool)
 
 # ---- stairs ----------------------------------------------------------------------
 
-var _stair_stone: Material = STONE   # the stone of the flight being built (the keep's inner stairs set the keep's own)
+var _stair_stone: Material = TRIM   # the stone of the flight being built (the keep's inner stairs set the keep's own)
 
 
 ## A stair of the layout: rails on its open sides, an end rail past its top unless you walk
@@ -983,7 +1010,7 @@ func _layout_stair(s: Array) -> void:
 		# Keep look overhaul: the keep's own worn stair stone (blocks 0.35 m high) instead of the fortress ashlar.
 		_stair_stone = K_STAIR
 		_stairs(a, b, width, false, [-1.0, 1.0], false, false, 0.0, true)
-		_stair_stone = STONE
+		_stair_stone = TRIM
 		return
 	var dir := Vector2(b.x - a.x, b.z - a.z).normalized()
 	var right := Vector2(dir.y, -dir.x)   # the stair basis' x (see _stairs)
@@ -1175,14 +1202,16 @@ func _hall(h: Array) -> void:
 				if ud[0] == side:
 					var sill: float = float(ud[3]) - floor_y
 					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
-			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, PLASTER if name_ != "Chapel" else STONE)
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else PLASTER,
+					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side])
+		_quoins(basis, Vector3(c.x, 0, c.y), Vector2(w + t, d + t) * 0.5, floor_y, floor_y + hh)
 		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
 		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
 		var ceil_rects := [Rect2(c.x - (w + 0.8) * 0.5, c.y - (d + 0.8) * 0.5, w + 0.8, d + 0.8)]
 		for hatch: Rect2 in opts.get("hatch", []):
 			ceil_rects = _rects_minus(ceil_rects, hatch)
 		for cr: Rect2 in ceil_rects:
-			_box(DARK_STONE, Transform3D(basis, Vector3(cr.get_center().x, floor_y + hh + 0.2, cr.get_center().y)), Vector3(cr.size.x, 0.4, cr.size.y), true)
+			_box(BAND_DARK, Transform3D(basis, Vector3(cr.get_center().x, floor_y + hh + 0.2, cr.get_center().y)), Vector3(cr.size.x, 0.4, cr.size.y), true)
 		if extras.has("flatroof"):
 			var roof_y := floor_y + hh + 0.4
 			_flat_roof(c, w + 0.8, d + 0.8, roof_y, opts.get("roof_ways", []))
@@ -1218,7 +1247,7 @@ func _hall(h: Array) -> void:
 				for sx: float in [-1.0, 1.0]:
 					for k in int(d / 7.0):
 						var z := lerpf(-d * 0.4, d * 0.4, float(k) / maxf(int(d / 7.0) - 1, 1))
-						_cylinder(STONE, Vector3(c.x + sx * w * 0.27, floor_y, c.y + z), 0.7, hh, 10, true)
+						_cylinder(TRIM, Vector3(c.x + sx * w * 0.27, floor_y, c.y + z), 0.7, hh, 10, true)
 			"upper":
 				# A floor over the back (north) half, reached by a stair along the west wall;
 				# a rail along its open edge, up to the stair.
@@ -1328,7 +1357,7 @@ func _flat_roof(c: Vector2, w: float, d: float, top: float, extra_ways: Array = 
 ## door gaps [from, to] along it (relative to its center). Lintels over the doors.
 ## A gap is a Vector2 (from, to: a door from the floor, DOOR_H high) or [from, to, sill, top] with the
 ## heights above `floor_y` (an upper door has a sill; the keep's turret bore has a very high top).
-func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material) -> void:
+func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material, lining: Material = null, inward := Vector3.ZERO) -> void:
 	var g4: Array = []
 	for g: Variant in gaps:
 		if g is Vector2:
@@ -1363,13 +1392,20 @@ func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floo
 			pieces.append(Vector2(cur, hh))
 		for pc: Vector2 in pieces:
 			var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + (pc.x + pc.y) * 0.5, line.y + (0.0 if along_x else mid))
-			_box(mat, Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t), true)
+			if lining == null:
+				_box(mat, Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t), true)
+				continue
+			# Bare stone outside, a coat of plaster on the inside.
+			var coat := 0.06
+			_box(mat, Transform3D(basis, at - inward * coat * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t - coat + 0.01), false)
+			_box(lining, Transform3D(basis, at + inward * (t - coat) * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, coat), false)
+			_collision_box(Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t))
 	for g: Array in g4:
 		if g[3] >= hh - 0.1:
 			continue
 		var mid: float = (g[0] + g[1]) * 0.5
 		var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + g[3] + 0.2, line.y + (0.0 if along_x else mid))
-		_box(DARK_STONE, Transform3D(basis, at), Vector3(g[1] - g[0] + 0.6, 0.4, t + 0.2), false)
+		_box(BAND_DARK, Transform3D(basis, at), Vector3(g[1] - g[0] + 0.6, 0.4, t + 0.2), false)
 
 
 # ---- the keep -----------------------------------------------------------------------
@@ -1507,7 +1543,7 @@ func _keep_holes() -> Array:
 
 
 ## Four strips round the keep's outside (a band of stone): centre y, height, how far they stand out.
-func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float, mat: Material = DARK_STONE) -> void:
+func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float, mat: Material = BAND_DARK) -> void:
 	_box(mat, Transform3D(Basis(), Vector3(p.x, y, p.y - s.z * 0.5 - out * 0.5 + 0.02)), Vector3(s.x + out * 2.0, h, out), false)
 	_box(mat, Transform3D(Basis(), Vector3(p.x, y, p.y + s.z * 0.5 + out * 0.5 - 0.02)), Vector3(s.x + out * 2.0, h, out), false)
 	_box(mat, Transform3D(Basis(), Vector3(p.x - s.x * 0.5 - out * 0.5 + 0.02, y, p.y)), Vector3(out, h, s.z), false)
@@ -1524,12 +1560,12 @@ func _edge_strips(p: Vector2, s: Vector3, y: float, h: float, out: float, mat: M
 # viewer's right runs along it), basis}. Positions along a face are `a` (x on the north and south faces, z
 # on the east and west ones), v is the height, d the distance out of the wall plane.
 
-const K_ASHLAR := preload("res://assets/castle/keep/keep_ashlar.tres")
-const K_ASHLAR_N := preload("res://assets/castle/keep/keep_ashlar_north.tres")
-const K_ASHLAR_S := preload("res://assets/castle/keep/keep_ashlar_south.tres")
-const K_STAIR := preload("res://assets/castle/keep/keep_stair.tres")
-const K_DRESSED := preload("res://assets/castle/keep/keep_dressed.tres")
-const K_PLINTH := preload("res://assets/castle/keep/keep_plinth.tres")
+const K_ASHLAR := preload("res://assets/castle/stone/keep_rubble.tres")
+const K_ASHLAR_N := preload("res://assets/castle/stone/keep_rubble_north.tres")
+const K_ASHLAR_S := preload("res://assets/castle/stone/keep_rubble_south.tres")
+const K_STAIR := preload("res://assets/castle/stone/dressed.tres")
+const K_DRESSED := preload("res://assets/castle/stone/keep_dressed.tres")
+const K_PLINTH := preload("res://assets/castle/stone/keep_foot.tres")
 const K_RAIN := preload("res://assets/castle/keep/keep_rain.tres")
 const K_SOOT := preload("res://assets/castle/keep/keep_soot.tres")
 const K_STAIN := preload("res://assets/castle/keep/keep_stain.tres")
@@ -1780,10 +1816,8 @@ func _keep_plinth(f: Dictionary, lo: float, hi: float, out: float, f0: float, ga
 		var br := _kp(f, a1, f0, out)
 		var bl := _kp(f, a0, f0, out)
 		var st := _st(K_PLINTH, tl)
-		var u0 := absf(a0) * 0.4167
-		var u1 := u0 + (a1 - a0) * 0.4167
-		if su < 0.0:
-			u1 = u0 - (a1 - a0) * 0.4167
+		var u0 := absf(a0)
+		var u1 := u0 + (a1 - a0) * (-1.0 if su < 0.0 else 1.0)
 		_ktri_uv(st, tl, tr, br, Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), want)
 		_ktri_uv(st, tl, br, bl, Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1), want)
 		for e in 2:
@@ -1889,15 +1923,7 @@ func _keep_turret_dress(tc: Vector2, r_out: float, top: float, spec: Dictionary)
 	var y0: float = float(spec.from)
 	var y1: float = top + 8.0
 	var rs := r_out + 0.04
-	var st := _st(K_ASHLAR, Vector3(tc.x, y0, tc.y))
-	var n := 18
-	for i in n:
-		var a0 := TAU * 0.75 * float(i) / float(n)
-		var a1 := TAU * 0.75 * float(i + 1) / float(n)
-		var p0 := Vector3(cos(a0) * rs, 0, sin(a0) * rs)
-		var p1 := Vector3(cos(a1) * rs, 0, sin(a1) * rs)
-		var base := Vector3(tc.x, y0, tc.y)
-		_quad(st, base + p1, base + p0, base + p0 + Vector3.UP * (y1 - y0), base + p1 + Vector3.UP * (y1 - y0))
+	_round_side(_st(ROUND[K_ASHLAR], Vector3(tc.x, y0, tc.y)), Vector3(tc.x, y0, tc.y), rs, y1 - y0, 18, 0.75)
 	for k in 7:
 		_keep_tloop(tc, rs, deg_to_rad(100.0 + 25.0 * float(k)), 59.5 + 2.6 * float(k), 1.3)
 	_keep_cap(tc, r_out, top, false)
@@ -2122,8 +2148,8 @@ func _keep_skirt(c: Vector2, r: float, f0: float, inward: Vector2) -> void:
 		if dm.dot(inward.normalized()) > 0.3:
 			continue
 		var cc := Vector3(c.x, 0, c.y)
-		var u0 := TAU * r * float(i) / float(segs) * 0.4167
-		var u1 := TAU * r * float(i + 1) / float(segs) * 0.4167
+		var u0 := -TAU * r * float(i) / float(segs)
+		var u1 := -TAU * r * float(i + 1) / float(segs)
 		var t0 := cc + d0 * r + Vector3.UP * top_v
 		var t1 := cc + d1 * r + Vector3.UP * top_v
 		var b0 := cc + d0 * (r + 0.3) + Vector3.UP * f0
@@ -2165,11 +2191,11 @@ func _room(r: Array) -> void:
 	if w >= 20.0 and d >= 20.0:
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
-				_cylinder(STONE, Vector3(c.x + sx * w * 0.25, floor_y, c.y + sz * d * 0.25), 0.9, hh, 10, true)
+				_cylinder(TRIM, Vector3(c.x + sx * w * 0.25, floor_y, c.y + sz * d * 0.25), 0.9, hh, 10, true)
 	# A room's own pillars (9th entry {"pillars": [Vector2 offsets from the centre]}): the Cistern's.
 	if r.size() > 8:
 		for o: Vector2 in (r[8] as Dictionary).get("pillars", []):
-			_cylinder(STONE, Vector3(c.x + o.x, floor_y, c.y + o.y), 0.6, hh, 10, true)
+			_cylinder(TRIM, Vector3(c.x + o.x, floor_y, c.y + o.y), 0.6, hh, 10, true)
 
 
 
@@ -2379,16 +2405,14 @@ func _drawbridge() -> void:
 	var under := a.y - 0.64   # the bearers' underside (OakCraft.drawbridge)
 	for q: Vector3 in [Vector3(face - 2.2, face - 0.06, w + 0.1), Vector3(a.z - 0.7, a.z + 1.1, w + 0.6)]:
 		_box(STONE, Transform3D(Basis(), Vector3(a.x, under * 0.5, (q.x + q.y) * 0.5)), Vector3(q.z, under, q.y - q.x), true)
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(a.x, under - 0.2, face + 0.1)), Vector3(w + 0.1, 0.4, 0.5), true)
-	_box(DARK_STONE, Transform3D(Basis(), Vector3(a.x, under - 0.2, a.z - 0.8)), Vector3(w + 1.0, 0.4, 0.5), true)
-	# The rails' solid part, and by the road a low stone wall on each side of the way on to the bridge.
-	var r0 := face + 0.05
-	var r1 := a.z + 0.21
+	_box(BAND_DARK, Transform3D(Basis(), Vector3(a.x, under - 0.2, face + 0.1)), Vector3(w + 0.1, 0.4, 0.5), true)
+	_box(BAND_DARK, Transform3D(Basis(), Vector3(a.x, under - 0.2, a.z - 0.8)), Vector3(w + 1.0, 0.4, 0.5), true)
+	# By the road a low stone wall on each side of the way on to the bridge. The bridge itself has open sides
+	# (owner, 2026-12-26: "remove the fence thing").
 	for s: float in [-1.0, 1.0]:
 		var rx := a.x + s * (w * 0.5 + 0.1)
-		_collision_box(Transform3D(Basis(), Vector3(rx, a.y + 0.3, (r0 + r1) * 0.5)), Vector3(0.16, 1.6, r1 - r0))
 		_box(STONE, Transform3D(Basis(), Vector3(rx + s * 0.13, a.y - 1.0, a.z + 1.1)), Vector3(0.46, 3.6, 1.7), true)
-		_box(DARK_STONE, Transform3D(Basis(), Vector3(rx + s * 0.13, a.y + 0.86, a.z + 1.1)), Vector3(0.58, 0.14, 1.82), true)
+		_box(TRIM, Transform3D(Basis(), Vector3(rx + s * 0.13, a.y + 0.86, a.z + 1.1)), Vector3(0.58, 0.14, 1.82), true)
 	# Bevelled ends down to the road and the gate passage: no lip to trip on.
 	var drop := 0.45
 	var run := 1.4
@@ -2777,9 +2801,57 @@ func _collision_box(xf: Transform3D, size: Vector3) -> void:
 	_body.add_child(cs)
 
 
+## The upright side of a round tower (or `share` of the way round it), its stones laid round it and its light smooth.
+static func _round_side(st: SurfaceTool, foot: Vector3, r: float, h: float, segs: int, share := 1.0, r_top := -1.0) -> void:
+	# A whole number of tiles (castle_stone.gdshader, 8 m) goes round a big tower, so the stones meet behind it.
+	var round_ := TAU * r
+	if round_ > 14.0:
+		round_ = roundf(round_ / 8.0) * 8.0
+	for i in segs:
+		var f0 := share * i / segs
+		var f1 := share * (i + 1) / segs
+		var d0 := Vector3(cos(TAU * f0), 0, sin(TAU * f0))
+		var d1 := Vector3(cos(TAU * f1), 0, sin(TAU * f1))
+		var up := Vector3.UP * h
+		for v: Array in [[d1, f1, 0.0], [d0, f0, 1.0], [d0, f0, 0.0], [d1, f1, 0.0], [d1, f1, 1.0], [d0, f0, 1.0]]:
+			st.set_normal(v[0])
+			st.set_uv(Vector2(-float(v[1]) * round_, 0))
+			st.add_vertex(foot + (v[0] as Vector3) * (r_top if r_top > 0.0 and v[2] > 0.5 else r) + up * float(v[2]))
+
+
+## A stepped stone bracket under a projecting course: `at` on the wall's face at the course's underside, basis.z outward.
+func _corbel(basis: Basis, at: Vector3) -> void:
+	for k in 3:
+		var out: float = [0.4, 0.28, 0.15][k]
+		_box(TRIM, Transform3D(basis, at + basis.z * (out * 0.5 - 0.02) - Vector3.UP * (0.15 + 0.3 * k)), Vector3(0.36, 0.3, out + 0.04), false)
+
+
+## Dressed blocks up the four corners of a square tower, long and short by turns. `half`: its half width and depth.
+func _quoins(basis: Basis, c: Vector3, half: Vector2, y0: float, y1: float) -> void:
+	var n := int((y1 - y0) / 0.5)
+	var h := (y1 - y0) / maxi(n, 1)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for k in n:
+				var long := (k + (1 if sx * sz > 0.0 else 0)) % 2 == 0
+				var lx := 0.74 if long else 0.42
+				var lz := 0.42 if long else 0.74
+				var at := basis.x * sx * (half.x + 0.05 - lx * 0.5) + basis.z * sz * (half.y + 0.05 - lz * 0.5)
+				_box(TRIM, Transform3D(basis, Vector3(c.x, y0 + h * (k + 0.5), c.z) + at), Vector3(lx, h - 0.03, lz), false)
+
+
 func _cylinder(mat: Material, foot: Vector3, r: float, h: float, segs: int, collide: bool) -> void:
-	var st := _st(mat, foot)
-	for i in (0 if _unseen else segs):
+	var round_mat: Material = ROUND.get(mat)
+	if round_mat and not _unseen:
+		var rst := _st(round_mat, foot)
+		_round_side(rst, foot, r, h, segs)
+		rst.set_uv(Vector2.ZERO)
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			_tri(rst, foot + Vector3.UP * h, foot + Vector3(cos(a1) * r, h, sin(a1) * r), foot + Vector3(cos(a0) * r, h, sin(a0) * r))
+	var st := _st(mat, foot) if not round_mat else null
+	for i in (0 if _unseen or round_mat else segs):
 		var a0 := TAU * i / segs
 		var a1 := TAU * (i + 1) / segs
 		var p0 := Vector3(cos(a0) * r, 0, sin(a0) * r)

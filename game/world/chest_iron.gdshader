@@ -20,7 +20,13 @@ void fragment() {
 	vec3 iron = mix(vec3(0.018, 0.017, 0.016), vec3(0.058, 0.053, 0.048), scale) * clamp(tint, 0.2, 1.5);
 	vec3 rc = mix(vec3(0.024, 0.013, 0.008), vec3(0.072, 0.034, 0.016), speck) * clamp(tint, 0.2, 1.2);
 	vec3 col = mix(iron, rc, rust * 0.85);
-	float dirt = smoothstep(0.45, 0.72, fbm3(op * 6.0 + 11.0));
+	// A colour with more red than blue in it (OakCraft.RUSTED) is rusted all over: dull plum brown, orange in the pits.
+	float old = smoothstep(0.2, 0.5, (COLOR.r - COLOR.b) / max(COLOR.r, 0.001));
+	vec3 crust = mix(vec3(0.105, 0.060, 0.047), vec3(0.205, 0.108, 0.066), scale);
+	crust = mix(crust, vec3(0.250, 0.105, 0.040), smoothstep(0.5, 0.72, fbm3(op * 17.0 + 8.0)) * 0.6) * mix(0.7, 1.25, speck);
+	col = mix(col, crust * clamp(tint, 0.6, 1.4), old);
+	rust = max(rust, old * 0.9);
+	float dirt = (1.0 - old * 0.6) * smoothstep(0.45, 0.72, fbm3(op * 6.0 + 11.0));
 	float dust = smoothstep(0.6, 0.95, up) * smoothstep(0.3, 0.7, fbm3(op * 14.0 + 2.0));
 	col = mix(col, vec3(0.022, 0.017, 0.012), dirt * 0.65);
 	col = mix(col, vec3(0.085, 0.072, 0.056), dust * 0.35);

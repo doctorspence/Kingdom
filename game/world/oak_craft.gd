@@ -13,6 +13,8 @@ const CH := preload("res://game/world/chest_models.gd")
 const Batch := preload("res://game/world/gullet_timbers.gd").Batch
 const IRON := CH.IRON
 const HI := CH.IRON_HI
+## Iron left out in the rain for years: chest_iron.gdshader turns it brown with rust all over (red above blue).
+const RUSTED := Color(0.26, 0.16, 0.09)
 const OAK := CH.OAK
 const DARK := CH.OAK_DARK
 
@@ -279,7 +281,7 @@ static func door_frame(w: float, h: float) -> ArrayMesh:
 
 ## One forged link, long side along X, lying in the XY plane: `pitch` is its inside length, `r` its bar's radius.
 static func _link_arrays(pitch: float, r: float) -> Array:
-	var big := r * 2.9                       # the bends, to the middle of the bar
+	var big := r * 2.6                       # the bends, to the middle of the bar
 	var half := pitch * 0.5 + r - big        # half the straight part
 	var path: Array[Vector3] = []
 	var side: Array[Vector3] = []
@@ -314,15 +316,15 @@ static func _link_arrays(pitch: float, r: float) -> Array:
 ## A great chain from the origin to (l, 0, 0), sagging `sag` toward -Y in the middle. Links as long as a forearm.
 static func chain(l: float, sag: float) -> ArrayMesh:
 	var b := _new(2600 + int(l * 100.0), -2.0)
-	var r := 0.06
-	var count := roundi(l / 0.55)
+	var r := 0.034
+	var count := roundi(l / 0.7)
 	var link := _link_arrays(l / count, r)
 	for k in count:
 		var f := (k + 0.5) / count
 		var p := Vector3(l * f, -4.0 * sag * f * (1.0 - f), 0)
 		var x := Vector3(l, -4.0 * sag * (1.0 - 2.0 * f), 0).normalized()
 		var rot := Basis(x, Vector3.BACK.cross(x), Vector3.BACK) * Basis(Vector3.RIGHT, PI * (0.25 + 0.5 * (k % 2)) + b.rng.randf_range(-0.12, 0.12))
-		b._push(&"iron", link, Transform3D(rot, p), Vector3.ONE, IRON * b.rng.randf_range(0.9, 1.25), 0.0)
+		b._push(&"iron", link, Transform3D(rot, p), Vector3.ONE, RUSTED * b.rng.randf_range(0.85, 1.2), 0.0)
 	return b.to_mesh()
 
 
@@ -405,23 +407,6 @@ static func drawbridge(w: float, l: float, pivot: float, ring_z: float, drop: fl
 			var q := Vector3(ex, 0.2 + sin(a) * 0.27, ring_z - cos(a) * 0.17)
 			b.pole(&"iron", prev, q, 0.055, 0.055, HI, 8, 0.0)
 			prev = q
-	# Side rails over the drop, on posts bolted outside the bearers, clear of the chains (castle_works.gd makes them solid).
-	var r0 := pivot - 0.2
-	var r1 := l * 0.5 - 0.04
-	for s: float in [-1.0, 1.0]:
-		var x := s * (w * 0.5 + 0.1)
-		for k in 5:
-			var z := lerpf(r0 + 0.08, r1 - 0.08, k / 4.0)
-			wood(b, Vector3(x, 0.26, z), Vector3(0.15, 1.6, 0.16), Basis.IDENTITY, true)
-			wood(b, Vector3(x, 1.09, z), Vector3(0.2, 0.06, 0.21), Basis.IDENTITY, true)
-			for y: float in [-0.42, -0.12]:
-				iron(b, Vector3(x + s * 0.079, y, z), Vector3(0.014, 0.09, 0.4), Basis.IDENTITY, HI * 1.2)
-				for q: float in [-0.15, 0.0, 0.15]:
-					nail(b, Vector3(x + s * 0.086, y, z + q), Vector3(s, 0, 0), 0.05)
-			for y: float in [0.5, 0.94]:
-				peg(b, Vector3(x - s * 0.076, y, z), Vector3(-s, 0, 0), 0.04)
-		for y: float in [0.5, 0.94]:
-			wood(b, Vector3(x, y, (r0 + r1) * 0.5), Vector3(0.09, 0.17, r1 - r0))
 	# The pivot beam at the wall, and long horned straps holding the planks at it and at the far end.
 	wood(b, Vector3(0, -0.06, pivot), Vector3(w - 0.64, 0.17, 0.42), Basis.IDENTITY, true)
 	for x: float in [-w * 0.3, 0.0, w * 0.3]:

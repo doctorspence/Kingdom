@@ -235,7 +235,7 @@ func _house(r: Rect2, side: String, h: float, o := {}) -> float:
 	for p: Vector2 in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
 		g = minf(g, _h(p.x, p.y))
 	var stone: bool = o.get("stone", false)
-	var wall := STONE if stone else _ym("daub", Color(0.74, 0.7, 0.64))
+	var wall: Material = RUBBLE if stone else _ym("daub", Color(0.74, 0.7, 0.64))
 	var oak := _ym("oak_stained")
 	var along_x := r.size.x >= r.size.y
 	var b := Basis() if along_x else Basis(Vector3.UP, -PI * 0.5)
@@ -243,7 +243,7 @@ func _house(r: Rect2, side: String, h: float, o := {}) -> float:
 	var wd := r.size.y if along_x else r.size.x
 	var rise := wd * float(o.get("pitch", 0.52))
 	var at := Vector3(c.x, g, c.y)
-	_box(_ym("rubble", Color(0.72, 0.72, 0.7)), Transform3D(b, at + Vector3.UP * 0.25), Vector3(ln + 0.24, 1.5, wd + 0.24), false)
+	_box(RUBBLE, Transform3D(b, at + Vector3.UP * 0.25), Vector3(ln + 0.24, 1.5, wd + 0.24), false)
 	_box(wall, Transform3D(b, at + Vector3.UP * h * 0.5), Vector3(ln, h, wd), true)
 	var st := _st(wall, at)
 	for s: float in [-1.0, 1.0]:   # gable ends
@@ -281,7 +281,7 @@ func _house(r: Rect2, side: String, h: float, o := {}) -> float:
 
 ## A chimney stack: `w` half its width; smoke rises from the top (stage 5).
 func _stack(foot: Vector3, h: float, w: float, smoke := 1.0) -> void:
-	_box(STONE, Transform3D(Basis(), foot + Vector3.UP * h * 0.5), Vector3(w * 2.0, h, w * 2.0), true)
+	_box(RUBBLE, Transform3D(Basis(), foot + Vector3.UP * h * 0.5), Vector3(w * 2.0, h, w * 2.0), true)
 	_box(DARK_STONE, Transform3D(Basis(), foot + Vector3.UP * (h - 0.35)), Vector3(w * 2.0 + 0.24, 0.2, w * 2.0 + 0.24), false)
 	_box(_ym("goods_coal"), Transform3D(Basis(), foot + Vector3.UP * (h + 0.02)), Vector3(w * 1.3, 0.08, w * 1.3), false)
 	if smoke > 0.0:

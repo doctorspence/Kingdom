@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/castle_stone.gdshader" id="1_y3tcr"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_macro.png" id="2_idntp"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_rubble.png" id="3_jcc7v"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_rubble_n.png" id="4_4btls"]
+
+[resource]
+resource_name = "keep_foot"
+render_priority = 0
+shader = ExtResource("1_y3tcr")
+shader_parameter/stone = ExtResource("3_jcc7v")
+shader_parameter/stone_n = ExtResource("4_4btls")
+shader_parameter/macro = ExtResource("2_idntp")
+shader_parameter/tile = 8.0
+shader_parameter/tint = Color(0.92, 0.91, 0.87, 1)
+shader_parameter/moss = 1.0
+shader_parameter/by_uv = true
+shader_parameter/joints = 0.0
