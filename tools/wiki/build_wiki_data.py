@@ -147,7 +147,8 @@ def read_entries(entries, group):
         if p:
             it = _items.get(p) or {}
             rarity = 0 if it.get('category') in ('materials', 'consumables') else max(e['rarity'], it.get('min_rarity', 0))
-            out.append({'group': group, 'path': p, 'chance': e['chance'], 'count': e['count'], 'rarity': RARITY[rarity], **item_info(p)})
+            out.append({'group': group, 'path': p, 'chance': e['chance'], 'count': e['count'], 'rarity': RARITY[rarity],
+                        'first_time': bool(e.get('first_time_flag')), **item_info(p)})
     return out
 
 
@@ -313,7 +314,27 @@ def read_places(enemy_of_scene):
                 posts.append({'name': nice_name(name), 'zone': z, 'at': node_spot(body), 'who': who, 'min_players': int(props.get('min_players', 1)),
                               'does': 'patrols' if re.search(r'(?m)^patrol = PackedVector3Array\([^)]', body) else
                               {'watch': 'keeps watch', 'sneak': 'sneaks', 'sneak_watch': 'sneaks'}.get(props.get('post'), '')})
+    vale_posts(enemy_of_scene, posts, shrines)
     return posts, shrines
+
+
+def vale_posts(enemy_of_scene, posts, shrines):
+    """Blackthorn Vale places its enemies from a list in its script (POSTS), in map metres: x east, y north from the south-west corner."""
+    text = open(os.path.join(ROOT, 'levels/witch_hunter/witch_hunter_play.gd'), encoding='utf-8').read()
+
+    def spot(x, y):
+        return [round(x - 180.0, 1), 0.0, round(180.0 - y, 1)]
+    for row in re.findall(r'(?m)^\t\{"node": .*(?:\n\t\t\t.*)*', text):
+        node, who = (re.search(r'"%s": "([^"]+)"' % k, row).group(1) for k in ('node', 'who'))
+        pairs = {k: (float(a), float(b)) for k, a, b in re.findall(r'"(at|count)": Vector2\(([\d.]+), ([\d.]+)\)', row)}
+        chance = re.search(r'"chance": ([\d.]+)', row)
+        enemy = enemy_of_scene.get('game/enemies/%s.tscn' % who)
+        if enemy:
+            posts.append({'name': nice_name(node), 'zone': 'witch_hunter', 'at': spot(*pairs['at']), 'min_players': 1,
+                          'who': [{'enemy': enemy, 'chance': float(chance.group(1)) if chance else 1.0, 'count': [int(v) for v in pairs.get('count', (1, 1))]}],
+                          'does': 'only at night' if '"night": true' in row else 'patrols' if '"patrol"' in row else 'keeps watch' if '"post": "watch"' in row else ''})
+    layout = json.load(open(os.path.join(ROOT, 'levels/witch_hunter/source/layout.json'), encoding='utf-8'))
+    shrines += [{'name': sh['title'], 'zone': 'witch_hunter', 'at': spot(sh['x'], sh['y'])} for sh in layout.get('shrines', [])]
 
 
 # ---------- enemies ----------
@@ -446,6 +467,28 @@ def dressed_for(r, look):
     return {s: p for s, p in gear.items() if p}
 
 
+def item_stats(path, levels):
+    """One line of what a special drop gives at the item levels it drops at (stats grow 10% a level, item_instance.gd)."""
+    r = read_tres(os.path.join(ROOT, path))['resource']
+    lo, hi = [1.0 + 0.1 * (v - 1) for v in (levels if isinstance(levels, list) else [1, 1])]
+
+    def span(v):
+        a, b = int(v * lo + 0.5), int(v * hi + 0.5)
+        return str(a) if a == b else '%d–%d' % (a, b)
+    out = []
+    w = ext_path(r.get('weapon'))
+    if w:
+        out.append('damage ' + span(read_tres(os.path.join(ROOT, w))['resource'].get('damage', 0)))
+    if r.get('armor'):
+        out.append('armor ' + span(r['armor']))
+    out += ['+%s %s' % (span(v), k) for k, v in (r.get('stats') or {}).items()]
+    if r.get('required_level', 1) > 1:
+        out.append('for level %d' % r['required_level'])
+    if r.get('legendary_text'):
+        out.append(r['legendary_text'])
+    return ' · '.join(out)
+
+
 def read_enemy_loot(eid, looks, rules):
     f = os.path.join(ROOT, 'data/loot/enemies', eid + '.tres')
     if not os.path.exists(f):
@@ -468,6 +511,8 @@ def read_enemy_loot(eid, looks, rules):
             w['looks'] += 1
     worn = sorted(worn.values(), key=lambda w: LOOT_SLOTS.index(w['slot'].replace(' ', '_')))
     drops = read_entries(r.get('signature'), 'special')
+    for d in drops:
+        d['stats'] = item_stats(d['path'], list(r['item_level']))
     table = read_table(ext_path(r['signature_table'])) if ext_path(r.get('signature_table')) else None
     if table:
         drops += table['drops']

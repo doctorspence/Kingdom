@@ -19,6 +19,7 @@ const LIST := [
 	["item_flanged_mace", "Weapons", "weapon", "flanged_mace"],
 	["item_harls_pick", "Weapons", "weapon", "harls_pick"],
 	["item_odo_gatebar", "Weapons", "weapon", "gatebar"],
+	["item_executioners_axe", "Weapons", "weapon", "executioners_axe"],
 	["item_steel_pickaxe", "Weapons", "weapon", "pickaxe"],
 	["item_hunting_bow", "Weapons", "weapon", "hunting_bow"],
 	["item_lantern_staff", "Weapons", "weapon", "lantern_staff"],
@@ -40,6 +41,7 @@ const LIST := [
 	["item_leather_gloves", "Armor", "object", "gloves_leather"],
 	["item_mail_gauntlets", "Armor", "object", "gloves_mail"],
 	["item_leather_boots", "Armor", "object", "boots_leather"],
+	["item_witchfinders_hat", "Armor", "object", "finder_hat"],
 	["item_mail_chausses", "Armor", "armor", "chainmail_legs:dark"],
 ]
 
@@ -185,6 +187,8 @@ func _torus(m, mat, c: Vector3, big: float, small: float, seg := 24, squash := 1
 
 
 func _make(build: String) -> Node3D:
+	if build == "finder_hat":  # the real one
+		return (load("res://assets/characters/witch_hunter/WH_finder_hat.scn") as PackedScene).instantiate()
 	var m := Mesh2.new()
 	var iron = Kit.get_mat("iron")
 	var steel = Kit.get_mat("steel")
@@ -250,6 +254,9 @@ func _make(build: String) -> Node3D:
 		"gatebar":
 			# a real model: Odo Vane's Gatebar (assets/equipment/eq_gatebar.gd)
 			return (load("res://assets/equipment/Weapons/Bars/gatebar.scn") as PackedScene).instantiate()
+		"executioners_axe":
+			# a real model: the axe the Executioner carries
+			return (load("res://assets/characters/bandit/BD_headsman_axe.scn") as PackedScene).instantiate()
 		"lantern_staff":
 			var n4 := W.staff()
 			var lm := Mesh2.new()

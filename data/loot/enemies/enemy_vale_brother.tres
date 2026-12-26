@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_6w214"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="2_bcfjt"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="3_3tiaa"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="4_3vr42"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_mace.tres" id="5_epgmg"]
+[ext_resource type="Resource" path="res://data/items/materials/item_frayed_rope.tres" id="6_jryyg"]
+[ext_resource type="Resource" path="res://data/items/materials/item_candle_stub.tres" id="7_rl0mk"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="8_lxtlk"]
+
+[sub_resource type="Resource" id="Resource_3opwt"]
+script = ExtResource("1_6w214")
+item = ExtResource("2_bcfjt")
+chance = 0.08
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_16um5"]
+script = ExtResource("1_6w214")
+item = ExtResource("3_3tiaa")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_vthbn"]
+script = ExtResource("1_6w214")
+item = ExtResource("6_jryyg")
+chance = 1.0
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_ujvu6"]
+script = ExtResource("1_6w214")
+item = ExtResource("7_rl0mk")
+chance = 0.6
+count = Vector2i(1, 3)
+rarity = 0
+
+[resource]
+script = ExtResource("8_lxtlk")
+enemy_id = &"enemy_vale_brother"
+tier = 1
+main_hand = ExtResource("5_epgmg")
+feet = ExtResource("4_3vr42")
+item_level = Vector2i(16, 20)
+materials = Array[ExtResource("1_6w214")]([SubResource("Resource_vthbn"), SubResource("Resource_ujvu6")])
+consumables = Array[ExtResource("1_6w214")]([SubResource("Resource_3opwt"), SubResource("Resource_16um5")])
+coins = Vector2i(180, 320)
+souls = Vector2i(260, 420)

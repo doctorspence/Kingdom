@@ -133,6 +133,52 @@ The companion concept image illustrates the intended emotional range: a lone adv
 ### Other named regions — consult zone documentation
 - Greenwood and Barrow Fells appear in current zone planning. Their precise world-history relationships should be taken from ZONES_DESIGN.md and their dedicated plans, not invented here.
 
+### Blackthorn Vale (working name), the witch hunters' valley: zone 4
+*Recorded 2026-12-20 from the owner's answers to `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` section 8. The map is
+`levels/witch_hunter` (buildings and areas: its `BUILDINGS_PLAN.md`).*
+- **Where it is: ESTABLISHED.** Zone 4 lies east of the Sallow Mire. You leave the Mire on its east side and come into
+  the valley on its west side (owner, 2026-12-20).
+- **Who rules it: ESTABLISHED.** A chapter of the White Knights, witch hunters, "hard and evil" in the owner's words:
+  cruel by intent, not misguided. They rule the valley's town by fear (pyre, accusations, cages). Working name for the
+  chapter: **the Ashen Chapter** (placeholder, not final).
+- **Are the witches real? ESTABLISHED: both.** Most of the people the hunters burned were innocent, and a real,
+  hostile coven also lives in the valley's mire and woods. The coven is not good either.
+- **How the hunters look: ESTABLISHED** (owner, 2026-12-25: leather-coat hunters with no knight armour, a hat or a helm, never
+  both). They no longer wear the order's ivory and steel; a small red cross is what still ties them to the White Knights.
+  - **Witch-Hunter:** a tall crushed hat tied with cord, a pale linen scarf, the lower face covered with dark cloth, a leather
+    capelet over a long ragged coat, tall boots. Stakes, stoppered vials and wrist irons hang at the belt. Sword and iron
+    buckler. They hold the gate and the roads, and stand watch in the town.
+  - **Hunter Crossbowman:** a riveted bucket helm, a heavy waxed mantle and a cloak to the calves, steel forearms, an iron seal
+    on a chain, a case of bolts. They watch from walls, stairs and galleries.
+  - **Pyre-keeper, Bell-ringer, Hound Handler** (built 2026-12-25 from the plan the owner approved): hooded and masked men in the
+    same leather. The keepers feed the town's pyre by torchlight, the ringer stands by the Hunters' Hall, the handler works
+    the marsh road with two black hounds.
+  - **The Inquisitor** (rare, in the town): a black hood and cloak over a dark red robe, the red cross on a chain. **Chapter
+    Acolytes** at the Old Keep wear plain grey with no badge: they hide what they are.
+- **The coven's look: built 2026-12-25 from the approved plan.** The witches are hooded and moss-green. **The Coven Mother**
+  (placeholder name) waits at the Blackwood's deepest clearing: antlers, a black veil, layers of rotting cloth, bones on cords.
+  Who she was is not decided (**OPEN**).
+  - Pictures: `docs/witch_hunter/`. What is in the vials is not decided (**OPEN**).
+- **The valley is mostly night: ESTABLISHED (owner, 2026-12-25).** The day is only a dim sunrise and a sunset under heavy cloud; the
+  sun is never seen. Why is not decided (**OPEN**).
+- **The town is hostile: ESTABLISHED.** The hunters' town fights the player, like Highcrown; the shrines lie outside it.
+- **Names: PROPOSED (working names the owner kept for now).** Blackthorn Vale, Blackthorn Abbey, the Ashen Chapter.
+  The chapter's master, the Witchfinder, has no name yet; the game calls him "The Witchfinder".
+- **The Witchfinder: built 2026-12-25 from the approved plan.** He stands in the Abbey church under the bell tower, over a
+  chained and sealed way down before the high altar. All in black: the widest hat in the valley, a steel half-mask, a coat
+  lined dark red, the chapter's cross on iron. His death breaks the seal. What is below stays **OPEN**.
+- **The Last Brother: built 2026-12-25 from the approved plan** (placeholder name). At night a hooded monk walks at the foot of the
+  Forgotten Monastery's bell tower with the bell's own clapper for a weapon, and the bell is heard down the valley though
+  nobody is on the rope. Whether he is alive is not decided (**OPEN**).
+- **Found lore: the wording is PROPOSED** (built 2026-12-25; the texts are in `levels/witch_hunter/vale_lore.gd`). Five accusations on
+  the town's board; villagers in cages by the Hunters' Hall; four unnamed fresh graves on Cemetery Hill, a wooden horse on
+  the smallest; the Old Keep's ledger of things seized and "put to use"; the hermit's note, which can be read either way;
+  steps under the monastery floor that somebody filled with rubble on purpose. None says who began it or what lies below.
+- **PROPOSED:** the monks kept something under the Abbey that was disturbed a generation ago; the hunters keep and use
+  the relics they seize, at the Old Keep (this would show the White Knights' established hypocrisy, section 6).
+- **OPEN:** what lies under the Abbey; whether it is blackstone or tied to the green crypt glow; whether the Hollow's
+  hermit is a witch; who first accused whom.
+
 ## 4. Old shrines, death and return
 
 ### Established placeholder

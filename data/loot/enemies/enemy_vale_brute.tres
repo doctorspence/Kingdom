@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_1ra6w"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="2_ycfyw"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="3_2d1ht"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="4_0441f"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_mace.tres" id="5_8tvq7"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="6_kob7i"]
+[ext_resource type="Resource" path="res://data/items/materials/item_scrap_leather.tres" id="7_fkhcp"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="8_oapio"]
+
+[sub_resource type="Resource" id="Resource_4rwto"]
+script = ExtResource("1_1ra6w")
+item = ExtResource("2_ycfyw")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_mmdcn"]
+script = ExtResource("1_1ra6w")
+item = ExtResource("6_kob7i")
+chance = 0.65
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_a35qo"]
+script = ExtResource("1_1ra6w")
+item = ExtResource("7_fkhcp")
+chance = 0.3
+rarity = 0
+
+[resource]
+script = ExtResource("8_oapio")
+enemy_id = &"enemy_vale_brute"
+main_hand = ExtResource("5_8tvq7")
+legs = ExtResource("4_0441f")
+feet = ExtResource("3_2d1ht")
+item_level = Vector2i(13, 18)
+materials = Array[ExtResource("1_1ra6w")]([SubResource("Resource_mmdcn"), SubResource("Resource_a35qo")])
+consumables = Array[ExtResource("1_1ra6w")]([SubResource("Resource_4rwto")])
+coins = Vector2i(32, 68)
+souls = Vector2i(60, 105)

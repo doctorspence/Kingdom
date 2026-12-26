@@ -26,6 +26,12 @@ static var ROADS := [
 			Vector2(104, -30)]),
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
+	{  # The east track: off the cutters' track, past the raiders' war camp and up through a cut in the
+		# rim, out of the Mire to Blackthorn Vale (zone 4, owner 2026-12-20). Ends past the east edge.
+		"points": PackedVector2Array([Vector2(112, 14), Vector2(128, 10), Vector2(146, 6), Vector2(164, 3), Vector2(180, 2),
+			Vector2(199, 2)]),
+		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
+	},
 	{  # To the drowned hamlet.
 		"points": PackedVector2Array([Vector2(-40, 52), Vector2(-74, 56), Vector2(-100, 60)]),
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
@@ -123,6 +129,9 @@ func natural(x: float, z: float) -> float:
 	h = lerpf(maxf(h, WATER + 0.55), h, smoothstep(2.5, 7.0, rd))
 	# The basin's rim: wooded banks on the west, east and north sides.
 	var rim := maxf(maxf(absf(x) - 170.0, -z - 170.0), 0.0)
+	# The east track climbs out through a cut: the bank there is under half as high.
+	if x > 140.0:
+		rim *= lerpf(0.4, 1.0, smoothstep(5.0, 14.0, absf(z - 2.0)))
 	h += 10.0 * smoothstep(0.0, 26.0, rim) + noise.get_noise_2d(x * 0.8, z * 0.8) * 4.0 * smoothstep(0.0, 20.0, rim)
 	# The south edge is open: the castle's back slope comes down onto the causeway here and the
 	# edge's ground is blended to it (Highcrown's NORTH_EDGE_Y), so the mire starts at once.

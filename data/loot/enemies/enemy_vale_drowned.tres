@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_1syhw"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="2_8510b"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_iron_dagger.tres" id="3_pg4br"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="4_02878"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="5_m70f2"]
+
+[sub_resource type="Resource" id="Resource_7eee2"]
+script = ExtResource("1_1syhw")
+item = ExtResource("2_8510b")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_vsel2"]
+script = ExtResource("1_1syhw")
+item = ExtResource("4_02878")
+chance = 0.65
+count = Vector2i(1, 3)
+rarity = 0
+
+[resource]
+script = ExtResource("5_m70f2")
+enemy_id = &"enemy_vale_drowned"
+main_hand = ExtResource("3_pg4br")
+item_level = Vector2i(13, 18)
+materials = Array[ExtResource("1_1syhw")]([SubResource("Resource_vsel2")])
+consumables = Array[ExtResource("1_1syhw")]([SubResource("Resource_7eee2")])
+coins = Vector2i(32, 68)
+coins_chance = 0.2
+souls = Vector2i(60, 105)

@@ -13,7 +13,7 @@ const SPOTS := [
 	["ridge", [100, 308], [82, 328], 4.0],
 ]
 # time of day, raining
-const LOOKS := [["night", false], ["night", true], ["dusk", true], ["day", false], ["day", true]]
+const LOOKS := [["night", false], ["night", true], ["sunrise", false], ["sunrise", true], ["sunset", false], ["sunset", true]]
 
 
 func _init() -> void:

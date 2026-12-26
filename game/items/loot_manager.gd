@@ -51,6 +51,7 @@ func enemy_died(enemy: Node3D, table: LootTable, xp: int, xp_peers: Variant = nu
 	var result: Dictionary
 	if carried:
 		result = ItemDB.roll_enemy(carried)
+		_first_time(carried, result.items)
 	elif table:
 		result = ItemDB.roll(table)
 	else:
@@ -64,6 +65,16 @@ func enemy_died(enemy: Node3D, table: LootTable, xp: int, xp_peers: Variant = nu
 		var offset := Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 0.8
 		_host_spawn(it, enemy.global_position + offset, nearby)
 		i += 1
+
+
+## A boss's unique is certain the first time he falls in this world (LootEntry.first_time_flag).
+func _first_time(loot: EnemyLoot, items: Array[ItemInstance]) -> void:
+	for e in loot.signature:
+		if e.first_time_flag == &"" or WorldState.get_flag(e.first_time_flag, false):
+			continue
+		WorldState.set_flag(e.first_time_flag, true)
+		if not items.any(func(it: ItemInstance) -> bool: return it.base.id == e.item.id):
+			items.append(ItemDB.make_item(e.item, loot.item_level.y, maxi(e.rarity, e.item.min_rarity)))
 
 
 func _players_near(where: Vector3) -> Array[Player]:

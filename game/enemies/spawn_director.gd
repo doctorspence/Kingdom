@@ -49,6 +49,8 @@ func populate(everything := false) -> void:
 			continue
 		if sp.min_players > maxi(players.size(), 1):
 			continue
+		if sp.night_only and DayNight.night < 0.5:
+			continue
 		var scene: PackedScene = null
 		var count := 0
 		if sp.named_scene and _rng.randf() < sp.named_chance:

@@ -256,6 +256,19 @@ const OUTFITS := {
 			"hood": Color(0.075, 0.070, 0.068), "pauldron": Color(0.250, 0.245, 0.240),
 		},
 	},
+	# The Town Headsman, mini boss of the hunters' town (owner, 2026-12-25, concept A): a pointed
+	# black sack hood with eye holes, sleeves ripped off, a black cloak to the knees, a knotted rope belt
+	"headsman": {
+		"hair": "none", "beard": false, "hood": false, "mask": false, "cloak": false, "sack_hood": true,
+		"long_cloak": true, "torn_sleeves": true, "rope_belt": true, "rags": true, "belt": false, "pouch": false,
+		"cowl": "none", "vest": false, "laces": false, "straps": "none", "sleeves": [], "muscle": true, "broad": true, "blood": true,
+		"pauldrons": [], "forearms": {}, "quiver": false, "patches": false, "boot_color": "dark",
+		"colors": {
+			"tunic": Color(0.115, 0.100, 0.090), "tunic_skirt": Color(0.105, 0.092, 0.082), "trousers": Color(0.120, 0.106, 0.094),
+			"hood": Color(0.085, 0.078, 0.072), "hood_edge": Color(0.040, 0.036, 0.034), "hood_lining": Color(0.012, 0.010, 0.009), "cloak": Color(0.035, 0.032, 0.032), "sleeve": Color(0.215, 0.172, 0.128), "skin": Color(0.520, 0.375, 0.270), "muscle": Color(0.540, 0.392, 0.285), "vein": Color(0.500, 0.355, 0.285), "hand": Color(0.500, 0.355, 0.255), "finger": Color(0.510, 0.362, 0.260), "rope": Color(0.400, 0.315, 0.190), "wrap": Color(0.520, 0.480, 0.390),
+			"boot": Color(0.105, 0.072, 0.048), "boot_cuff": Color(0.135, 0.092, 0.060), "boot_foot": Color(0.095, 0.065, 0.043),
+		},
+	},
 	# White Knights tier 2, the Inquisitor: a red robe and hood over black, a war priest
 	"wk_inquisitor": {
 		"hair": "none", "beard": true, "hood": true, "mask": false, "cloak": true,

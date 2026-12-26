@@ -10,3 +10,6 @@ extends Resource
 @export var count := Vector2i(1, 1)
 ## Fixed rarity (0 Common, 1 Uncommon, 2 Rare, 3 Epic, 4 Legendary). -1 = the item's own minimum.
 @export_range(-1, 4) var rarity := -1
+## Set this on a boss's unique to make it certain the first time: until this world flag is set the line always
+## drops, then the flag is set and `chance` takes over (Loot.enemy_died, host only; saved with the world).
+@export var first_time_flag := &""

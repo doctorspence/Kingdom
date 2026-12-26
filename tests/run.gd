@@ -16,7 +16,9 @@ func _start() -> void:
 	# ...and must not use your saved character choice.
 	root.get_node("Net").set(&"character", {})
 	root.get_node("Net").set(&"player_name", "Tester")
-	root.get_node("Net").set(&"port", 31499)
+	# (KINGDOM_TEST_PORT: another port, so checks that host can run side by side. Never the game's own.)
+	var port := OS.get_environment("KINGDOM_TEST_PORT")
+	root.get_node("Net").set(&"port", int(port) if port.is_valid_int() and int(port) != 31415 else 31499)
 	root.get_node("Net").set(&"world_scene", "res://levels/sandbox/combat_test.tscn")
 	var args := OS.get_cmdline_user_args()
 	var check_name := args[0] if args.size() > 0 else "movement_check"

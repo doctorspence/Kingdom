@@ -233,6 +233,26 @@ metadata/y_offset = 0.1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 170)
 metadata/y_offset = 0.1
 
+[node name="from_witch_hunter" type="Node3D" parent="Arrivals" node_paths=PackedStringArray("terrain")]
+script = ExtResource("7_gef22")
+terrain = NodePath("../../Terrain")
+
+[node name="A0" type="Marker3D" parent="Arrivals/from_witch_hunter"]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 180, 0, 2)
+metadata/y_offset = 0.1
+
+[node name="A1" type="Marker3D" parent="Arrivals/from_witch_hunter"]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 178, 0, -1)
+metadata/y_offset = 0.1
+
+[node name="A2" type="Marker3D" parent="Arrivals/from_witch_hunter"]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 178, 0, 5)
+metadata/y_offset = 0.1
+
+[node name="A3" type="Marker3D" parent="Arrivals/from_witch_hunter"]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 175, 0, 2)
+metadata/y_offset = 0.1
+
 [node name="GameSession" type="Node" parent="." unique_id=1147235668 node_paths=PackedStringArray("spawn_points", "players_root")]
 script = ExtResource("24_fhmy7")
 spawn_points = NodePath("../SpawnPoints")
@@ -519,3 +539,11 @@ script = ExtResource("50_4sqdv")
 arrival = "from_sallow_mire"
 place_name = "Highcrown (the back slope)"
 size = Vector3(8, 5, 4)
+
+[node name="ToBlackthornVale" type="Node3D" parent="Exits"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 188, 0, 2)
+script = ExtResource("50_4sqdv")
+to_zone = "witch_hunter"
+arrival = "from_sallow_mire"
+place_name = "Blackthorn Vale"
+size = Vector3(4, 5, 10)

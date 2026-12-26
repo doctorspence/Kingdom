@@ -4,6 +4,8 @@ Built 2026-11-29 from the owner's brief ("Enemy-specific loot and equipment drop
 
 ## The rule
 - An enemy can only drop equipment it is **visibly wearing or holding**. A bandit with a sword and shield can drop that sword or that shield; it can't drop a wizard robe.
+- **Confirmed by the owner, 2026-12-26: "No, only what they carry."** The "pouch" of hidden rare finds from the 17 Dec review is turned down. A rare find has to be something you can see on the enemy.
+- **Kept as exceptions (owner, 2026-12-26: "keep them"):** Harl's Black Pick on the Captain and Rook, Harl's steel sword and Blackstone amulet. No new exceptions without asking. (The list also named the Blackthorn Vale Executioner's greatsword; the same night, in the Executioner's own chat, the owner asked for his axe as the drop instead, so that one is swapped.)
 - **Creatures** (wolves, war dogs) never drop weapons, armor or coins, only parts of themselves: pelt or hide, fangs, claws, meat.
 - Equipment is **rare**: an ordinary enemy drops one piece of its gear about 4 kills in 100, and never more than one piece per kill.
 - Named enemies and bosses have **signature** drops: their uniques (Hobb's Noose, Odo's gatebar, Harl's Black Pick) and a better chance of a Rare piece of their own gear.
@@ -51,6 +53,11 @@ The White Knight Zealot, Crossbowman, Cleanser and Recruit each have several **l
 - **Bandit crossbowmen**: leathers and crossbow bolts only (see open questions).
 - **Bandit Captain**: steel sword, iron shield, kettle helm, mail mantle, cloak; keeps the Gullet's 1-in-200 Harl's Black Pick. **Rook**: iron sword and cloak, 1-in-50 Black Pick, 20% Rare iron sword. **Hobb**: his axe; his noose every time.
 - **White Knights** (zealot, sergeant, templar, Sir Gaspard, the Highcrown bosses): mail shirt, mantle, gauntlets, chausses and iron-shod boots, plus their sword, two-hander or kite shield. Materials: tabard scraps, Order Seals. Recruits and bell-ringers: padded cowl and gambeson; acolytes and the Inquisitor: padded cowl and robe, a staff, and candle stubs and ash salts.
+- **Witch hunters** (Blackthorn Vale): leather coat body and boots at item level 13-18; the swordsman also leather gloves, his steel sword and iron buckler, the crossbowman steel gauntlets and bolts. Tabard scraps, Order Seals; scrap leather from the swordsman. The hat, bucket helm, capelet and cloak have no matching items yet, so they don't drop.
+- **Blackthorn Vale, the others** (2026-12-25): Pyre-keeper, Bell-ringer and Hound Handler wear the same leather body, gloves and boots, with a steel sword, iron mace or iron sword; hounds only hide, fangs, claws and meat. The coven drops what the Sallow Mire's own do (staff, dagger, mace, bog moss), at item level 13-18.
+- **Blackthorn Vale, the Last Brother** (2026-12-25): an iron mace, boots, frayed rope, candle stubs; item level 16-20.
+- **Blackthorn Vale, the Witchfinder** (2026-12-25): his steel sword, leather body, mail gauntlets, boots, always an Order Seal; item level 18-21. **The Witchfinder's Hat** (Legendary, the one he wears; agility and vitality): certain the first time he falls in a world, then 1 in 50 (`first_time_flag` in `game/items/loot_entry.gd`).
+- **Blackthorn Vale, the rares** (2026-12-25): the Inquisitor his staff, boots and seals; the Templar Champion his knight's kit and two-hander; the Coven Mother her knotted staff; item level 16-20. The Executioner in the town: The Executioner's Axe 2% (Legendary, the one he carries; owner, 2026-12-26). No signature rares for the others: the ones proposed were things they don't carry.
 - **Sallow Mire**: the Drowned only their dagger (rags aren't worth taking; 20% coins); witch, brute and Bog Lantern their own staff, mace, cowl and robe; bog moss.
 - **Dark Ages**: raider leathers, axe and iron shield; shaman and cultist hood/robe and staff; blackguard kettle helm, mantle, rusty hauberk; black iron scrap and bone fetishes.
 - **Wolves** (forest and mire): wolf pelt, fangs, claws, raw meat. **War dogs**: coarse hide instead of a pelt.
@@ -65,7 +72,7 @@ Chests (`loot_gullet_chest`), the camp raid chest, vendors' stock and the old lo
 ## Open questions for the owner
 1. **Crossbows**: bandit and Knight crossbowmen carry crossbows, but there's no crossbow for players yet (no player crossbow hold or shot). For now they drop bolts and their armor only. Add a player crossbow?
 2. **The materials have no use yet** beyond selling to a merchant (there's no crafting). They're stand-ins with plain colored icons.
-3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. Keep it?
-4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). Keep, or swap for his helm and mail?
+3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. **Kept (owner, 2026-12-26).**
+4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). **Kept (owner, 2026-12-26).**
 5. White Knights wear a great helm that has no matching item, so their head slot is empty and drops nothing.
 6. Ordinary bandits now drop the **steel** sword they hold (it's the model they carry), not the bronze sword the old table gave, just much more rarely (3% Common, 1% Uncommon instead of 8%).

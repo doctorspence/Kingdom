@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/witch_hunter/textures/wh_leather.png" id="1_s6occ"]
+[ext_resource type="Texture2D" path="res://assets/characters/witch_hunter/textures/wh_leather_n.png" id="2_wwnpx"]
+
+[resource]
+resource_name = "wh_leather"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_texture = ExtResource("1_s6occ")
+metallic_specular = 0.3
+roughness = 0.72
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_wwnpx")
+texture_filter = 5

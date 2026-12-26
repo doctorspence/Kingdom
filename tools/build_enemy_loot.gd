@@ -4,6 +4,8 @@ extends SceneTree
 ## After that, the .tres files are the truth: edit them in the Godot inspector.
 ## Running this again OVERWRITES those files (hand edits are lost), so only re-run it on purpose:
 ##   Godot_console.exe --headless --path . --script res://tools/build_enemy_loot.gd
+## To write only some enemies' files (the safe way to add a new one), name them after "--":
+##   ... --script res://tools/build_enemy_loot.gd -- enemy_wh_hunter enemy_wh_crossbowman
 ## Each enemy's coins, souls and item levels are copied from its old loot table.
 
 const H := EnemyLoot.Kind.HUMANOID
@@ -37,7 +39,7 @@ const BANDIT := {"chest": "leather_body", "hands": "leather_gloves", "legs": "le
 const KNIGHT := {"chest": "chainmail_body", "hands": "mail_gauntlets", "legs": "mail_chausses"}
 
 ## Per enemy: kind, tier, gear (slot -> item name without "item_"), materials and consumables
-## [[item, chance, min, max]], signature [[item, chance, min, max, rarity]], extra settings.
+## [[item, chance, min, max]], signature [[item, chance, min, max, rarity, first-time flag]], extra settings.
 func _enemies() -> Dictionary:
 	var bandit_mats := [["scrap_leather", 0.6, 1, 2], ["frayed_rope", 0.3, 1, 1]]
 	var bandit_food := [["bread", 0.12, 1, 1], ["cooked_meat", 0.06, 1, 1], ["health_potion", 0.02, 1, 1]]
@@ -86,8 +88,34 @@ func _enemies() -> Dictionary:
 		"enemy_bleacher": [H, ORD, {"main_hand": "bronze_mace", "legs": "leather_breeches", "feet": "leather_boots"}, [["lye_cake", 0.6, 1, 2], ["scrap_leather", 0.25, 1, 1]], knight_food, []],
 		"enemy_wk_executioner": [H, ELITE, {"main_hand": "steel_2h_sword", "head": "leather_hood", "chest": "chainmail_body", "hands": "leather_gloves", "legs": "leather_breeches", "feet": "leather_boots"},
 				knight_mats, knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
+		# The Town Headsman: what he wears and very rarely his own axe.
+		"enemy_headsman": [H, ELITE, {"head": "leather_hood", "legs": "leather_breeches", "feet": "leather_boots"},
+				knight_mats + [["frayed_rope", 1.0, 1, 1], ["order_seal", 0.6, 1, 1]], knight_food,
+				[["executioners_axe", 0.02, 1, 1, 4]]],
 		"enemy_wk_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food,
 				[["mystic_staff", 0.2, 1, 1, 2]]],
+		"enemy_wh_hunter": [H, ORD, {"main_hand": "steel_sword", "off_hand": "iron_buckler", "chest": "leather_body", "hands": "leather_gloves", "feet": "leather_boots"},
+				knight_mats + [["scrap_leather", 0.3, 1, 1]], knight_food, []],
+		"enemy_wh_crossbowman": [H, ORD, {"chest": "leather_body", "hands": "mail_gauntlets", "feet": "leather_boots"},
+				knight_mats + [["crossbow_bolts", 0.25, 3, 8]], knight_food, []],
+		"enemy_wh_pyre_keeper": [H, ORD, {"main_hand": "steel_sword", "chest": "leather_body", "hands": "leather_gloves", "feet": "leather_boots"},
+				knight_mats + [["candle_stub", 0.3, 1, 2]], knight_food, []],
+		"enemy_wh_bellringer": [H, ORD, {"main_hand": "iron_mace", "chest": "leather_body", "hands": "leather_gloves", "feet": "leather_boots"}, knight_mats, knight_food, []],
+		"enemy_wh_handler": [H, ORD, {"main_hand": "iron_sword", "chest": "leather_body", "hands": "leather_gloves", "feet": "leather_boots"},
+				knight_mats + [["raw_meat", 0.3, 1, 1]], knight_food, []],
+		"enemy_wh_hound": [C, ORD, {}, [["coarse_hide", 0.55, 1, 1], ["fang", 0.45, 1, 2], ["claw", 0.35, 1, 2], ["raw_meat", 0.6, 1, 1]], [], []],
+		"enemy_wh_acolyte": [H, ORD, {"main_hand": "wooden_staff", "feet": "leather_boots"}, mystic_mats, mystic_food, []],
+		"enemy_wh_inquisitor": [H, ELITE, {"main_hand": "mystic_staff", "feet": "leather_boots"}, mystic_mats + [["order_seal", 0.4, 1, 1]], mystic_food, []],
+		"enemy_wh_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, []],
+		"enemy_wh_witchfinder": [H, ELITE, {"main_hand": "steel_sword", "chest": "leather_body", "hands": "mail_gauntlets", "feet": "leather_boots"}, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food, [["witchfinders_hat", 0.02, 1, 1, -1, "vale_finder_hat_found"]]],
+		"enemy_vale_raider": [H, ORD, _with(BANDIT, {"main_hand": "woodcutters_axe", "off_hand": "iron_shield"}), dark_mats, dark_food, []],
+		# --- Blackthorn Vale's coven ---
+		"enemy_vale_brother": [H, ELITE, {"main_hand": "iron_mace", "feet": "leather_boots"}, [["frayed_rope", 1.0, 1, 1], ["candle_stub", 0.6, 1, 3]], mystic_food, []],
+		"enemy_vale_mother": [H, ELITE, {"main_hand": "knotted_staff"}, mire_mats + [["ash_salts", 0.6, 1, 2]], mire_food, []],
+		"enemy_vale_witch": [H, ORD, {"main_hand": "wooden_staff"}, mire_mats + [["ash_salts", 0.35, 1, 1]], mire_food, []],
+		"enemy_vale_drowned": [H, ORD, {"main_hand": "iron_dagger"}, mire_mats, mire_food, [], {"coins_chance": 0.2}],
+		"enemy_vale_hound": [C, ORD, {}, wolf, [], []],
+		"enemy_vale_brute": [H, ORD, {"main_hand": "steel_mace", "legs": "leather_breeches", "feet": "leather_boots"}, mire_mats + [["scrap_leather", 0.3, 1, 1]], mire_food, []],
 		"enemy_wk_sergeant": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_sword", 0.2, 1, 1, 2]]],
 		"enemy_wk_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
 		"enemy_sir_gaspard": [H, ELITE, _with(KNIGHT, {"main_hand": "iron_2h_sword"}), knight_mats + [["order_seal", 0.6, 1, 1]], knight_food, [["iron_2h_sword", 0.2, 1, 1, 2]]],
@@ -129,7 +157,8 @@ func _with(base: Dictionary, extra: Dictionary) -> Dictionary:
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("res://data/items/materials")
 	DirAccess.make_dir_recursive_absolute("res://data/loot/enemies")
-	for id in MATERIALS:
+	var only := OS.get_cmdline_user_args()
+	for id in (MATERIALS if only.is_empty() else {}):
 		var m: Array = MATERIALS[id]
 		var it := ItemData.new()
 		it.id = StringName(id)
@@ -148,6 +177,8 @@ func _initialize() -> void:
 		if not defs.has(eid):
 			missing.append(eid)
 	for eid in defs:
+		if not only.is_empty() and not eid in only:
+			continue
 		var d: Array = defs[eid]
 		var data := load("res://data/enemies/%s.tres" % eid) as EnemyData
 		if data == null:
@@ -199,6 +230,7 @@ func _entries(list: Array) -> Array[LootEntry]:
 		e.chance = l[1]
 		e.count = Vector2i(l[2], l[3])
 		e.rarity = l[4] if l.size() > 4 else 0
+		e.first_time_flag = StringName(l[5]) if l.size() > 5 else &""
 		out.append(e)
 	return out
 

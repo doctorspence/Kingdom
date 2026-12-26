@@ -940,8 +940,9 @@ static func _cloister(k) -> void:
 	var rng := b.rng
 	# outer walls: south (with the entrance gap near x = -4.25), west, east (north part only)
 	_ruin_wall(b, stone, Vector2(-8.25, 5.65), Vector2(-5.45, 5.65), 0.7, _prof([2.4, 3.2], 2.8), [], 41, false)
-	# (ends short of the chapter house: its last piece stood across the main arch)
-	_ruin_wall(b, stone, Vector2(-3.05, 5.65), Vector2(7.0, 5.65), 0.7, _prof([1.8, 2.8, 1.2, 0.3, 2.2, 3.0], 10.05), [], 42, false)
+	# (ends well short of the chapter house: this wall runs along the line of its middle arch,
+	# and its end used to stand 1.5 m in front of the arch, blocking the walk in)
+	_ruin_wall(b, stone, Vector2(-3.05, 5.65), Vector2(4.5, 5.65), 0.7, _prof([1.8, 2.8, 1.2, 0.3, 2.2], 7.55), [], 42, false)
 	_ruin_wall(b, stone, Vector2(-7.9, 5.3), Vector2(-7.9, -5.5), 0.7, _prof([3.0, 1.2, 2.6, 0.5, 2.0], 10.8), [[3.0, 0.9, 1.6, 2.6, "lancet", b.mat("void")]], 43, false)
 	_ruin_wall(b, stone, Vector2(7.9, 0.8), Vector2(7.9, -5.0), 0.7, _prof([3.4, 2.0, 3.8, 1.0], 5.8), [], 44, false)
 	# arcade: piers every 2 m of broken height, low sill wall between, capitals where they still stand

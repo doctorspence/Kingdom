@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_5fuf1"]
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_pgk2l"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_qb7jn"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_y1dfl"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="5_ey2gj"]
+[ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="6_11rtv"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_steel_sword.tres" id="7_un85s"]
+[ext_resource type="Resource" path="res://data/items/materials/item_tabard_scrap.tres" id="8_ijfwv"]
+[ext_resource type="Resource" path="res://data/items/materials/item_order_seal.tres" id="9_dgsh0"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="10_4ir1g"]
+[ext_resource type="Resource" path="res://data/items/armor/item_witchfinders_hat.tres" id="11_hat"]
+
+[sub_resource type="Resource" id="Resource_67pxs"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("3_qb7jn")
+chance = 0.12
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_i3t8n"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("4_y1dfl")
+chance = 0.06
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_1h13y"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("8_ijfwv")
+chance = 0.6
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_erop6"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("9_dgsh0")
+chance = 0.2
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_dhikd"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("9_dgsh0")
+chance = 1.0
+count = Vector2i(1, 2)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_hat"]
+script = ExtResource("2_pgk2l")
+item = ExtResource("11_hat")
+chance = 0.02
+first_time_flag = &"vale_finder_hat_found"
+
+[resource]
+script = ExtResource("10_4ir1g")
+enemy_id = &"enemy_wh_witchfinder"
+tier = 1
+main_hand = ExtResource("7_un85s")
+chest = ExtResource("1_5fuf1")
+hands = ExtResource("6_11rtv")
+feet = ExtResource("5_ey2gj")
+item_level = Vector2i(18, 21)
+materials = Array[ExtResource("2_pgk2l")]([SubResource("Resource_1h13y"), SubResource("Resource_erop6"), SubResource("Resource_dhikd")])
+consumables = Array[ExtResource("2_pgk2l")]([SubResource("Resource_67pxs"), SubResource("Resource_i3t8n")])
+coins = Vector2i(500, 800)
+souls = Vector2i(900, 1300)
+signature = Array[ExtResource("2_pgk2l")]([SubResource("Resource_hat")])

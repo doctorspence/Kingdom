@@ -30,9 +30,9 @@ const MESH_NAMES := {"Body": "BodyMesh", "Head": "HeadMesh", "Hair": "HairMesh",
 ## held gear: mesh group -> scene name
 const GEAR := {"Shield": "BD_shield", "ShieldIron": "BD_shield_iron", "Crossbow": "BD_crossbow", "Axe": "BD_axe"}
 ## where the weapon trail comes from, on the gear that needs it
-const TIPS := {"Crossbow": Gear.CROSSBOW_TIP, "Axe": Vector3(0.3, 0.92, 0.0), "Pick": Vector3(0.3, 0.92, 0.0)}
+const TIPS := {"Crossbow": Gear.CROSSBOW_TIP, "Axe": Vector3(0.3, 0.92, 0.0), "HeadsmanAxe": Vector3(0.41, 0.94, 0.0), "Pick": Vector3(0.3, 0.92, 0.0)}
 ## long hafted weapons: hung on the hip with the head turned up (bandit_model.gd)
-const BLADE_UP := ["Axe", "Pick"]
+const BLADE_UP := ["Axe", "Pick", "HeadsmanAxe"]
 
 
 func _initialize() -> void:
@@ -74,7 +74,7 @@ func _run() -> void:
 				var opts := {"dust": true, "scars": true, "marks": phase, "glow": true}
 				missing = _paint(m, atlas, "bandit_" + name_ + ("_stone" if phase == 2 else ""), false, o.colors, o.patches, opts) or missing
 		else:
-			missing = _paint(m, atlas, "bandit_" + name_, false, o.colors, o.patches) or missing
+			missing = _paint(m, atlas, "bandit_" + name_, false, o.colors, o.patches, {"blood": o.get("blood", false)}) or missing
 	var gear = null
 	if only.is_empty() or "gear" in only:
 		gear = Mesh_.new()
@@ -91,6 +91,17 @@ func _run() -> void:
 		pick.pack(GEAR_ATLAS)
 		missing = _paint(pick, GEAR_ATLAS, "bandit_harl_pick", true, {}, true, {"marks": 1, "glow": true}) or missing
 	print("painted textures in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	if missing:
+		print("NEXT: run Godot with --import, then run this tool again.")
+		quit()
+		return
+
+	var headsman = null
+	if only.is_empty() or "headsman" in only:
+		headsman = Mesh_.new()
+		Gear.headsman_axe(headsman)
+		headsman.pack(GEAR_ATLAS)
+		missing = _paint(headsman, GEAR_ATLAS, "bandit_headsman_axe", true, {}, true) or missing
 	if missing:
 		print("NEXT: run Godot with --import, then run this tool again.")
 		quit()
@@ -148,6 +159,10 @@ func _run() -> void:
 		var bright := pick_mat.duplicate() as StandardMaterial3D
 		bright.emission_energy_multiplier = 2.8
 		_save_item("Pick", "BD_harl_pick", held["Pick"], bright)
+	if headsman:
+		var axe_mat := _material("bandit_headsman_axe", 0.70, 0.18, 0.2)
+		var held: Dictionary = headsman.meshes(GEAR_ATLAS, axe_mat)
+		_save_item("HeadsmanAxe", "BD_headsman_axe", held["HeadsmanAxe"])
 	print("done in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	quit()
 
@@ -169,6 +184,8 @@ func _save_item(group: String, scene_name: String, mesh: ArrayMesh, stone_materi
 		tip.owner = item
 	if group in BLADE_UP:
 		item.set_meta("blade_up_on_hip", true)
+	if group == "HeadsmanAxe":
+		item.set_meta("axe", true)   # turned in the hand so a blade leads the swing
 	if stone_material:
 		item.set_meta("stone_material", stone_material)
 	print("%-14s %5d triangles" % [scene_name, mesh.surface_get_array_len(0) / 3])

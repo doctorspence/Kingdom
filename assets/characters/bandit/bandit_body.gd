@@ -112,8 +112,11 @@ static func build(m, o: Dictionary) -> void:
 	m.density = 1.0
 	_neck(m)
 	for s in [1.0, -1.0]:
-		_arm(m, s)
-		_hand(m, s)
+		if o.get("muscle", false):
+			_muscle_arm(m, s)
+		else:
+			_arm(m, s)
+		_hand(m, s, 1.18 if o.get("muscle", false) else 1.0)
 	m.group = "Head"
 	_head(m)
 	_face(m, o.mask)
@@ -132,6 +135,120 @@ static func _neck(m) -> void:
 	m.loft("skin", rings, ws)
 
 
+## A very strong man's arm, bare from the shoulder, built the way an arm is: a slim core (bone and
+## joints), each muscle laid on it, and one layer of skin over the lot, so the muscles show as
+## bulges with real grooves between them. In the T-pose the palm faces down: the bicep is at the
+## front, the tricep behind, the deltoid caps the top, the forearm flexors hang underneath.
+##
+## Each point of a muscle: [x along the arm, angle round it (0 = front, 90 = top), how far off the
+## arm's middle line, half width, half thickness].
+const ARM_MUSCLES := [
+	# deltoid: front, side and back heads, converging on one point a third of the way down the arm
+	[[0.135, 35, 0.052, 0.030, 0.016], [0.185, 34, 0.078, 0.050, 0.034], [0.240, 45, 0.082, 0.052, 0.038], [0.295, 66, 0.068, 0.030, 0.024], [0.350, 86, 0.052, 0.008, 0.006]],
+	[[0.140, 92, 0.050, 0.034, 0.018], [0.190, 94, 0.082, 0.050, 0.040], [0.245, 92, 0.088, 0.050, 0.042], [0.300, 90, 0.074, 0.032, 0.028], [0.362, 88, 0.052, 0.008, 0.006]],
+	[[0.135, 148, 0.052, 0.030, 0.016], [0.185, 150, 0.076, 0.048, 0.032], [0.240, 138, 0.078, 0.046, 0.034], [0.295, 114, 0.066, 0.026, 0.020], [0.348, 94, 0.052, 0.008, 0.006]],
+	# biceps: a long belly with its peak past the middle, ending in a tendon at the elbow
+	[[0.215, 20, 0.040, 0.016, 0.012], [0.290, 6, 0.052, 0.040, 0.030], [0.358, 0, 0.066, 0.058, 0.050], [0.412, -4, 0.058, 0.046, 0.036], [0.450, -10, 0.042, 0.018, 0.014], [0.492, -16, 0.034, 0.008, 0.007]],
+	# brachialis: the wedge between bicep and tricep low on the arm
+	[[0.320, 52, 0.044, 0.014, 0.010], [0.385, 52, 0.058, 0.030, 0.024], [0.440, 46, 0.052, 0.024, 0.018], [0.485, 30, 0.038, 0.008, 0.006]],
+	# triceps: outer head, long head and inner head, the horseshoe above the elbow
+	[[0.215, 146, 0.048, 0.022, 0.016], [0.285, 142, 0.068, 0.042, 0.034], [0.350, 150, 0.070, 0.044, 0.034], [0.405, 165, 0.054, 0.026, 0.018], [0.470, 180, 0.040, 0.012, 0.009]],
+	[[0.160, 228, 0.042, 0.026, 0.020], [0.250, 218, 0.062, 0.046, 0.038], [0.335, 206, 0.068, 0.048, 0.040], [0.400, 192, 0.052, 0.028, 0.022], [0.468, 182, 0.040, 0.012, 0.009]],
+	[[0.330, 250, 0.040, 0.018, 0.012], [0.395, 232, 0.056, 0.034, 0.026], [0.440, 215, 0.048, 0.024, 0.018], [0.475, 196, 0.038, 0.010, 0.008]],
+	# brachioradialis: starts above the elbow on the outside and twists round to the thumb
+	[[0.398, 62, 0.044, 0.014, 0.010], [0.465, 48, 0.062, 0.032, 0.028], [0.525, 30, 0.066, 0.040, 0.034], [0.595, 12, 0.048, 0.026, 0.020], [0.665, 4, 0.034, 0.012, 0.009], [0.738, 0, 0.028, 0.006, 0.005]],
+	# the extensors on top of the forearm, two of them
+	[[0.462, 112, 0.042, 0.014, 0.010], [0.535, 100, 0.062, 0.032, 0.028], [0.605, 92, 0.050, 0.026, 0.020], [0.665, 88, 0.036, 0.014, 0.010], [0.738, 85, 0.028, 0.008, 0.005]],
+	[[0.470, 172, 0.038, 0.010, 0.008], [0.545, 154, 0.056, 0.028, 0.022], [0.625, 142, 0.044, 0.018, 0.014], [0.736, 132, 0.028, 0.006, 0.005]],
+	# the flexors under the forearm, and the pronator crossing in from the front
+	[[0.448, 250, 0.040, 0.018, 0.012], [0.525, 258, 0.064, 0.048, 0.038], [0.600, 265, 0.052, 0.036, 0.026], [0.670, 270, 0.034, 0.018, 0.011], [0.738, 272, 0.026, 0.012, 0.006]],
+	[[0.455, 312, 0.038, 0.014, 0.010], [0.520, 322, 0.062, 0.034, 0.028], [0.590, 316, 0.048, 0.024, 0.018], [0.665, 312, 0.032, 0.011, 0.008], [0.738, 310, 0.026, 0.006, 0.005]],
+]
+## How big the muscles are (1 = as written above).
+const ARM_BULK := 1.12
+
+
+static func _muscle_arm(m, s: float) -> void:
+	# one layer of skin stretched over the muscles: it bulges over each and dips between them
+	const AROUND := 24
+	const ALONG := 40
+	var rings := []
+	for i in ALONG + 1:
+		var x := lerpf(0.138, 0.742, float(i) / ALONG)
+		var ring := []
+		for k in AROUND:
+			var a := TAU * k / AROUND
+			var r := _skin_radius(x, a)
+			ring.append(Vector3(x * s, 1.443 + sin(a) * r, -0.066 + cos(a) * r))
+		rings.append(ring)
+	m.loft("muscle", rings, Shape.arm_weights)
+	# veins standing out over the bicep and down the forearm: [x, angle]
+	for vein in [[[0.245, 38], [0.300, 24], [0.345, 30], [0.400, 14], [0.450, 22]],
+			[[0.455, 20], [0.505, 46], [0.555, 40], [0.605, 62], [0.660, 56], [0.715, 70]],
+			[[0.555, 40], [0.600, 20], [0.655, 24], [0.700, 8]]]:
+		var last := Vector3.ZERO
+		for i in vein.size():
+			var a := deg_to_rad(vein[i][1])
+			var r: float = _skin_radius(vein[i][0], a) - 0.0022
+			var p := Vector3(vein[i][0] * s, 1.443 + sin(a) * r, -0.066 + cos(a) * r)
+			if i > 0:
+				m.bar("vein", last, p, 0.0045, 0.0036, Vector3(0.0, sin(a), cos(a)), Shape.arm_weights)
+			last = p
+
+
+## How far the skin stands from the arm's middle line at `x` along it, in direction `a`
+## (0 = front, TAU/4 = top): the outermost of the core and every muscle, rounded where they meet.
+static func _skin_radius(x: float, a: float) -> float:
+	# [x, radius up/down, radius front/back] of the bone and joints
+	const CORE := [[0.138, 0.070, 0.072], [0.230, 0.072, 0.072], [0.330, 0.064, 0.064], [0.440, 0.052, 0.054],
+			[0.475, 0.054, 0.056], [0.530, 0.058, 0.062], [0.640, 0.042, 0.052], [0.700, 0.030, 0.043], [0.742, 0.029, 0.043]]
+	var c := 1
+	while c < CORE.size() - 1 and x > CORE[c][0]:
+		c += 1
+	var t: float = clampf((x - CORE[c - 1][0]) / (CORE[c][0] - CORE[c - 1][0]), 0.0, 1.0)
+	var ry: float = lerpf(CORE[c - 1][1], CORE[c][1], t)
+	var rz: float = lerpf(CORE[c - 1][2], CORE[c][2], t)
+	var out := 1.0 / Vector2(sin(a) / ry, cos(a) / rz).length()
+	for path: Array in ARM_MUSCLES:
+		var last := path.size() - 1
+		if x <= path[0][0] or x >= path[last][0]:
+			continue
+		var i := 0
+		while x > path[i + 1][0]:
+			i += 1
+		var u: float = (x - path[i][0]) / float(path[i + 1][0] - path[i][0])
+		var v := []
+		for n in 5:
+			v.append(cubic_interpolate(float(path[i][n]), float(path[i + 1][n]),
+					float(path[maxi(i - 1, 0)][n]), float(path[mini(i + 2, last)][n]), u))
+		# where a line from the middle of the arm leaves this muscle's cross-section (an ellipse)
+		var d: float = v[2] * ARM_BULK
+		var w: float = maxf(v[3], 0.004) * ARM_BULK
+		var h: float = maxf(v[4], 0.003) * ARM_BULK
+		var cs := cos(a - deg_to_rad(v[1]))
+		var sn := sin(a - deg_to_rad(v[1]))
+		var qa := cs * cs / (h * h) + sn * sn / (w * w)
+		var qb := -2.0 * cs * d / (h * h)
+		var disc := qb * qb - 4.0 * qa * (d * d / (h * h) - 1.0)
+		if disc <= 0.0:
+			continue
+		var r := (-qb + sqrt(disc)) / (2.0 * qa)
+		var blend := maxf(0.007 - absf(out - r), 0.0) / 0.007
+		out = maxf(out, r) + blend * blend * 0.007 * 0.25
+	return out * _real_size(x)
+
+
+## Brings the arm down to a real strongman's measurements (an upper arm about half a metre round
+## on a 1.8 m man) without changing where the muscles sit: [x, how much of the size to keep].
+## The wrist stays as it is, to meet the hand.
+static func _real_size(x: float) -> float:
+	const KEEP := [[0.138, 0.82], [0.250, 0.74], [0.360, 0.76], [0.460, 0.82], [0.540, 0.74], [0.650, 0.82], [0.742, 1.0]]
+	var i := 1
+	while i < KEEP.size() - 1 and x > KEEP[i][0]:
+		i += 1
+	return lerpf(KEEP[i - 1][1], KEEP[i][1], clampf((x - KEEP[i - 1][0]) / (KEEP[i][0] - KEEP[i - 1][0]), 0.0, 1.0))
+
+
 static func _arm(m, s: float) -> void:
 	# [|x|, y, z, radius up/down, radius front/back]
 	var rows := [
@@ -145,7 +262,7 @@ static func _arm(m, s: float) -> void:
 	m.loft("skin", rings, Shape.arm_weights)
 
 
-static func _hand(m, s: float) -> void:
+static func _hand(m, s: float, finger_width := 1.0) -> void:
 	var hand: String = Shape.sided("hand", s)
 	# palm: [|x|, y, centre z, half thickness, half width]
 	var rows := [
@@ -175,7 +292,7 @@ static func _hand(m, s: float) -> void:
 		var wide := [0.0135, 0.0130, 0.0118, 0.0090]
 		var frings := []
 		for i in 4:
-			frings.append(Shape.arm_ring(s, j[i], 1.445 - i * 0.002, z, thick[i], wide[i], 4, 3.2))
+			frings.append(Shape.arm_ring(s, j[i], 1.445 - i * 0.002, z, thick[i], wide[i] * finger_width, 4, 3.2))
 		var ws := [{hand: 0.5, b1: 0.5}, {b1: 0.45, b2: 0.55}, {b2: 0.45, b3: 0.55}, {b3: 1.0}]
 		m.loft("finger", frings, ws, {"cap_end": true})
 	# thumb

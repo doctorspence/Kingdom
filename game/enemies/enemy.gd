@@ -296,7 +296,7 @@ func _is_host() -> bool:
 
 
 ## How hard this zone makes enemies fight, 0 to 1: the Tithelands are the gentle start,
-## Highcrown is harder, the Sallow Mire hardest. Scales chase speed, swing speed, pause
+## Highcrown is harder, the Sallow Mire and Blackthorn Vale (zone 4) hardest. Scales chase speed, swing speed, pause
 ## between swings, reflex block and dodge odds, and how often it flanks. Worked out once
 ## from where it spawned (dungeons and anywhere unknown sit in the middle).
 func _skill() -> float:
@@ -309,7 +309,7 @@ func _skill() -> float:
 			_skill_cache = 0.0
 		"highcrown":
 			_skill_cache = 0.55
-		"sallow_mire":
+		"sallow_mire", "witch_hunter":
 			_skill_cache = 1.0
 		_:
 			_skill_cache = 0.45
@@ -944,7 +944,8 @@ func make_hit(attack_index: int) -> HitInfo:
 	hit.attacker = self
 	hit.attack = a
 	hit.origin = global_position
-	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt")
+	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt") \
+			* lerpf(1.0, data.night_damage_mult, DayNight.night)
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
 	hit.status = a.status
@@ -1566,7 +1567,7 @@ func _state_chase(delta: float) -> void:
 		if state == State.ATTACK:
 			return  # (else: another's blow is on its way; keep moving and try again)
 	# A gap-closer (an attack meant for further than its normal reach): use it from range.
-	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
+	if not archer and (not data.boss or data.far_attacks) and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
 			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
 		_start_attack(dist)
 		if state == State.ATTACK:
@@ -1621,7 +1622,7 @@ func _has_charge_for(dist: float) -> bool:
 		return false
 	for a in _attacks():
 		if a.min_use_distance > data.attack_range and dist >= a.min_use_distance and dist <= a.max_use_distance \
-				and a.projectile_speed <= 0.0:
+				and (a.projectile_speed <= 0.0 or data.far_attacks):
 			return true
 	return false
 

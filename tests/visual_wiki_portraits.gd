@@ -89,7 +89,8 @@ func _run() -> void:
 		var box := _bounds(e)
 		# Some models (the hounds) face the other way: turn them round if the head is away from the camera.
 		var head := _head(e)
-		if not is_class and head != Vector3.INF and head.z < box.get_center().z - 0.05:
+		# (Setting WIKI_TURN by hand skips this: the Executioner's axe reaches so far forward that it fooled it.)
+		if not is_class and OS.get_environment("WIKI_TURN") == "" and head != Vector3.INF and head.z < box.get_center().z - 0.05:
 			e.rotation.y += PI
 			e.reset_physics_interpolation()
 			for k in 3:
@@ -110,6 +111,10 @@ func _run() -> void:
 				hd = Vector3(box.get_center().x, box.end.y - h * 0.1, box.get_center().z)
 			look = Vector3(hd.x, hd.y - h * 0.17, hd.z)
 			frame_h = h * 0.78
+		# WIKI_ZOOM=1.5 stands further back and aims a little higher (antlers, tall hats).
+		var back := float(OS.get_environment("WIKI_ZOOM")) if OS.get_environment("WIKI_ZOOM") != "" else 1.0
+		look.y += frame_h * 0.25 * (back - 1.0)
+		frame_h *= back
 		var dist := (frame_h * 0.5) / tan(deg_to_rad(cam.fov * 0.5))
 		cam.global_position = look + Vector3(0.18 * dist, 0.03 * dist, dist)
 		cam.look_at(look)

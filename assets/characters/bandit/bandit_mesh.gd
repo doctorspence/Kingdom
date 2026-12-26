@@ -252,12 +252,13 @@ func meshes(size: int, material: Material, bone_index := {}) -> Dictionary:
 			groups[c.group] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedVector2Array(),
 					"b": PackedInt32Array(), "w": PackedFloat32Array()}
 		var g: Dictionary = groups[c.group]
+		var soft := smooth_normals(c.style) if c.style == "muscle" else {}
 		for tri in c.tris:
 			# clockwise winding, so the outward normal is (c - a) x (b - a)
 			var nm: Vector3 = (tri[2].p - tri[0].p).cross(tri[1].p - tri[0].p).normalized()
 			for vert in tri:
 				g.v.append(vert.p)
-				g.n.append(nm)
+				g.n.append(soft.get(vert.p, nm))
 				g.t.append((c.org + vert.uv * c.k) / float(size))
 				if not bone_index.is_empty():
 					_append_weights(g, vert.w, bone_index)
@@ -276,6 +277,21 @@ func meshes(size: int, material: Material, bone_index := {}) -> Dictionary:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		mesh.surface_set_material(0, material)
 		out[name_] = mesh
+	return out
+
+
+## Point -> blended normal, over every chart of `style` (for surfaces shaded smoothly).
+func smooth_normals(style: String) -> Dictionary:
+	var out := {}
+	for c in charts:
+		if c.style != style:
+			continue
+		for tri in c.tris:
+			var nm: Vector3 = (tri[2].p - tri[0].p).cross(tri[1].p - tri[0].p)
+			for vert in tri:
+				out[vert.p] = out.get(vert.p, Vector3.ZERO) + nm
+	for p in out:
+		out[p] = (out[p] as Vector3).normalized()
 	return out
 
 

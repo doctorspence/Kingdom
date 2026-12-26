@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyLoot" format=3]
+
+[ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_6xs4g"]
+[ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="2_gm5q3"]
+[ext_resource type="Resource" path="res://data/items/weapons/item_wooden_staff.tres" id="3_8442p"]
+[ext_resource type="Resource" path="res://data/items/materials/item_bog_moss.tres" id="4_kwl7m"]
+[ext_resource type="Resource" path="res://data/items/materials/item_ash_salts.tres" id="5_g7o1w"]
+[ext_resource type="Script" path="res://game/items/enemy_loot.gd" id="6_24t4n"]
+
+[sub_resource type="Resource" id="Resource_12j42"]
+script = ExtResource("1_6xs4g")
+item = ExtResource("2_gm5q3")
+chance = 0.12
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_5hbf1"]
+script = ExtResource("1_6xs4g")
+item = ExtResource("4_kwl7m")
+chance = 0.65
+count = Vector2i(1, 3)
+rarity = 0
+
+[sub_resource type="Resource" id="Resource_vrkps"]
+script = ExtResource("1_6xs4g")
+item = ExtResource("5_g7o1w")
+chance = 0.35
+rarity = 0
+
+[resource]
+script = ExtResource("6_24t4n")
+enemy_id = &"enemy_vale_witch"
+main_hand = ExtResource("3_8442p")
+item_level = Vector2i(13, 18)
+materials = Array[ExtResource("1_6xs4g")]([SubResource("Resource_5hbf1"), SubResource("Resource_vrkps")])
+consumables = Array[ExtResource("1_6xs4g")]([SubResource("Resource_12j42")])
+coins = Vector2i(32, 68)
+souls = Vector2i(60, 105)

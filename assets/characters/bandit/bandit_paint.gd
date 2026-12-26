@@ -16,6 +16,8 @@ const STYLES := {
 	"skin": ["skin", Color(0.63, 0.465, 0.325)],
 	"bare_torso": ["skin", Color(0.63, 0.465, 0.325)],   # a bare chest, with its muscles painted on
 	"hand": ["skin", Color(0.57, 0.41, 0.285)],
+	"muscle": ["skin", Color(0.63, 0.465, 0.325)],   # smooth-shaded, with less grime
+	"vein": ["flat", Color(0.45, 0.33, 0.29)],
 	"finger": ["skin", Color(0.58, 0.42, 0.29)],
 	"face": ["face", Color(0.67, 0.495, 0.35)],
 	"nose": ["face", Color(0.66, 0.465, 0.325)],
@@ -69,6 +71,10 @@ const STYLES := {
 	"rope": ["rope", Color(0.560, 0.455, 0.270)],
 	"plate": ["metal", Color(0.262, 0.255, 0.250)],
 	"haft": ["haft", Color(0.300, 0.188, 0.100)],
+	"axe_haft": ["haft", Color(0.540, 0.455, 0.365)],
+	"axe_steel": ["metal", Color(0.400, 0.405, 0.420)],
+	"exe_edge": ["metal", Color(0.520, 0.525, 0.535)],
+	"axe_rivet": ["metal", Color(0.480, 0.350, 0.150)],
 	"axe_edge": ["metal", Color(0.600, 0.585, 0.545)],
 	"pick_iron": ["metal", Color(0.140, 0.132, 0.130)],
 	"pick_edge": ["metal", Color(0.360, 0.345, 0.325)],
@@ -90,7 +96,7 @@ const STYLES := {
 ## What the black stone gives off.
 const STONE_LIGHT := Color(0.35, 0.95, 0.45)   # StoneGlow.EMISSION (the shared toxic green)
 ## Skin that Harl's marks can run through.
-const SKIN_STYLES := ["skin", "hand", "finger", "face", "nose", "ear"]
+const SKIN_STYLES := ["muscle", "vein", "skin", "hand", "finger", "face", "nose", "ear"]
 
 const DIRT := Color(0.165, 0.122, 0.072)
 const RUST := Color(0.400, 0.190, 0.080)
@@ -131,6 +137,7 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 	if glows:
 		light.resize(size * size * 4)
 	var nz := _Noise.new()
+	var smooth: Dictionary = m.smooth_normals("muscle")
 	for c in m.charts:
 		var ao = occluders[c.group if separate else apart.get(c.group, "all")]
 		var style: Array = STYLES[c.style].duplicate()
@@ -176,7 +183,10 @@ static func bake(m, size: int, separate := false, colors := {}, patches := true,
 						w2 /= s
 					var p: Vector3 = t[0].p * w0 + t[1].p * w1 + t[2].p * w2
 					var uv: Vector2 = t[0].uv * w0 + t[1].uv * w1 + t[2].uv * w2
-					var col := _paint(c.style, style, p, nrm, uv, c.size, 0.8 if lining else ao.occlusion(p, nrm), nz, patches, opts)
+					var lit_n := nrm
+					if c.style == "muscle":
+						lit_n = (smooth[t[0].p] * w0 + smooth[t[1].p] * w1 + smooth[t[2].p] * w2).normalized()
+					var col := _paint(c.style, style, p, lit_n, uv, c.size, 0.8 if lining else maxf(ao.occlusion(p, nrm), 0.86 if c.style in ["muscle", "vein"] else 0.0), nz, patches, opts)
 					var o := idx * 4
 					if glows:
 						var g := _glow(c.style, p, nz, opts)
@@ -237,6 +247,19 @@ static func _line(p: Vector3, a: Vector2, b: Vector2, width: float) -> float:
 	return smoothstep(width, width * 0.35, q.distance_to(a + ab * t))
 
 
+## Blood thrown up over the boots and shins from the block: thick on the feet, breaking into
+## drops up the leg and gone by mid-thigh. Heavier in front; dried dark, wetter in the middle.
+static func _blood(col: Color, p: Vector3, nz: _Noise) -> Color:
+	var up := smoothstep(0.05, 0.80, p.y)
+	var front := smoothstep(-0.12, 0.10, p.z) * 0.14
+	var splash := nz.blob(p, 0.050, 211.0) - lerpf(0.34, 0.95, up) + front
+	var drops := nz.blob(p, 0.014, 223.0) - lerpf(0.50, 0.74, up) + front
+	var runs := nz.blob(Vector3(p.x, p.y * 0.16, p.z), 0.013, 227.0) - lerpf(0.54, 0.90, up) + front
+	var wet := maxf(splash, maxf(drops, runs))
+	col = _mix(col, Color(0.150, 0.014, 0.010), smoothstep(0.0, 0.07, wet) * 0.92)
+	return _mix(col, Color(0.250, 0.016, 0.011), smoothstep(0.14, 0.36, wet) * 0.8)
+
+
 ## 0..1: how strongly one of the black veins under Harl's skin runs through the point p.
 static func _vein(name_: String, p: Vector3, nz: _Noise, opts: Dictionary) -> float:
 	var spread: int = opts.get("marks", 0)
@@ -283,7 +306,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.05 * soft + 0.025 * stroke)
 			col = _mix(col, Color(0.56, 0.29, 0.20), smoothstep(0.25, 0.8, nz.blob(p, 0.045, 4.0)) * 0.35 * spots)
 			var grime := smoothstep(0.35, 0.75, nz.blob(p, 0.03, 9.0))
-			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.12 if family == "face" else 0.3 * spots))
+			col = _mix(col, Color(0.34, 0.25, 0.16), grime * (0.07 if name_ == "muscle" else 0.12 if family == "face" else 0.3 * spots))
 			if name_ == "bare_torso" and p.z > 0.0:
 				var b := Vector3(absf(p.x), p.y, p.z)
 				var shade := _line(b, Vector2(0.020, 1.505), Vector2(0.115, 1.520), 0.012) * 0.30   # under the collarbone
@@ -444,7 +467,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			# a long ash handle, grain running along it, darkened by hands
 			var grain := nz.blob(Vector3(p.x, p.y * 0.12, p.z), 0.010, 97.0)
 			col = col * (1.0 + 0.22 * grain + 0.06 * stroke)
-			col = _mix(col, DIRT, smoothstep(0.2, 0.75, nz.blob(p, 0.045, 99.0)) * 0.55)
+			col = _mix(col, DIRT, smoothstep(0.2, 0.75, nz.blob(p, 0.045, 99.0)) * (0.15 if name_ == "axe_haft" else 0.55))
 		"rope":
 			# twisted strands
 			var twist := fposmod((p.x + p.y * 1.3 + p.z * 0.6) / 0.019, 1.0)
@@ -507,7 +530,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.10 * soft + 0.08 * stroke)
 			col = _mix(col, Color(0.74, 0.72, 0.66), smoothstep(0.55, 1.0, n.y + n.z * 0.25) * 0.32)
 			var rust := smoothstep(0.22, 0.62, nz.blob(p, 0.022, 51.0) + dab * 0.25 - n.y * 0.18)
-			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else (0.10 if name_ in ["steel", "brass"] else 0.4)))
+			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else (0.10 if name_ in ["steel", "brass", "axe_steel", "exe_edge"] else 0.4)))
 		"blade":
 			var x := absf(p.x)
 			col = col * (1.0 + 0.08 * soft + 0.04 * stroke)
@@ -556,6 +579,8 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 		col.v = minf(col.v * 1.14, 1.0)
 	elif family in ["hair", "skin", "face"]:
 		col.s = minf(col.s * 1.12, 1.0)
+	if opts.get("blood", false) and (name_.begins_with("boot") or name_ == "trousers"):
+		col = _blood(col, p, nz)
 	# painted light, strong enough that the model looks lit even in flat light: warm from above and
 	# in front, cool and dark underneath, a bright top on every upward face, deep shadow where layers meet
 	var lit := clampf(n.y * 0.62 + n.z * 0.22 + n.x * 0.08 + 0.50, 0.0, 1.0)

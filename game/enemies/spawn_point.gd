@@ -35,6 +35,9 @@ extends Marker3D
 ## and fight from there). Turn off snap_to_terrain too, so they keep the point's height.
 @export var perch := false
 
+## Its enemies come only at night (DayNight.night) and are gone by day.
+@export var night_only := false
+
 ## Host only: the enemies this point made, still in the world.
 var spawned: Array[Node] = []
 
