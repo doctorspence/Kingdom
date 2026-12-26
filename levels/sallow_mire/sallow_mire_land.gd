@@ -59,7 +59,7 @@ static var CLEARINGS := PackedVector3Array([
 static var KEEP_CLEAR := PackedVector3Array([
 	Vector3(0, 140, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
 	Vector3(8, 96, 4),
-	Vector3(115.5, 9.4, 3), Vector3(134, 5.2, 3), Vector3(152, 4.7, 7),  # the lanterns and stones on the way to Blackthorn Vale
+	Vector3(115.5, 9.4, 3), Vector3(134, 5.2, 3), Vector3(143, 4.5, 6), Vector3(152, 4.7, 9),  # the lanterns and stones on the way to Blackthorn Vale
 	# The Postern Stair's ramp, kept clear of trees all the way up.
 	Vector3(0, 122, 6), Vector3(0, 140, 6), Vector3(0, 158, 6), Vector3(0, 176, 6), Vector3(0, 194, 6), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
 ])

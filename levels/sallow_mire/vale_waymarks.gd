@@ -7,9 +7,9 @@ extends Node3D
 @export var terrain: SculptedTerrain
 
 ## Lantern posts along the track: [x, z, the way its arm points (degrees, 0 = east)].
-const POSTS := [[115.5, 9.4, 40.0], [134.0, 5.2, 20.0]]
+const POSTS := [[115.5, 9.4, -50.0], [134.0, 5.2, -70.0]]
 ## The post at the way out, and the stones: [x, z, yaw, height, lean].
-const LAST := [151.5, 0.2, 55.0]
+const LAST := [151.5, 0.2, -80.0]
 const STONES := [[152.6, 1.5, 12.0, 2.7, 5.0], [152.2, 9.0, -24.0, 2.3, -7.0]]
 const FLAME := Color(1.0, 0.62, 0.26)
 
@@ -95,9 +95,10 @@ func _lantern(parent: Node3D, hook: Vector3) -> void:
 	q.size = Vector2(3.4, 3.4)
 	halo.mesh = q
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0.55))
+	g.set_color(0, Color(1, 1, 1, 0.42))
 	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.22, Color(1, 1, 1, 0.16))
+	g.add_point(0.18, Color(1, 1, 1, 0.13))
+	g.add_point(0.5, Color(1, 1, 1, 0.03))
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill = GradientTexture2D.FILL_RADIAL

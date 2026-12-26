@@ -299,6 +299,7 @@ func _sallow_mire() -> void:
 	# Blackthorn Vale (zone 4) lies east: the east track climbs out through a cut in the rim (owner, 2026-12-20).
 	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(151, 0, 4.7), Vector3(149, 0, 2), Vector3(149, 0, 8), Vector3(146, 0, 5.5)], 90.0)
 	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(158, 0, 3.5), Vector3(4, 5, 10), r.terrain)  # at the east edge
+	_root.get_node(^"Exits/ToBlackthornVale").set(&"gather_time", 1.0)
 	var marks := Node3D.new()
 	marks.name = "ValeWaymarks"
 	marks.set_script(load("res://levels/sallow_mire/vale_waymarks.gd"))

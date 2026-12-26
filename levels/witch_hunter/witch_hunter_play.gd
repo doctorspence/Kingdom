@@ -163,6 +163,7 @@ func _add_zone_nodes(zone: ZoneTerrain) -> void:
 	back.set(&"arrival", "from_witch_hunter")
 	back.set(&"place_name", "The Sallow Mire")
 	back.set(&"size", Vector3(4, 5, 10))
+	back.set(&"gather_time", 1.0)
 	exits.add_child(back)
 	back.global_position = _world(WEST_EXIT, 0.0)
 	# The shrines.

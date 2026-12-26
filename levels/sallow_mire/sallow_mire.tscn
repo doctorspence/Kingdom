@@ -554,3 +554,4 @@ to_zone = "witch_hunter"
 arrival = "from_sallow_mire"
 place_name = "Blackthorn Vale"
 size = Vector3(4, 5, 10)
+gather_time = 1.0

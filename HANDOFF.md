@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The zones touch (2026-12-26, owner: "they need to be touching, no transition"):** the bare land between the Tithelands, Highcrown and
+  the Sallow Mire is gone: out of the village gate you are in the war camp, and out of the castle's North Postern a short bank leads into the
+  swamp. How: `trim_*` on `ZoneTerrain`, numbers in `CASTLE_SWAMP_PLAN.md`. The Mire's exit to Blackthorn Vale is 30 m closer and marked by
+  lanterns, a warning post and two boundary stones (`levels/sallow_mire/vale_waymarks.gd`). **Blackthorn Vale still loads as its own map**
+  (about 10 s); joining it to the open world is the next step. 🧪 Not playtested by hand.
 - **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/witch_hunter_play.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
 - **Highcrown's drawbridge (2026-12-26, owner: "big chains", "horizontal planks of wood"):** oak planks laid across on long bearers, kerbs
   bound with iron, horned straps, and two great chains of forged links running up into iron-framed slots in the gatehouse. All from

@@ -32,6 +32,15 @@ func _run() -> void:
 		if bits.size() < 4:
 			continue
 		var at := Vector3(float(bits[0]), 0, float(bits[1]))
+		if scene.has_method(&"ensure"):  # the open world streams round the player: load what the picture shows
+			for id: String in Net.REALM_ZONES:
+				if (scene.call(&"_square", id) as Rect2).grow(120.0).has_point(Vector2(at.x, at.z)):
+					scene.call(&"ensure", id, 60.0)
+					var t := 0.0
+					while not scene.call(&"is_loaded", id) and t < 60.0:
+						await get_tree().create_timer(0.1).timeout
+						t += 0.1
+			await _frames(30)
 		var terrain := ZoneTerrain.at(get_tree(), at)
 		cam.global_position = Vector3(at.x, terrain.ground_y(at) + 2.4, at.z)
 		cam.rotation = Vector3(deg_to_rad(float(bits[4]) if bits.size() > 4 else 6.0), deg_to_rad(float(bits[2])), 0)

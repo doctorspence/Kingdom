@@ -74,7 +74,7 @@ static func save(holder: Node, kind: String, key: String) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute("user://bake_cache")
 	var p := path(kind, key)
-	var tmp := p + ".tmp.scn"
+	var tmp := "%s.%d.tmp.scn" % [p, OS.get_process_id()]  # its own name: two copies of the game may save at once
 	if ResourceSaver.save(ps, tmp, ResourceSaver.FLAG_COMPRESS) == OK:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
