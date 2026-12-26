@@ -242,6 +242,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Each local test and network pawn owns its settings.
+	tuning = tuning.duplicate(true) as PlayerTuning
 	add_to_group(&"player")
 	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
 	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
