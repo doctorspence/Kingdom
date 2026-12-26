@@ -263,6 +263,8 @@ func _ready() -> void:
 	_spawn = global_transform
 	global_basis = Basis.IDENTITY
 	camera_rig.follow = self
+	camera_rig.tuning = tuning
+	targeting.tuning = tuning
 	camera_rig.targeting = targeting
 	targeting.camera = camera_rig.camera
 	player_name = Net.name_of(get_multiplayer_authority())
