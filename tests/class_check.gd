@@ -85,8 +85,12 @@ func _run() -> void:
 	# --- Vanguard --------------------------------------------------------------------
 	await _setup("class_bulwark", 20)
 	_check("Vanguard has a shield and sword", player.shield != null and player.weapon.id == &"weapon_rusty_sword")
+	var bash: AbilityData = player.stats.class_data.abilities[0]
+	var chance_was := bash.knockdown_chance
+	bash.knockdown_chance = 1.0  # it is a 75% chance in the game; here it must not come down to luck
 	player.caster.try_use(0)  # Shield Bash
 	await _wait_state(Enemy.State.PARRIED, 1.2)
+	bash.knockdown_chance = chance_was
 	_check("Shield Bash knocks the Marauder off balance, open to a riposte (%s)" % Enemy.State.keys()[enemy.state], enemy.state == Enemy.State.PARRIED)
 	await _setup("class_bulwark", 20)
 	enemy.global_position = Vector3(0, 0, -6.0)
@@ -156,21 +160,25 @@ func _run() -> void:
 	player.stats.pick(keen)
 	_check("Keen Mind: Arcane Surge x1.25", absf(player.stats.mod_mult("arcane_bolt_damage_mult") - 1.25) < 0.01)
 	_check("Talent points: 3 at level 9, 1 left", player.stats.talent_points_total() == 3 and player.stats.talent_points_free() == 1)
-	await _setup("class_bulwark", 5)
-	await _tap("light_attack")
-	await _seconds(0.8)
-	var bulwark_threat: float = enemy.threat.get(1, 0.0)
-	await _setup("class_headsman", 5)
-	var crit_was := player.weapon.crit_chance
-	player.weapon.crit_chance = -10.0  # a random crit would spoil the comparison
-	await _tap("light_attack")
-	await _seconds(0.8)
-	var headsman_threat: float = enemy.threat.get(1, 0.0)
-	player.weapon.crit_chance = crit_was
+	var bulwark_threat := await _first_swing_threat("class_bulwark")
+	var headsman_threat := await _first_swing_threat("class_headsman")
 	_check("Vanguard makes far more threat per hit (%.0f vs %.0f)" % [bulwark_threat, headsman_threat], bulwark_threat > headsman_threat * 1.5)
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## The threat a level 5 player of this class makes with the first light swing. No
+## crits: a random one would spoil the comparison.
+func _first_swing_threat(class_id: String) -> float:
+	await _setup(class_id, 5)
+	var weapon := player.weapon
+	var crit_was := weapon.crit_chance
+	weapon.crit_chance = -10.0
+	await _tap("light_attack")
+	await _seconds(0.8)
+	weapon.crit_chance = crit_was
+	return enemy.threat.get(1, 0.0)
 
 
 ## Put the second Marauder back out of the way, fresh.
@@ -206,6 +214,11 @@ func _setup_keep() -> void:
 	enemy.target = player
 	enemy._set_state(Enemy.State.CHASE)
 	enemy._cooldown = 999.0
+	# No lucky blocks or dodge rolls: they made these checks fail at random.
+	enemy._reflex_wait = 999.0
+	enemy2._reflex_wait = 999.0
+	# Forget the last swing, or the next class opens with its second, bigger one.
+	player._combo_keep = 0.0
 	await _frames(10)
 
 
