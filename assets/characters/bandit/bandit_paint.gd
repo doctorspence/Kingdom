@@ -69,6 +69,10 @@ const STYLES := {
 	"rope": ["rope", Color(0.560, 0.455, 0.270)],
 	"plate": ["metal", Color(0.262, 0.255, 0.250)],
 	"haft": ["haft", Color(0.300, 0.188, 0.100)],
+	"axe_haft": ["haft", Color(0.540, 0.455, 0.365)],
+	"axe_steel": ["metal", Color(0.400, 0.405, 0.420)],
+	"exe_edge": ["metal", Color(0.520, 0.525, 0.535)],
+	"axe_rivet": ["metal", Color(0.480, 0.350, 0.150)],
 	"axe_edge": ["metal", Color(0.600, 0.585, 0.545)],
 	"pick_iron": ["metal", Color(0.140, 0.132, 0.130)],
 	"pick_edge": ["metal", Color(0.360, 0.345, 0.325)],
@@ -419,7 +423,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			# a long ash handle, grain running along it, darkened by hands
 			var grain := nz.blob(Vector3(p.x, p.y * 0.12, p.z), 0.010, 97.0)
 			col = col * (1.0 + 0.22 * grain + 0.06 * stroke)
-			col = _mix(col, DIRT, smoothstep(0.2, 0.75, nz.blob(p, 0.045, 99.0)) * 0.55)
+			col = _mix(col, DIRT, smoothstep(0.2, 0.75, nz.blob(p, 0.045, 99.0)) * (0.15 if name_ == "axe_haft" else 0.55))
 		"rope":
 			# twisted strands
 			var twist := fposmod((p.x + p.y * 1.3 + p.z * 0.6) / 0.019, 1.0)
@@ -482,7 +486,7 @@ static func _paint(name_: String, style: Array, p: Vector3, n: Vector3, uv: Vect
 			col = col * (1.0 + 0.10 * soft + 0.08 * stroke)
 			col = _mix(col, Color(0.74, 0.72, 0.66), smoothstep(0.55, 1.0, n.y + n.z * 0.25) * 0.32)
 			var rust := smoothstep(0.22, 0.62, nz.blob(p, 0.022, 51.0) + dab * 0.25 - n.y * 0.18)
-			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else 0.4))
+			col = _mix(col, RUST * (1.0 + 0.2 * stroke), rust * (0.75 if name_ == "iron" else (0.10 if name_ in ["axe_steel", "exe_edge"] else 0.4)))
 		"blade":
 			var x := absf(p.x)
 			col = col * (1.0 + 0.08 * soft + 0.04 * stroke)

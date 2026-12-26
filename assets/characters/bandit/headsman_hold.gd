@@ -12,8 +12,8 @@ const CALM: Array[StringName] = [&"Idle", &"Sword_Idle", &"ual2/Idle_FoldArms"]
 ## In the model's own space (before its scale): the end of the haft, and the middle of the blades.
 const BUTT := Vector3(-0.06, 1.27, 0.38)
 const HEAD := Vector3(-0.68, 0.26, 0.38)
-## Heights along the axe (its own Y; the end of the haft is at -0.27, the head at about 0.92).
-const BUTT_Y := -0.27
+## Heights along the axe (its own Y; the end of the haft is at -0.29, the blade at about 0.94).
+const BUTT_Y := -0.29
 const REST_RIGHT := -0.205
 const REST_LEFT := -0.075
 const FIGHT_LEFT := -0.135

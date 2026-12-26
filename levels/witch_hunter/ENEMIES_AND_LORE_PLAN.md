@@ -174,7 +174,7 @@ Hollow's hermit is a witch; who first accused whom; the loot "pouch" rule (secti
 
 ## The Executioner, the town's mini boss (built 2026-12-25; files are named "headsman")
 Owner's pick: concept A with ripped-off sleeves, a black knee-length cloak, a knotted rope belt and a
-double-sided axe. By the pyre in the town square (`TownHeadsman` in `witch_hunter_play.gd`). Leans on his
+long axe with one great crescent blade. By the pyre in the town square (`TownHeadsman` in `witch_hunter_play.gd`). Leans on his
 planted axe until disturbed. Level 17, 1900 health (more with friends), boss bar, the Executioner's three
 moves at 1.25x damage. Drops what he wears, rope, rarely (2%) the Executioner's
 Greatsword. No woodcutter's axe: he doesn't carry one (owner, 2026-12-25). Numbers and his place are first guesses, for the owner to tune.

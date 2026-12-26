@@ -37,6 +37,16 @@ func _run() -> void:
 	# standing alone he counts as calm only in his idle clip
 	vis.play(&"Idle", 0.0)
 	await get_tree().create_timer(1.0).timeout
+	# the axe alone, turned like the owner's picture
+	vis.visible = false
+	var axe: Node3D = data.weapon_scene.instantiate()
+	add_child(axe)
+	axe.rotation.z = -deg_to_rad(27.1)
+	cam.fov = 14
+	cam.look_at_from_position(Vector3(0.32, 0.42, 7.0), Vector3(0.32, 0.42, 0))
+	await _shot(out, "axe")
+	axe.queue_free()
+	vis.visible = true
 	# framed like the owner's engraving: straight on, long lens, head to thighs
 	cam.fov = 14
 	cam.look_at_from_position(Vector3(0, 1.45, 6.0), Vector3(-0.12, 1.38, 0))
@@ -64,9 +74,23 @@ func _run() -> void:
 			vis.seek(t)
 			vis.set_speed(0.0)
 			await get_tree().create_timer(0.25).timeout
+			cam.fov = 50
 			cam.look_at_from_position(Vector3(1.4, 1.8, 3.4), Vector3(0, 1.15, 0))
 			await _shot(out, "swing_%d" % n)
 			n += 1
+		# the blade is on one side only: does the sharp side lead? (1 = straight on, -1 = backwards)
+		var lead := []
+		var was := Vector3.ZERO
+		for k in 9:
+			vis.seek(lerpf(a.windup_until, a.hit_end, k / 8.0))
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var held: Transform3D = vis.call(&"carried_axe").global_transform
+			var now := held * Vector3(0.41, 0.94, 0)
+			if k > 0:
+				lead.append("%.2f@%.2f" % [(now - was).normalized().dot(held.basis.x.normalized()), (now - was).length()])
+			was = now
+		print("EDGE ", a.anim, " ", lead)
 	get_tree().quit()
 
 

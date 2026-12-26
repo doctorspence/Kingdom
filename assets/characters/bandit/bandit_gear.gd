@@ -76,42 +76,80 @@ static func haft(m) -> void:
 		m.loft(part[0], band, none, {"cap_start": true, "cap_end": true})
 
 
-## The Town Headsman's axe: a long haft and two broad crescent blades, one each side.
+## The Executioner's axe (after the owner's picture): a long plain oak haft and one great crescent
+## blade on a riveted steel socket, its lower horn sweeping far down toward the hands. The haft runs
+## along +Y from the grip, the blade faces +X.
+##
+## The outlines are traced from the picture: [out from the haft, up from the butt], haft 1427 long.
+const EXE_BACK := [[274, 1480], [232, 1410], [168, 1361], [120, 1338], [78, 1331], [78, 1218], [125, 1204], [170, 1160], [202, 1053], [213, 923], [187, 804]]
+const EXE_EDGE := [[274, 1480], [315, 1440], [345, 1395], [372, 1330], [393, 1262], [400, 1195], [398, 1130], [388, 1070], [368, 1014], [298, 888], [187, 804]]
+const EXE_SCALE := 0.00103
+const EXE_BUTT := -0.29
+
+
 static func headsman_axe(m) -> void:
 	m.group = "HeadsmanAxe"
 	m.density = 1.0
 	var none := {}
-	haft(m)
-	var first: int = m.charts.size()
-	m.box("iron", Vector3(0, 0.925, 0), Vector3(0.078, 0.190, 0.066), none)
-	for s in [1.0, -1.0]:
-		# [x, top, bottom, half thickness]: the cheek narrows at the neck, then flares
-		var rings := []
-		for c in [[0.030, 0.985, 0.865, 0.024], [0.105, 0.975, 0.878, 0.014], [0.215, 1.085, 0.775, 0.012]]:
-			rings.append([Vector3(s * c[0], c[2], c[3]), Vector3(s * c[0], c[1], c[3]), Vector3(s * c[0], c[1], -c[3]), Vector3(s * c[0], c[2], -c[3])])
-		m.loft("pick_iron", rings, none)
-		# a bevelled edge down to a curved cutting line
-		var back := []
-		for i in 5:
-			back.append(Vector2(s * 0.215, lerpf(1.085, 0.775, i / 4.0)))
-		var edge := [Vector2(s * 0.262, 1.108), Vector2(s * 0.310, 1.022), Vector2(s * 0.326, 0.928), Vector2(s * 0.306, 0.832), Vector2(s * 0.250, 0.750)]
-		for i in 4:
-			for f in [1.0, -1.0]:
-				m.poly("axe_edge", [Vector3(back[i].x, back[i].y, 0.012 * f), Vector3(edge[i].x, edge[i].y, 0.001 * f),
-						Vector3(edge[i + 1].x, edge[i + 1].y, 0.001 * f), Vector3(back[i + 1].x, back[i + 1].y, 0.012 * f)],
-						none, Vector3(s * 0.23, 0.93, 0.0))
-		for k in [0, 4]:
-			m.poly("axe_edge", [Vector3(back[k].x, back[k].y, 0.012), Vector3(edge[k].x, edge[k].y, 0.0), Vector3(back[k].x, back[k].y, -0.012)],
-					none, Vector3(s * 0.23, 0.93, 0.0))
-	m.box("metal", Vector3(0, 1.058, 0), Vector3(0.014, 0.012, 0.034), none)
-	# a head a man could really swing: about a third of a metre from edge to edge on him
-	var done := {}
-	for c in m.charts.slice(first):
-		for tri in c.tris:
-			for v in tri:
-				if not done.has(v):
-					v.p = Vector3(v.p.x * 0.68, 0.925 + (v.p.y - 0.925) * 0.68, v.p.z * 0.9)
-					done[v] = true
+	var at := func(p: Array, z := 0.0) -> Vector3:
+		return Vector3(p[0] * EXE_SCALE, EXE_BUTT + p[1] * EXE_SCALE, z)
+	# the haft, rounded off at both ends
+	var top := EXE_BUTT + 1427 * EXE_SCALE
+	var rings := []
+	for r in [[EXE_BUTT, 0.020], [EXE_BUTT + 0.012, 0.032], [0.200, 0.032], [0.800, 0.035], [top - 0.014, 0.037], [top, 0.027]]:
+		rings.append(Mesh_.ring(Vector3(0, r[0], 0), Vector3.RIGHT, Vector3.BACK, r[1], r[1] * 0.90, 9))
+	m.loft("axe_haft", rings, none, {"cap_start": true, "cap_end": true})
+	# the socket, cut on a slant below, longer at the back; two rivets behind
+	var low := Mesh_.ring(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, 0.040, 0.037, 12)
+	var high := Mesh_.ring(Vector3(0, EXE_BUTT + 1332 * EXE_SCALE, 0), Vector3.RIGHT, Vector3.BACK, 0.041, 0.038, 12)
+	for k in low.size():
+		low[k].y = EXE_BUTT + lerpf(1120.0, 1218.0, (low[k].x + 0.040) / 0.080) * EXE_SCALE
+	m.loft("axe_steel", [low, high], none, {"cap_start": true, "cap_end": true})
+	for up in [1287, 1176]:
+		m.box("axe_rivet", at.call([-41, up]), Vector3(0.010, 0.012, 0.012), none)
+	# the neck between socket and blade
+	m.box("axe_steel", at.call([58, 1274]), Vector3(0.052, 0.112, 0.030), none)
+	# the blade: a flat body from its hollow back to the bevel, then the ground edge
+	var backs := _smooth_line(EXE_BACK, [4, 5])
+	var edges := _smooth_line(EXE_EDGE, [])
+	var n := backs.size()
+	for f: float in [1.0, -1.0]:
+		var body := []
+		var ground := []
+		for k in n:
+			var back: Vector3 = at.call(backs[k])
+			var edge: Vector3 = at.call(edges[k])
+			var wide := back.distance_to(edge)
+			var bevel := edge.lerp(back, minf(0.018 / maxf(wide, 0.001), 0.45))
+			var thick := 0.010 if wide > 0.001 else 0.001
+			body.append([back + Vector3(0, 0, thick * f), bevel + Vector3(0, 0, thick * 0.8 * f)])
+			ground.append([bevel + Vector3(0, 0, thick * 0.8 * f), edge])
+		var behind := Vector3(0.25, 0.9, -1.0 * f)
+		m.loft("axe_steel", body, none, {"closed": false, "inside": behind})
+		m.loft("exe_edge", ground, none, {"closed": false, "inside": behind})
+	for k in n - 1:
+		var a: Vector3 = at.call(backs[k])
+		var b: Vector3 = at.call(backs[k + 1])
+		var ta := Vector3(0, 0, 0.001 if k == 0 else 0.010)
+		var tb := Vector3(0, 0, 0.001 if k == n - 2 else 0.010)
+		var mid: Vector3 = (at.call(edges[k]) + at.call(edges[k + 1])) * 0.5
+		m.poly("axe_steel", [a + ta, b + tb, b - tb, a - ta], none, mid)
+
+
+## A traced line with a point added between every two, on a smooth curve. `corners` stay sharp.
+static func _smooth_line(line: Array, corners: Array) -> Array:
+	var out := []
+	var last := line.size() - 1
+	for i in last:
+		var a := Vector2(line[i][0], line[i][1])
+		var b := Vector2(line[i + 1][0], line[i + 1][1])
+		var before := a if i == 0 or i in corners else Vector2(line[i - 1][0], line[i - 1][1])
+		var after := b if i + 1 == last or i + 1 in corners else Vector2(line[i + 2][0], line[i + 2][1])
+		var mid := a.cubic_interpolate(b, before, after, 0.5)
+		out.append([a.x, a.y])
+		out.append([mid.x, mid.y])
+	out.append(line[last])
+	return out
 
 
 ## A heavy bearded axe. The haft runs along +Y from the grip, the blade faces +X.

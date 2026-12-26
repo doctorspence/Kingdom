@@ -30,7 +30,7 @@ const MESH_NAMES := {"Body": "BodyMesh", "Head": "HeadMesh", "Hair": "HairMesh",
 ## held gear: mesh group -> scene name
 const GEAR := {"Shield": "BD_shield", "ShieldIron": "BD_shield_iron", "Crossbow": "BD_crossbow", "Axe": "BD_axe"}
 ## where the weapon trail comes from, on the gear that needs it
-const TIPS := {"Crossbow": Gear.CROSSBOW_TIP, "Axe": Vector3(0.3, 0.92, 0.0), "HeadsmanAxe": Vector3(0.31, 0.93, 0.0), "Pick": Vector3(0.3, 0.92, 0.0)}
+const TIPS := {"Crossbow": Gear.CROSSBOW_TIP, "Axe": Vector3(0.3, 0.92, 0.0), "HeadsmanAxe": Vector3(0.41, 0.94, 0.0), "Pick": Vector3(0.3, 0.92, 0.0)}
 ## long hafted weapons: hung on the hip with the head turned up (bandit_model.gd)
 const BLADE_UP := ["Axe", "Pick", "HeadsmanAxe"]
 
