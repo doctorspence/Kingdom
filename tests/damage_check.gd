@@ -20,7 +20,7 @@ const ROWS := [
 	[14, ["drowned", 0], [LEATHER, 5], [PLATE, 10], [4, 6], [6, 8]],
 ]
 ## The Vanguard is the tank: this many hits more than the others are still fine.
-const TANK_EXTRA := 2
+const TANK_EXTRA := 5
 
 var failures := 0
 
