@@ -232,15 +232,6 @@ class Bld:
 				var g := gnd(u, 0.4)
 				Arch.dome(mb, moss, Vector3(u, g - 0.01, 0.4), Vector3(mb.rng.randf_range(0.2, 0.38), 0.08, mb.rng.randf_range(0.16, 0.26)), mb.rng.randf() * PI, 6)
 
-	## The ale-stake's bush: a drooping clump of dark leaf lumps hanging from `c`.
-	func bush(c: Vector3, r: float) -> void:
-		var leaf := Arch.leaf()
-		for k in 8:
-			var a := TAU * k / 8.0
-			var off := Vector3(cos(a) * r * 0.5, -mb.rng.randf_range(0.0, 0.7) * r, sin(a) * r * 0.5)
-			Arch.dome(mb, leaf, c + off, Vector3(r * 0.42, r * 0.6, r * 0.42), mb.rng.randf() * PI, 6, true)
-		Arch.dome(mb, leaf, c + Vector3(0, r * 0.15, 0), Vector3(r * 0.6, r * 0.5, r * 0.6), 0.0, 6, true)
-
 	# -- cloth
 	func cloth_piece(a: Vector3, b: Vector3, drop: float, color: Color, tear := 0.0, sag := 0.03, out := Vector3.ZERO) -> void:
 		Arch.add_cloth(st, a, b, drop, color, tear, sag, Vector3.DOWN, 5, 6, out)
@@ -635,17 +626,7 @@ func _alehouse(b: Bld, variant: int) -> void:
 	b.enter("front")
 	# short plank pentice over the door (1.2 m deep from the thatch edge; the lamp L4 stands 3.4 m out)
 	b.pentice(door, 2.3, 0.45, 1.7, 2.45, 2.12, true, 0.3)
-	# the ale-stake: a plain pole up from the pentice's front beam, a bush of greenery at its tip (no sign, no words)
-	var base := Vector3(door, 2.14, 1.66)
-	var tip := Vector3(door, 3.2, 2.75)
-	Arch.pole(b.mb, b.wood, base - Vector3(0, 0.1, 0.05), tip, 0.04, 0.03, 5)
-	Arch.bar(b.mb, b.wood, Vector3(door, 2.56, 1.8), Vector3(door, 2.32, 1.66), 0.06, 0.07, Vector3.RIGHT)
-	b.bush(tip + Vector3(0, -0.15, 0.1), 0.3)
-	# a plain strip of cloth tied under the bush
-	var f := b.frame
-	b.cloth_piece(f * (tip + Vector3(-0.05, -0.38, 0.05)), f * (tip + Vector3(0.1, -0.4, 0.07)), 0.5, Color(0.62, 0.55, 0.42), 0.4, 0.0, f.basis * Vector3(0, 0, 1))
 	b.note("pentice", "front", door - 1.15, door + 1.15, 0.45, 1.7, 2.5)
-	b.note("ale-stake", "front", door - 0.4, door + 0.4, 1.7, 2.9, 3.6)
 	b.leave()
 	# a lean-to roof over the existing woodstack in the yard (round 1, world (-32.3, 96.5), 1.6 x 0.5 m, turned 100 degrees)
 	_stack_roof(b, Vector3(-32.3, 0, 96.5), 100.0, Vector2(1.6, 0.5), 0.95)
