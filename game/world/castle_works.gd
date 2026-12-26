@@ -2368,23 +2368,31 @@ func _drawbridge() -> void:
 	var b: Vector3 = L.DRAWBRIDGE[1]
 	var w: float = L.DRAWBRIDGE[2]
 	var mid := (a + b) * 0.5
-	_box(PLANK, Transform3D(Basis(), mid - Vector3(0, 0.2, 0)), Vector3(w, 0.4, absf(a.z - b.z) + 0.5), true)
+	# What you walk on is plain boxes; what you see is the craftsman's: planks laid across, iron-bound kerbs, great chains.
+	_collision_box(Transform3D(Basis(), mid - Vector3(0, 0.2, 0)), Vector3(w, 0.4, absf(a.z - b.z) + 0.5))
+	var face := 0.0   # the gatehouse's front (see _gate, "great")
+	for g: Array in L.GATES:
+		if g[5] == "great":
+			face = g[2] + 7.0
+	var ring_z := a.z - 0.55
 	# Bevelled ends down to the road and the gate passage: no lip to trip on.
+	var drop := 0.45
+	var run := 1.4
 	for e: Vector3 in [a, b]:
 		var out := signf(e.z - mid.z)
 		var edge := Vector3(e.x, e.y, e.z + out * 0.25)
-		var drop := 0.45
-		var run := 1.4
 		var tilt := Basis(Vector3.RIGHT, out * atan2(drop, run))
 		var c := edge + Vector3(0, -drop * 0.5, out * run * 0.5) - tilt.y * 0.12
-		_box(PLANK, Transform3D(tilt, c), Vector3(w, 0.24, sqrt(run * run + drop * drop)), true)
+		_collision_box(Transform3D(tilt, c), Vector3(w, 0.24, sqrt(run * run + drop * drop)))
 	for s: float in [-1.0, 1.0]:
-		_box(IRON, Transform3D(Basis(), mid + Vector3(s * (w * 0.5 - 0.3), 0.06, 0)), Vector3(0.2, 0.12, absf(a.z - b.z)), false)
-		var top := Vector3(s * (w * 0.5 + 0.5), b.y + 16.0, b.z - 0.5)
-		var foot := Vector3(s * (w * 0.5 - 0.3), a.y + 0.2, a.z)
-		var len_ := top.distance_to(foot)
-		var bs := Basis.looking_at((top - foot).normalized(), Vector3.RIGHT)
-		_box(IRON, Transform3D(bs, (top + foot) * 0.5), Vector3(0.12, 0.12, len_), false)
+		var foot := Vector3(s * (w * 0.5 - 0.25), a.y + 0.38, ring_z)
+		var port := Vector3(s * (w * 0.5 + 0.1), a.y + 9.6, face)
+		var top := port + Vector3(0, -0.22, 0.02)
+		var x := (top - foot).normalized()
+		var z := x.cross(Vector3.UP).normalized()
+		_craft("chain", CRAFT.chain, [snappedf(top.distance_to(foot), 0.01), 0.4], Transform3D(Basis(x, z.cross(x), z), foot), 0.0)
+		_craft("chain_port", CRAFT.chain_port, [], Transform3D(Basis(), port), 160.0)
+	_craft("drawbridge", CRAFT.drawbridge, [w, absf(a.z - b.z) + 0.5, face + 0.25 - mid.z, ring_z - mid.z, drop, run], Transform3D(Basis(), mid), 0.0)
 
 
 func _siege() -> void:

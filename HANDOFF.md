@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Highcrown's drawbridge (2026-12-26, owner: "big chains", "horizontal planks of wood"):** oak planks laid across on long bearers, kerbs
+  bound with iron, horned straps, and two great chains of forged links running up into iron-framed slots in the gatehouse. All from
+  `oak_craft.gd` (`drawbridge`, `chain`, `chain_port`), placed by `castle_works.gd` `_drawbridge`; what you walk on is the same
+  shape as before. Picture: `docs/craft_kit/drawbridge.jpg`. The bridge still lies on a bank of earth, so the ditch does not run under it.
 - **Soul Broker removed (2026-12-26, owner asked in chat):** gone from the Tithelands and the combat sandbox, with its data file
   and wiki entry. Souls still drop and show, but **nothing spends them now**. The vendor code still supports a souls price.
 - **No more lights on the far castle (2026-12-26, owner: "no lights or un natural"):** the glowing beacons and lit windows on the Highcrown
