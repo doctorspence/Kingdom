@@ -15,30 +15,30 @@ func _run() -> void:
 	_out = args[1] if args.size() > 1 else "user://vale_shots"
 	DirAccess.make_dir_recursive_absolute(_out)
 	get_window().size = Vector2i(1600, 900)
-	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.world_scene = Net.REALM_SCENE
+	Net.start_zone = "witch_hunter"
 	Net.arrival = "from_sallow_mire"
 	Net.host_game()
-	var p := await _wait_player("BlackthornVale")
+	var p := await _wait_player("Realm")
 	await _secs(4.0)
 	await _view(p, _w(7, 132.5), _w(40, 118), "vale_arrival")
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://levels/witch_hunter/source/layout.json")).shrines:
 		var face := Vector2(s.face[0], s.face[1])
 		var from := face + (face - Vector2(s.x, s.y)).normalized() * 3.0
 		await _view(p, _w(from.x, from.y), _w(s.x, s.y), "vale_" + String(s.node))
-	# Back west into the open world, as a player would.
+	# Back west over the border.
 	Net.travel("sallow_mire", "from_witch_hunter")
-	p = await _wait_player("Realm")
 	await _secs(5.0)
 	_clear()
 	var o: Vector3 = Net.ZONE_ORIGINS["sallow_mire"]
-	await _view(p, o + Vector3(150, 0, 5), o + Vector3(188, 0, 2), "mire_east_track")
-	await _view(p, o + Vector3(174, 0, 2), o + Vector3(188, 0, 2), "mire_east_cut")
-	await _view(p, o + Vector3(186, 0, 2), o + Vector3(130, 0, 12), "mire_looking_back")
+	await _view(p, o + Vector3(112, 0, 11), o + Vector3(142, 0, 7), "mire_east_track")
+	await _view(p, o + Vector3(134, 0, 8), o + Vector3(160, 0, 7), "mire_east_cut")
+	await _view(p, o + Vector3(143, 0, 7), o + Vector3(112, 0, 11), "mire_looking_back")
 	get_tree().quit()
 
 
 func _w(x: float, y: float) -> Vector3:
-	return Vector3(x - 180.0, 0, 180.0 - y)
+	return Net.ZONE_ORIGINS["witch_hunter"] + Vector3(x - 180.0, 0, 180.0 - y)
 
 
 ## Put the player at `at` facing `look`, let the camera settle, save a picture.

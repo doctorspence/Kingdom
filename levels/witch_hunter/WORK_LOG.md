@@ -142,7 +142,7 @@ Branch `claude/witch-hunter-r4`. Before/after shots were taken from the same spo
 
 ## 2026-12-20 — Blackthorn Vale round 1: joined to the game (owner: "travel east out of that zone to enter west side")
 Owner's decisions are in `ENEMIES_AND_LORE_PLAN.md` section 8 and `WORLD_BIBLE.md` (Blackthorn Vale).
-- **A real zone:** `witch_hunter_play.tscn` / `.gd` (extends the test walk's script) is `Net.ZONES["witch_hunter"]`,
+- **A real zone:** `vale.tscn` / `.gd` (extends the test walk's script) is `Net.ZONES["witch_hunter"]`,
   its own map with a loading screen (Terrain3D ground, so it is not in the open world). Saved like any zone,
   friends can join (player and enemy spawners), map name "Blackthorn Vale". Enemies fight at the Mire's
   hardest skill (`enemy.gd _skill`). F9 test key cycles to it after the Mire. The debug button's test walk
@@ -180,7 +180,7 @@ Owner's decisions are in `ENEMIES_AND_LORE_PLAN.md` section 8 and `WORLD_BIBLE.m
 - **Look:** `witch_hunter_model.gd` puts a long torn cloak and a tall wide hat (`witch_hunter_gear.gd`, baked by
   `tools/build_witch_hunter_gear.gd`, 1,800 triangles) over the White Knight, and darkens his kit and shield. The hat and cloak
   don't drop: there are no such items yet.
-- **Posts** (`POSTS` in `witch_hunter_play.gd`, 12 of them): gate 2 hunters and 1 crossbowman on the wall; Marshwatch 3 and 2 on
+- **Posts** (`POSTS` in `vale.gd`, 12 of them): gate 2 hunters and 1 crossbowman on the wall; Marshwatch 3 and 2 on
   the hut's gallery; town 6-8 (road guards, pyre, Hall, a walking pair) and 2 crossbowmen (one on a house stair). 16-18 in all.
   From his post nobody can see the arrival or a shrine. Resting brings them back. Far-off ones sleep (EnemySleep).
 - **Checks:** new `vale_hunters_check` (posts, height, line of sight, shooting, a fight, rest, patrol) PASS; `net_vale_check` now also
@@ -237,7 +237,7 @@ reference pictures (used for mood only; the designs are our own).
 - **The boss** (`enemy_wh_witchfinder`, level 20, 5,600 health, +80% per extra player): `WH_finder.scn` (19,500 triangles). Moves: three-hit
   combo, bash, overhead, torch sweep (burning ground), a lunge from 4-7.5 m, blackthorn stakes from 6-24 m; at half health two
   Witch-Hunters come and he adds a pyre slam. `EnemyData.far_attacks` (new, off for everyone else) lets him use the long moves on the way in.
-- **The arena:** the whole Abbey church (`ARENA`, `ARENA_GATES` in `witch_hunter_play.gd`): a BossRoom and four FogGates, in the west,
+- **The arena:** the whole Abbey church (`ARENA`, `ARENA_GATES` in `vale.gd`): a BossRoom and four FogGates, in the west,
   cloister, aisle and transept doors. A flood fill of the walkable floor found no fifth way in. A death pile waits outside the west door.
 - **The sealed undercroft** (`sealed_undercroft.gd`, map 229.4, 273): chained oak leaves; opens for good on `vale_witchfinder_killed`.
   The stair ends in the dark: the dungeon isn't built, and what lies below stays OPEN. He returns when you rest, like the other bosses.
@@ -251,7 +251,7 @@ reference pictures (used for mood only; the designs are our own).
   a panel, again or walking off closes it, each player sees only their own. The villagers can't be freed. Texts are PROPOSED lore.
 - **The Last Brother** (`enemy_vale_brother`, level 18, 2,000 health, slow and heavy): `WH_brother.scn` and `WH_clapper.scn`. Only at night
   (`SpawnPoint.night_only`). The bell (`bell_toll.res`, made by `tools/make_bell_toll.gd`) tolls every 26-48 s while he walks.
-- **Night:** `witch_hunter_play.gd` passes the valley's time to `DayNight.night`. Enemies' sight is NOT halved here as in the other zones.
+- **Night:** `vale.gd` passes the valley's time to `DayNight.night`. Enemies' sight is NOT halved here as in the other zones.
   `EnemyData.night_damage_mult` is 1.15 for Mire Witches and Drowned. The valley had no clock yet (see the next entry).
 - **Not built:** the signature rares (section 6 of the plan) wait for the loot "pouch" decision.
 - **Checks:** `vale_hunters_check` (now the lore and the night too), `net_vale_check`, `enemy_check`, `enemy_loot_check`, `posts_check`,
@@ -275,3 +275,11 @@ reference pictures (used for mood only; the designs are our own).
 - Checks: `enemy_loot_check`, `vale_hunters_check finder`, `save_check`, `zone_check` PASS.
 
 - Loot picture `docs/witch_hunter/new_loot.jpg` (made from the game's own numbers by `tests/visual_loot_card.gd`). The wiki now lists special drops with their stats, plus shoulders, cloaks and accessories. Portrait of the Executioner: `WIKI_TURN=3.4`.
+
+## 2026-12-26: part of the open world (owner: "no lame loading screen")
+
+- The valley is no longer a map of its own: it streams in beside the Sallow Mire. `vale.gd` (was `witch_hunter_play.gd`) builds the zone;
+  ground and scenery come from files made by `tools/build_vale.gd`. **Run it after changing anything in the valley.** The test walk still builds
+  everything afresh, so it is the place to try changes.
+- Positions in the zone's scripts are its own metres; the zone stands at `Net.ZONE_ORIGINS["witch_hunter"]`.
+- The western far hills are left out (the Mire is there now). See `CASTLE_SWAMP_PLAN.md`.

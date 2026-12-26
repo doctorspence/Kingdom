@@ -22,6 +22,10 @@ var _phase := 0.0
 
 func _ready() -> void:
 	_phase = randf() * TAU
+	if has_meta(&"built"):  # saved with its parts (tools/build_vale.gd): only find the light again
+		_light = get_node(NodePath(String(get_meta(&"built"))))
+		_base = light_energy
+		return
 	_build_ring()
 	_build_logs()
 	_build_flames()

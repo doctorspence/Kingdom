@@ -10,6 +10,9 @@ extends Node
 ## Don't reroll points with a player closer than this (meters).
 @export var safe_distance := 30.0
 
+## Fill the zone over many frames the first time (the open world, loading it as you walk up).
+var spread := false
+
 var _rng := RandomNumberGenerator.new()
 var _counter := 0
 var _patrols := 0
@@ -19,17 +22,35 @@ func _ready() -> void:
 	add_to_group(&"spawn_directors")
 	_rng.randomize()
 	if multiplayer.is_server():
-		populate.call_deferred(true)
+		if spread:
+			_populate_spread.call_deferred()
+		else:
+			populate.call_deferred(true)
 
 
-## (Re)fill spawn points. `everything` ignores the "fight / nearby" exceptions.
-func populate(everything := false) -> void:
+## The first filling, one spawn point a frame, those nearest the player first.
+func _populate_spread() -> void:
+	var near := get_tree().get_first_node_in_group(&"player") as Node3D
+	var list := get_tree().get_nodes_in_group(&"spawn_points").filter(func(n: Node) -> bool: return get_parent().is_ancestor_of(n))
+	if near:
+		var at := near.global_position
+		list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
+	for sp in list:
+		if not is_inside_tree():
+			return
+		if is_instance_valid(sp) and (sp as SpawnPoint).spawned.is_empty():
+			populate(true, sp)
+			await get_tree().process_frame
+
+
+## (Re)fill spawn points. `everything` ignores the "fight / nearby" exceptions; `only` = just this one.
+func populate(everything := false, only: SpawnPoint = null) -> void:
 	if not multiplayer.is_server():
 		return
 	var players := get_tree().get_nodes_in_group(&"player")
 	for n in get_tree().get_nodes_in_group(&"spawn_points"):
 		var sp := n as SpawnPoint
-		if sp == null or sp.table == null:
+		if sp == null or sp.table == null or (only != null and sp != only):
 			continue
 		# Only this zone's own spawn points (the open world has several zones loaded side by side,
 		# each with its own director and Enemies node).
@@ -49,7 +70,7 @@ func populate(everything := false) -> void:
 			continue
 		if sp.min_players > maxi(players.size(), 1):
 			continue
-		if sp.night_only and DayNight.night < 0.5:
+		if sp.night_only and DayNight.night_at(sp.global_position) < 0.5:
 			continue
 		var scene: PackedScene = null
 		var count := 0

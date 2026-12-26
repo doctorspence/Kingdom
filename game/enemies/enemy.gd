@@ -937,6 +937,11 @@ func _net_status_fx(label: String, burst: float) -> void:
 	_status_fx(label, burst)
 
 
+## How far the dark cuts sight here (DayNight halves it at night; not in Blackthorn Vale: these men hunt in the dark).
+func night_sight() -> float:
+	return 1.0 if DayNight.in_vale(global_position) else sight_mult
+
+
 ## Build the hit for one of our attacks (used by players' machines too).
 func make_hit(attack_index: int) -> HitInfo:
 	var a: AttackData = _attacks()[clampi(attack_index, 0, _attacks().size() - 1)]
@@ -945,7 +950,7 @@ func make_hit(attack_index: int) -> HitInfo:
 	hit.attack = a
 	hit.origin = global_position
 	hit.damage = a.base_damage * (1.3 if _fury else 1.0) * effects.product("damage_dealt") \
-			* lerpf(1.0, data.night_damage_mult, DayNight.night)
+			* lerpf(1.0, data.night_damage_mult, DayNight.night_at(global_position))
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
 	hit.status = a.status
@@ -1294,7 +1299,7 @@ func _fill_rate(p: Player) -> float:
 	var flat := Vector3(to.x, 0, to.z)
 	var angle := rad_to_deg(model.forward().angle_to(flat))
 	var in_front := angle <= data.sight_angle * 0.5
-	var sight_range := data.sight_range * sight_mult * sight_scale * p.seen_mult()
+	var sight_range := data.sight_range * night_sight() * sight_scale * p.seen_mult()
 	var hear_range := data.hearing_range * p.heard_mult()
 	var sees := in_front and d <= sight_range
 	var hears := d <= hear_range
@@ -2275,7 +2280,7 @@ func _find_player() -> Player:
 			continue  # lying in wait: only wakes when you are right on top of him
 		var loud := p.is_sprinting or p.state == Player.State.ATTACK or p.state == Player.State.ROLL
 		var hears := d <= data.hearing_range * (2.0 if loud else 1.0)
-		var in_cone := d <= data.sight_range * sight_mult * sight_scale \
+		var in_cone := d <= data.sight_range * night_sight() * sight_scale \
 				and rad_to_deg(model.forward().angle_to(Vector3(to.x, 0, to.z))) <= data.sight_angle * 0.5
 		if (hears or in_cone) and d < best_d and _can_see_cached(p):
 			best_d = d
@@ -2466,7 +2471,9 @@ func _finish_roar() -> void:
 			var e := data.adds_scene.instantiate() as Enemy
 			e.name = "%s_add%d_%d" % [name, i, Time.get_ticks_msec() % 100000]
 			var a := TAU * i / maxf(n, 1)
-			e.position = global_position + Vector3(cos(a), 0.2, sin(a)) * 5.0
+			var at := global_position + Vector3(cos(a), 0.2, sin(a)) * 5.0
+			var root := get_parent() as Node3D
+			e.position = root.to_local(at) if root else at  # (zones stand away from the origin in the open world)
 			get_parent().add_child(e, true)
 			e.remove_from_group(&"respawn_on_rest")
 			e.set_party_size(_party_size)

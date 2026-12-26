@@ -10,6 +10,23 @@ extends Node
 ## How dark it is right now, 0 (day) to 1 (deep night). Read by players (lantern) and enemies.
 static var night := 0.0
 static var raining := false
+## Blackthorn Vale keeps its own, longer night (witch_hunter_weather.gd): how dark it is there (-1 = not loaded) and its
+## square in the world. `night` is what the local player sees; what enemies do goes by night_at(their place).
+static var vale_night := -1.0
+static var vale_square := Rect2()
+static var open_night := 0.0  ## the night everywhere else
+## 0..1: how far the camera is into a zone with a sky of its own (no stars, moon rays or rain from here).
+static var away := 0.0
+
+
+static func in_vale(p: Vector3) -> bool:
+	return vale_night >= 0.0 and vale_square.has_point(Vector2(p.x, p.z))
+
+
+static func night_at(p: Vector3) -> float:
+	return vale_night if in_vale(p) else open_night
+
+
 ## 0 on the surface, 1 deep underground (the Gullet): no sun, no rain, a dark warm gloom.
 static var cave := 0.0
 ## Below this height (in the zone's own metres) the camera counts as underground.
@@ -119,6 +136,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group(&"day_night")
+	process_priority = -20  # first: everything else reads the night it sets
 	_rng.randomize()
 	time = start_time
 	if environment:
@@ -169,6 +187,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	night = 0.0
+	open_night = 0.0
+	away = 0.0
 	raining = false
 	Enemy.sight_mult = 1.0
 
@@ -271,6 +291,7 @@ func _night_amount() -> float:
 
 func _apply() -> void:
 	night = _night_amount()
+	open_night = night
 	Enemy.sight_mult = lerpf(1.0, 0.5, night)
 	var wet := rain_amount
 	# Golden hour: the low sun at dawn and dusk warms the light, sky and haze.
@@ -374,17 +395,17 @@ func _apply() -> void:
 		var cam_s := get_viewport().get_camera_3d()
 		if cam_s:
 			_stars.global_position = cam_s.global_position
-		var vis := smoothstep(0.35, 0.95, night) * (1.0 - cave) * (1.0 - wet)
+		var vis := smoothstep(0.35, 0.95, night) * (1.0 - cave) * (1.0 - wet) * (1.0 - away)
 		_stars.visible = vis > 0.01
 		_star_mat.set_shader_parameter("amount", vis)
 		if sun:
 			_star_mat.set_shader_parameter("moon_dir", sun.global_transform.basis.z)
 	if _rays:
-		_rays.set(&"strength", smoothstep(0.5, 1.0, night) * (1.0 - cave) * (1.0 - wet))
+		_rays.set(&"strength", smoothstep(0.5, 1.0, night) * (1.0 - cave) * (1.0 - wet) * (1.0 - away))
 	if _rain:
 		_rain_mat.albedo_color = RAIN_DAY.lerp(RAIN_NIGHT, night)
-		_rain.amount_ratio = wet * (1.0 - cave)
-		_rain.emitting = wet * (1.0 - cave) > 0.01
+		_rain.amount_ratio = wet * (1.0 - cave) * (1.0 - away)
+		_rain.emitting = wet * (1.0 - cave) * (1.0 - away) > 0.01
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			_rain.global_position = cam.global_position + Vector3.UP * 8.0

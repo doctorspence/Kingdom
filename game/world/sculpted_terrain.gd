@@ -36,6 +36,7 @@ var neighbours: Array[Rect2] = []
 ## `band` metres of the edge blends to the neighbour's own height along it, so the two meet
 ## without a step. Each: {"side": "south" or "north", "x0", "x1" (the shared stretch, this
 ## zone's metres), "band", "height": Callable(x) -> the neighbour's ground there, in this zone's metres}.
+## "side" may also be "east" or "west": then x0, x1 and the callable's argument are z metres along that edge.
 var seams: Array[Dictionary] = []
 
 var land: Object
@@ -286,9 +287,16 @@ func _apply_seam(seam: Dictionary) -> void:
 	var x1: float = seam.x1
 	var hfn: Callable = seam.height
 	var cache := {}
-	for iz in _n:
+	var r := rect()
+	var ew: bool = seam.side == "east" or seam.side == "west"
+	for iz in _n:   # lines across the edge (rows for a north or south edge, columns for an east or west one)
 		var z := -_half + iz * cell
-		var inward := (rect().end.y - z) if seam.side == "south" else (z - rect().position.y)   # metres from the edge
+		var inward: float   # metres from the edge
+		match String(seam.side):
+			"south": inward = r.end.y - z
+			"north": inward = z - r.position.y
+			"east": inward = r.end.x - z
+			_: inward = z - r.position.x
 		if inward > band:
 			continue
 		var w := 1.0 - smoothstep(0.0, band, inward)
@@ -299,7 +307,7 @@ func _apply_seam(seam: Dictionary) -> void:
 				continue
 			if not cache.has(ix):
 				cache[ix] = float(hfn.call(clampf(x, x0, x1)))
-			var i := iz * _n + ix
+			var i := ix * _n + iz if ew else iz * _n + ix
 			_h[i] = lerpf(_h[i], cache[ix], w * along)
 
 

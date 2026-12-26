@@ -25,7 +25,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	print("zone_travel_check")
-	for z in ["tithelands", "highcrown", "sallow_mire"]:
+	for z in ["tithelands", "highcrown", "sallow_mire", "witch_hunter"]:
 		_ok(Net.scene_for(z) == Net.REALM_SCENE, "%s is played in the open world" % z)
 
 	# The Mire on its own: its way up the Postern Stair loads the open world.
@@ -50,7 +50,7 @@ func _run() -> void:
 	# Every zone's enemies, each under its own zone (zones are streamed: load each, then look).
 	var realm := get_tree().current_scene
 	var kinds := {}
-	for z in [["tithelands", 15], ["highcrown", 50], ["sallow_mire", 10]]:
+	for z in [["tithelands", 15], ["highcrown", 50], ["sallow_mire", 10], ["witch_hunter", 55]]:
 		realm.call(&"ensure", z[0], 60.0)
 		var t := 0.0
 		while not realm.call(&"is_loaded", z[0]) and t < 60.0:
@@ -63,7 +63,7 @@ func _run() -> void:
 		for e in mine:
 			kinds[String(e.get(&"data").display_name)] = true
 	for k in ["Sir Odo Vane, Warden of the Gate", "High Commander Aldous Grey", "Lord Censor Aubrecht", "White Knight Crossbowman",
-			"Drowned", "Mire Witch", "Bog Brute", "Mire Hound", "The Bog Lantern"]:
+			"Drowned", "Mire Witch", "Bog Brute", "Mire Hound", "The Bog Lantern", "The Witchfinder"]:
 		_ok(kinds.has(k), "%s is there" % k)
 	_clear_enemies()
 

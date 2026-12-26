@@ -19,7 +19,7 @@ const MENU_SCENE := "res://game/ui/main_menu.tscn"
 ## The open world: the zones in REALM_ZONES loaded side by side (levels/realm/realm.gd), so you
 ## walk from the Tithelands' outpost into Highcrown's war camp without a loading screen.
 const REALM_SCENE := "res://levels/realm/realm.tscn"
-const REALM_ZONES: Array[String] = ["tithelands", "highcrown", "sallow_mire"]
+const REALM_ZONES: Array[String] = ["tithelands", "highcrown", "sallow_mire", "witch_hunter"]
 const WORLD_SCENE := REALM_SCENE
 ## The world to load (automated checks use the small arena).
 var world_scene := WORLD_SCENE
@@ -105,9 +105,8 @@ const ZONES := {
 	"tithelands": "res://levels/tithelands/tithelands.tscn",
 	"highcrown": "res://levels/highcrown/highcrown.tscn",
 	"sallow_mire": "res://levels/sallow_mire/sallow_mire.tscn",
-	## Blackthorn Vale (working name), zone 4: east of the Mire, its own map (Terrain3D ground,
-	## so not in the open world yet): you walk out of the Mire's east side and load in here.
-	"witch_hunter": "res://levels/witch_hunter/witch_hunter_play.tscn",
+	## Blackthorn Vale (working name), zone 4: the Mire's east track runs straight on into it.
+	"witch_hunter": "res://levels/witch_hunter/vale.tscn",
 }
 ## Where each zone sits in the one world (realm metres: x east, y up, z south), so the zones
 ## join up: the Tithelands' village road runs straight on into Highcrown's war camp, and
@@ -118,7 +117,8 @@ const ZONES := {
 const ZONE_ORIGINS := {
 	"tithelands": Vector3(0, 0, 0),
 	"highcrown": Vector3(0, 15, -376),
-	"sallow_mire": Vector3(36, 23, -670),
+	"sallow_mire": Vector3(36, 23, -650),
+	"witch_hunter": Vector3(360, 21, -690),  # its ground is made for this spot: tools/build_vale.gd
 }
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.

@@ -2,7 +2,7 @@ extends Node
 ## Screenshots in the open world (levels/realm/realm.tscn) at hand-picked spots, loading it once.
 ## Not a pass/fail check. Windowed. Saves user://shots/spot_<name>.png.
 ##   Godot --path . --resolution 1280x720 --script res://tests/run.gd -- visual_spots x,z,yaw_deg,name ...
-## Add  scene:res://levels/...tscn  to use one zone instead of the open world.
+## Add  scene:res://levels/...tscn  to use one zone instead of the open world, or  start:sallow_mire  to begin there (quicker).
 ## Yaw: 0 = north (-z), 90 = west, -90 = east, 180 = south.
 
 func _ready() -> void:
@@ -15,6 +15,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if String(a).begins_with("scene:"):
 			path = String(a).substr(6)
+		if String(a).begins_with("start:"):
+			Net.start_zone = String(a).substr(6)
 	var scene: Node = load(path).instantiate()
 	get_tree().root.add_child(scene)
 	await _frames(90)

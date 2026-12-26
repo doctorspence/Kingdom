@@ -59,16 +59,18 @@ func _run() -> void:
 	var out: String = args[1] if args.size() > 1 else "user://vale_hunters"
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(1600, 900)
-	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.world_scene = Net.REALM_SCENE
+	Net.start_zone = "witch_hunter"
 	Net.arrival = "from_sallow_mire"
 	Net.host_game()
 	var p: Player = null
 	while p == null:
 		await get_tree().process_frame
-		if get_tree().current_scene and get_tree().current_scene.name == "BlackthornVale":
+		if get_tree().current_scene and get_tree().current_scene.name == "Realm" and get_tree().current_scene.call(&"is_loaded", "witch_hunter"):
 			p = get_tree().get_first_node_in_group(&"local_player") as Player
 	await _secs(4.0)
 	var z := p.zone()
+	var vale: Node3D = get_tree().current_scene.get(&"zones")["witch_hunter"]
 	var cam := Camera3D.new()
 	cam.fov = 60
 	get_tree().current_scene.add_child(cam)
@@ -77,7 +79,7 @@ func _run() -> void:
 		await _secs(2.0)
 	for look: String in ["sunrise", "sunset"]:
 		if look in args:
-			get_tree().current_scene.get_node(^"Weather").set_time(look)
+			vale.get_node(^"Weather").set_time(look)
 	for v: Array in VIEWS:  # after the folder: "fight" for only the frame rate in town, or view names
 		if args.size() > 2 and not v[0] in args:
 			continue
@@ -86,14 +88,14 @@ func _run() -> void:
 		cam.look_at_from_position(from, _at(z, v[4], v[5], v[6]))
 		cam.current = true
 		if v[0] == "lore_ledger" and "read" in args:
-			var note: Node3D = get_tree().current_scene.get_node(^"Lore").notes["Ledger"]
+			var note: Node3D = vale.get_node(^"Lore").notes["Ledger"]
 			p.global_position = note.global_position + Vector3(-1.2, -0.8, 1.2)
 			note.interact(p)
 		await _secs(2.5)
 		await _shot(out.path_join(String(v[0]) + ".png"))
 	if "old" in args:  # without the keepers and the bell-ringer, to compare
 		for n: String in ["TownKeepers", "TownBell"]:
-			for e: Node in get_tree().current_scene.get_node("EnemyPosts/" + n).spawned:
+			for e: Node in vale.get_node("EnemyPosts/" + n).spawned:
 				e.queue_free()
 	cam.queue_free()
 	EnemySleep.wake_points = []
@@ -117,7 +119,7 @@ func _run() -> void:
 
 
 func _at(z: ZoneTerrain, x: float, y: float, up: float) -> Vector3:
-	return Vector3(x - 180.0, z.height_at(x - 180.0, 180.0 - y) + up, 180.0 - y)
+	return z.global_position + Vector3(x - 180.0, z.height_at(x - 180.0, 180.0 - y) + up, 180.0 - y)
 
 
 func _shot(path: String) -> void:

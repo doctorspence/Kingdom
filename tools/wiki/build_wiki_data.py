@@ -320,7 +320,7 @@ def read_places(enemy_of_scene):
 
 def vale_posts(enemy_of_scene, posts, shrines):
     """Blackthorn Vale places its enemies from a list in its script (POSTS), in map metres: x east, y north from the south-west corner."""
-    text = open(os.path.join(ROOT, 'levels/witch_hunter/witch_hunter_play.gd'), encoding='utf-8').read()
+    text = open(os.path.join(ROOT, 'levels/witch_hunter/vale.gd'), encoding='utf-8').read()
 
     def spot(x, y):
         return [round(x - 180.0, 1), 0.0, round(180.0 - y, 1)]

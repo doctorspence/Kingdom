@@ -7,10 +7,10 @@ extends Node3D
 @export var terrain: SculptedTerrain
 
 ## Lantern posts along the track: [x, z, the way its arm points (degrees, 0 = east)].
-const POSTS := [[115.5, 9.4, -50.0], [134.0, 5.2, -70.0]]
+const POSTS := [[115.5, 9.4, -50.0], [128.0, 6.4, -70.0]]
 ## The post at the way out, and the stones: [x, z, yaw, height, lean].
-const LAST := [151.5, 0.2, -80.0]
-const STONES := [[152.6, 1.5, 12.0, 2.7, 5.0], [152.2, 9.0, -24.0, 2.3, -7.0]]
+const LAST := [139.5, 3.2, -80.0]
+const STONES := [[141.0, 4.2, 12.0, 2.7, 5.0], [140.6, 11.6, -24.0, 2.3, -7.0]]
 const FLAME := Color(1.0, 0.62, 0.26)
 
 var _wood: Material = preload("res://levels/common/materials/dark_wood.tres")

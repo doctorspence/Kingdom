@@ -8,6 +8,8 @@ extends Node3D
 @export var terrain: ZoneTerrain
 ## Size of one patch of ground (meters).
 @export var chunk_size := 12.0
+## How many patches it may plant at once (every 0.15 s).
+@export var per_update := 2
 ## How many patches out from the camera grass grows.
 @export var view_chunks := 4
 @export var tufts_per_chunk := 440
@@ -69,7 +71,8 @@ func _find_paved() -> void:
 		var n3 := c as Node3D
 		if n3 == null:
 			continue
-		var at := Vector2(n3.global_position.x, n3.global_position.z)
+		var lp := to_local(n3.global_position)
+		var at := Vector2(lp.x, lp.z)
 		if "Paving" in String(c.name) or "Cobble" in String(c.name):
 			clear_zones.append([at, 7.3 * n3.scale.x])
 		elif c.get("shrine_id") != null:
@@ -92,7 +95,7 @@ func _process(delta: float) -> void:
 	if cam == null or terrain == null or _timer > 0.0:
 		return
 	_timer = 0.15
-	var here := _cell_of(cam.global_position)
+	var here := _cell_of(to_local(cam.global_position))  # (the zone may stand anywhere in the open world)
 	# Grow up to two missing patches per update (nearest first) so there is no hitch.
 	var made := 0
 	for ring in view_chunks + 1:
@@ -101,7 +104,7 @@ func _process(delta: float) -> void:
 				if maxi(absi(dx), absi(dz)) != ring:
 					continue
 				var cell := here + Vector2i(dx, dz)
-				if not _chunks.has(cell) and made < 2:
+				if not _chunks.has(cell) and made < per_update:
 					_chunks[cell] = _make_chunk(cell)
 					made += 1
 	# Remove patches that are now far behind you.

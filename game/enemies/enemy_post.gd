@@ -187,7 +187,7 @@ var _rest_key := ""
 ## Host, from tick(): true while night rest has this enemy (lying, or on its way).
 func _night_tick(delta: float) -> bool:
 	if not resting:
-		if DayNight.night < REST_AT:
+		if DayNight.night_at(enemy.global_position) < REST_AT:
 			return false
 		_rest_check -= delta
 		if _rest_check > 0.0:
@@ -206,7 +206,7 @@ func _night_tick(delta: float) -> bool:
 			enemy.global_position = Vector3(rest.x, _ground_y(rest), rest.z)
 			_lie(0.0)
 		return true
-	if DayNight.night < WAKE_AT:
+	if DayNight.night_at(enemy.global_position) < WAKE_AT:
 		_wake()
 		return false
 	if _rest_phase == 0:
@@ -353,7 +353,7 @@ var _torch: HandTorch
 
 
 func _torch_time() -> bool:
-	return not sneaking and DayNight.night >= REST_AT and enemy.model.has_anim(TORCH_ANIM)  # no light when sneaking
+	return not sneaking and DayNight.night_at(enemy.global_position) >= REST_AT and enemy.model.has_anim(TORCH_ANIM)  # no light when sneaking
 
 
 ## Every machine, every frame: a torch in hand while the torch animation plays on
