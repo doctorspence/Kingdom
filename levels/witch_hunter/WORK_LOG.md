@@ -273,3 +273,5 @@ reference pictures (used for mood only; the designs are our own).
   the first kill in a world (saves from before this count as not yet found), then 1 in 50. In a party the usual Need/Greed roll decides who gets it.
 - Model `WH_finder_hat.scn` (`tools/build_hunters.gd -- finder_hat`), picture `tests/visual_finder_hat.gd`.
 - Checks: `enemy_loot_check`, `vale_hunters_check finder`, `save_check`, `zone_check` PASS.
+
+- Loot picture `docs/witch_hunter/new_loot.jpg` (made from the game's own numbers by `tests/visual_loot_card.gd`). The wiki now lists special drops with their stats, plus shoulders, cloaks and accessories. Portrait of the Executioner: `WIKI_TURN=3.4`.

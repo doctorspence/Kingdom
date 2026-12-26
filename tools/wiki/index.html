@@ -372,7 +372,7 @@ function pageMonster(id) {
       ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${esc((L.coins || []).join("–") || "–")} · Souls ${esc((L.souls || []).join("–") || "–")} · Item level ${esc((L.item_level || []).join("–") || "–")}</div>
         <table><thead><tr><th>Item</th><th>Where from</th><th class="num">Chance</th></tr></thead><tbody>
         ${L.worn.map(w => `<tr><td>${esc(w.name)}</td><td class="muted">worn: ${esc(w.slot)}</td><td class="num muted">rule</td></tr>`).join("")}
-        ${L.drops.map(d => `<tr><td>${esc(d.name)}${d.count ? ` <span class="muted">×${esc(d.count.join("–"))}</span>` : ""}<div class="dim" style="font-size:12px;font-family:var(--read)">${esc(d.flavor)}</div></td><td class="muted">${esc(d.group)}</td><td class="num">${pct(d.chance)}</td></tr>`).join("")}
+        ${L.drops.map(d => `<tr><td>${esc(d.name)}${d.count ? ` <span class="muted">×${esc(d.count.join("–"))}</span>` : ""}<div class="dim" style="font-size:12px;font-family:var(--read)">${esc(d.flavor)}</div>${d.stats ? `<div style="font-size:12px;color:var(--amber)">${esc(d.stats)}</div>` : ""}</td><td class="muted">${d.group === "signature" ? "special drop" : esc(d.group)}</td><td class="num">${d.first_time ? "first kill: always<br>then " : ""}${pct(d.chance)}</td></tr>`).join("")}
         </tbody></table><div class="src">Worn pieces drop by the shared rule in <code>data/balance/enemy_loot_rules.tres</code>. Loot file: <code>${esc(L.file)}</code></div>`
       : '<div class="muted">No loot file.</div>'}
     </div></div>`;

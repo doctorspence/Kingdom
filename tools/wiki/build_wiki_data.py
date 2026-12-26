@@ -193,22 +193,45 @@ def read_enemies(refs):
     return out
 
 
+def item_stats(path, levels):
+    """One line of what a special drop gives at the item levels it drops at (stats grow 10% a level, item_instance.gd)."""
+    r = read_tres(os.path.join(ROOT, path))['resource']
+    lo, hi = [1.0 + 0.1 * (v - 1) for v in (levels if isinstance(levels, list) else [1, 1])]
+
+    def span(v):
+        a, b = int(v * lo + 0.5), int(v * hi + 0.5)
+        return str(a) if a == b else '%d–%d' % (a, b)
+    out = [{0: 'Common', 1: 'Uncommon', 2: 'Rare', 3: 'Epic', 4: 'Legendary'}[r['min_rarity']]] if r.get('min_rarity') else []
+    w = ext_path(r.get('weapon'))
+    if w:
+        out.append('damage ' + span(read_tres(os.path.join(ROOT, w))['resource'].get('damage', 0)))
+    if r.get('armor'):
+        out.append('armor ' + span(r['armor']))
+    out += ['+%s %s' % (span(v), k) for k, v in (r.get('stats') or {}).items()]
+    if r.get('required_level', 1) > 1:
+        out.append('for level %d' % r['required_level'])
+    if r.get('legendary_text'):
+        out.append(r['legendary_text'])
+    return ' · '.join(out)
+
+
 def read_enemy_loot(eid):
     f = os.path.join(ROOT, 'data/loot/enemies', eid + '.tres')
     if not os.path.exists(f):
         return None
     r = read_tres(f)['resource']
     worn = []
-    for slot in ('main_hand', 'off_hand', 'head', 'chest', 'hands', 'legs', 'feet', 'neck', 'ring'):
+    for slot in ('main_hand', 'off_hand', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'cloak', 'accessory'):
         p = ext_path(r.get(slot))
         if p:
             worn.append({'slot': slot.replace('_', ' '), **item_info(p)})
     extra = []
-    for group in ('materials', 'consumables', 'extras'):
+    for group in ('signature', 'materials', 'consumables'):
         for e in r.get(group, []) or []:
             if isinstance(e, dict) and ext_path(e.get('item')):
                 cnt = e.get('count')
-                extra.append({'group': group, 'chance': e.get('chance', 1.0), 'count': cnt if isinstance(cnt, list) else None,
+                extra.append({'group': group, 'first_time': bool(e.get('first_time_flag')),
+                              'stats': item_stats(ext_path(e.get('item')), r.get('item_level')) if group == 'signature' else '', 'chance': e.get('chance', 0.1), 'count': cnt if isinstance(cnt, list) else None,
                               **item_info(ext_path(e.get('item')))})
     return {'file': rel(f), 'worn': worn, 'drops': extra, 'coins': r.get('coins'), 'souls': r.get('souls'), 'item_level': r.get('item_level')}
 
