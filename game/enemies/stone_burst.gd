@@ -6,7 +6,7 @@ extends Node3D
 
 var radius := 2.2
 var delay := 1.3
-var damage := 38.0
+var damage := 66.0
 
 var _age := 0.0
 var _burst := false

@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Deadlier enemies and smarter groups (2026-12-25, owner asked in chat: "just like Dark Souls"):** basic enemies now
+  kill the Martial and Mystic in about 3 hits at levels 1-5 and 4-5 at levels 10-14 (5-7 in good armor); the Vanguard
+  takes 4-12. Blows on players have their own armor formula (DESIGN.md 5.12). Group AI in `enemy_tactics.gd` (DESIGN.md
+  8.1). Checks: `damage_check`, `tactics_check`. 🧪 Waiting for the owner's playtest. Open: whether the Vanguard should
+  be less tough; a Knight's fury combo can kill from full health (rolling after the first blow escapes it).
 - **The craftsman's kit is in the game (2026-12-25, owner: "Add all the other assets too, give a little variance where it's
   relevant"):** doors, furniture, carts and ironwork now look made by whoever made the chests. All of it comes from
   `game/world/oak_craft.gd` (sheets in `docs/craft_kit/`), in an 11th-century (EARLY: cleft boards, pegs, forked straps, zigzags,

@@ -187,6 +187,8 @@ var fight: EnemyFight  # stance, taunts and hurt look in a fight (enemy_fight.gd
 ## Faction fights (enemy_rivals.gd): the enemy of the other side it is fighting, while
 ## no player has its attention.
 var rivals: EnemyRivals
+var tactics: EnemyTactics  # fighting together: taking turns, flanking, joining in (enemy_tactics.gd)
+var _lead_mult := 1.0  # slows the start of this swing so it can be read
 var rival: Enemy:
 	set(v):
 		var was := rival != null
@@ -241,6 +243,7 @@ func _ready() -> void:
 	post = EnemyPost.new(self)
 	fight = EnemyFight.new(self)
 	rivals = EnemyRivals.new(self)
+	tactics = EnemyTactics.new(self)
 	if data.keep_distance > 0.0:
 		model.stow_places = {"r": "bow", "l": "back"}
 	max_health = data.max_health
@@ -369,6 +372,8 @@ func _reset() -> void:
 	_quiet.clear()
 	_los.clear()
 	_unseen = 0.0
+	if tactics:
+		tactics.reset()
 	collision_layer = 4
 	_set_state(State.IDLE)
 	CombatFx.make_whole(model)
@@ -763,6 +768,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 			_unseen = 0.0
 		if target == null:
 			target = hit.attacker
+		if state == State.RETURN and health > 0.0 and _turns_back_for(hit.attacker):
+			_aggro(hit.attacker)
 	if hit.slow > 0.0:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
@@ -799,6 +806,15 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 			if target:
 				_aggro(target)  # any blow means a fight, never a slow notice
 	return HitInfo.Result.HIT
+
+
+## Struck while walking home (its back to you, unable to hear): does it turn and fight?
+## Not past its leash, and not for someone it just gave up on reaching.
+func _turns_back_for(p: Player) -> bool:
+	if data.boss or global_position.distance_to(_spawn.origin) > data.leash_range * 0.9 \
+			or p.global_position.distance_to(_spawn.origin) > data.leash_range:
+		return false
+	return _gave_up_left <= 0.0 or p.global_position.distance_to(global_position) <= data.attack_range + 1.5
 
 
 ## Balance gone: thrown off balance, open to a critical hit (riposte).
@@ -1025,6 +1041,7 @@ func _physics_process(delta: float) -> void:
 				_die()
 	if state in [State.CHASE, State.ATTACK, State.GUARD]:
 		_update_target(delta)
+		tactics.rally(delta)
 
 	match state:
 		State.IDLE:
@@ -1105,6 +1122,7 @@ func _set_state(s: State) -> void:
 		_retreat_used = false
 	state = s
 	_state_time = 0.0
+	_lead_mult = 1.0
 	if s == State.RETURN or s == State.IDLE or s == State.ATTACK:
 		_reset_reach()  # an attack means it got to you; home means a fresh start
 
@@ -1518,6 +1536,15 @@ func _state_chase(delta: float) -> void:
 			and randf() < 0.2 + 0.6 * _skill():
 		_cooldown = 0.0
 	_was_rolling = rolling
+	if not data.boss:
+		tactics.watch_opening(delta, dist)
+	var pressing := tactics.is_pressing()
+	# With a group on you, one that is waiting its turn goes round to your back.
+	if not archer and not data.boss and _cooldown > 0.25 and dist <= data.attack_range * 1.5 and _pressure == 0 \
+			and tactics.is_flanker():
+		tactics.circle_behind(delta)
+		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
+		return
 	# Shield-bearers don't rush in: they circle behind the shield until their pause is over.
 	if data.block_chance > 0.0 and not archer and _cooldown > 0.3 and dist <= data.attack_range * 1.6 \
 			and dist > data.attack_range * 0.9 and _pressure == 0:
@@ -1536,16 +1563,21 @@ func _state_chase(delta: float) -> void:
 		return
 	if dist <= data.attack_range and _cooldown <= 0.0 and _facing_error(to) < 30.0 and can_swing and not _ally_in_the_way(to) and (not archer or dist <= 2.6 or _can_see_cached(target)):
 		_start_attack(dist)
-		return
+		if state == State.ATTACK:
+			return  # (else: another's blow is on its way; keep moving and try again)
 	# A gap-closer (an attack meant for further than its normal reach): use it from range.
 	if not archer and not data.boss and _cooldown <= 0.0 and can_swing and _facing_error(to) < 20.0 \
 			and _has_charge_for(dist) and not _ally_in_the_way(to) and _can_see_cached(target):
 		_start_attack(dist)
+		if state == State.ATTACK:
+			return
+	if archer:
+		tactics.archer_move(delta, to)  # hold where it has a shot, or go and find one
 		return
 	if dist > data.attack_range * 0.9:
 		# Close in: run when far, walk when near; near the target, head for our own
 		# spot in the ring so the group spreads out around it.
-		var speed := (data.run_speed if dist > 5.0 else data.walk_speed * 1.4) * lerpf(1.3, 1.75, _skill())
+		var speed := (data.run_speed if dist > 5.0 or pressing else data.walk_speed * 1.4) * lerpf(1.3, 1.75, _skill())
 		var heading := to.normalized()
 		if dist < 7.0:
 			var spot := _slot_point() - global_position
@@ -1561,9 +1593,9 @@ func _state_chase(delta: float) -> void:
 			speed = maxf(speed, data.run_speed * 0.85)  # hurries round what's in the way
 		_move(heading * speed, delta)
 		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, speed < 3.0)
-		if can_swing and not archer and not data.boss and _gave_up_reaching(dist, delta):
+		if can_swing and not data.boss and _gave_up_reaching(dist, delta):
 			return
-	elif not can_swing and fight.wait(delta, to):
+	elif not can_swing and not pressing and fight.wait(delta, to):
 		return  # a taunt, a guard pose or (hurt) a step back
 	else:
 		# In range but waiting: slide along the ring toward our own spot (so the group
@@ -1807,7 +1839,8 @@ func _assign_slots(on: Player) -> Dictionary:
 	var mates: Array = []
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e and e.target == on and e.state in [State.CHASE, State.ATTACK, State.STAGGER, State.PARRIED, State.RIPOSTED, State.GUARD]:
+		if e and e.target == on and e.data.keep_distance <= 0.0 \
+				and e.state in [State.CHASE, State.ATTACK, State.STAGGER, State.PARRIED, State.RIPOSTED, State.GUARD]:
 			mates.append(e)
 	var out := {}
 	var count := mates.size()
@@ -1923,13 +1956,36 @@ func _start_attack(dist: float) -> void:
 		if roll <= 0.0:
 			pick = choices[i]
 			break
+	var hold := _roll_hold(pick)
+	var waiting := tactics.planned(choices)
+	if not waiting.is_empty():
+		pick = waiting[0]
+		hold = waiting[1]
+	# Never two blows at once: if this one would land with somebody else's, wait.
+	if target and not data.boss and tactics.would_clash(target, pick, hold):
+		tactics.keep_plan(pick, hold)
+		return
+	tactics.drop_plan()
 	if pick == punish:
 		_blocked_streak = 0
-	start_attack(_attacks().find(pick))
+	start_attack(_attacks().find(pick), hold)
 
 
-## Begin attack number `index` (also used by tests).
-func start_attack(index: int) -> void:
+## Now and then it holds the wind-up a beat longer (read the swing, don't guess):
+## how much slower this swing's wind-up plays (1 = as usual).
+func _roll_hold(a: AttackData) -> float:
+	if a.windup_until > 0.05 and a.parryable and randf() < data.delay_chance:
+		return data.delay_hold
+	return 1.0
+
+
+## How much faster than authored its swings play in this zone.
+func swing_speed() -> float:
+	return lerpf(1.8, 2.3, _skill())
+
+
+## Begin attack number `index` (also used by tests). `hold` below 0: rolled here.
+func start_attack(index: int, hold := -1.0) -> void:
 	_telegraphed = false
 	_shot = false
 	_glinted = 0
@@ -1941,14 +1997,15 @@ func start_attack(index: int) -> void:
 	_fire_dropped = false
 	_set_state(State.ATTACK)
 	_attack.start(_attacks()[index], model)
-	# Now and then it holds the wind-up a beat longer: read the swing, don't guess.
-	if chosen.windup_until > 0.05 and chosen.parryable and randf() < data.delay_chance:
-		_attack.windup_scale = data.delay_hold
+	_attack.windup_scale = hold if hold > 0.0 else _roll_hold(chosen)
+	if target and not data.boss:
+		_lead_mult = tactics.lead_mult(target, chosen, _attack.windup_scale)
 
 
 func _state_attack(delta: float) -> void:
 	var a := _attack.attack
-	_attack.step(delta, lerpf(1.8, 2.3, _skill()))
+	var lead := _lead_mult if not _attack.past(a.hit_start) else 1.0
+	_attack.step(delta, swing_speed() * lead)
 	# Track the target during the wind-up, then commit to the swing.
 	var aim: Node3D = target if target else (rival if rival and is_instance_valid(rival) else null)
 	if aim and not _attack.past(a.track_until):
@@ -1975,7 +2032,7 @@ func _state_attack(delta: float) -> void:
 				_net_glint.rpc()
 	if model.overlay_kind() == "danger" and _attack.past(a.hit_end):
 		model.set_overlay("")
-	var lunge := _attack.lunge_speed()
+	var lunge := _attack.lunge_speed() * lead  # a slowed swing still steps the same distance
 	# Keep stepping after a target that backs off during the swing (melee only).
 	if lunge < 0.5 and target and a.projectile_speed <= 0.0 and data.keep_distance <= 0.0 \
 			and not _attack.past(a.hit_end):
@@ -2039,6 +2096,7 @@ func _shoot(a: AttackData, index: int) -> void:
 	var from := global_position + Vector3.UP * 1.45 * data.scale + model.forward() * 0.5
 	var aim := target.global_position + Vector3.UP * 1.1
 	var dir := (aim - from).normalized()
+	tactics.loosed(target, a)
 	_spawn_arrow(from, dir, a.projectile_speed, a.projectile_range, true, index)
 	_net_arrow.rpc(from, dir, a.projectile_speed, a.projectile_range)
 

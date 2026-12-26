@@ -130,7 +130,7 @@ func _run() -> void:
 	boss._grip_ready = true
 	boss.start_attack(0)
 	var charged := boss.make_hit(0).damage
-	_check("after Corrupted Grip his next attack hits 50%% harder (%.0f -> %.0f)" % [plain, charged], is_equal_approx(charged, plain * 1.5) and not boss._grip_ready)
+	_check("after Corrupted Grip his next attack hits %d%% harder (%.0f -> %.0f)" % [roundi((boss.data.grip_damage_mult - 1.0) * 100.0), plain, charged], is_equal_approx(charged, plain * boss.data.grip_damage_mult) and charged > plain and not boss._grip_ready)
 	boss._set_state(Enemy.State.CHASE)
 	boss._grip_active = false
 	boss._grip_ready = true

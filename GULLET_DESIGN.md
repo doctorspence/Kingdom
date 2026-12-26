@@ -161,7 +161,7 @@ Notes: the Captain's small unique-weapon chance makes the whole route matter, no
 | Heavy Strike | Slow overhead with a long wind-up, about 55 damage | Parryable, the best riposte window |
 | Ground Slam | Pick into the floor, a radius around him, about 40 damage and a brief stagger | Red glow, unblockable: roll or jump |
 | Black Shard | Narrow cone of dark fragments when you keep your distance, about 14 damage and a short slow | Blockable. Pillars and rubble in the chamber break line of sight |
-| Corrupted Grip | He raises the pick, it darkens, and his next attack hits 50% harder | Break his poise during it and the buff is lost |
+| Corrupted Grip | He raises the pick, it darkens, and his next attack hits 15% harder | Break his poise during it and the buff is lost |
 
 ### Phase 2 (below 50% health)
 - He kneels and presses his marked arm to the black stone for about 2 seconds, a window to heal or reposition (uses the existing phase-2 roar slot).

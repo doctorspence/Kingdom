@@ -291,7 +291,9 @@ Meters drain on their own if you stop taking that kind of hit. Enemies suffer th
 - **Damage** = weapon damage × attack multiplier × (1 + stat bonus) × crit × (1 − armor reduction).
 - **Stat bonus** = Σ(stat × weapon scaling) ÷ 100. Example: a sword scales 0.5 Str + 0.5 Agi, so 40 Str and 40 Agi give +40%.
 - **Crit**: 5% + 0.05% per Agility, for 1.5× damage. Ripostes always deal ~3×.
-- **Armor reduction** = armor ÷ (armor + 60 + 15 × attacker level), capped at 75%.
+- **Armor reduction, your blows on enemies** = armor ÷ (armor + 60 + 15 × attacker level), capped at 75%.
+- **Armor reduction, blows on you** = armor ÷ (armor + 90 + 2 × attacker level), capped at 60%.
+- **Enemy damage (Dark Souls style, owner 2026-12-25)**: at levels 1-10 even a basic enemy kills you in about 3 hits (about 5 in good armor); at levels 10-15 about 5 (about 7 in good armor). The Vanguard takes a few more. A basic swing is about 50 raw damage (54 in the Sallow Mire). Next to that: heavy or delayed swings 1.3-1.4×, red unblockables 1.6×, each blow of a combo about 0.7×, arrows and spells about 0.8×, hounds 0.6-0.7×, elites about 1.15×, bosses about 1.2× (no single blow over 100 before a knight's fury). No single blow kills a full-health character of the right level. Blows between rival factions are scaled down so their fights last roughly as long as before. `tests/damage_check.gd` checks the numbers.
 
 ---
 
@@ -380,6 +382,8 @@ Bonus rolls (section 9) can also add: crit chance, poise, stamina regen, bleed/p
 ## 8. Enemies
 
 ### 8.1 Behavior
+**Fighting in groups** *(2026-12-25, `game/enemies/enemy_tactics.gd`)*: at most 2 swing at one player at once, and blows from different enemies land at least 0.45 s apart. No first blow lands sooner than 0.4 s after the swing starts (0.65 s from behind; bosses keep their own timing). With 3 or more on you, one works round to your back. Drinking a flask or a broken guard brings them in. A calm friend within 7 m with a clear line joins after a moment, so a lone enemy can still be drawn away. Archers move for a clear shot.
+
 - **States**: idle or patrol → suspicious (investigates a noise) → alert (some **call for help**: a horn, a howl) → combat → return home (if pulled ~40 m from home they walk back and fully heal).
 - **Senses**: sight cone ~120° out to ~22 m (less at night); hearing ~6 m, doubled by sprinting and fighting.
 - **Taking turns**: at most 2 enemies attack the same player at once while the others circle and threaten. Fights stay readable and deliberate.
