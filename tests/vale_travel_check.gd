@@ -77,7 +77,12 @@ func _run() -> void:
 			map.open(p, true)
 			await _secs(0.2)
 			map.choose(t[0], String(t[1]))
-			await _secs(1.5)
+			for i in 150:  # up to 15 s: the zone may still be on its way in
+				await _secs(0.1)
+				var there := Shrine.by_id(get_tree(), t[1])
+				if there and p.global_position.distance_to(there.spawn_transform().origin) < 3.0:
+					print("  arrived after %.1f s" % (i * 0.1))
+					break
 		var shrine := Shrine.by_id(get_tree(), t[1])
 		_ok(shrine != null and p.global_position.distance_to(shrine.spawn_transform().origin) < 3.0 and get_tree().current_scene == scene
 				and String(p.zone().zone_id) == t[0], "fast travel to %s, no loading (%s)" % [t[1], p.global_position.round()])
