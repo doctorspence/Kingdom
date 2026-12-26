@@ -39,6 +39,12 @@ properties/8/replication_mode = 2
 properties/9/path = NodePath(".:net_balance")
 properties/9/spawn = true
 properties/9/replication_mode = 2
+properties/10/path = NodePath(".:net_engaged")
+properties/10/spawn = true
+properties/10/replication_mode = 2
+properties/11/path = NodePath(".:net_phase")
+properties/11/spawn = true
+properties/11/replication_mode = 2
 
 [node name="HcOdoVane" type="CharacterBody3D" unique_id=481842092]
 collision_layer = 4

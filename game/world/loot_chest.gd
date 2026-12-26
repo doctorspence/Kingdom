@@ -96,6 +96,13 @@ func _show_open() -> void:
 	Audio.sfx(&"pickup", global_position)
 
 
+## Its zone was let go and has come back (levels/realm/realm.gd), and nobody rested since it was
+## opened: it stands open and empty, as you left it.
+func leave_open() -> void:
+	opened = true
+	_lid.rotation_degrees.x = _open_deg
+
+
 ## Someone rested: the chest is full again.
 func reset_from_rest() -> void:
 	if Net.is_online():

@@ -332,9 +332,11 @@ func _guard_style() -> StringName:
 	return &"one_hand"
 
 
-## The attacks in use right now (bosses change them in phase 2).
+## The attacks in use right now (bosses change them in phase 2). A friend's game goes by the
+## phase the host told it: _phase itself is only kept on the host.
 func _attacks() -> Array[AttackData]:
-	return data.phase2_attacks if _phase == 2 and not data.phase2_attacks.is_empty() else data.attacks
+	var phase := _phase if _is_host() else net_phase
+	return data.phase2_attacks if phase == 2 and not data.phase2_attacks.is_empty() else data.attacks
 
 
 func _reset() -> void:
@@ -2402,12 +2404,14 @@ func _finish_roar() -> void:
 	effects.add_mod(&"phase2", 99999.0, {"move": data.phase2_speed_mult})
 	model.set_tint(data.phase2_tint)
 	if data.adds_scene and get_parent():
+		var holder := get_parent() as Node3D  # zones don't all sit at the world's origin
 		var n := data.adds_count + _party_size - 1
 		for i in n:
 			var e := data.adds_scene.instantiate() as Enemy
 			e.name = "%s_add%d_%d" % [name, i, Time.get_ticks_msec() % 100000]
 			var a := TAU * i / maxf(n, 1)
-			e.position = global_position + Vector3(cos(a), 0.2, sin(a)) * 5.0
+			var at := global_position + Vector3(cos(a), 0.2, sin(a)) * 5.0
+			e.position = holder.to_local(at) if holder else at
 			get_parent().add_child(e, true)
 			e.remove_from_group(&"respawn_on_rest")
 			e.set_party_size(_party_size)

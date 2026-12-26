@@ -406,7 +406,7 @@ func _close_panels() -> void:
 	_shrine_menu.visible = false
 	_map_panel.close()
 	_subclass_panel.close_panel()
-	_camp_panel.close_panel()
+	_camp_panel.visible = false  # (not close_panel: that goes back to the shrine menu)
 	_settings_panel.close_panel()  # (Esc leaves settings and the menu together)
 	_menu.visible = false
 	if _talents.visible:
@@ -563,6 +563,12 @@ func _open_chat() -> void:
 	_chat_edit.text = ""
 	_chat_edit.grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Leaving with the chat line open (the host quit, the party travels): the next game must
+## not think you are still typing, or it ignores every key.
+func _exit_tree() -> void:
+	Net.typing = false
 
 
 func _close_chat() -> void:

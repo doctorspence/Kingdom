@@ -285,8 +285,11 @@ func _slot_angle(i: int) -> float:
 ## This place or either one beside it already has someone lying there.
 func _slot_taken(fire: Vector3, i: int) -> bool:
 	for d in [-1, 0, 1]:
-		var e: Enemy = _rest_claims.get("%s:%d" % [fire, posmod(i + d, REST_SLOTS)])
-		if e != null and e != enemy and is_instance_valid(e) and e.post.resting:
+		var claim: Variant = _rest_claims.get("%s:%d" % [fire, posmod(i + d, REST_SLOTS)])
+		if not is_instance_valid(claim):
+			continue  # nobody, or someone who has since been removed (its zone was let go)
+		var e := claim as Enemy
+		if e != enemy and e.post.resting:
 			return true
 	return false
 

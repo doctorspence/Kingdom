@@ -109,7 +109,7 @@ func start_raid(count := -1) -> void:
 		_counter += 1
 		e.name = "Raider_%d_%d" % [_counter, Time.get_ticks_msec() % 100000]
 		var p := _find_spot()
-		e.position = p
+		e.position = root.to_local(p)
 		# Walk to the camp and pace around it until someone shows up.
 		var toward := (camp.global_position - p)
 		toward.y = 0.0
@@ -146,12 +146,16 @@ func _find_spot() -> Vector3:
 		var angle := deg_to_rad(bearing + wobble)
 		var dist := _rng.randf_range(SPAWN_DISTANCE.x, SPAWN_DISTANCE.y)
 		p = camp.global_position + Vector3(cos(angle), 0.0, sin(angle)) * dist
+		var dry := true
 		if camp._terrain:
+			# In the zone's own metres: its walls and its water.
+			var here := camp._terrain.to_zone(p)
 			var half := camp._terrain.size * 0.5 - 14.0  # keep clear of the edge walls
-			p.x = clampf(p.x, -half, half)
-			p.z = clampf(p.z, -half, half)
+			here.x = clampf(here.x, -half, half)
+			here.z = clampf(here.z, -half, half)
+			dry = camp._terrain.height_at(here.x, here.z) > camp._terrain.water_level_at(here.x, here.z) + 0.4
+			p = camp._terrain.to_global(here)
 		var ground := camp._ground(p.x, p.z)
-		var dry := camp._terrain == null or ground > camp._terrain.water_level_at(p.x, p.z) + 0.4
 		if dry and p.distance_to(camp.global_position) >= SPAWN_DISTANCE.x * 0.6:
 			p.y = ground + 0.1
 			return p
@@ -176,10 +180,11 @@ func compass_name() -> String:
 func _root() -> Node3D:
 	if enemies_root and is_instance_valid(enemies_root):
 		return enemies_root
+	# The camp's own zone's enemies (other zones may be loaded too, and may have come first).
 	for n in get_tree().get_nodes_in_group(&"spawn_directors"):
-		var r := (n as SpawnDirector).enemies_root
-		if r:
-			return r
+		var d := n as SpawnDirector
+		if d.enemies_root and (camp._terrain == null or d.terrain == camp._terrain):
+			return d.enemies_root
 	# Beside the camp's own parent, or wherever the other enemies live.
 	var up := camp.get_parent()
 	var holder := up.get_parent() if up else null

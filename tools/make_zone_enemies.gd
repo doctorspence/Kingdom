@@ -437,12 +437,27 @@ func _enemy(id: String, base_data: String, base_scene: String, o: Dictionary, ex
 		vis.set(&"holds_crossbow", o.crossbow)
 	if vis and o.has("body_tint"):
 		vis.set(&"body_tint", o.body_tint)
+	if d.boss:
+		_share_boss_state(root)
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
 	if err != OK:
 		push_error("could not pack %s" % id)
 	_save(ps, EN + id + ".tscn")
 	root.free()
+
+
+## A boss made from an ordinary enemy's scene also tells friends that its fight is on (boss bar,
+## music, fog gate) and which phase it is in (its attacks, look and music).
+func _share_boss_state(root: Node) -> void:
+	var sync := root.get_node(^"Sync") as MultiplayerSynchronizer
+	var config: SceneReplicationConfig = sync.replication_config.duplicate()
+	for prop in [^".:net_engaged", ^".:net_phase"]:
+		if not config.has_property(prop):
+			config.add_property(prop)
+			config.property_set_spawn(prop, true)
+			config.property_set_replication_mode(prop, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	sync.replication_config = config
 
 
 func _save(r: Resource, path: String) -> void:

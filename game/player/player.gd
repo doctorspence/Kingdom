@@ -652,6 +652,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if state == State.DEAD or state == State.DOWNED:
 		return HitInfo.Result.KILLED
 	_apply_status(hit.status, hit.status_amount)
+	if state == State.DEAD or state == State.DOWNED:
+		return HitInfo.Result.KILLED  # bleed or frost finished you: no stagger to stand up from
 	if hit.slow > 0.0:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 		CombatFx.word(chest + Vector3.UP * 0.5, "Slowed")
@@ -1501,7 +1503,6 @@ func _state_cast(delta: float) -> void:
 			end = 0.0
 	if _state_time >= end:
 		is_blocking = false
-		effects.remove_mod(&"hold_line")
 		_cast = null
 		_set_state(State.MOVE)
 
@@ -1578,7 +1579,8 @@ func _has_buffered(action: StringName) -> bool:
 
 ## Shift / gamepad B: a tap rolls, holding it sprints (for as long as it is held).
 func _read_dodge_button(delta: float) -> void:
-	if Input.is_action_pressed("ability_modifier"):
+	# Typing in chat or in a menu: Shift is a capital letter there, not a roll.
+	if Net.typing or Net.in_menu or Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
 		_sprint_held = false
 		return
@@ -1758,6 +1760,7 @@ func _set_state(new_state: State) -> void:
 	# a channel that has not released yet. The caster knows whether one is running.
 	if state == State.CAST and new_state != State.CAST and caster != null:
 		caster.cast_interrupted()
+		effects.remove_mod(&"hold_line")  # Hold the Line covers you only while you hold it
 	# Leaving MOVE stands you up. A swing from a crouch remembers it, to crouch again if it hits nothing.
 	if new_state != State.MOVE:
 		var from_crouch := new_state == State.ATTACK and (is_crouching or (state == State.ATTACK and _recrouch))
@@ -2227,6 +2230,8 @@ func _state_attack(delta: float) -> void:
 	move_and_slide()
 	if _air_attack and is_on_floor() and velocity.y <= 0.0:
 		_air_attack_landed()
+		if state != State.ATTACK:
+			return  # the fall killed you: don't carry on with the swing
 
 	if _plunging:
 		pass  # no blows until we land
