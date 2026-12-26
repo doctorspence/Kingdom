@@ -5,6 +5,7 @@ Built 2026-11-29 from the owner's brief ("Enemy-specific loot and equipment drop
 ## The rule
 - An enemy can only drop equipment it is **visibly wearing or holding**. A bandit with a sword and shield can drop that sword or that shield; it can't drop a wizard robe.
 - **Confirmed by the owner, 2026-12-26: "No, only what they carry."** The "pouch" of hidden rare finds from the 17 Dec review is turned down. A rare find has to be something you can see on the enemy.
+- **Kept as exceptions (owner, 2026-12-26: "keep them"):** Harl's Black Pick on the Captain and Rook, Harl's steel sword and Blackstone amulet. No new exceptions without asking. (The list also named the Blackthorn Vale Executioner's greatsword; the same night, in the Executioner's own chat, the owner asked for his axe as the drop instead, so that one is swapped.)
 - **Creatures** (wolves, war dogs) never drop weapons, armor or coins, only parts of themselves: pelt or hide, fangs, claws, meat.
 - Equipment is **rare**: an ordinary enemy drops one piece of its gear about 4 kills in 100, and never more than one piece per kill.
 - Named enemies and bosses have **signature** drops: their uniques (Hobb's Noose, Odo's gatebar, Harl's Black Pick) and a better chance of a Rare piece of their own gear.
@@ -66,10 +67,9 @@ Nothing new on the network: the host rolls (as before) and each item goes throug
 Chests (`loot_gullet_chest`), the camp raid chest, vendors' stock and the old loot tables all roll exactly as before. The enemies' own data files are untouched; their old `loot_table` stays as the fallback.
 
 ## Open questions for the owner
-0. **Drops that break the rule today** (found 2026-12-26, not changed, asked in chat): Harl's Black Pick on the Captain and Rook, Harl's steel sword and Blackstone amulet (3 and 4 below). Remove them? (The Blackthorn Vale Executioner's greatsword is settled: he drops his own axe instead, 2026-12-26.)
 1. **Crossbows**: bandit and Knight crossbowmen carry crossbows, but there's no crossbow for players yet (no player crossbow hold or shot). For now they drop bolts and their armor only. Add a player crossbow?
 2. **The materials have no use yet** beyond selling to a merchant (there's no crafting). They're stand-ins with plain colored icons.
-3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. Keep it?
-4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). Keep, or swap for his helm and mail?
+3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. **Kept (owner, 2026-12-26).**
+4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). **Kept (owner, 2026-12-26).**
 5. White Knights wear a great helm that has no matching item, so their head slot is empty and drops nothing.
 6. Ordinary bandits now drop the **steel** sword they hold (it's the model they carry), not the bronze sword the old table gave, just much more rarely (3% Common, 1% Uncommon instead of 8%).
