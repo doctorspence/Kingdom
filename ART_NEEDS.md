@@ -71,7 +71,7 @@ The art and sound shopping list, grouped by the phase that needs it. We use **gr
 | Rarity frames | White, green, blue, purple, orange borders and glows | n/a | ⭐ | 🟨 drawn in code (`game/ui/ui_style.gd`) |
 | Inventory and paperdoll | Grid background, slot silhouettes, character panel | drawn in code: gold frames, serif text, torch-lit stone, 3D pedestal and arch (2026-11-23). Hand-painted frame art could replace it later | ⭐ | 🟨 |
 | Coin and soul icons | Coin, soul wisp | n/a | ⭐ | 🟨 drawn in code |
-| Vendors | Old Wenna (gold), the Soul Broker (hooded, no face) | Humanoid + outfits | ⭐ concept | ⬜ |
+| Vendors | Old Wenna (coins) | Humanoid + outfits | ⭐ concept | ⬜ |
 | Weapon models | Axe, mace, greatsword, spear, bow, staff (several variants each by tier) | KayKit / Quaternius weapons | ⭐ textures | ⬜ |
 | Weapon animations | A moveset per weapon type | Animation libraries | | ⬜ |
 | Dropped loot visuals | Item on the ground, rarity light beam | Particles | | ⬜ |

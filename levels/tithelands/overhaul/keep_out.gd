@@ -50,7 +50,7 @@ static func context(zone: Node, terrain: ZoneTerrain) -> Dictionary:
 			var nm := String(n3.name)
 			if nm in ["CrossroadsShrine", "Camp", "MillShrine", "QuarryShrine", "Gallows", "HamletGallows"]:
 				c.shrines.append(p)
-			elif nm in ["OldWenna", "SoulBroker"]:
+			elif nm in ["OldWenna"]:
 				c.vendors.append(p)
 			elif nm.begins_with("Signpost") or nm.begins_with("ForkSign"):
 				c.signs.append(p)

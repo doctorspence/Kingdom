@@ -37,9 +37,9 @@ func _run() -> void:
 	await _frames(10)
 	await _shot("loot_inventory")
 	hud._close_panels()
-	hud._on_menu_requested(&"shop", scene.get_node("Merchants/SoulBroker"))
+	hud._on_menu_requested(&"shop", scene.get_node("Merchants/OldWenna"))
 	await _frames(10)
-	await _shot("loot_soul_broker")
+	await _shot("loot_shop")
 	get_tree().quit()
 
 

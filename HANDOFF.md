@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Soul Broker removed (2026-12-26, owner asked in chat):** gone from the Tithelands and the combat sandbox, with its data file
+  and wiki entry. Souls still drop and show, but **nothing spends them now**. The vendor code still supports a souls price.
 - **Midday shade is readable (2026-12-26, owner: "Brighten the shade"):** under a roof by day it was solid black, darker than at
   night, because `ambient_light_energy` does nothing for light taken from the sky. `day_night.gd` now adds an even, cool grey light by
   day (`DAY_AMBIENT`, `DAY_AMBIENT_COLOR`, `DAY_SKY_SHARE`), softer contrast (`DAY_CONTRAST`) and lighter corner shadows (`DAY_AO`). Nights

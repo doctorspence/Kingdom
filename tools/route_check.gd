@@ -71,7 +71,7 @@ func _run() -> void:
 		total_blocked += blocked.size()
 	# Key access points: a 1.2 m circle round each must be free.
 	var places := scene.get_node("Places")
-	for n in ["CrossroadsShrine", "MillShrine", "QuarryShrine", "Camp", "OldWenna", "SoulBroker", "GulletDoor", "TowerGate", "QuarryLadder"]:
+	for n in ["CrossroadsShrine", "MillShrine", "QuarryShrine", "Camp", "OldWenna", "GulletDoor", "TowerGate", "QuarryLadder"]:
 		var node := places.get_node_or_null(n) as Node3D
 		if node == null:
 			print("ACCESS %-16s missing" % n)

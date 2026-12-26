@@ -94,7 +94,7 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] New weapons: Woodcutter's Axe (bleeds), Flanged Mace (ignores 30% armor), Boar Spear (long thrusts), Hunting Bow (arrows; hold to draw); Kite Shield, Iron Buckler
 - [x] Drops glow on the ground (beam by rarity); pick up with E; drop items for friends from the inventory
 - [x] Need / Greed / Pass rolls for Uncommon+ with 2+ players nearby (30 s); winner's drop is reserved; coins, souls and XP shared in full
-- [x] Old Wenna (coins: buy consumables and gear, sell, buy back) and the Soul Broker (Rare+ gear for souls; new stock when you rest)
+- [x] Old Wenna (coins: buy consumables and gear, sell, buy back); the Soul Broker (souls vendor) was removed 2026-12-26
 - [x] Shrine menu: Rest / Bank. Bank 12×4, more rows for coins, safe and saved with your character
 - [x] Characters saved on your PC (`%APPDATA%Godotpp_userdataKingdomaracters`): class, level, XP, talents, gear, backpack, bank, coins, souls. Autosave every 5 min, on rest, level-up and leaving. Continue a saved character from the main menu
 - [x] Automated `tests/loot_check.gd`: all 23 pass; 3-player check now also covers loot rolls and pickup

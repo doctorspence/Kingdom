@@ -167,7 +167,7 @@ Coordinates in meters, x = east, z = south (north is up, −z). The zone is 364 
 |---|---|---|
 | **Player start** | Spawn0 to Spawn4 | (-3 to 3, 120) |
 | **Shrines** (IDs `crossroads`, `mill`, `quarry`, `camp`) | Crossroads, Mill, Quarry shrines; the camp hearth | (-9, 116), (-80, 20), (-118, -92), (40, 128) |
-| **Vendors** | Old Wenna, the Soul Broker | (16, 104), (-13, 138) |
+| **Vendors** | Old Wenna | (16, 104) |
 | **Dungeon access** | Gullet mouth and its door (teleport into the Gullet) | (-169, -98) / (-166, -98) |
 | **Shortcut** | Watchtower south gate (ID `watchtower_south`) | (105, 41) |
 | **Ladder** | Quarry ladder (rim to floor) | (-150, -86) |

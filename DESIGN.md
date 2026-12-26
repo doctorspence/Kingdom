@@ -104,7 +104,7 @@ This philosophy is a design requirement for future systems, not permission to si
   - *Hobb's Noose:* "They hanged him twice. He kept the rope."
   - *Zealot's Tabard:* "Bleached white. Stays white. Nobody asks how."
   - *Shrine Flask:* "Tastes of candle smoke and somebody else's prayers."
-- **A few cryptic NPCs.** The **Soul Broker** trades for souls at shrines and never shows its face. **Old Wenna**, a deserter's widow, sells gear for coins and doesn't ask where you got yours.
+- **A few cryptic NPCs.** **Old Wenna**, a deserter's widow, sells gear for coins and doesn't ask where you got yours.
 - **First places.** The countryside outside Highcrown is **the Tithelands** (zone 1). Its dungeon is **the Gullet**, an abandoned quarry held by bandits, ending with **Harl the Delver** (see `GULLET_DESIGN.md`; Brother Tallow is retired and kept as unused data). The zone's named rare is **Hobb the Unhanged**.
 
 ---
@@ -468,7 +468,7 @@ This screenshot records the current implementation's composition and styling. Tr
 
 ### 9.5 Currencies & vendors
 - **Coins**: from enemies and selling. Spent at ordinary vendors (consumables, basic gear) and on bank space.
-- **Souls**: from every kill. Spent at the **Soul Broker**: a rotating stock of rare gear and special consumables that changes when you rest.
+- **Souls**: from every kill. Nothing spends them yet (the Soul Broker was removed, owner 2026-12-26).
 - Both drop on death (section 10).
 - **Not in the game**: gear upgrades, set bonuses, durability, crafting, gathering, survival needs.
 
@@ -502,7 +502,7 @@ The countryside outside Highcrown: about 5–10 minutes across on foot.
 **Replaced 2026-11-21.** The full design (layout, encounters, enemies, loot, boss Harl the Delver) is in [`GULLET_DESIGN.md`](GULLET_DESIGN.md), with the floor plan in `GULLET_MAP.svg`. In short: levels 3-6, about 10 minutes per clean run, six areas (entrance yard, old tunnels, bandit camp, shrine alcove, excavation, deep chamber), two two-story rooms with a small river running through both, powder barrels, a barricade shortcut, a halfway shrine, and an OSRS-style rare-drop table. The old candle-monk Gullet and Brother Tallow (`enemy_tallow.tres` and his scenes) stay in the project as unused, hidden data.
 
 ### 11.3 Shrines (checkpoints)
-Rest to heal, refill flasks, respawn enemies and set your respawn point. Also: **bank**, **fast travel** to other shrines you've found, talents and respec, Soul Broker.
+Rest to heal, refill flasks, respawn enemies and set your respawn point. Also: **bank**, **fast travel** to other shrines you've found, talents and respec.
 
 ### 11.4 Map, time & weather
 - **Fog-of-war map**: reveals as you explore (saved per character, per world). Shows found shrines and party members.
@@ -677,5 +677,5 @@ Kingdom/
 - **Death lore**: why are souls bound to the shrines? Who built them?
 - **Final names**: classes, places, factions' leaders, the game itself.
 - **Flask upgrades**: can players find items that raise their flask count (a common Souls reward), or does that count as an "upgrade" you don't want?
-- **Souls**: anything to spend them on besides the Soul Broker (respecs, fast travel)?
+- **Souls**: what to spend them on, now that the Soul Broker is gone (respecs, fast travel)?
 - **Steam**: if you plan to release on Steam, it changes how we do joining later (no port forwarding needed).

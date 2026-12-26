@@ -130,8 +130,6 @@ func _run() -> void:
 
 	# --- Merchants and bank -----------------------------------------------------------------
 	var wenna := scene.get_node("Merchants/OldWenna") as Vendor
-	var broker := scene.get_node("Merchants/SoulBroker") as Vendor
-	_check("Soul Broker offers Rare+ gear for souls", broker.stock.size() == 4 and broker.stock.all(func(i: ItemInstance) -> bool: return i.rarity >= ItemInstance.Rarity.RARE))
 	inv.coins = 500
 	var antidote := wenna.offers()[0]
 	_check("buy an antidote with coins", wenna.buy(player, antidote) == "" and inv.coins < 500)

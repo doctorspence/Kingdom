@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://game/enemies/marauder.tscn" id="8_marauder"]
 [ext_resource type="Script" path="res://game/world/vendor.gd" id="9_vendor"]
 [ext_resource type="Resource" path="res://data/vendors/vendor_old_wenna.tres" id="10_wenna"]
-[ext_resource type="Resource" path="res://data/vendors/vendor_soul_broker.tres" id="11_broker"]
 
 [node name="CombatTest" type="Node3D"]
 
@@ -122,10 +121,3 @@ rotation_degrees = Vector3(0, 60, 0)
 script = ExtResource("9_vendor")
 data = ExtResource("10_wenna")
 body_tint = Color(0.45, 0.38, 0.3, 1)
-
-[node name="SoulBroker" type="Node3D" parent="Merchants"]
-position = Vector3(2.5, 0, 21)
-rotation_degrees = Vector3(0, -40, 0)
-script = ExtResource("9_vendor")
-data = ExtResource("11_broker")
-body_tint = Color(0.12, 0.12, 0.16, 1)

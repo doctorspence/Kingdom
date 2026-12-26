@@ -14,7 +14,6 @@ var PLACES := {
 	"Gallows": [-9, 142, 90, {"pad": Vector2(3.6, 2.4), "pad_blend": 2.0}],
 	"Signpost": [-12, 114, 60, {}],
 	"OldWenna": [16, 104, -68, {}],
-	"SoulBroker": [-13, 138, 90, {}],
 	"Farm1": [-46, 84, -18, {"pad": Vector2(7.5, 6.5)}],
 	"Farm2": [-36, 121, 180, {"pad": Vector2(7.5, 6.5)}],
 	"FarmFence1": [-35, 70, 0, {}],

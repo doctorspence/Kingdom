@@ -84,7 +84,6 @@
   "people": [
     {"id": "shobek", "name": "Shobek", "role": "Recurring character: legendary rogue", "status": "established concept, details open", "text": "Met first as a dangerous boss by every player, later a recurring ally at the centre of an underground network of rogues, spies and informants. Battle cry: \"BANKAI!\". Not implemented yet.", "source": "DESIGN.md section 2, WORLD_BIBLE.md section 2"},
     {"id": "kimbah", "name": "Kimbah", "role": "Recurring character: forest guardian", "status": "established concept, details open", "text": "Protects the woodland and its creatures from armies and those who would clear the forest. Fought first in a story boss encounter, later an ally. Signature phrase: \"Do it for them\". Not implemented yet.", "source": "DESIGN.md section 2, WORLD_BIBLE.md section 2"},
-    {"id": "old_wenna", "name": "Old Wenna", "role": "Vendor", "status": "established", "text": "A deserter's widow who sells gear for coins and doesn't ask where you got yours. \"Coin first. Questions never.\"", "source": "DESIGN.md, data/vendors/vendor_old_wenna.tres"},
-    {"id": "soul_broker", "name": "The Soul Broker", "role": "Vendor", "status": "established", "text": "Trades for souls at shrines and never shows its face. Its rotating stock of rare gear changes when you rest.", "source": "DESIGN.md, data/vendors/vendor_soul_broker.tres"}
+    {"id": "old_wenna", "name": "Old Wenna", "role": "Vendor", "status": "established", "text": "A deserter's widow who sells gear for coins and doesn't ask where you got yours. \"Coin first. Questions never.\"", "source": "DESIGN.md, data/vendors/vendor_old_wenna.tres"}
   ]
 }
