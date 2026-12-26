@@ -290,7 +290,7 @@ func _stack(foot: Vector3, h: float, w: float, smoke := 1.0) -> void:
 
 func _window(face: Vector3, yaw: float, off: float, lit: bool, up := 2.05) -> void:
 	var oak := _ym("oak_stained")
-	var pane: Material = _glow_mat(Color(1.0, 0.5, 0.2), 0.75) if lit else _ym("oak_weathered")
+	var pane: Material = preload("res://assets/castle/stone/leaded.tres") if lit else _ym("oak_weathered")
 	_b(pane, face, yaw, Vector3(off, up, 0.03), Vector3(0.8, 0.9, 0.1))
 	for s: float in [-1.0, 1.0]:
 		_b(oak, face, yaw, Vector3(off + s * 0.46, up, 0.06), Vector3(0.14, 1.12, 0.18))

@@ -19,7 +19,7 @@ const STONE: Material = preload("res://assets/castle/stone/dressed.tres")
 const RUBBLE: Material = preload("res://assets/castle/stone/rubble.tres")
 const RUBBLE_ROUND: Material = preload("res://assets/castle/stone/rubble_round.tres")
 const DARK_STONE := preload("res://assets/castle/stone/dressed_dark.tres")
-const FLAG := preload("res://assets/castle/materials/flagstone.tres")
+const FLAG := preload("res://assets/castle/stone/flags.tres")
 const IRON := preload("res://levels/common/materials/iron.tres")
 const WOOD := preload("res://levels/common/materials/dark_wood.tres")
 const PLANK := preload("res://levels/common/materials/wood.tres")
@@ -4281,7 +4281,7 @@ func _k_daylight(inner: Rect2) -> void:
 	_k_shafts(root, f4, inner)
 	root.set_meta("glass", _k_day_glass())   # the pale panes of K1 (slits), K2 and K3: ONE shared material
 	root.set_meta("stained", _k_sg.values())   # the K4 stained glass: Array of the keep's own StandardMaterial3D, one per colour
-	root.set_meta("outside", [works._kmat("glass2"), works._kmat("glass3")])   # the keep's outside window glass (castle_works keep materials): dimmed by day, warm at night by keep_daylight.gd
+	root.set_meta("outside", [works.GLASS, works.GLASS_DIM, works.GLASS_BRIGHT])   # the outside window glass of the keep and the halls (castle_works): dimmed by day, warm at night by keep_daylight.gd
 	root.add_to_group("keep_glass")
 	add_child(root)
 

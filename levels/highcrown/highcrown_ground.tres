@@ -22,7 +22,8 @@
 [ext_resource type="Texture2D" path="res://levels/highcrown/ground/yards_ground_c.png" id="yard_c"]
 [ext_resource type="Texture2D" path="res://assets/textures_painted/cobble/color.png" id="cobble_c"]
 [ext_resource type="Texture2D" path="res://assets/textures_painted/cobble/normal.png" id="cobble_n"]
-[ext_resource type="Texture2D" path="res://assets/castle/textures/flagstone.png" id="flag_c"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_flags.png" id="flag_c"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_flags_n.png" id="flag_n"]
 
 [sub_resource type="FastNoiseLite" id="Noise_ground"]
 noise_type = 3
@@ -81,3 +82,4 @@ shader_parameter/yard_c = ExtResource("yard_c")
 shader_parameter/cobble_c = ExtResource("cobble_c")
 shader_parameter/cobble_n = ExtResource("cobble_n")
 shader_parameter/flag_c = ExtResource("flag_c")
+shader_parameter/flag_n = ExtResource("flag_n")

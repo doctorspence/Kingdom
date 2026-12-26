@@ -3,7 +3,7 @@ extends Node3D
 ## light shafts fade with DayNight (full by day, a faint moonlight at night, thinner in rain). Built by CastleDressing._k_daylight.
 ## Children are cool window SpotLight3Ds (narrow patches through windows) with meta "e" (their daytime energy); metas
 ## "shaft"/"glass" hold the shared materials, "stained" the K4 stained-glass materials (Array) and "outside" the materials
-## of the keep's outside windows (Array: the K3 two-lights and the K4 tall lights, seen from the ward).
+## of the outside windows (Array: the K3 two-lights, the K4 tall lights and the halls' windows, leaded_glass.gdshader).
 
 var _t := 0.0
 var _shaft: StandardMaterial3D
@@ -13,7 +13,6 @@ var _glass_e := 1.4
 var _stained: Array = []
 var _stained_e := PackedFloat32Array()
 var _outside: Array = []
-var _outside_e := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -27,8 +26,6 @@ func _ready() -> void:
 	for m in _stained:
 		_stained_e.append((m as StandardMaterial3D).emission_energy_multiplier)
 	_outside = get_meta("outside", [])
-	for m in _outside:
-		_outside_e.append((m as StandardMaterial3D).emission_energy_multiplier)
 	_t = 1.0
 
 
@@ -60,4 +57,4 @@ func _process(dt: float) -> void:
 		(_stained[i] as StandardMaterial3D).emission_energy_multiplier = _stained_e[i] * lerpf(0.07, 1.0, day)
 	for i in _outside.size():
 		# Seen from outside: pale and flat by day, a warm glow at night (the fires inside).
-		(_outside[i] as StandardMaterial3D).emission_energy_multiplier = _outside_e[i] * lerpf(1.8, 0.6, day)
+		(_outside[i] as ShaderMaterial).set_shader_parameter(&"hour", lerpf(1.8, 0.6, day))
