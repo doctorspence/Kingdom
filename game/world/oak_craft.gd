@@ -1214,6 +1214,33 @@ static func stair(w: float, run: float, rise: float, side: float) -> ArrayMesh:
 	return b.to_mesh()
 
 
+## A pew `l` long: a plank seat between carved ends with round heads, a boarded back cut with arches behind. Faces +Z.
+static func pew(l: float) -> ArrayMesh:
+	var b := _new(6500 + int(l * 100.0))
+	wood(b, Vector3(0, 0.475, 0.0), Vector3(l - 0.1, 0.07, 0.46))
+	wood(b, Vector3(0, 0.36, 0.19), Vector3(l - 0.1, 0.16, 0.035), Basis.IDENTITY, true)
+	for k in 2:
+		wood(b, Vector3(0, 0.63 + 0.225 * k, -0.235), Vector3(l - 0.1, 0.222, 0.04))
+	wood(b, Vector3(0, 0.29, -0.235), Vector3(l - 0.1, 0.42, 0.04), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 1.0, -0.235), Vector3(l - 0.06, 0.075, 0.1), Basis.IDENTITY, true)
+	arcade(b, Vector3(0, 0.74, -0.256), Vector3.LEFT, Vector3.FORWARD, l - 0.4, 0.4, roundi(l / 0.36))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (l * 0.5 - 0.045)
+		wood(b, Vector3(x, 0.06, 0), Vector3(0.12, 0.12, 0.64), Basis.IDENTITY, true)
+		wood(b, Vector3(x, 0.4, 0), Vector3(0.09, 0.62, 0.54))
+		wood(b, Vector3(x, 0.92, -0.16), Vector3(0.09, 0.44, 0.22))
+		for k in 3:   # the curved shoulder between the arm and the tall back
+			wood(b, Vector3(x, 0.735 + 0.05 * k, 0.12 - 0.075 * k), Vector3(0.088, 0.1, 0.26 - 0.05 * k))
+		for k in 4:   # the round head
+			wood(b, Vector3(x, 1.18, -0.16), Vector3(0.1, 0.26, 0.108), Basis(Vector3.RIGHT, PI * 0.25 * k), true)
+		for n: float in [-1.0, 1.0]:
+			rose(b, Vector3(x + n * 0.05, 1.18, -0.16), Vector3(n, 0, 0), 0.09)
+		rose(b, Vector3(x + s * 0.045, 0.42, 0.02), Vector3(s, 0, 0), 0.17)
+		for y: float in [0.475, 0.9]:
+			peg(b, Vector3(x + s * 0.045, y, -0.2), Vector3(s, 0, 0), 0.035)
+	return b.to_mesh()
+
+
 ## A press, `w` wide, 3.2 m high and 0.6 m deep: a cupboard with two strapped doors below, open shelves above (their
 ## boards' tops at 1.24, 1.81 and 2.37) under a zigzag frieze. Its foot's middle is at 0, its front at +Z.
 static func press(w: float) -> ArrayMesh:
