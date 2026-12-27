@@ -416,7 +416,12 @@ static var LEDGE_OPTS := [
 ## The drawbridge over the ditch: from the road to the gatehouse.
 const DRAWBRIDGE := [Vector3(0, SIEGE_Y + 0.1, 99.0), Vector3(0, SIEGE_Y + 0.1, 86.9), 7.0]
 
-## Siege Lines: palisade runs [from, to], stake rows [from, to], engines [kind, x, z, yaw], tents [x, z, yaw].
+## The look of the Siege Lines (palisades, stakes, engines, tents) is levels/highcrown/highcrown_siege.gd; castle_works
+## builds only their solid shapes when this is true.
+const SIEGE_LOOKS := true
+
+## Siege Lines: palisade runs [from, to], stake rows [from, to], engines [kind, x, z, yaw]
+## (yaw 180 shoots south, away from the castle: the Order defends its own walls). The tents are in highcrown_siege.gd.
 static var PALISADES := [
 	[Vector2(-135, 135), Vector2(-12.6, 135)], [Vector2(12.6, 135), Vector2(135, 135)],
 	[Vector2(-108, 160.2), Vector2(-10.8, 160.2)], [Vector2(10.8, 160.2), Vector2(99, 160.2)],
@@ -431,19 +436,18 @@ static var STAKES := [
 ]
 static var ENGINES := [
 	["ballista", -30.6, 126.0, 180.0], ["ballista", 30.6, 126.0, 180.0], ["ballista", -81.0, 118.8, 160.0],
-	["ballista", 81.0, 118.8, 200.0], ["trebuchet", -63.0, 176.4, 0.0], ["trebuchet", 63.0, 180.0, 0.0],
+	["ballista", 81.0, 118.8, 200.0], ["trebuchet", -63.0, 176.4, 180.0], ["trebuchet", 63.0, 180.0, 180.0],
 	["ballista", -36.0, 84.6, 180.0], ["ballista", 36.0, 84.6, 180.0],
 ]
-static var TENTS := [
-	[-54.0, 144.0, 0.0], [-72.0, 149.4, 20.0], [-36.0, 171.0, 0.0], [-90.0, 171.0, 10.0], [54.0, 144.0, 0.0],
-	[75.6, 151.2, -20.0], [36.0, 172.8, 0.0], [93.6, 171.0, 0.0], [-117.0, 126.0, 90.0], [117.0, 126.0, -90.0],
-	[-24.0, 186.0, 10.0], [84.0, 186.0, -10.0],
-]
+static var TENTS := []
 
 ## Small props: [key, x, z, yaw]. Keys: see CastleWorks.PROP_SCENES.
 static var PROPS := [
 	["barricade", -7.2, 135.0, 90.0], ["barricade", 7.2, 135.0, 90.0], ["barricade", -4.5, 152.0, 90.0], ["barricade", 4.5, 152.0, 90.0],
 	["brazier", -5.4, 104.4, 0.0], ["brazier", 5.4, 104.4, 0.0], ["brazier", -5.4, 131.4, 0.0], ["brazier", 5.4, 131.4, 0.0],
+	["brazier", -7.0, 166.6, 0.0], ["brazier", 7.0, 166.6, 0.0], ["brazier", -7.6, 151.4, 0.0], ["brazier", 7.6, 141.2, 0.0],
+	["brazier", -26.6, 131.6, 0.0], ["brazier", 26.6, 131.6, 0.0], ["brazier", -95.0, 131.0, 0.0], ["brazier", 95.0, 131.0, 0.0],
+	["brazier", -61.4, 144.6, 0.0], ["brazier", 66.0, 169.0, 0.0],
 	["brazier", -12.6, 59.4, 0.0], ["brazier", 12.6, 59.4, 0.0], ["brazier", -12.6, 76.0, 0.0], ["brazier", 12.6, 76.0, 0.0],
 	["brazier", -7.2, 3.6, 0.0], ["brazier", 7.2, 3.6, 0.0], ["brazier", -5.4, -21.6, 0.0], ["brazier", 5.4, -21.6, 0.0],
 	["brazier", -5.4, -70.6, 0.0], ["brazier", 5.4, -70.6, 0.0], ["brazier", -11.0, 33.0, 0.0], ["brazier", 11.0, 33.0, 0.0],
@@ -452,7 +456,7 @@ static var PROPS := [
 	["spears", -27.0, 18.0, 0.0], ["spears", -21.6, 18.0, 0.0], ["spears", 20.6, 24.0, 0.0], ["spears", 32.6, 24.0, 0.0],
 	["barrels", 79.2, 18.0, 0.0], ["crates", 81.6, 20.6, 0.0], ["cart", 50.5, 27.0, 40.0], ["cart", -53.0, 54.5, 120.0],
 	["banner", -9.0, 90.0, 0.0], ["banner", 9.0, 90.0, 0.0], ["banner", -7.2, -1.8, 0.0], ["banner", 7.2, -1.8, 0.0],
-	["lantern", 151.2, 54.0, 0.0], ["cart", -18.0, 176.4, 10.0], ["cart", 18.0, 117.0, 80.0],
+	["lantern", 151.2, 54.0, 0.0], ["cart", -18.0, 176.4, 10.0], 
 	["barrels", -100.0, 60.0, 0.0], ["crates", -104.0, 60.0, 0.0], ["barrels", 63.5, 63.6, 0.0], ["spears", 62.0, 76.0, 90.0],
 	["barrels", 24.0, -14.0, 0.0], ["crates", -24.0, -76.0, 0.0], ["banner", -48.0, -30.0, 0.0], ["banner", 48.0, -30.0, 0.0],
 ]
@@ -464,7 +468,7 @@ static var PROPS := [
 ## solid shape and highcrown_yards.gd draws it.
 static var COVER := [
 	# The Siege Lines: supply rows that hide the camp's middle from the road.
-	["wagons", -30.0, 186.0, 0.0, 14.0], ["wagons", 30.0, 140.0, 0.0, 12.0], ["crates", -66.0, 126.0, 0.0, 0.0],
+	["wagons", -30.0, 186.0, 0.0, 14.0, "supply"], ["wagons", 30.0, 140.0, 0.0, 12.0, "arms"], ["crates", -66.0, 126.0, 0.0, 0.0],
 	["crates", 64.0, 162.0, 0.0, 0.0], ["crates", -96.0, 150.0, 30.0, 0.0], ["crates", 100.0, 152.0, -20.0, 0.0],
 	# The Gate Yard: two screens to break the crossbowmen's sight lines.
 	["screen", -8.0, 64.0, 0.0, 5.0], ["screen", 8.0, 70.0, 0.0, 5.0],
@@ -485,7 +489,7 @@ static var COVER := [
 
 ## Smoke columns: [x, z, y].
 static var SMOKE := [
-	Vector3(-54, 145.8, SIEGE_Y), Vector3(54, 145.8, SIEGE_Y), Vector3(55.8, 70.2, BAILEY_Y), Vector3(-88, 60, BAILEY_Y),
+	Vector3(-46, 140.4, SIEGE_Y + 1.0), Vector3(42, 141.2, SIEGE_Y + 1.0), Vector3(-85.4, 168.4, SIEGE_Y + 1.0), Vector3(55.8, 70.2, BAILEY_Y), Vector3(-88, 60, BAILEY_Y),
 	Vector3(0, -86.4, 84.0), Vector3(-59.4, -57.6, 40.0),
 ]
 
