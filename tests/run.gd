@@ -27,4 +27,8 @@ func _start() -> void:
 		push_error("No check named %s" % check_name)
 		quit(2)
 		return
+	if not script.can_instantiate():  # it doesn't compile: stop here instead of hanging
+		push_error("The check %s has script errors (see above)" % check_name)
+		quit(2)
+		return
 	root.add_child(script.new())

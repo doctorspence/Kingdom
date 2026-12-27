@@ -69,7 +69,10 @@ func _run() -> void:
 	var backed := false
 	var hunched := false
 	var slow := false
-	for i in 60 * 12:
+	for i in 60 * 60:
+		# 12 seconds, longer only if nobody has stepped back yet (when they do is random)
+		if i >= 60 * 12 and backed:
+			break
 		await get_tree().physics_frame
 		player._iframe_timer = 1.0
 		player.health = player.max_health()

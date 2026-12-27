@@ -12,6 +12,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Failing automated checks looked into (2026-12-26, branch `claude/four-checks-fix`, on top of `claude/yards-chase-fix`):** three real game faults and three check faults.
+  - *Game:* the bandits sneaking out of the outpost's break ran into the Knights' road picket, because Highcrown moved 36 m closer (b0bf1ea). Their route now bends east: out through the gap, to (91, -208) and back, 20 m or more from the picket (it was 30 m before the move). `outpost_breach_check` now also measures that distance.
+  - *Game:* an enemy walking home pushed against a crate or the campfire until a 20-second rescue put it back. It now walks round, the same way as when it chases you. That, and a "getting up" timer that ran on the PC's clock instead of game time, were behind the `draw_rest_check` failures.
+  - *Checks:* `surge_check` and `stamina_check` let enemies block or dodge at random (a tenth of the damage, or none); that luck is now off there. `combat_body_check` uses the new `_show_hit`. `fight_idle_check` waits longer if nobody has stepped back yet (in 2 of 18 trials nobody did within 12 s). A check with script errors now stops at once instead of hanging.
+  - **Waiting for the owner:** `damage_check` still fails on one number. The Executioner's charge (Blackthorn Vale) does 112.5 raw damage; `DESIGN.md` 5 says no single blow over 100. It doesn't kill anyone from full health. Nothing changed yet.
+  - Not playtested by hand.
+
 - **Guards find their way round buildings (2026-12-26):** `tests/yards_chase_check.gd` passes; it had failed since the day it was written
   (25 Dec), with 9 guards stuck. Two causes, both in `game/enemies/enemy.gd`: a taunted enemy or a boss is meant never to lose you
   (`STEALTH_PLAN.md`), but only came round a building if it could see or hear you; and it only looked one hop to the side, so L-shaped houses

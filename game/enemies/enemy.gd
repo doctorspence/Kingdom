@@ -2206,8 +2206,10 @@ func _state_return(delta: float) -> void:
 		_reset()
 		model.face_instantly(-_spawn.basis.z)
 		return
-	model.turn_toward(to, deg_to_rad(data.turn_speed) * delta)
-	_move(to.normalized() * data.walk_speed * 1.6, delta)
+	var speed := data.walk_speed * 1.6
+	var heading := _steer_round(to.normalized(), to, speed, delta)  # round a crate or the fire, not against it
+	model.turn_toward(heading, deg_to_rad(data.turn_speed) * delta)
+	_move(heading * speed, delta)
 	model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 	# Heal up on the way home; jump back in if a player comes close again.
 	health = minf(max_health, health + max_health * 0.2 * delta)
