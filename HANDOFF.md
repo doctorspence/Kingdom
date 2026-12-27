@@ -20,6 +20,18 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
 
+- **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
+  ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
+  `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk
+  no longer stops for it. About 2 ms a frame. Not playtested by hand. `levels/witch_hunter/WORK_LOG.md`.
+- **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
+  pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
+  (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate
+  doors. A castle changed since it was last saved is rebuilt there, not as you walk up. Worst frame 1.8 s before, 0.12-0.15 s now (busy PC):
+  `tests/castle_stream_check.gd` (windowed). The 1.8 s was mostly a bug: `BakeCache.key` gave no key when a non-script file
+  (`assets/castle/hall/tiles.tres`) was listed, so the furnishings were rebuilt on every visit; any file can be listed now. Materials in kept
+  pieces are shared: a script that changes one takes its start value from `BakeScene.own_value`. **Open:** an exported (friends') build keeps no
+  saved copies, so its host still builds Highcrown while walking up.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
   The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's
@@ -31,6 +43,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   the Tithelands (`enemy.gd`, `_finish_roar`). Known: a stutter of up to about half a second when Highcrown's castle itself streams in (three big
   pieces: Castle, Dressing, Yards); it was there before. 🧪 Not playtested by hand.
 - **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
+- **Highcrown flicker fixes (2026-12-27, owner: "fix flickering"):** surfaces laid at exactly the same depth no longer fight: the undersides of
+  lintels, the sills under doorways, the Great Hall's stair landing rail, the floor's edge at the Chapel's crypt stair. The hollow towers' dark
+  footing is now open where a door goes through (`_open_plinth` in `castle_works.gd`); it used to be drawn across the doorway, and flickered
+  against the Herald's secret wall in the Noble Wing. Arrow slits no longer hang in front of tower doors.
 - **Highcrown's Commandery is a 12th-century war room (2026-12-27, owner: "Commandery"):** limewashed walls with a painted row of hung
   shields over red and ochre zigzags, flagstones, an oak ceiling with the roof hatch framed in it, leaded windows (seen outside too), a woven rug,
   a drawn campaign map on the table with counters, pennons, candles and a dagger, spears and axes in the racks, a press of books, a scribe's table

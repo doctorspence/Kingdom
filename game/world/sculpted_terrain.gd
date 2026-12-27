@@ -354,7 +354,14 @@ func _cache_key() -> String:
 	return s.sha256_text()
 
 
+## Grids already read, by key: the open world makes each ground more than once (its oracle, then the zone itself).
+static var _grids := {}
+
+
 func _load_cache(key: String) -> bool:
+	if _grids.has(key):
+		_take_grid(_grids[key])
+		return true
 	var f := FileAccess.open(_cache_path(key), FileAccess.READ)
 	if f == null:
 		return false
@@ -362,16 +369,22 @@ func _load_cache(key: String) -> bool:
 	var d: Variant = bytes_to_var(f.get_buffer(f.get_length() - 8).decompress(raw_size, FileAccess.COMPRESSION_ZSTD))
 	if not (d is Dictionary) or d.get("key", "") != key:
 		return false
-	_h = d.h
-	_rd = d.rd
-	_rw = d.rw
-	_td = d.td
-	_vd = d.vd
-	_wl = d.wl
-	_vw = d.vw
-	_pm = d.pm
-	_rock = d.rock
-	_fp = d.fp
+	_grids[key] = d
+	_take_grid(d)
+	return true
+
+
+func _take_grid(d: Dictionary) -> void:
+	_h = d.h.duplicate()
+	_rd = d.rd.duplicate()
+	_rw = d.rw.duplicate()
+	_td = d.td.duplicate()
+	_vd = d.vd.duplicate()
+	_wl = d.wl.duplicate()
+	_vw = d.vw.duplicate()
+	_pm = d.pm.duplicate()
+	_rock = d.rock.duplicate()
+	_fp = d.fp.duplicate()
 	_road_lines = d.road_lines
 	_river_line = d.river_line
 	_water_mid = d.water_mid
@@ -381,7 +394,6 @@ func _load_cache(key: String) -> bool:
 	tracks.clear()
 	for p in d.tracks:
 		tracks.append(p)
-	return true
 
 
 func _save_cache(key: String) -> void:
