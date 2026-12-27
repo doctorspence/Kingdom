@@ -21,6 +21,8 @@
 | **Assassin** | Stealth, poison, from behind | Throat Cut / Vanish / Fan of Knives | cheaper rolls, backstab, sneak attack, Vanish cooldown | crit chance, poison, crit damage, finishing blows | Killing Spree: kills bring Vanish back sooner |
 
 - **Vanish and enemies:** ordinary enemies lose you at once and stand looking (or turn on a friend they can see), so your next blow is a real sneak attack (x3 with a dagger). Bosses are not fooled. Striking gives you away.
+- **In co-op** the host decides who killed what and tells the killer (`Player.killed_one`), so kill skills also count deaths by your bleed or poison.
+  War Cry, the Mystic's Hex and the bonus against bleeding enemies now work fully for players who join, too; before, only the host got them.
 - **Feint** (the Warrior's old level 15 ability) is out; War Cry fits a barbarian better. Its code stays.
 - Inside the code the Assassin is still `subclass_rogue`, so saves and links keep working.
 - **Knight and Vanguard** are kept apart on purpose: the Knight has no taunts, no group protection and no extra threat.

@@ -30,6 +30,12 @@ var slow_time := 0.0
 var attacker_level := 1
 ## Extra damage if the target is Hexed (0.15 = +15%). Applied by the host (Hex lives there).
 var hexed_bonus := 0.0
+## A second status from the attacker's own skills, when the blow already carries another kind
+## (Envenom's poison on a blade that bleeds).
+var skill_status := Effects.Status.NONE
+var skill_status_amount := 0.0
+## Damage multiplier if the target is bleeding, for a friend's hits: only the host knows who bleeds.
+var bleeding_mult := 1.0
 ## Where the weapon really met the body (HitInfo.trace): the spot, the way it was moving, the way
 ## the edge lay, and the part of the body, for blood and for what a killing blow takes off.
 ## point stays INF when nothing is known (a spell, a burst): the chest is used.
@@ -50,7 +56,7 @@ var knockdown_chance := 0.0
 func to_dict() -> Dictionary:
 	return {"d": damage, "p": poise_damage, "c": is_crit, "r": is_riposte, "o": origin,
 			"hs": hit_stop, "s": status, "sa": status_amount, "t": threat_mult,
-			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "kd": knockdown_chance,
+			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "s2": skill_status, "s2a": skill_status_amount, "bm": bleeding_mult, "kd": knockdown_chance,
 			"pt": point, "dr": dir, "bl": blade, "ed": edge, "pa": part, "al": along, "mo": more, "wa": wait}
 
 
@@ -69,6 +75,9 @@ static func from_dict(d: Dictionary) -> HitInfo:
 	h.slow_time = d.get("st", 0.0)
 	h.attacker_level = d.get("l", 1)
 	h.hexed_bonus = d.get("hx", 0.0)
+	h.skill_status = d.get("s2", Effects.Status.NONE)
+	h.skill_status_amount = d.get("s2a", 0.0)
+	h.bleeding_mult = d.get("bm", 1.0)
 	h.knockdown_chance = d.get("kd", 0.0)
 	h.point = d.get("pt", Vector3.INF)
 	h.dir = d.get("dr", Vector3.ZERO)

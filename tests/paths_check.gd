@@ -345,6 +345,59 @@ func _assassin() -> void:
 	_check("Killing Spree: a kill brings Vanish back sooner (%.1f -> %.1f s)" % [wait, player.caster.cooldowns.get(&"ability_vanish", 0.0)],
 			wait > 5.0 and float(player.caster.cooldowns.get(&"ability_vanish", 0.0)) < wait - 9.0)
 
+	# The poison you left counts as your kill too.
+	await _setup(&"subclass_rogue", 25)
+	_learn_all(5)
+	_give(&"item_steel_dagger")
+	player.weapon.crit_chance = -10.0
+	player.model.face_instantly(enemy.global_position - player.global_position)
+	player.caster.try_use(3)
+	await _seconds(0.8)
+	_check("Envenom: Throat Cut leaves poison as well as its bleed (%.0f, %.0f)" % [enemy.effects.buildup[Effects.Status.POISON], enemy.effects.buildup[Effects.Status.BLEED]],
+			enemy.effects.buildup[Effects.Status.POISON] > 0.0 and enemy.effects.buildup[Effects.Status.BLEED] > 0.0)
+	player.caster.cooldowns[&"ability_vanish"] = 20.0
+	enemy.effects.poison_left = 10.0
+	enemy.health = 1.0
+	await _seconds(0.5)
+	_check("Killing Spree: a death by your poison counts", enemy.state == Enemy.State.DEAD and player.caster.cooldowns[&"ability_vanish"] < 12.0)
+
+	# Vanishing in the middle of its roll must not leave it untouchable.
+	await _setup(&"subclass_rogue", 25)
+	_learn_all(1)
+	enemy._dodge_left = 0.45
+	player.caster.cast_effect(player.stats.skill_by_id(&"skill_vanish").ability)
+	await _seconds(0.7)
+	_check("Vanish during its roll: it can still be hit", player.is_hidden() and enemy._dodge_left <= 0.0)
+
+	# A sure critical counts for the knives.
+	var knives := []
+	for sure in [false, true]:
+		await _setup(&"subclass_rogue", 25)
+		_learn_all(1)
+		_give(&"item_steel_dagger")
+		enemy.model.face_instantly(player.global_position - enemy.global_position)
+		if sure:
+			player.effects.add_mod(&"feint", 5.0, {"guaranteed_crit": true})
+		var full := enemy.health
+		player.caster._throw_knives(player.stats.skill_by_id(&"skill_fan_of_knives").ability)
+		knives.append(full - enemy.health)
+	_check("Fan of Knives: a sure critical counts (%.0f, %.0f)" % knives, knives[0] > 0.0 and knives[1] > knives[0] * 1.3)
+
+	# A friend's hit carries its bonus against bleeding enemies; the host decides.
+	var bled := []
+	for bleeding in [false, true]:
+		await _setup(&"subclass_rogue", 25)
+		if bleeding:
+			enemy.effects.buildup[Effects.Status.BLEED] = 40.0
+		var h := player.make_hit(100.0, 0.0)
+		h.bleeding_mult = 1.25
+		h = HitInfo.from_dict(h.to_dict())
+		h.attacker = player
+		var full2 := enemy.health
+		enemy.receive_hit(h)
+		bled.append(full2 - enemy.health)
+	_check("a friend's hit is stronger on a bleeding enemy (%.0f, %.0f)" % bled, is_equal_approx(bled[1], bled[0] * 1.25))
+
 
 # --- Helpers ----------------------------------------------------------------------------
 

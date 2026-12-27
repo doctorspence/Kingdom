@@ -193,7 +193,7 @@ func player_close() -> Player:
 	var best_d := PLAYER_CLOSE
 	for n in enemy.get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
-		if p == null or p.is_out_of_fight():
+		if p == null or p.is_out_of_fight() or (p.is_hidden() and not enemy.data.boss):
 			continue
 		var d := p.global_position.distance_to(enemy.global_position)
 		if d <= best_d:

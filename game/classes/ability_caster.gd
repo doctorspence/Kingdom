@@ -151,7 +151,7 @@ func on_blocked() -> void:
 		_set_resource(resource + RESOLVE_PER_BLOCK)
 
 
-## You killed something: what the path skills give for it.
+## You killed something (the host says so: Player.killed_one): what the path skills give for it.
 func on_kill() -> void:
 	var share := stats().mod_add("kill_heal")
 	if share > 0.0 and not player.is_dead():
@@ -462,10 +462,9 @@ func _strike(e: Node3D, damage: float, poise: float, status: Effects.Status, sta
 	_send(e, hit)
 
 
-## A finished hit on its way to an enemy; a kill counts for the path skills.
+## A finished hit on its way to an enemy.
 func _send(e: Node3D, hit: HitInfo) -> void:
-	if e.call(&"receive_hit", hit) == HitInfo.Result.KILLED:
-		on_kill()
+	e.call(&"receive_hit", hit)
 
 
 func _taunt(e: Node3D, duration: float) -> void:
@@ -660,6 +659,7 @@ func _throw_knives(a: AbilityData) -> void:
 	var from := p.global_position + Vector3.UP * 1.3
 	var ahead := p.model.forward()
 	var space := p.get_world_3d().direct_space_state
+	var sure := p.effects.any("guaranteed_crit")  # thrown out of Vanish: every knife is a critical
 	for e in _enemies_near(p.global_position, a.ability_range):
 		var to := e.global_position - p.global_position
 		to.y = 0.0
@@ -668,8 +668,16 @@ func _throw_knives(a: AbilityData) -> void:
 		var q := PhysicsRayQueryParameters3D.create(from, e.global_position + Vector3.UP * 1.2, 1)
 		if space.intersect_ray(q):
 			continue
-		_strike(e, p.weapon_damage() * a.power * stats().mod_mult("fan_of_knives_damage_mult"), 8.0,
-				a.status, a.status_amount, 1.0, true)
+		var hit := p.make_hit(p.weapon_damage() * a.power * stats().mod_mult("fan_of_knives_damage_mult"), 8.0)
+		hit.status = a.status
+		hit.status_amount = a.status_amount
+		p.add_skill_status(hit)
+		var sneak := p.is_sneak_target(e)
+		if sure and not sneak and not hit.is_crit:  # (a sneak attack has its own, bigger bonus)
+			hit.is_crit = true
+			hit.damage *= p.weapon.crit_multiplier + stats().mod_add("crit_damage_add")
+		hit.damage *= p.position_bonus(e, hit, sneak)
+		_send(e, hit)
 	p.reveal()
 	_show_knives(from, ahead, a.ability_range, a.radius)
 	_net_knives.rpc(from, ahead, a.ability_range, a.radius)

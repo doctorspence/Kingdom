@@ -74,14 +74,28 @@ func _did(what: String) -> void:
 			_res("snare_holds_host_enemy", enemy.effects.move_mult() < 0.1, "speed x%.2f" % enemy.effects.move_mult())
 		"war_cry":
 			_res("war_cry_on_host_enemy", enemy.effects.has_mod(&"war_cry"), "")
+			var lost := []
+			for shaken in [true, false]:
+				if not shaken:
+					enemy.effects.remove_mod(&"war_cry")
+				enemy.global_position = f.global_position + Vector3(0, 0, -1.2)
+				var had := f.health
+				enemy.arrow_hit_player(f, 0, enemy.global_position)
+				await _seconds(1.5)
+				lost.append(had - f.health)
+			_res("war_cry_protects_the_joiner", lost[1] > 0.0 and absf(lost[0] / lost[1] - 0.85) < 0.04, "lost %.1f shaken, %.1f not" % lost)
+		"killed":
+			# Blood Price, first rank: 1.5% of about 180 health, paid once.
+			_res("joiner_paid_for_the_kill", enemy.state == Enemy.State.DEAD and f.health > 42.0 and f.health < 43.5, "enemy %s, health 40 -> %.1f" % [Enemy.State.keys()[enemy.state], f.health])
 		"done":
 			_quit.rpc()
 			await _seconds(0.3)
 			get_tree().quit(0)
 			return
 	_reset()
+	if what == "war_cry":
+		enemy.health = 1.0  # the next blow kills
 	_go.rpc()
-
 
 
 func _reset() -> void:
@@ -129,6 +143,19 @@ func _go() -> void:
 			await _use(4)
 			_did.rpc_id(1, "war_cry")
 		6:
+			me.health = 40.0
+			me.global_position = SPOT + Vector3(0, 0.05, 1.8)
+			me.model.face_instantly(Vector3.FORWARD)
+			await _seconds(0.3)
+			for down in [true, false]:
+				var ev := InputEventAction.new()
+				ev.action = &"light_attack"
+				ev.pressed = down
+				Input.parse_input_event(ev)
+				await get_tree().physics_frame
+			await _seconds(1.0)
+			_did.rpc_id(1, "killed")
+		7:
 			_did.rpc_id(1, "done")
 
 

@@ -197,6 +197,7 @@ var rival: Enemy:
 			_net_rival_armed.rpc(v != null)
 var _rival_armed := false  # clients: the host says it is in a rival fight (weapon out)
 var _hurt_by := {}  # network ids of players who have damaged it since it last reset
+var _last_hitter: Player  # the player whose blow it took last: the kill is theirs (Player.killed_one)
 var _rival_blow := false  # the last blow it took came from a rival, not a player
 var _alarm_time := -1.0  # noticed a player: seconds left to get ready (< 0 = not alarmed)
 var _alarm_horn := true  # when ready, a caller may still blow its horn
@@ -352,6 +353,7 @@ func _reset() -> void:
 	target = null
 	rival = null
 	_hurt_by.clear()
+	_last_hitter = null
 	_rival_blow = false
 	effects.clear_all()
 	threat.clear()
@@ -753,6 +755,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	# Arcane Surge: extra on a Hexed enemy (Hex only exists here on the host).
 	if hit.hexed_bonus > 0.0 and effects.has_mod(&"hex"):
 		damage *= 1.0 + hit.hexed_bonus
+	if hit.bleeding_mult != 1.0 and is_bleeding():
+		damage *= hit.bleeding_mult
 	health = maxf(0.0, health - damage)
 	_show_number(damage, hit.is_crit)
 	_net_number.rpc(damage, hit.is_crit)
@@ -762,6 +766,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.attacker is Player and damage > 0.0:
 		_hurt_by[hit.attacker.get_multiplayer_authority()] = true
 	if hit.attacker is Player:
+		_last_hitter = hit.attacker
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
 		if hit.attacker == target:
@@ -774,6 +779,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
 		_apply_status(hit.status, hit.status_amount)
+	if health > 0.0:
+		_apply_status(hit.skill_status, hit.skill_status_amount)
 	if health <= 0.0:
 		_die()
 		_take_limb(hit)
@@ -2070,7 +2077,7 @@ func _state_attack(delta: float) -> void:
 				if p.is_multiplayer_authority():
 					_on_hit_result(p.receive_hit(make_hit(index)))
 				else:
-					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position)
+					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position, effects.product("damage_dealt"))
 				if state != State.ATTACK:
 					return
 	if _attack.done():
@@ -2139,7 +2146,7 @@ func arrow_hit_player(p: Player, index: int, origin: Vector3) -> void:
 		hit.origin = origin
 		p.receive_hit(hit)
 	else:
-		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin)
+		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin, effects.product("damage_dealt"))
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -2193,6 +2200,8 @@ func _die() -> void:
 	model.play_death()
 	_bleed_out()
 	died.emit()
+	if not _rival_blow and is_instance_valid(_last_hitter):
+		_last_hitter.killed_one()
 	if data.boss:
 		_set_engaged(false)
 		Net.system_message("%s has fallen." % data.display_name)
@@ -2320,6 +2329,7 @@ func _can_see_cached(p: Node3D) -> bool:
 ## or stand looking at the spot, unsure (so a blow from the dark is a sneak attack).
 func _lose_sight(p: Player) -> void:
 	threat.erase(p.get_multiplayer_authority())
+	_dodge_left = 0.0  # a roll it was in the middle of ends here, or it would stay untouchable
 	_taunt_time = 0.0
 	_unseen = 0.0
 	target = _find_player()

@@ -2438,11 +2438,6 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		if amount > 0.0 and (hit.status == Effects.Status.NONE or hit.status == kind[1]):
 			hit.status = kind[1]
 			hit.status_amount += amount
-	for grown in [["bleed_per_hit", Effects.Status.BLEED], ["poison_per_hit", Effects.Status.POISON]]:
-		var more := stats.mod_add(grown[0])
-		if more > 0.0 and (hit.status == Effects.Status.NONE or hit.status == grown[1]):
-			hit.status = grown[1]
-			hit.status_amount += more
 	hit.attack = a
 	hit.is_riposte = _is_riposte
 	# Where on the body it lands (for blood, and what a killing blow takes off).
@@ -2467,8 +2462,11 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		dmg *= weapon.crit_multiplier + stats.mod_add("crit_damage_add")
 	dmg *= position_bonus(target, hit, sneak)
 	dmg *= _skill_damage(target, a)
-	# Headsman passive: extra damage to bleeding targets.
-	if target.has_method("is_bleeding") and target.call(&"is_bleeding"):
+	# Headsman passive: extra damage to bleeding targets. (A friend's machine doesn't know who
+	# bleeds, so it sends the bonus along and the host decides.)
+	if not multiplayer.is_server():
+		hit.bleeding_mult = stats.mod_mult("bleeding_target_damage_mult")
+	elif target.has_method("is_bleeding") and target.call(&"is_bleeding"):
 		dmg *= stats.mod_mult("bleeding_target_damage_mult")
 	if target.has_method("armor"):
 		dmg *= 1.0 - HitInfo.armor_reduction(float(target.call(&"armor")) * (1.0 - minf(weapon.armor_pierce + stats.mod_add("armor_pierce_add"), 0.9)), level())
@@ -2482,6 +2480,7 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	var from_ability := _ability_of(a)
 	if from_ability:
 		caster.modify_strike_hit(from_ability, hit, target)
+	add_skill_status(hit)
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
 	if result == HitInfo.Result.HIT or result == HitInfo.Result.KILLED:
 		freeze(hit.hit_stop)
@@ -2489,11 +2488,39 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		caster.on_hit_landed(hit, weapon.is_heavy(a))
 		if from_ability:
 			caster.on_strike_hit(from_ability)
-		if result == HitInfo.Result.KILLED:
-			caster.on_kill()
 		var steal := effects.total("lifesteal")
 		if steal > 0.0:
 			_receive_heal(hit.damage * steal, player_name)
+
+
+## Bleed or poison that a path skill adds to every blow (Savage Edge, Barbed Heads, Envenom),
+## on top of whatever the weapon or the ability already does.
+func add_skill_status(hit: HitInfo) -> void:
+	for grown in [["bleed_per_hit", Effects.Status.BLEED], ["poison_per_hit", Effects.Status.POISON]]:
+		var amount := stats.mod_add(grown[0])
+		if amount <= 0.0:
+			continue
+		if hit.status == Effects.Status.NONE or hit.status == grown[1]:
+			hit.status = grown[1]
+			hit.status_amount += amount
+		else:
+			hit.skill_status = grown[1]
+			hit.skill_status_amount = amount
+
+
+## Host: an enemy died by this player's hand (a blow, or the bleed or poison it left).
+## Only the host knows that for certain, so it tells the killer's own machine.
+func killed_one() -> void:
+	if is_multiplayer_authority():
+		caster.on_kill()
+	else:
+		_net_killed_one.rpc_id(get_multiplayer_authority())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_killed_one() -> void:
+	if multiplayer.get_remote_sender_id() == 1 and is_multiplayer_authority():
+		caster.on_kill()
 
 
 ## The ability this swing or shot belongs to, or null. (An ability's arrow can land
@@ -2939,13 +2966,14 @@ func _on_revived(reviver_name: String) -> void:
 ## The host says an enemy's blow reached this player. This player's own game
 ## decides what really happened (rolled through it? blocked? parried?).
 @rpc("any_peer", "call_remote", "reliable")
-func _net_enemy_hit(enemy_path: NodePath, attack_index: int, origin: Vector3) -> void:
+func _net_enemy_hit(enemy_path: NodePath, attack_index: int, origin: Vector3, dealt := 1.0) -> void:
 	if multiplayer.get_remote_sender_id() != 1 or not is_multiplayer_authority():
 		return
 	var enemy := get_node_or_null(enemy_path) as Enemy
 	if enemy == null:
 		return
 	var hit := enemy.make_hit(attack_index)
+	hit.damage *= dealt  # War Cry and Hex are only known on the host
 	hit.origin = origin
 	# Favor the dodger: if on our screen we're already out of reach, it missed.
 	var result := HitInfo.Result.DODGED
