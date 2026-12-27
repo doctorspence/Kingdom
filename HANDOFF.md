@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
+  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
+  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
+  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
+  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
 - **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
   pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
   (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate

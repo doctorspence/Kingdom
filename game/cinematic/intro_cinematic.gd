@@ -594,6 +594,7 @@ func _tune_look() -> void:
 
 
 func _put_game_back() -> void:
+	GroundFog.share = 1.0
 	_release_zones()
 	# intro_look.gd fades the rain out near the lens; make sure that is off if the cinematic ended early.
 	var dn_rain := get_tree().get_first_node_in_group(&"day_night")

@@ -102,6 +102,7 @@ static func tune(cin: Node, dn: DayNight, env: Environment, shot: String, out: f
 	var mist := lerpf(1.0, g.get("mist", Route.MIST_MULT), o)
 	for m in mists:
 		m.density *= mist
+	GroundFog.share = mist
 
 	_tune_rain(dn, o)
 
