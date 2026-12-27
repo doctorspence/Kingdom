@@ -20,12 +20,12 @@ func _ready() -> void:
 	_shaft = get_meta("shaft", null) as StandardMaterial3D
 	_glass = get_meta("glass", null) as StandardMaterial3D
 	if _shaft:
-		_shaft_a = _shaft.albedo_color.a
+		_shaft_a = (BakeScene.own_value(_shaft, &"albedo_color") as Color).a
 	if _glass:
-		_glass_e = _glass.emission_energy_multiplier
+		_glass_e = BakeScene.own_value(_glass, &"emission_energy_multiplier")
 	_stained = get_meta("stained", [])
 	for m in _stained:
-		_stained_e.append((m as StandardMaterial3D).emission_energy_multiplier)
+		_stained_e.append(BakeScene.own_value(m, &"emission_energy_multiplier"))
 	_outside = get_meta("outside", [])
 	_inside = get_meta("inside", [])
 	_t = 1.0

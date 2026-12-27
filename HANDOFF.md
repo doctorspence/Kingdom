@@ -12,6 +12,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
+  pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
+  (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate
+  doors. A castle changed since it was last saved is rebuilt there, not as you walk up. Worst frame 1.8 s before, 0.12-0.15 s now (busy PC):
+  `tests/castle_stream_check.gd` (windowed). The 1.8 s was mostly a bug: `BakeCache.key` gave no key when a non-script file
+  (`assets/castle/hall/tiles.tres`) was listed, so the furnishings were rebuilt on every visit; any file can be listed now. Materials in kept
+  pieces are shared: a script that changes one takes its start value from `BakeScene.own_value`. **Open:** an exported (friends') build keeps no
+  saved copies, so its host still builds Highcrown while walking up.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
   The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's

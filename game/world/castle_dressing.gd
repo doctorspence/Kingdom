@@ -54,6 +54,9 @@ var _skipped := 0
 var _glass_mats := {}
 var _batches := {}
 var _body: StaticBody3D
+## Set by the open world before this node is added: its saved pieces are then left for stream_steps, a few a frame.
+var streamed := false
+var _steps: Array[Callable] = []
 var _ug := false
 var _bs_mat: StandardMaterial3D
 var _gold_mat: StandardMaterial3D
@@ -67,19 +70,31 @@ func _ready() -> void:
 	L = layout
 	# Built before with the same layout, ground and scripts: load that (BakeScene) instead.
 	var key := scene_key()
-	var held := BakeScene.load_holder(scene_kind(), key)
-	if held:
-		add_child(held)
+	if _load_pieces(key):
 		return
 	_build()
-	if key != "":
-		var holder := Node3D.new()
-		holder.name = "BakedDressing"
-		for c in get_children():
-			remove_child(c)
-			holder.add_child(c)
-		BakeScene.save(holder, scene_kind(), key)
-		add_child(holder)
+	if BakeScene.save_pieces(self, scene_kind(), key):
+		_load_pieces(key)
+
+
+func _load_pieces(key: String) -> bool:
+	var saved := BakeScene.read_pieces(scene_kind(), key)
+	if saved == null:
+		return false
+	for piece: PackedScene in saved.get_meta(&"pieces"):
+		_steps.append(BakeScene.add_piece.bind(piece, self))
+	_steps.append((func() -> void: works.match_underground(self)))
+	if not streamed:
+		for step in stream_steps():
+			step.call()
+	return true
+
+
+## What is left to do to put these up (each a few milliseconds), when `streamed`.
+func stream_steps() -> Array[Callable]:
+	var out := _steps
+	_steps = []
+	return out
 
 
 ## The saved copy (BakeScene): its kind and key (the streamer, levels/realm/realm.gd, asks too).

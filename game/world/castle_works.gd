@@ -74,6 +74,9 @@ const UG_GROUP := &"highcrown_underground"
 ## The camera counts as "near a stairwell" within this distance (m) of an open well.
 const WELL_SHOW := 90.0
 var _body: StaticBody3D
+## Set by the open world before this node is added: its saved pieces are then left for stream_steps, a few a frame.
+var streamed := false
+var _steps: Array[Callable] = []
 var _unseen := false
 var _indoor: Array = []
 ## Where a stair arrives beside a wall walk: [wall index, t from, t to, side (+1/-1)].
@@ -97,18 +100,18 @@ func _ready() -> void:
 	L = layout
 	_find_openings()
 	_find_wells()
-	# Built before with the same layout, ground and scripts: load that (BakeCache), not 13 s of building.
+	# Built before with the same layout, ground and scripts: load that (BakeScene), not 13 s of building.
 	var ck := _bake_key()
 	if ck != "" and _load_baked(ck):
-		_finish()
 		return
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
 	_build()
-	if ck != "":
-		_save_baked(ck)
-	_finish()
+	if ck != "" and BakeScene.save_pieces(self, scene_kind(), ck, {&"indoor": _indoor.duplicate(true), &"keep_fixtures": keep_fixtures.duplicate(true)}):
+		_load_baked(ck)
+	else:
+		_finish()
 
 
 func _build() -> void:
@@ -171,7 +174,18 @@ func _finish() -> void:
 			l.distance_fade_begin = 38.0
 			l.distance_fade_length = 12.0
 			l.shadow_enabled = false
+	_ug_nodes.clear()
+	for n in find_children("*", "MeshInstance3D", true, false):
+		if n.is_in_group(UG_GROUP):
+			_ug_nodes.append(n)
 	set_process(not _ug_nodes.is_empty())
+
+
+## Underground pieces that arrived after the castle (CastleDressing): shown or hidden as the castle's own are now.
+func match_underground(from: Node) -> void:
+	for n in get_tree().get_nodes_in_group(UG_GROUP):
+		if from.is_ancestor_of(n):
+			(n as Node3D).visible = _ug_shown
 
 
 ## Underground meshes are drawn only while the camera is below the ground, or within
@@ -231,30 +245,26 @@ func scene_key() -> String:
 
 
 func _load_baked(ck: String) -> bool:
-	var holder := BakeScene.load_holder(scene_kind(), ck)
-	if holder == null:
+	var saved := BakeScene.read_pieces(scene_kind(), ck)
+	if saved == null:
 		return false
-	_indoor = holder.get_meta(&"indoor", [])
-	keep_fixtures = holder.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
-	# Added in one go (about 0.1 s); moving its 700 nodes over one by one took seconds.
-	add_child(holder)
-	_body = holder.get_node_or_null(^"Collision") as StaticBody3D
-	for n in find_children("*", "MeshInstance3D", true, false):
-		if n.is_in_group(UG_GROUP):
-			_ug_nodes.append(n)
+	_indoor = (saved.get_meta(&"indoor", []) as Array).duplicate(true)   # _finish moves them into the world
+	keep_fixtures = saved.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
+	set_process(false)   # until _finish
+	for piece: PackedScene in saved.get_meta(&"pieces"):
+		_steps.append(BakeScene.add_piece.bind(piece, self))
+	_steps.append(_finish)
+	if not streamed:
+		for step in stream_steps():
+			step.call()
 	return true
 
 
-func _save_baked(ck: String) -> void:
-	var holder := Node3D.new()
-	holder.name = "BakedCastle"
-	holder.set_meta(&"indoor", _indoor.duplicate(true))
-	holder.set_meta(&"keep_fixtures", keep_fixtures.duplicate(true))
-	for c in get_children():
-		remove_child(c)
-		holder.add_child(c)
-	BakeScene.save(holder, scene_kind(), ck)
-	add_child(holder)  # the fortress stays inside it, as it does when loaded from the copy
+## What is left to do to put the castle up (each a few milliseconds), when `streamed`.
+func stream_steps() -> Array[Callable]:
+	var out := _steps
+	_steps = []
+	return out
 
 
 func _exit_tree() -> void:
