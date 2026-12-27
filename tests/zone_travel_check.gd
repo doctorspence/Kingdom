@@ -56,9 +56,14 @@ func _run() -> void:
 		while not realm.call(&"is_loaded", z[0]) and t < 60.0:
 			await _secs(0.1)
 			t += 0.1
-		await _secs(1.0)
 		var root: Node = realm.get(&"zones").get(z[0])
-		var mine := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return root != null and root.is_ancestor_of(e))
+		var mine := []
+		# They come one spawn point a frame, so a busy PC needs longer.
+		for i in 40:
+			await _secs(0.5)
+			mine = get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return root != null and root.is_ancestor_of(e))
+			if mine.size() >= z[1]:
+				break
 		_ok(mine.size() >= z[1], "%s loads, and its enemies are there (%d)" % [z[0], mine.size()])
 		for e in mine:
 			kinds[String(e.get(&"data").display_name)] = true
