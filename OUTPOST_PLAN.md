@@ -76,3 +76,6 @@ A small permanent medieval settlement at the north end of the Tithelands, the la
 4. **Models:** keep building in code, or will you make some GLBs (saddles, anvil, hanging meat and pottery are good image-to-3D candidates)?
 5. ~~**Hand-painted everywhere?**~~ Yes, decided 2026-11-28 (DESIGN.md 12.1).
 6. **The rest of the brief:** the paste stopped partway through section 9 (file organization). Anything after it is missing.
+
+## The north gate rebuilt (2026-12-27)
+The two gate towers have a rubble footing, boarded walls with arrow slits, braces, a breastwork and a hipped shingle roof with a pennant; the covered walk between them has beams, planks, shields and its own roof; two lanterns hang lit under it. Look only: the opening and the solid boxes are unchanged. Code: `_gate_tower` and `_gate_walk` in `game/world/outpost.gd`.

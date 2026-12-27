@@ -12,6 +12,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
+  `claude/siege-approach`, not merged):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
+  watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
+  timber gatehouse. Routes and enemy packs are unchanged; the new tents, watchtowers, notice boards, benches and hearths are solid too, plank bridges cross the trenches at x ±44 and ±60, and a striped pole closes the left half of the road at z 164 (the right half is open). How it is built:
+  `HIGHCROWN_FORTRESS_PLAN.md`, last section. PASS: `fortress_walk_check`, `highcrown_routes`, `highcrown_outside_loop_check`, `highcrown_map_check`, `realm_check`, `outpost_check`. FAIL: `outpost_breach_check` (3), `zone_travel_check` (1), `yards_chase_check` (9 stuck); all three fail the same way on the version before this work, and `claude/four-checks-fix` has fixes for them. `zone_check` fails only its 15 s load limit: 18.7 s both before and after, side by side on a busy PC; not timed on a quiet one. Speed, old and new by turns on a busy PC, second round: siege_lines 69 -> 76 FPS, gate_approach 57 -> 59 FPS (graphics card 3.3 -> 5.0 and 5.6 -> 4.9 ms a frame). No camp guard starts inside a solid object (22 checked). 🧪 Not playtested by hand.
+- **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
+  and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Not posted; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
+  `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
   The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's
