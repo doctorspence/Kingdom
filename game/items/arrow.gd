@@ -11,6 +11,8 @@ var charge := 0.0
 var direction := Vector3.FORWARD
 var speed := 40.0
 var max_range := 40.0
+## A thrown knife instead of an arrow (Fan of Knives; just for show).
+var knife := false
 
 var _velocity := Vector3.ZERO
 var _travelled := 0.0
@@ -21,9 +23,10 @@ func _ready() -> void:
 	_velocity = direction.normalized() * speed
 	var shaft := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(0.02, 0.02, 0.75)
+	box.size = Vector3(0.012, 0.035, 0.24) if knife else Vector3(0.02, 0.02, 0.75)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.35, 0.25, 0.15)
+	mat.albedo_color = Color(0.62, 0.63, 0.65) if knife else Color(0.35, 0.25, 0.15)
+	mat.metallic = 0.5 if knife else 0.0
 	box.material = mat
 	shaft.mesh = box
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

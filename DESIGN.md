@@ -359,6 +359,7 @@ Three fixed classes at launch. **Names and kits are my suggestions; rename freel
 **Talent examples:** *Clean Cut* (a Behead under 30% health refunds 2 notches), *Butcher's Bill* (Cleave causes bleed), *Grim Tally* (max 6 notches).
 
 ### 6.4 Leveling & talents
+- **Skill trees (2026-12-27):** the Martial's four paths (Knight, Warrior, Ranger, Assassin) each have a skill tree: 1 skill point per level from 10, several ranks per skill, abilities learned with points. Rules and tables: `CLASS_PLAN.md`, "The Martial paths".
 - **XP from kills only.** Everyone in the party within ~50 m gets full XP.
 - **Level cap 30, about 30 hours to max** *(start: the XP curve is tuned with playtests)*. Each level raises health, stamina and your class's base stats.
 - **Talents**: 1 point every 3 levels (10 total). Each class has a small tree of ~12 talents in 3 rows; row 2 opens at 3 points spent, row 3 at 6. Free respec at shrines for now.

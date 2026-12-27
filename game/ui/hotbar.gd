@@ -49,8 +49,8 @@ func _draw() -> void:
 		icon_r.position.y += 3
 		var has_icon := AbilityIcons.draw(self, a, icon_r, Color.WHITE if unlocked else Color(0.6, 0.6, 0.6, 0.25))
 		if not unlocked or not has_icon:
-			var initials := a.display_name.substr(0, 2) if unlocked else "Lv%d" % a.unlock_level
-			draw_string(font, r.position + Vector2(6, 38), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
+			var initials := a.display_name.substr(0, 2) if unlocked else ("Lv%d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn")
+			draw_string(font, r.position + Vector2(6, 38), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if initials != "Learn" else 18,
 					Color(1, 1, 1, 0.9) if unlocked else Color(0.6, 0.6, 0.6))
 		# Cooldown sweep (darkens from the top) and seconds left.
 		var cd := player.caster.cooldown_left(a)

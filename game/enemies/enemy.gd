@@ -559,7 +559,7 @@ func _update_target(delta: float) -> void:
 	var best_threat := 0.0
 	for n in get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
-		if p == null or p.is_out_of_fight():
+		if p == null or p.is_out_of_fight() or (p.is_hidden() and not data.boss):
 			continue
 		var t: float = threat.get(p.get_multiplayer_authority(), 0.0)
 		if t > best_threat:
@@ -1294,6 +1294,8 @@ func _sense(delta: float) -> Player:
 
 ## How fast this player fills the meter right now, per second (0 = not sensed).
 func _fill_rate(p: Player) -> float:
+	if p.is_hidden():
+		return 0.0
 	var to := p.global_position - global_position
 	var d := to.length()
 	var flat := Vector3(to.x, 0, to.z)
@@ -1494,6 +1496,9 @@ func _enrage() -> void:
 
 
 func _state_chase(delta: float) -> void:
+	if target and is_instance_valid(target) and target.is_hidden() and not data.boss:
+		_lose_sight(target)
+		return
 	if target == null or not is_instance_valid(target) or target.is_out_of_fight():
 		# Switch to another player if one is close, otherwise go home.
 		target = _find_player()
@@ -2272,6 +2277,8 @@ func _find_player() -> Player:
 		var p := n as Player
 		if p == null or p.is_out_of_fight():
 			continue
+		if p.is_hidden() and not data.boss:
+			continue
 		if data.boss and not _in_arena(p):
 			continue  # a boss waits for you to step into his arena
 		var to := p.global_position - global_position
@@ -2307,6 +2314,25 @@ func _can_see_cached(p: Node3D) -> bool:
 	var clear := _can_see(p)
 	_los[id] = [now, clear]
 	return clear
+
+
+## The one it was fighting vanished in front of it: turn on someone else it can see,
+## or stand looking at the spot, unsure (so a blow from the dark is a sneak attack).
+func _lose_sight(p: Player) -> void:
+	threat.erase(p.get_multiplayer_authority())
+	_taunt_time = 0.0
+	_unseen = 0.0
+	target = _find_player()
+	if target:
+		return
+	# The meters stood still during the fight: an old notice of a friend who has long
+	# since walked off must not send it after them.
+	_awareness.clear()
+	_quiet.clear()
+	_last_noticed = p.global_position
+	_awareness[p.get_multiplayer_authority()] = 0.9
+	_quiet[p.get_multiplayer_authority()] = 0.0
+	_become_suspicious()
 
 
 ## Chasing: true once it has gone LOSE_TRACK_TIME without seeing its target (who is

@@ -286,6 +286,13 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			mi.mesh = torus
 			color = Color(0.85, 0.82, 0.75)
 			where += Vector3.UP * 0.8
+		&"smoke":
+			var puff := SphereMesh.new()
+			puff.radius = radius
+			puff.height = radius * 1.6
+			mi.mesh = puff
+			color = Color(0.16, 0.16, 0.17)
+			where += Vector3.UP * 0.9
 		&"beacon_column":
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = radius
@@ -302,7 +309,7 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			mi.mesh = sphere
 			color = Color(1.0, 0.65, 0.3) if kind == &"ember_burst" else Color(1.0, 1.0, 0.95)
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.5)
-	mat.emission_enabled = true
+	mat.emission_enabled = kind != &"smoke"
 	mat.emission = color
 	mat.emission_energy_multiplier = 4.0
 	mi.material_override = mat
@@ -311,7 +318,7 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 	mi.scale = start_scale
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = 8.0 if kind == &"flare" else 3.0
+	light.light_energy = 8.0 if kind == &"flare" else (0.0 if kind == &"smoke" else 3.0)
 	light.omni_range = radius + 4.0
 	mi.add_child(light)
 	var tween := mi.create_tween()

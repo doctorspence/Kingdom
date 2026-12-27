@@ -124,6 +124,8 @@ func _ready() -> void:
 	_hotbar.player = player
 	_talents.player = player
 	_resource_bar.fill_color = player.stats.class_data.resource_color
+	if player.stats.skill_points_free() > 0:
+		show_banner("%d skill points to spend: press %s" % [player.stats.skill_points_free(), Prefs.binding_text(&"talents")])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -332,7 +334,9 @@ func _on_leveled_up(new_level: int) -> void:
 	var text := "Level %d" % new_level
 	for a in player.stats.abilities():
 		if a.unlock_level == new_level:
-			text += "\nNew ability: %s" % a.display_name
+			text += ("\nYou can now learn %s" if player.stats.skill_for(a) else "\nNew ability: %s") % a.display_name
+	if player.stats.skill_points_total() > 0:
+		text += "\nSkill point! Press %s" % Prefs.binding_text(&"talents")
 	if new_level % CharacterStats.PROGRESSION.levels_per_talent_point == 0:
 		text += "\nTalent point! Press T"
 	if new_level == Subclasses.CHOOSE_LEVEL and player.stats.subclass == null:
@@ -1004,7 +1008,7 @@ func _build() -> void:
 	bars.add_child(_status_icons)
 
 	_talents = TalentPanel.new()
-	_place(_talents, Control.PRESET_CENTER, Rect2(-400, -260, 800, 520))
+	_place(_talents, Control.PRESET_CENTER, Rect2(-770, -425, 1540, 880))
 	root.add_child(_talents)
 
 	_camp_panel = CampPanel.new()
@@ -1020,9 +1024,14 @@ func _build() -> void:
 	root.add_child(_settings_panel)
 
 	_subclass_panel = SubclassPanel.new()
-	_place(_subclass_panel, Control.PRESET_CENTER, Rect2(-600, -340, 1200, 680))
+	_place(_subclass_panel, Control.PRESET_CENTER, Rect2(-760, -360, 1520, 720))
 	_subclass_panel.chosen.connect(func(_id: StringName) -> void:
-		show_banner("You follow the path of the %s\nNew abilities are on your hotbar" % player.stats.subclass.display_name))
+		var s := player.stats
+		if s.skill_points_free() > 0:
+			show_banner("You follow the path of the %s\n%d skill point%s to spend: press %s" % [s.subclass.display_name,
+					s.skill_points_free(), "" if s.skill_points_free() == 1 else "s", Prefs.binding_text(&"talents")])
+		else:
+			show_banner("You follow the path of the %s\nNew abilities are on your hotbar" % s.subclass.display_name))
 	root.add_child(_subclass_panel)
 
 	# The panels that open as book pages share the book's gold-and-serif look.

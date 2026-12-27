@@ -1,0 +1,168 @@
+extends Node
+## The Martial paths over the network: a host and one joining player ("a") who uses the
+## abilities on the host's enemy. Run both on this PC, the host first:
+##   ... --script res://tests/run.gd -- net_paths_check host
+##   ... --script res://tests/run.gd -- net_paths_check a
+## Each machine prints "RESULT <role> <name>=PASS|FAIL ..." lines.
+
+const SPOT := Vector3(30, 0, -30)  # open ground, away from the arena's walls
+
+var role := "host"
+var me: Player
+var enemy: Enemy
+var step := 0
+
+
+func _init() -> void:
+	name = "NetPathsCheck"
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	role = args[1] if args.size() > 1 else "host"
+	Net.player_name = "Host" if role == "host" else "Alda"
+	if role == "host":
+		Net.host_game()
+	else:
+		Net.join_game("127.0.0.1")
+	get_tree().create_timer(60.0).timeout.connect(func() -> void:
+		print("RESULT %s timeout=FAIL" % role)
+		get_tree().quit(3))
+	while get_tree().get_nodes_in_group(&"player").size() < 2:
+		await get_tree().physics_frame
+	me = get_tree().get_first_node_in_group(&"local_player") as Player
+	enemy = get_tree().current_scene.get_node("Enemies/Marauder") as Enemy
+	if role == "host":
+		(get_tree().current_scene.get_node("Enemies/Marauder2") as Node3D).global_position = Vector3(-60, 0, -60)
+		enemy.data = enemy.data.duplicate()
+		enemy.data.guard_after_hits = 0
+		enemy.data.reflex_block_chance = 0.0
+		enemy.data.dodge_roll_chance = 0.0
+		await _seconds(2.0)
+		_reset()
+		print("host stands %.0f m from the enemy" % me.global_position.distance_to(enemy.global_position))
+		_go.rpc()
+
+
+## The joiner says it has just done something; the host looks at its enemy.
+@rpc("any_peer", "call_remote", "reliable")
+func _did(what: String) -> void:
+	await _seconds(0.5)
+	var f := _friend()
+	match what:
+		"ready":
+			_res("friend_path_seen", f.stats.subclass != null and f.stats.subclass.id == &"subclass_rogue", f.net_subclass)
+		"vanish":
+			_res("vanish_reaches_host_enemy", f.is_hidden() and enemy.target != f and enemy.state != Enemy.State.CHASE,
+					"hidden %s, enemy %s, after %s" % [f.is_hidden(), Enemy.State.keys()[enemy.state], enemy.target.player_name if enemy.target else "nobody"])
+			# with a friend in plain sight, it turns on the friend instead
+			enemy.global_position = SPOT
+			me.global_position = SPOT + Vector3(0, 0.05, 6.0)
+			enemy.model.face_instantly(Vector3.BACK)
+			enemy.target = f
+			enemy._set_state(Enemy.State.CHASE)
+			await _seconds(0.5)
+			_res("it_turns_on_the_visible_friend", f.is_hidden() and enemy.target == me,
+					"hidden %s, after %s" % [f.is_hidden(), enemy.target.player_name if enemy.target else "nobody"])
+		"knives":
+			_res("knives_hurt_and_poison", enemy.health < enemy.max_health and enemy.effects.buildup[Effects.Status.POISON] > 30.0 and not f.is_hidden(),
+					"health %.0f / %.0f, hidden %s" % [enemy.health, enemy.max_health, f.is_hidden()])
+		"snare_laid":
+			_res("host_sees_the_snare", is_instance_valid(f.caster._snare), "")
+			enemy.global_position = f.caster._snare.global_position
+			await _seconds(0.7)
+			_res("snare_holds_host_enemy", enemy.effects.move_mult() < 0.1, "speed x%.2f" % enemy.effects.move_mult())
+		"war_cry":
+			_res("war_cry_on_host_enemy", enemy.effects.has_mod(&"war_cry"), "")
+		"done":
+			_quit.rpc()
+			await _seconds(0.3)
+			get_tree().quit(0)
+			return
+	_reset()
+	_go.rpc()
+
+
+
+func _reset() -> void:
+	me.global_position = Vector3(-60, 0.05, 60)  # the host keeps well out of it
+	enemy.effects.clear_all()
+	enemy.health = enemy.max_health
+	enemy.global_position = SPOT
+	enemy._spawn.origin = SPOT
+	enemy.velocity = Vector3.ZERO
+	enemy._set_state(Enemy.State.CHASE)
+	enemy.target = _friend()
+	enemy._cooldown = 999.0
+	enemy._awareness[1] = 1.0  # it noticed the host once, before the host walked off
+
+
+@rpc("authority", "call_remote", "reliable")
+func _quit() -> void:
+	get_tree().quit(0)
+
+
+## The joiner's turn: the next thing on the list.
+@rpc("authority", "call_remote", "reliable")
+func _go() -> void:
+	step += 1
+	match step:
+		1:
+			_become(&"subclass_rogue")
+			await _seconds(0.5)
+			_did.rpc_id(1, "ready")
+		2:
+			await _use(4)
+			_did.rpc_id(1, "vanish")
+		3:
+			await _use(5)
+			_did.rpc_id(1, "knives")
+		4:
+			_become(&"subclass_ranger")
+			me.global_position = SPOT + Vector3(0, 0.05, 6.0)
+			await _seconds(0.3)
+			me.caster.try_use(4)
+			await _seconds(1.2)
+			_did.rpc_id(1, "snare_laid")
+		5:
+			_become(&"subclass_warrior")
+			await _use(4)
+			_did.rpc_id(1, "war_cry")
+		6:
+			_did.rpc_id(1, "done")
+
+
+func _become(path: StringName) -> void:
+	me._set_class(Classes.by_id(&"class_headsman"))
+	me.clear_subclass()
+	me.set_level(25)
+	me.choose_subclass(path)
+	for n in me.stats.subclass.skills:
+		me.stats.skills[n.id] = 1
+	me.caster.refill()
+
+
+func _use(slot: int) -> void:
+	me.global_position = SPOT + Vector3(0, 0.05, 3.0)
+	me.model.face_instantly(Vector3.FORWARD)
+	me.camera_rig.yaw = 0.0
+	me.reset_physics_interpolation()
+	await _seconds(0.4)
+	print("used slot %d: %s" % [slot, me.caster.try_use(slot)])
+	await _seconds(0.5)
+
+
+func _friend() -> Player:
+	for x in get_tree().get_nodes_in_group(&"player"):
+		if (x as Player).player_name == "Alda":
+			return x as Player
+	return null
+
+
+func _seconds(s: float) -> void:
+	for i in ceili(s * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+
+
+func _res(label: String, ok: bool, detail: String) -> void:
+	print("RESULT %s %s=%s %s" % [role, label, "PASS" if ok else "FAIL", detail])

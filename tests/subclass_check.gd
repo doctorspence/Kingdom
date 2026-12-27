@@ -1,5 +1,5 @@
 extends Node
-## Automated subclass check: the nine subclasses and three factions as data,
+## Automated subclass check: the ten subclasses and three factions as data,
 ## the level 10 rules, the hotbar, passives, saving, syncing to friends, the
 ## choice screen, and the abilities the first three paths bring.
 ##   ... --headless --script res://tests/run.gd -- subclass_check
@@ -15,13 +15,14 @@ func _ready() -> void:
 
 func _run() -> void:
 	# --- Data ----------------------------------------------------------------------------
-	_check("nine subclasses and three factions", Subclasses.ALL.size() == 9 and Subclasses.FACTIONS.size() == 3)
+	_check("ten subclasses and three factions", Subclasses.ALL.size() == 10 and Subclasses.FACTIONS.size() == 3)
 	var ids := {}
 	for s in Subclasses.ALL:
 		ids[s.id] = true
-	_check("subclass ids are unique", ids.size() == 9)
+	_check("subclass ids are unique", ids.size() == 10)
 	for c in Classes.ALL:
-		_check("%s has three subclasses" % c.display_name, Subclasses.for_class(c.id).size() == 3)
+		var want := 4 if c.id == &"class_headsman" else 3
+		_check("%s has %d subclasses" % [c.display_name, want], Subclasses.for_class(c.id).size() == want)
 	var lore_ok := true
 	var faction_ok := true
 	for s in Subclasses.ALL:
@@ -41,8 +42,8 @@ func _run() -> void:
 		elif not s.abilities.is_empty():
 			built_ok = false
 	_check("built subclasses have abilities at 10, 15, 20; unbuilt ones have none", built_ok)
-	_check("exactly Warrior, Guardian and Cleric are available", Subclasses.ALL.filter(func(s: SubclassData) -> bool: return s.available).map(func(s: SubclassData) -> StringName: return s.id) \
-			== [&"subclass_warrior", &"subclass_guardian", &"subclass_cleric"])
+	_check("exactly the four Martial paths, Guardian and Cleric are available", Subclasses.ALL.filter(func(s: SubclassData) -> bool: return s.available).map(func(s: SubclassData) -> StringName: return s.id) \
+			== [&"subclass_knight", &"subclass_warrior", &"subclass_ranger", &"subclass_rogue", &"subclass_guardian", &"subclass_cleric"])
 
 	# --- The rules (CharacterStats) -----------------------------------------------------
 	var stats := CharacterStats.new(Classes.by_id(&"class_headsman"))
@@ -51,7 +52,9 @@ func _run() -> void:
 	stats.set_level(10)
 	_check("level 10: can choose", stats.can_choose_subclass())
 	_check("another class's path is refused", stats.why_not_subclass(Subclasses.by_id(&"subclass_guardian")) == "Belongs to another class")
-	_check("an unbuilt path says 'Coming later'", stats.why_not_subclass(Subclasses.by_id(&"subclass_rogue")) == "Coming later")
+	var mystic := CharacterStats.new(Classes.by_id(&"class_lamplighter"))
+	mystic.set_level(10)
+	_check("an unbuilt path says 'Coming later'", mystic.why_not_subclass(Subclasses.by_id(&"subclass_mage")) == "Coming later")
 	_check("a Martial has 3 abilities before choosing", stats.abilities().size() == 3)
 	var heavy_before := stats.mod_mult("heavy_damage_mult")
 	_check("choosing Warrior works", stats.choose_subclass(Subclasses.by_id(&"subclass_warrior")) == "")
@@ -100,8 +103,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	var warrior_btn := panel.find_child("Choose_subclass_warrior", true, false) as Button
 	var rogue_btn := panel.find_child("Choose_subclass_rogue", true, false) as Button
-	_check("the screen shows all three paths", panel.find_children("Choose_*", "Button", true, false).size() == 3)
-	_check("Warrior can be chosen; Rogue says 'Coming later'", warrior_btn != null and not warrior_btn.disabled and rogue_btn != null and rogue_btn.disabled and rogue_btn.text == "Coming later")
+	_check("the screen shows all four paths", panel.find_children("Choose_*", "Button", true, false).size() == 4)
+	_check("Warrior and Assassin can be chosen", warrior_btn != null and not warrior_btn.disabled and rogue_btn != null and not rogue_btn.disabled)
 	warrior_btn.pressed.emit()
 	_check("choosing asks for a confirmation first", panel._confirm.visible and player.stats.subclass == null)
 	(panel._confirm.find_child("Confirm", true, false) as Button).pressed.emit()
@@ -111,6 +114,7 @@ func _run() -> void:
 	# --- The abilities --------------------------------------------------------------------
 	await _setup("class_headsman", 20)
 	player.choose_subclass(&"subclass_warrior")
+	_learn_abilities()
 	player.caster.refill()
 	var ehp := enemy.health
 	player.caster.try_use(3)  # Cleave
@@ -118,11 +122,13 @@ func _run() -> void:
 	_check("Warrior: Cleave hits (%d -> %d) and carves a notch (%d)" % [ehp, enemy.health, player.caster.resource], enemy.health < ehp and player.caster.resource >= 1.0)
 	await _setup("class_headsman", 20)
 	player.choose_subclass(&"subclass_warrior")
-	player.caster.try_use(4)  # Feint
+	_learn_abilities()
+	player.caster.try_use(4)  # War Cry
 	await _seconds(0.6)
-	_check("Warrior: Feint primes a guaranteed crit", player.effects.any("guaranteed_crit"))
+	_check("Warrior: War Cry shakes the enemy", enemy.effects.has_mod(&"war_cry"))
 	await _setup("class_headsman", 20)
 	player.choose_subclass(&"subclass_warrior")
+	_learn_abilities()
 	player.caster.try_use(5)  # Red Mist
 	await _seconds(0.7)
 	player.health = 50.0
@@ -184,6 +190,13 @@ func _run() -> void:
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## The Martial paths learn their abilities with skill points.
+func _learn_abilities() -> void:
+	for n in player.stats.subclass.skills:
+		if n.ability:
+			player.stats.raise_skill(n)
 
 
 func _setup(class_id: String, lvl: int) -> void:

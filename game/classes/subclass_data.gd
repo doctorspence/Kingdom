@@ -26,6 +26,9 @@ extends Resource
 @export_multiline var passive_description := ""
 ## Passives are modifiers too (same names as talents), always on.
 @export var passive_mods := {}
+## The skill tree (parents before children). With one, abilities are learned with
+## skill points instead of unlocking by themselves. Empty = the old way.
+@export var skills: Array[SkillData] = []
 ## What is not built yet (shown in the preview as "coming later").
 @export_multiline var planned_abilities := ""
 ## False until the abilities exist: the choice stays locked ("Coming later")

@@ -19,6 +19,9 @@ signal surge_released(from: Vector3, dir: Vector3, travel: float, width: float)
 
 const AREA_SCENE := preload("res://game/classes/area_effect.gd")
 const EMBER_SCRIPT := preload("res://game/classes/ember.gd")
+const SNARE_SCRIPT := preload("res://game/classes/snare_trap.gd")
+const STORM_SCRIPT := preload("res://game/classes/arrow_storm.gd")
+const ARROW_SCRIPT := preload("res://game/items/arrow.gd")
 const SHIELD_THROW_SCRIPT := preload("res://game/classes/shield_throw.gd")
 const SURGE_WAVE_SCRIPT := preload("res://game/classes/arcane_surge_wave.gd")
 const SURGE_CHARGE_SCRIPT := preload("res://game/classes/surge_charge.gd")
@@ -141,8 +144,26 @@ func on_hit_landed(hit: HitInfo, heavy: bool) -> void:
 
 func on_blocked() -> void:
 	_since_combat = 0.0
+	# Answer in Kind (Knight): the next blow after a block or deflect lands harder.
+	if player.effects.has_mod(&"answer_stance"):
+		_buff(player, &"answer_ready", 4.0, {"next_hit": 1.0 + player.effects.total("answer"), "label": "Answer"})
 	if kind() == ClassData.ResourceKind.RESOLVE:
 		_set_resource(resource + RESOLVE_PER_BLOCK)
+
+
+## You killed something: what the path skills give for it.
+func on_kill() -> void:
+	var share := stats().mod_add("kill_heal")
+	if share > 0.0 and not player.is_dead():
+		player.heal_from(player.max_health() * share, player.player_name)
+	var longer := stats().mod_add("rage_on_kill")
+	if longer > 0.0:
+		for id: StringName in [&"battle_fury", &"red_mist"]:
+			if player.effects.has_mod(id):
+				player.effects.mods[id]["time"] += longer
+	var sooner := stats().mod_add("vanish_on_kill")
+	if sooner > 0.0 and cooldowns.has(&"ability_vanish"):
+		cooldowns[&"ability_vanish"] -= sooner
 
 
 func on_hit_taken() -> void:
@@ -155,12 +176,15 @@ func on_hit_taken() -> void:
 
 ## Why an ability can't be used right now ("" = it can).
 func why_not(a: AbilityData) -> String:
-	if not stats().ability_unlocked(a):
-		return "Unlocks at level %d" % a.unlock_level
+	var locked := stats().ability_lock(a)
+	if locked != "":
+		return locked
 	if cooldown_left(a) > 0.0:
 		return "Not ready"
 	if a.needs_shield and player.shield == null:
 		return "Needs a shield"
+	if a.needs_bow and not player.weapon.is_bow():
+		return "Needs a bow"
 	if kind() == ClassData.ResourceKind.TALLY:
 		if a.kind == AbilityData.Kind.BEHEAD and resource < 1.0:
 			return "Needs a notch"
@@ -250,7 +274,17 @@ func modify_strike_hit(a: AbilityData, hit: HitInfo, target: Node3D) -> void:
 				if refund > 0.0:
 					_set_resource(resource + refund)
 			hit.damage *= mult
+		AbilityData.Kind.VALIANT_STRIKE:
+			hit.damage *= stats().mod_mult("valiant_strike_damage_mult")
+		AbilityData.Kind.HEARTSEEKER:
+			hit.damage *= stats().mod_mult("heartseeker_damage_mult")
+		AbilityData.Kind.THROAT_CUT:
+			hit.damage *= stats().mod_mult("throat_cut_damage_mult")
+			# From behind it is a killing cut (on top of the usual from-behind bonus).
+			if target.has_method("is_flanked_by") and bool(target.call(&"is_flanked_by", player.global_position, player.tuning.flank_angle)):
+				hit.damage *= 1.0 + a.value
 		AbilityData.Kind.CLEAVE:
+			hit.damage *= stats().mod_mult("cleave_damage_mult")
 			if stats().mod_add("cleave_bleed") > 0.0:
 				hit.status = Effects.Status.BLEED
 				hit.status_amount = stats().mod_add("cleave_bleed")
@@ -324,6 +358,29 @@ func cast_effect(a: AbilityData) -> void:
 		AbilityData.Kind.RED_MIST:
 			_buff(p, &"red_mist", a.duration + stats().mod_add("red_mist_duration_add"),
 					{"stamina_cost": 0.5, "lifesteal": 0.05, "damage_taken": 1.15, "label": "Red Mist"})
+		AbilityData.Kind.ANSWER_IN_KIND:
+			_buff(p, &"answer_stance", a.duration,
+					{"damage_taken": 1.0 - a.value, "answer": a.power + stats().mod_add("answer_in_kind_bonus_add"), "label": "Answer in Kind"})
+			_visual(&"bellow", p.global_position, 1.6, 0.4, &"resolve")
+		AbilityData.Kind.WAR_CRY:
+			for e in _enemies_near(p.global_position, a.radius):
+				e.call(&"apply_effect", &"war_cry", a.duration, {"damage_dealt": 1.0 - a.value,
+						"damage_taken": 1.0 + a.power + stats().mod_add("war_cry_fear_add"), "label": "Shaken"})
+				_strike(e, 0.0, 14.0, Effects.Status.NONE, 0.0, 1.0)
+				CombatFx.word(e.global_position + Vector3.UP * 2.6, "Shaken!")
+			_visual(&"bellow", p.global_position, a.radius, 0.6, &"roar")
+		AbilityData.Kind.HUNTERS_SNARE:
+			_set_snare(a)
+		AbilityData.Kind.ARROW_STORM:
+			_start_storm(p.aim_point(a.ability_range), a.radius, a.duration,
+					p.weapon_damage() * a.power * stats().mod_mult("arrow_storm_damage_mult"), a.value)
+		AbilityData.Kind.VANISH:
+			_scale_threat(0.0)
+			_buff(p, &"vanished", a.duration + stats().mod_add("vanish_duration_add"),
+					{"hidden": true, "guaranteed_crit": true, "label": "Vanished"})
+			_visual(&"smoke", p.global_position, 1.8, 0.9, &"throw")
+		AbilityData.Kind.FAN_OF_KNIVES:
+			_throw_knives(a)
 		AbilityData.Kind.HOLD_THE_LINE:
 			_buff(p, &"hold_line", a.duration, {"block_all": true, "label": "Holding the line"})
 		AbilityData.Kind.BATTLE_FURY:
@@ -377,6 +434,13 @@ func dash_hit(a: AbilityData, already: Array[Node]) -> void:
 		match a.kind:
 			AbilityData.Kind.SHOULDER_CHARGE:
 				_strike(e, a.power, a.value, Effects.Status.NONE, 0.0, a.threat_mult)
+			AbilityData.Kind.KNIGHTS_CHARGE:
+				var hit := p.make_hit(p.weapon_damage() * a.power * stats().mod_mult("knights_charge_damage_mult"), a.value)
+				hit.knockdown_chance = a.knockdown_chance
+				hit.hit_stop = 0.12
+				_send(e, hit)
+				p.camera_rig.add_shake(0.3)
+				Audio.sfx(&"shield_bash", e.global_position)
 			AbilityData.Kind.LUNGE:
 				var bleed := stats().mod_add("lunge_bleed")
 				_strike(e, p.weapon_damage() * a.power, p.weapon.poise_damage,
@@ -395,7 +459,13 @@ func _strike(e: Node3D, damage: float, poise: float, status: Effects.Status, sta
 		# Thrown and fired abilities get the sneak attack and from-behind bonuses too.
 		var sneak := player.is_sneak_target(e)
 		hit.damage *= player.position_bonus(e, hit, sneak)
-	e.call(&"receive_hit", hit)
+	_send(e, hit)
+
+
+## A finished hit on its way to an enemy; a kill counts for the path skills.
+func _send(e: Node3D, hit: HitInfo) -> void:
+	if e.call(&"receive_hit", hit) == HitInfo.Result.KILLED:
+		on_kill()
 
 
 func _taunt(e: Node3D, duration: float) -> void:
@@ -512,6 +582,139 @@ func _throw_shield(a: AbilityData) -> void:
 ## The shield came home.
 func shield_returned() -> void:
 	player.effects.remove_mod(&"shield_away")
+
+
+# --- The Martial paths ---------------------------------------------------------------
+
+var _snare: Node3D
+
+
+## Hunter's Snare: one trap at a time, laid just ahead of you.
+func _set_snare(a: AbilityData) -> void:
+	if is_instance_valid(_snare):
+		_snare.queue_free()
+		_net_snare_gone.rpc()
+	var p := player
+	var at := p.global_position + p.model.forward() * 1.2
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.2, at + Vector3.DOWN * 2.5, 1)
+	var ground := p.get_world_3d().direct_space_state.intersect_ray(q)
+	at = ground.position if ground else p.global_position
+	_snare = _place_snare(at, a.duration)
+	_snare.set(&"owned", true)
+	_snare.set(&"ability", a)
+	Audio.sfx(&"shield_clack", at, -6.0)
+	_net_snare.rpc(at, a.duration)
+
+
+func _place_snare(at: Vector3, life: float) -> Node3D:
+	var trap: Node3D = SNARE_SCRIPT.new()
+	trap.set(&"caster", self)
+	trap.set(&"life", life)
+	CombatFx.world().add_child(trap)
+	trap.global_position = at
+	return trap
+
+
+## Something stepped in (the owner's trap only).
+func snare_sprung(trap: Node3D, e: Node3D, a: AbilityData) -> void:
+	trap.call(&"spring")
+	_net_snare_sprung.rpc()
+	var hit := player.make_hit(player.weapon_damage() * a.power, 20.0)
+	hit.origin = trap.global_position
+	hit.status = a.status
+	hit.status_amount = a.status_amount
+	hit.slow = a.value
+	hit.slow_time = 3.0 + stats().mod_add("hunters_snare_hold_add")
+	var foe := e as Enemy
+	if foe and foe.data.boss:
+		hit.slow *= 0.4  # too big to hold: it only drags the trap along
+	CombatFx.word(e.global_position + Vector3.UP * 2.6, "Snared!")
+	_send(e, hit)
+
+
+func _start_storm(at: Vector3, radius: float, duration: float, damage: float, poise: float) -> void:
+	var storm := _place_storm(at, radius, duration)
+	storm.set(&"owned", true)
+	storm.set(&"damage", damage)
+	storm.set(&"poise", poise)
+	_net_storm.rpc(at, radius, duration)
+
+
+func _place_storm(at: Vector3, radius: float, duration: float) -> Node3D:
+	var storm: Node3D = STORM_SCRIPT.new()
+	storm.set(&"caster", self)
+	storm.set(&"radius", radius)
+	storm.set(&"duration", duration)
+	CombatFx.world().add_child(storm)
+	storm.global_position = at
+	return storm
+
+
+func storm_hit(e: Node3D, damage: float, poise: float) -> void:
+	_strike(e, damage, poise, Effects.Status.NONE, 0.0, 1.0)
+
+
+## Fan of Knives: every enemy in the wedge ahead that isn't behind a wall.
+func _throw_knives(a: AbilityData) -> void:
+	var p := player
+	var from := p.global_position + Vector3.UP * 1.3
+	var ahead := p.model.forward()
+	var space := p.get_world_3d().direct_space_state
+	for e in _enemies_near(p.global_position, a.ability_range):
+		var to := e.global_position - p.global_position
+		to.y = 0.0
+		if to.length() > 1.0 and rad_to_deg(ahead.angle_to(to)) > a.radius:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, e.global_position + Vector3.UP * 1.2, 1)
+		if space.intersect_ray(q):
+			continue
+		_strike(e, p.weapon_damage() * a.power * stats().mod_mult("fan_of_knives_damage_mult"), 8.0,
+				a.status, a.status_amount, 1.0, true)
+	p.reveal()
+	_show_knives(from, ahead, a.ability_range, a.radius)
+	_net_knives.rpc(from, ahead, a.ability_range, a.radius)
+
+
+func _show_knives(from: Vector3, ahead: Vector3, reach: float, half_angle: float) -> void:
+	Audio.sfx(&"throw", from)
+	for i in 7:
+		var dir := ahead.rotated(Vector3.UP, deg_to_rad(lerpf(-half_angle, half_angle, i / 6.0) * 0.9))
+		var knife: Node3D = ARROW_SCRIPT.new()
+		knife.set(&"direction", dir)
+		knife.set(&"speed", 30.0)
+		knife.set(&"max_range", reach * 0.7)
+		knife.set(&"knife", true)
+		CombatFx.world().add_child(knife)
+		knife.global_position = from + dir * 0.5
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_snare(at: Vector3, life: float) -> void:
+	if is_instance_valid(_snare):
+		_snare.queue_free()
+	_snare = _place_snare(at, life)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_snare_sprung() -> void:
+	if is_instance_valid(_snare):
+		_snare.call(&"spring")
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_snare_gone() -> void:
+	if is_instance_valid(_snare):
+		_snare.queue_free()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _net_storm(at: Vector3, radius: float, duration: float) -> void:
+	_place_storm(at, radius, duration)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _net_knives(from: Vector3, ahead: Vector3, reach: float, half_angle: float) -> void:
+	_show_knives(from, ahead, reach, half_angle)
 
 
 # --- Arcane Surge ------------------------------------------------------------------

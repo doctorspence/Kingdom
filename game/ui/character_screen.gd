@@ -1075,6 +1075,7 @@ func _draw_character_sheet() -> void:
 	var rows := [
 		["Experience", "%d / %d to level %d" % [s.xp, s.xp_to_next(), s.level + 1]],
 		["Talent points", "%d free of %d" % [s.talent_points_free(), s.talent_points_total()]],
+		["Skill points", "%d free of %d" % [s.skill_points_free(), s.skill_points_total()]],
 		["Weapon damage", "%d" % roundi(player.weapon_damage())],
 		["Critical chance", "%.1f%%" % (s.crit_chance(w) * 100.0)],
 		["Ability power", "%d%%" % roundi(s.ability_power() * 100.0)],
@@ -1089,7 +1090,7 @@ func _draw_character_sheet() -> void:
 	for r in rows:
 		UiStyle.text(_stage, Vector2(x0, y), r[0], 24, UiStyle.IVORY_DIM)
 		UiStyle.text(_stage, Vector2(x0, y), r[1], 24, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_RIGHT, LEFT.size.x - 120)
-		y += 50.0
+		y += 46.0
 	UiStyle.text(_stage, Vector2(LEFT.position.x, LEFT.end.y - 40), "Your soul is bound to the old shrines.", 20, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x)
 
 
@@ -1384,7 +1385,7 @@ func _draw_ability_tile(i: int, c: Control) -> void:
 					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
 	else:
 		AbilityIcons.draw(c, a, icon_r, Color(0.6, 0.6, 0.6, 0.25))
-		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level, 17, UiStyle.MUTED,
+		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn", 17, UiStyle.MUTED,
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# the key, in a small dark corner tab
 	var key := Prefs.binding_text(StringName("ability_%d" % (i + 1)))
@@ -1428,7 +1429,8 @@ func _ability_lines(i: int) -> Array:
 	var source := ("%s path" % s.subclass.display_name) if from_path else s.class_data.display_name
 	L.append(["%s ability  ·  key %s" % [source, Prefs.binding_text(StringName("ability_%d" % (i + 1)))], 19, Color(UiStyle.GOLD, 0.9), ""])
 	L.append(["", 0, Color.WHITE, "rule"])
-	var desc := a.description.strip_edges()
+	var skill := s.skill_for(a)
+	var desc := skill.text_at(s.skill_rank(skill.id)) if skill else a.description.strip_edges()
 	if desc == "":
 		desc = _ability_fallback(a)
 	L.append([desc, 19, UiStyle.IVORY, "wrap"])
@@ -1461,13 +1463,22 @@ func _ability_lines(i: int) -> Array:
 				if String(k).begins_with(short + "_"):
 					shaping.append(t.display_name)
 					break
+	if s.subclass:
+		for n in s.subclass.skills:
+			if n != skill and s.skill_rank(n.id) > 0:
+				for k in n.mods:
+					if String(k).begins_with(short + "_"):
+						shaping.append(n.display_name)
+						break
+	if a.needs_bow:
+		L.append(["Needs a bow", 19, UiStyle.IVORY_DIM if player.weapon.is_bow() else UiStyle.BAD, ""])
 	if not shaping.is_empty():
 		L.append(["Talents: " + ", ".join(PackedStringArray(shaping)), 18, UiStyle.GOOD, "wrap"])
 	L.append(["", 0, Color.WHITE, "rule"])
 	if s.ability_unlocked(a):
-		L.append(["Learned at level %d" % a.unlock_level, 18, UiStyle.IVORY_DIM, ""])
+		L.append(["Rank %d of %d" % [s.skill_rank(skill.id), skill.max_rank] if skill else "Learned at level %d" % a.unlock_level, 18, UiStyle.IVORY_DIM, ""])
 	else:
-		L.append(["Unlocks at level %d" % a.unlock_level, 18, UiStyle.BAD, ""])
+		L.append([s.ability_lock(a), 18, UiStyle.BAD, ""])
 	if _pinned_ability == i:
 		L.append(["Pinned  ·  click it again or %s to close" % _pad_label("cancel"), 15, UiStyle.MUTED, ""])
 	else:

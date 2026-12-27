@@ -14,6 +14,9 @@ enum Kind {
 	# number stays. New kinds go at the
 	# END of this list: data files store the number.
 	WHIRLWIND, BATTLE_FURY, SHIELD_THROW, IRON_RESOLVE, ARCANE_SURGE, MEND, HEX,
+	# The Martial paths (25 on): Knight, Warrior, Ranger, Assassin.
+	VALIANT_STRIKE, ANSWER_IN_KIND, KNIGHTS_CHARGE, WAR_CRY,
+	HEARTSEEKER, HUNTERS_SNARE, ARROW_STORM, THROAT_CUT, VANISH, FAN_OF_KNIVES,
 }
 
 ## Permanent ID used by saves and the network. Never change it.
@@ -29,6 +32,7 @@ enum Kind {
 ## Placeholder icon color until real icons exist.
 @export var icon_color := Color(0.6, 0.6, 0.6)
 @export var needs_shield := false
+@export var needs_bow := false
 
 @export_group("Melee strike (for strike abilities)")
 ## The swing, if this ability is a weapon strike (Shield Bash, Hamstring...).
