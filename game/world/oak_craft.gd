@@ -1069,6 +1069,38 @@ static func late_chair() -> ArrayMesh:
 	return b.to_mesh()
 
 
+## The high seat of the Great Hall, 1.9 m wide and 5 m to the top of its gable: a chest under the seat with an arcade
+## round it, a tall panelled back carved with a rose between two bands, posts with turned heads.
+static func high_seat() -> ArrayMesh:
+	var b := _new(5200)
+	wood(b, Vector3(0, 0.29, 0.02), Vector3(1.56, 0.58, 1.2))
+	wood(b, Vector3(0, 0.05, 0.02), Vector3(1.72, 0.1, 1.36), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 0.6, 0.02), Vector3(1.66, 0.05, 1.32), Basis.IDENTITY, true)
+	arcade(b, Vector3(0, 0.33, 0.621), Vector3.RIGHT, Vector3.BACK, 1.44, 0.42, 7)
+	for s: float in [-1.0, 1.0]:
+		arcade(b, Vector3(s * 0.781, 0.33, 0.02), Vector3(0, 0, -s), Vector3(s, 0, 0), 1.1, 0.42, 5)
+		wood(b, Vector3(s * 0.87, 2.2, -0.55), Vector3(0.17, 4.4, 0.2), Basis.IDENTITY, true)
+		wood(b, Vector3(s * 0.87, 4.43, -0.55), Vector3(0.25, 0.07, 0.28), Basis.IDENTITY, true)
+		for k in 2:
+			wood(b, Vector3(s * 0.87, 4.59, -0.55), Vector3(0.17, 0.25, 0.17), Basis(Vector3.UP, PI * 0.25 * k), true)
+			wood(b, Vector3(s * 0.85, 1.33, 0.56), Vector3(0.13, 0.17, 0.13), Basis(Vector3.UP, PI * 0.25 * k), true)
+		wood(b, Vector3(s * 0.85, 0.9, 0.56), Vector3(0.13, 0.62, 0.13), Basis.IDENTITY, true)
+		wood(b, Vector3(s * 0.85, 1.2, 0.02), Vector3(0.17, 0.08, 1.24), Basis.IDENTITY, true)
+		wood(b, Vector3(s * 0.85, 0.89, 0.03), Vector3(0.06, 0.56, 1.0))
+		chevron(b, Vector3(s * 0.881, 0.9, 0.03), Vector3(0, 0, -s), Vector3(s, 0, 0), 0.9, 0.3, 6)
+		wood(b, Vector3(s * 0.45, 4.62, -0.55), Vector3(1.12, 0.14, 0.2), Basis(Vector3.BACK, -s * 0.52), true)   # the gable
+	for k in 5:
+		wood(b, Vector3(-0.624 + 0.312 * k, 2.5, -0.58), Vector3(0.306, 3.8 + 0.18 * (2 - absi(k - 2)), 0.07))
+	for y: float in [1.62, 3.42, 4.28]:
+		wood(b, Vector3(0, y, -0.53), Vector3(1.57, 0.13, 0.12), Basis.IDENTITY, true)
+	knotwork(b, Vector3(0, 3.85, -0.544), Vector3.RIGHT, Vector3.BACK, 1.36, 0.42, 6)
+	chevron(b, Vector3(0, 1.98, -0.544), Vector3.RIGHT, Vector3.BACK, 1.36, 0.32, 9)
+	for s: float in [-1.0, 1.0]:
+		strap(b, Vector3(s * 0.785, 1.62, -0.468), Vector3(-s, 0, 0), Vector3.BACK, 0.5, 0.07)
+		strap(b, Vector3(s * 0.785, 3.42, -0.468), Vector3(-s, 0, 0), Vector3.BACK, 0.5, 0.07)
+	return b.to_mesh()
+
+
 ## Sample panels of the two ages for the reference sheets (0.95 x 0.7 m, round their middle).
 static func sample_of(kind: String) -> ArrayMesh:
 	var b := _new(5000 + kind.hash() % 900, -4.0)

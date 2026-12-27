@@ -215,14 +215,23 @@ func _show_open(animate: bool) -> void:
 ## The look of every gate outside the Gullet: made by the chests' craftsman (oak_craft.gd), in one of his three ways.
 ## The frame stays when the door sinks.
 func _classic_look() -> void:
-	var bar := open_flag == &""
+	var made := make_ready()
+	_door.mesh = made[0]
 	var frame := MeshInstance3D.new()
 	frame.name = "GateFrame"
+	frame.mesh = made[1]
+	add_child(frame)
+
+
+## Its door and frame, made once and kept (oak_craft.gd): the open world calls this while the game loads, so the gates
+## cost nothing when their zone comes in. Empty for the Gullet's gates.
+func make_ready() -> Array:
+	if String(gate_id).begins_with("gullet"):
+		return []
+	var bar := open_flag == &""
 	match String(gate_id).hash() % 3:
 		0:
-			_door.mesh = CRAFT.made("door", CRAFT.door, [width, gate_height, bar])
-			frame.mesh = CRAFT.made("frame", CRAFT.door_frame, [width, gate_height])
+			return [CRAFT.made("door", CRAFT.door, [width, gate_height, bar]), CRAFT.made("frame", CRAFT.door_frame, [width, gate_height])]
 		var way:   # 1: 12th century, 2: 11th century
-			_door.mesh = CRAFT.made("door_of", CRAFT.door_of, [width, gate_height, way == 2, bar])
-			frame.mesh = CRAFT.made("frame_of", CRAFT.frame_of, [width, gate_height, way == 2])
-	add_child(frame)
+			return [CRAFT.made("door_of", CRAFT.door_of, [width, gate_height, way == 2, bar]),
+				CRAFT.made("frame_of", CRAFT.frame_of, [width, gate_height, way == 2])]

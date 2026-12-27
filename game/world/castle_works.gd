@@ -27,8 +27,15 @@ const ROUND := {
 	DARK_STONE: preload("res://assets/castle/stone/rubble_dark_round.tres"),
 	K_ASHLAR: preload("res://assets/castle/stone/keep_rubble_round.tres"),
 }
-const SLATE := preload("res://assets/castle/materials/slate.tres")
-const FLAG := preload("res://assets/castle/materials/flagstone.tres")
+const SLATE := preload("res://assets/castle/stone/slates.tres")
+const FLAG := preload("res://assets/castle/stone/flags.tres")
+## The Great Hall's own walls and windows from inside (tools/paint_great_hall.gd).
+const LIMEWASH: Material = preload("res://assets/castle/hall/limewash.tres")
+const DADO: Material = preload("res://assets/castle/hall/dado.tres")
+const GLASS_IN: Material = preload("res://assets/castle/hall/glass.tres")
+const GLASS: Material = preload("res://assets/castle/stone/leaded.tres")
+const GLASS_DIM: Material = preload("res://assets/castle/stone/leaded_dim.tres")
+const GLASS_BRIGHT: Material = preload("res://assets/castle/stone/leaded_bright.tres")
 const IRON := preload("res://levels/common/materials/iron.tres")
 const WOOD := preload("res://levels/common/materials/dark_wood.tres")
 const PLANK := preload("res://levels/common/materials/wood.tres")
@@ -67,6 +74,9 @@ const UG_GROUP := &"highcrown_underground"
 ## The camera counts as "near a stairwell" within this distance (m) of an open well.
 const WELL_SHOW := 90.0
 var _body: StaticBody3D
+## Set by the open world before this node is added: its saved pieces are then left for stream_steps, a few a frame.
+var streamed := false
+var _steps: Array[Callable] = []
 var _unseen := false
 var _indoor: Array = []
 ## Where a stair arrives beside a wall walk: [wall index, t from, t to, side (+1/-1)].
@@ -90,18 +100,18 @@ func _ready() -> void:
 	L = layout
 	_find_openings()
 	_find_wells()
-	# Built before with the same layout, ground and scripts: load that (BakeCache), not 13 s of building.
+	# Built before with the same layout, ground and scripts: load that (BakeScene), not 13 s of building.
 	var ck := _bake_key()
 	if ck != "" and _load_baked(ck):
-		_finish()
 		return
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
 	_build()
-	if ck != "":
-		_save_baked(ck)
-	_finish()
+	if ck != "" and BakeScene.save_pieces(self, scene_kind(), ck, {&"indoor": _indoor.duplicate(true), &"keep_fixtures": keep_fixtures.duplicate(true)}):
+		_load_baked(ck)
+	else:
+		_finish()
 
 
 func _build() -> void:
@@ -164,7 +174,18 @@ func _finish() -> void:
 			l.distance_fade_begin = 38.0
 			l.distance_fade_length = 12.0
 			l.shadow_enabled = false
+	_ug_nodes.clear()
+	for n in find_children("*", "MeshInstance3D", true, false):
+		if n.is_in_group(UG_GROUP):
+			_ug_nodes.append(n)
 	set_process(not _ug_nodes.is_empty())
+
+
+## Underground pieces that arrived after the castle (CastleDressing): shown or hidden as the castle's own are now.
+func match_underground(from: Node) -> void:
+	for n in get_tree().get_nodes_in_group(UG_GROUP):
+		if from.is_ancestor_of(n):
+			(n as Node3D).visible = _ug_shown
 
 
 ## Underground meshes are drawn only while the camera is below the ground, or within
@@ -224,30 +245,26 @@ func scene_key() -> String:
 
 
 func _load_baked(ck: String) -> bool:
-	var holder := BakeScene.load_holder(scene_kind(), ck)
-	if holder == null:
+	var saved := BakeScene.read_pieces(scene_kind(), ck)
+	if saved == null:
 		return false
-	_indoor = holder.get_meta(&"indoor", [])
-	keep_fixtures = holder.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
-	# Added in one go (about 0.1 s); moving its 700 nodes over one by one took seconds.
-	add_child(holder)
-	_body = holder.get_node_or_null(^"Collision") as StaticBody3D
-	for n in find_children("*", "MeshInstance3D", true, false):
-		if n.is_in_group(UG_GROUP):
-			_ug_nodes.append(n)
+	_indoor = (saved.get_meta(&"indoor", []) as Array).duplicate(true)   # _finish moves them into the world
+	keep_fixtures = saved.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
+	set_process(false)   # until _finish
+	for piece: PackedScene in saved.get_meta(&"pieces"):
+		_steps.append(BakeScene.add_piece.bind(piece, self))
+	_steps.append(_finish)
+	if not streamed:
+		for step in stream_steps():
+			step.call()
 	return true
 
 
-func _save_baked(ck: String) -> void:
-	var holder := Node3D.new()
-	holder.name = "BakedCastle"
-	holder.set_meta(&"indoor", _indoor.duplicate(true))
-	holder.set_meta(&"keep_fixtures", keep_fixtures.duplicate(true))
-	for c in get_children():
-		remove_child(c)
-		holder.add_child(c)
-	BakeScene.save(holder, scene_kind(), ck)
-	add_child(holder)  # the fortress stays inside it, as it does when loaded from the copy
+## What is left to do to put the castle up (each a few milliseconds), when `streamed`.
+func stream_steps() -> Array[Callable]:
+	var out := _steps
+	_steps = []
+	return out
 
 
 func _exit_tree() -> void:
@@ -534,9 +551,10 @@ func _wall_piece(wi: int, tc: float, c: Vector2, dir: Vector2, length: float, to
 			var along := basis.z * lerpf(-length * 0.5 + 0.9, length * 0.5 - 0.9, (k + 0.5) / nc if nc > 1 else 0.5)
 			_corbel(basis.rotated(Vector3.UP, PI * 0.5 * s), Vector3(c.x, top - 0.6, c.y) + face + along)
 		var slit_y := top - 6.0
-		if slit_y > gr.y + 2.5:
-			_box(_dark_mat(), Transform3D(basis, Vector3(c.x, slit_y, c.y) + face * 1.01), Vector3(0.05, 1.6, 0.25), false)
-		if int(absf(c.x * 0.37 + c.y * 0.61)) % 3 == 0 and top - gr.y > 12.0:
+		var hung := int(absf(c.x * 0.37 + c.y * 0.61)) % 3 == 0 and top - gr.y > 12.0   # a banner hangs over that spot
+		if slit_y > gr.y + 2.5 and not hung:
+			_slit(basis.rotated(Vector3.UP, PI * 0.5 * s), Vector3(c.x, slit_y, c.y) + face, 1.7, int(absf(c.x + c.y)) % 2 == 0)
+		if hung:
 			_banner(basis.rotated(Vector3.UP, PI * 0.5 * s), Vector3(c.x, top - 1.8, c.y) + face * 1.03, 2.0, 7.0)
 
 
@@ -613,13 +631,13 @@ func _tower(t: Array, idx := -1) -> void:
 		_cone(SLATE, Vector3(p.x, turret, p.y), tr + 0.7, tr * 2.6, 16)
 		_banner(Basis(), Vector3(p.x, turret - 1.0, p.y + tr + 0.08), 1.6, 6.0)
 		for k in 3:
-			_box(_window_mat(), Transform3D(Basis(), Vector3(p.x, top + 3.0 + k * 4.0, p.y + tr + 0.02)), Vector3(0.5, 1.2, 0.06), false)
+			_window(_kface("s", p, Vector3(tr, 0, tr) * 2.0), p.x, top + 2.4 + k * 4.0, 0.5, 1.3)
 	for k in 3:
 		var y := gr.y + 4.0 + k * 6.0
 		if y > top - 2.0:
 			break
 		for d: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]:
-			_box(IRON, Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(p.x + d.x * (r + 0.02), y, p.y + d.y * (r + 0.02))), Vector3(0.3, 1.7, 0.1), false)
+			_slit(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(p.x + d.x * r, y, p.y + d.y * r), 1.7, k == 1)
 
 
 ## Where you can walk onto a tower's top: [direction from its center, half width] for every
@@ -943,7 +961,7 @@ func _gate(g: Array) -> void:
 					_box(TRIM, Transform3D(basis, Vector3(c.x, plat + 1.63, c.z) + along + basis.x * s * 3.1), Vector3(0.74, 0.1, 1.54), false)
 				_banner(basis, Vector3(c.x, plat - 2.0, c.z) + basis.z * 7.05, 2.4, 10.0)
 				for k in 3:
-					_box(IRON, Transform3D(basis, Vector3(c.x, ground + 6.0 + k * 6.0, c.z) + basis.z * 7.03), Vector3(0.3, 1.8, 0.1), false)
+					_slit(basis, Vector3(c.x, ground + 6.0 + k * 6.0, c.z) + basis.z * 7.0, 1.8, k == 1)
 			# The arch, with a projecting gallery over the gate (murder holes underneath).
 			var clear := 7.0
 			_box(STONE, Transform3D(basis, Vector3(p.x, (ground + clear + plat) * 0.5, p.y)), Vector3(w + 0.2, plat - ground - clear, 14.0), true)
@@ -1177,6 +1195,7 @@ func _hall(h: Array) -> void:
 	var floor_y := _h(c.x, c.y)
 	var basis := Basis()
 	var open := extras.has("open")
+	var great := name_ == "GreatHall"
 	var door_pts := _door_points(c, w, d, doors)
 	if open:
 		# A shed: posts every few meters and a roof.
@@ -1202,8 +1221,8 @@ func _hall(h: Array) -> void:
 				if ud[0] == side:
 					var sill: float = float(ud[3]) - floor_y
 					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
-			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else PLASTER,
-					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side])
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else (LIMEWASH if great else PLASTER),
+					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else null)
 		_quoins(basis, Vector3(c.x, 0, c.y), Vector2(w + t, d + t) * 0.5, floor_y, floor_y + hh)
 		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
 		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
@@ -1240,14 +1259,25 @@ func _hall(h: Array) -> void:
 		for s: float in [-1.0, 1.0]:
 			for k in maxi(2, int(d / 6.0)):
 				var z := lerpf(-d * 0.38, d * 0.38, float(k) / maxf(int(d / 6.0) - 1, 1))
-				_box(_window_mat(), Transform3D(basis, Vector3(c.x + s * (w * 0.5 + 0.52), floor_y + hh * 0.62, c.y + z)), Vector3(0.06, 2.2, 0.7), false)
+				# Beside a door, not across its lintel.
+				var sill := hh * 0.62 - 1.1
+				for dr: Array in doors + opts.get("upper_doors", []):
+					var low := 0.0 if dr.size() < 4 else float(dr[3]) - floor_y
+					var room := float(dr[2]) * 0.5 + 1.0
+					if dr[0] == ("e" if s > 0.0 else "w") and absf(z - float(dr[1])) < room and sill < low + DOOR_H + 0.8 and sill + 2.6 > low:
+						z = float(dr[1]) + (room if z >= float(dr[1]) else -room)
+				_window(_kface("e" if s > 0.0 else "w", c, Vector3(w + 1.0, 0, d + 1.0)), c.y + z, floor_y + sill, 0.8, 2.3)
+				if great:   # and the same window from inside
+					_window(_kface("w" if s > 0.0 else "e", c, Vector3(1.0 - w, 0, 1.0 - d)), c.y + z, floor_y + sill, 0.8, 2.3, GLASS_IN)
 	for e: String in extras:
 		match e:
 			"pillars":
+				_unseen = great   # that hall's are carved in CastleDressing; here only what stops a body
 				for sx: float in [-1.0, 1.0]:
 					for k in int(d / 7.0):
 						var z := lerpf(-d * 0.4, d * 0.4, float(k) / maxf(int(d / 7.0) - 1, 1))
 						_cylinder(TRIM, Vector3(c.x + sx * w * 0.27, floor_y, c.y + z), 0.7, hh, 10, true)
+				_unseen = false
 			"upper":
 				# A floor over the back (north) half, reached by a stair along the west wall;
 				# a rail along its open edge, up to the stair.
@@ -1262,7 +1292,8 @@ func _hall(h: Array) -> void:
 		var gr: Rect2 = g.rect
 		var gy: float = g.y
 		_box(PLANK, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.25, gr.get_center().y)), Vector3(gr.size.x, 0.5, gr.size.y), true)
-		_box(DARK_STONE, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.75, gr.get_center().y)), Vector3(gr.size.x - 0.2, 0.5, gr.size.y - 0.2), false)
+		if not great:   # that hall's stand on oak joists (CastleDressing)
+			_box(DARK_STONE, Transform3D(basis, Vector3(gr.get_center().x, gy - 0.75, gr.get_center().y)), Vector3(gr.size.x - 0.2, 0.5, gr.size.y - 0.2), false)
 		for rl: Array in g.get("rails", []):
 			_rail(Vector3(rl[0], gy, rl[1]), Vector3(rl[2], gy, rl[3]))
 	# The hall's own stairs (K6): [bottom, top, width, {"landing", "rails"}].
@@ -1357,7 +1388,7 @@ func _flat_roof(c: Vector2, w: float, d: float, top: float, extra_ways: Array = 
 ## door gaps [from, to] along it (relative to its center). Lintels over the doors.
 ## A gap is a Vector2 (from, to: a door from the floor, DOOR_H high) or [from, to, sill, top] with the
 ## heights above `floor_y` (an upper door has a sill; the keep's turret bore has a very high top).
-func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material, lining: Material = null, inward := Vector3.ZERO) -> void:
+func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floor_y: float, hh: float, gaps: Array, mat: Material, lining: Material = null, inward := Vector3.ZERO, dado: Material = null) -> void:
 	var g4: Array = []
 	for g: Variant in gaps:
 		if g is Vector2:
@@ -1399,6 +1430,8 @@ func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floo
 			var coat := 0.06
 			_box(mat, Transform3D(basis, at - inward * coat * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t - coat + 0.01), false)
 			_box(lining, Transform3D(basis, at + inward * (t - coat) * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, coat), false)
+			if dado and pc.x < 2.0:   # its painted foot, 2 m high
+				_box(dado, Transform3D(basis, Vector3(at.x, floor_y + 0.5 * (maxf(pc.x, -0.1) + minf(pc.y, 2.0)), at.z) + inward * (t * 0.5 + 0.005)), Vector3(x1 - x0 + 0.02, minf(pc.y, 2.0) - maxf(pc.x, -0.1), 0.02), false)
 			_collision_box(Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t))
 	for g: Array in g4:
 		if g[3] >= hh - 0.1:
@@ -1574,7 +1607,9 @@ const K_GUANO := preload("res://assets/castle/keep/keep_guano.tres")
 var _k_mats := {}
 
 
-func _kmat(key: String) -> StandardMaterial3D:
+func _kmat(key: String) -> Material:
+	if key == "glass2" or key == "glass3":
+		return GLASS_DIM if key == "glass2" else GLASS_BRIGHT
 	if not _k_mats.has(key):
 		var m := StandardMaterial3D.new()
 		match key:
@@ -1603,13 +1638,9 @@ func _kmat(key: String) -> StandardMaterial3D:
 				m.emission_enabled = true
 				m.emission = Color(1.0, 0.32, 0.06)
 				m.emission_energy_multiplier = 1.6
-			"glass0", "glass2", "glass3":
+			"glass0":
 				m.albedo_color = Color(0.035, 0.04, 0.045)
 				m.roughness = 0.35
-				if key != "glass0":
-					m.emission_enabled = true
-					m.emission = Color(1.0, 0.62, 0.3)
-					m.emission_energy_multiplier = 0.26 if key == "glass2" else 0.6
 		_k_mats[key] = m
 	return _k_mats[key]
 
@@ -2705,19 +2736,8 @@ func _water() -> void:
 
 # ---- mesh helpers ------------------------------------------------------------------
 
-var _win_mat: StandardMaterial3D
 var _dark: StandardMaterial3D
 var _rope_mat: StandardMaterial3D
-
-
-func _window_mat() -> StandardMaterial3D:
-	if _win_mat == null:
-		_win_mat = StandardMaterial3D.new()
-		_win_mat.albedo_color = Color(0.05, 0.04, 0.035)
-		_win_mat.emission_enabled = true
-		_win_mat.emission = Color(1.0, 0.6, 0.3)
-		_win_mat.emission_energy_multiplier = 0.45
-	return _win_mat
 
 
 func _dark_mat() -> StandardMaterial3D:
@@ -2879,6 +2899,9 @@ func _cone(mat: Material, foot: Vector3, r: float, h: float, segs: int) -> void:
 
 
 func _roof(mat: Material, basis: Basis, eave_center: Vector3, w: float, d: float, rise: float, along_x: bool) -> void:
+	if mat == SLATE:
+		_slate_roof(basis, eave_center, w, d, rise, along_x)
+		return
 	var st := _st(mat, eave_center)
 	var ax := basis.x
 	var az := basis.z
@@ -2911,6 +2934,126 @@ func _banner(basis: Basis, top_center: Vector3, w: float, h: float) -> void:
 	_box(CLOTH, Transform3D(basis, top_center - Vector3.UP * h * 0.5), Vector3(w, h, 0.05), false)
 	_box(RED, Transform3D(basis, top_center - Vector3.UP * h * 0.45 + basis.z * 0.03), Vector3(w * 0.22, h * 0.7, 0.05), false)
 	_box(RED, Transform3D(basis, top_center - Vector3.UP * h * 0.35 + basis.z * 0.03), Vector3(w * 0.7, h * 0.12, 0.05), false)
+
+
+## A roof of stone slates over a hall: a hand's thickness of them at eaves and verge, boards underneath, a row of ridge
+## stones, and the wall's own rubble in the gables.
+func _slate_roof(basis: Basis, e: Vector3, w: float, d: float, rise: float, along_x: bool) -> void:
+	var ax := basis.x
+	var az := basis.z
+	var inset := 0.2
+	if along_x:
+		ax = basis.z
+		az = -basis.x
+		var tw := w
+		w = d
+		d = tw
+		inset = 0.3
+	var hw := w * 0.5
+	var hd := d * 0.5
+	var lift := Vector3.UP * 0.16
+	var st := _st(SLATE, e)
+	var under := _st(PLANK, e)
+	var edge := _st(TRIM_DARK, e)
+	var gable := _st(STONE, e)
+	var ridge := e + Vector3.UP * rise
+	for s: float in [-1.0, 1.0]:
+		var a := e + ax * hw * s - az * hd
+		var b := e + ax * hw * s + az * hd
+		var r0 := ridge - az * hd
+		var r1 := ridge + az * hd
+		var up := (ax * s * rise + Vector3.UP * hw).normalized()
+		_kqf(st, a + lift, b + lift, r1 + lift, r0 + lift, up)
+		_kqf(under, a, b, r1, r0, -up)
+		_kqf(edge, a, b, b + lift, a + lift, ax * s)
+		_kqf(edge, a, r0, r0 + lift, a + lift, -az)
+		_kqf(edge, b, r1, r1 + lift, b + lift, az)
+	for s: float in [-1.0, 1.0]:
+		var o := az * (hd - inset) * s
+		_ktri(gable, e - ax * hw + o, e + ax * hw + o, ridge + o, az * s)
+	var n := maxi(1, int(d / 0.62))
+	var b_ := Basis(ax, Vector3.UP, ax.cross(Vector3.UP))
+	for k in n:
+		var at := ridge + lift + az * (-hd + d * (k + 0.5) / n) + Vector3.UP * (0.03 + 0.02 * float((k * 7) % 3))
+		_box(TRIM_DARK, Transform3D(b_, at), Vector3(0.42, 0.2, d / n - 0.025), false)
+
+
+## An arrow slit: a dark gap between long and short dressed blocks under a lintel. basis.z points out of the wall, `at`
+## is the middle of the slit on the wall's face. With `cross`, a crossbowman's sight gap goes across it.
+func _slit(basis: Basis, at: Vector3, h: float, cross: bool) -> void:
+	var put := func(mat: Material, x: float, y: float, z: float, size: Vector3) -> void:
+		_box(mat, Transform3D(basis, at + basis.x * x + basis.y * y + basis.z * z), size, false)
+	put.call(_dark_mat(), 0.0, 0.0, 0.0, Vector3(0.24, h, 0.04))
+	put.call(TRIM, 0.0, h * 0.5 + 0.15, 0.03, Vector3(0.86, 0.3, 0.2))
+	put.call(TRIM, 0.0, -h * 0.5 - 0.11, 0.04, Vector3(0.74, 0.22, 0.24))
+	var runs: Array = [[-h * 0.5, h * 0.5]]
+	if cross:
+		runs = [[-h * 0.5, 0.12], [0.24, h * 0.5]]
+		put.call(_dark_mat(), 0.0, 0.18, 0.0, Vector3(0.66, 0.2, 0.05))
+	var k := 0
+	for run: Array in runs:
+		var n := maxi(1, roundi((float(run[1]) - float(run[0])) / 0.36))
+		var step := (float(run[1]) - float(run[0])) / n
+		for i in n:
+			for s: float in [-1.0, 1.0]:
+				var wide := 0.34 if (k + (1 if s > 0.0 else 0)) % 2 == 0 else 0.22
+				put.call(TRIM, s * (0.065 + wide * 0.5), float(run[0]) + step * (i + 0.5), 0.02 + 0.006 * float((k * 5) % 3), Vector3(wide, step - 0.018, 0.18))
+			k += 1
+
+
+## A round-headed window on a face `f` (_kface), its sill at (a, v0): leaded glass and iron bars set back behind a ring of
+## separate dressed blocks, long and short up the sides and wedge-shaped round the head, over a sill. Drawn only.
+func _window(f: Dictionary, a: float, v0: float, w: float, h: float, pane := GLASS) -> void:
+	var n: Vector3 = f.n
+	var hw := w * 0.5
+	var spring := h - hw
+	var c0 := _kw(f, a, v0, Vector2(0, h * 0.5), 0.0)
+	var pts := _kout(w, h, "round", 0.0)
+	var glass := _st(pane, c0)
+	for i in pts.size() - 1:
+		_ktri(glass, _kw(f, a, v0, Vector2.ZERO, 0.02), _kw(f, a, v0, pts[i], 0.02), _kw(f, a, v0, pts[i + 1], 0.02), n)
+	# The blocks: each a run of (inner, outer) points round the opening.
+	var blocks: Array = []
+	var nj := maxi(2, roundi(spring / 0.34))
+	for k in nj:
+		for s: float in [-1.0, 1.0]:
+			var out := 0.30 if (k + (1 if s > 0.0 else 0)) % 2 == 0 else 0.18
+			var y0 := spring * k / nj + 0.008
+			var y1 := spring * (k + 1) / nj - 0.008
+			blocks.append([[Vector2(s * hw, y0), Vector2(s * (hw + out), y0)], [Vector2(s * hw, y1), Vector2(s * (hw + out), y1)]])
+	for k in 7:
+		var bl: Array = []
+		for j in 3:
+			var th := PI * (float(k) + 0.03 + 0.47 * j) / 7.0
+			var d := Vector2(cos(th), sin(th))
+			bl.append([Vector2(0, spring) + d * hw, Vector2(0, spring) + d * (hw + (0.32 if k == 3 else 0.25))])
+		blocks.append(bl)
+	var st := _st(TRIM, c0)
+	var joint := _st(TRIM_DARK, c0)
+	var back := -0.1
+	for bi in blocks.size():
+		var bl: Array = blocks[bi]
+		var dd := 0.13 + 0.008 * float((bi * 5) % 4)
+		var mid: Vector2 = (bl[0][0] + bl[-1][1]) * 0.5
+		for j in bl.size() - 1:
+			var i0: Vector2 = bl[j][0]
+			var i1: Vector2 = bl[j + 1][0]
+			var o0: Vector2 = bl[j][1]
+			var o1: Vector2 = bl[j + 1][1]
+			var out_w := _kw(f, a, v0, (o0 + o1) * 0.5, 0.0) - _kw(f, a, v0, (i0 + i1) * 0.5, 0.0)
+			_kqf(st, _kw(f, a, v0, i0, dd), _kw(f, a, v0, i1, dd), _kw(f, a, v0, o1, dd), _kw(f, a, v0, o0, dd), n)
+			_kqf(st, _kw(f, a, v0, o0, back), _kw(f, a, v0, o1, back), _kw(f, a, v0, o1, dd), _kw(f, a, v0, o0, dd), out_w)
+			_kqf(st, _kw(f, a, v0, i0, 0.0), _kw(f, a, v0, i1, 0.0), _kw(f, a, v0, i1, dd), _kw(f, a, v0, i0, dd), -out_w)
+			_kqf(joint, _kw(f, a, v0, i0 + (i0 - i1) * 0.06, 0.1), _kw(f, a, v0, i1 + (i1 - i0) * 0.06, 0.1), _kw(f, a, v0, o1 + (o1 - o0) * 0.06, 0.1), _kw(f, a, v0, o0 + (o0 - o1) * 0.06, 0.1), n)
+		for e: Array in [bl[0], bl[-1]]:
+			var off: Vector2 = (e[0] + e[1]) * 0.5 - mid
+			_kqf(st, _kw(f, a, v0, e[0], 0.0), _kw(f, a, v0, e[1], 0.0), _kw(f, a, v0, e[1], dd), _kw(f, a, v0, e[0], dd), _kw(f, a, v0, off, 0.0) - _kw(f, a, v0, Vector2.ZERO, 0.0))
+	_fbox(TRIM, f, a, v0 - 0.1, 0.06, w + 0.62, 0.2, 0.36)
+	# Iron: one stanchion and saddle bars let into the stone.
+	_fbox(IRON, f, a, v0 + h * 0.5, 0.06, 0.03, h, 0.03)
+	var nb := maxi(1, int(spring / 0.55))
+	for k in nb:
+		_fbox(IRON, f, a, v0 + spring * (k + 1.0) / (nb + 0.5), 0.07, w, 0.03, 0.025)
 
 
 func _commit() -> void:

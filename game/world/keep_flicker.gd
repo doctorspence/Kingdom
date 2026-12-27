@@ -29,11 +29,11 @@ func _ready() -> void:
 		_a.append(float(l.get_meta("a", 0.2)))
 	_flames = get_meta("flames", [])
 	for m in _flames:
-		_flame_e.append((m as StandardMaterial3D).emission_energy_multiplier)
-		_flame_c.append((m as StandardMaterial3D).albedo_color)
+		_flame_e.append(BakeScene.own_value(m, &"emission_energy_multiplier"))
+		_flame_c.append(BakeScene.own_value(m, &"albedo_color"))
 	_glow = get_meta("glow", null) as StandardMaterial3D
 	if _glow:
-		_glow_a = _glow.albedo_color.a
+		_glow_a = (BakeScene.own_value(_glow, &"albedo_color") as Color).a
 
 
 func _process(_dt: float) -> void:

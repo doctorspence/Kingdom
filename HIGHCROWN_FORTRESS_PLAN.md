@@ -50,7 +50,7 @@ Siege Lines (arrival), Gate Yard (after Odo Vane), Outer Bailey (the stables), I
 - 2026-11-28, art pass 1:
   - **Textures:** hand-painted textures made in code (`tools/paint_castle_textures.gd` → `assets/castle/`): pale cut-stone blocks for the walls, towers and keep; a darker, damp version for footings, tunnels and crypts; flagstone floors; slate roofs and tower cones.
   - **Walls:** corbels under every wall walk, arrow slits, and White Knight banners down the walls.
-  - **Great Hall:** a stepped dais with a throne and the Order's banner, a red-and-gold carpet, three chandeliers, and banners between the windows.
+  - **Great Hall:** a stepped dais with a throne and the Order's banner, a red-and-gold carpet, three chandeliers, and banners between the windows. (Finished as a 12th-century English hall on 2026-12-26: inlaid tiles, limewashed and painted walls, round arches, an oak roof, a woven runner.)
   - **Chapel:** pews and candles on the altar.
   - **Crypt:** stone tombs with shrouds.
   - **Vault:** shelves of confiscated black stone.

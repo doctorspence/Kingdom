@@ -93,7 +93,7 @@ func _spawn_at() -> Vector3:
 	return SPAWN
 
 
-## The real zone (witch_hunter_play.gd) adds its spawners, arrivals, exits and shrines here,
+## The real zone (vale.gd) adds its spawners, arrivals, exits and shrines here,
 ## before the GameSession starts. The test walk has none.
 func _add_zone_nodes(_zone: ZoneTerrain) -> void:
 	pass

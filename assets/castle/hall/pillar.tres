@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/castle_stone.gdshader" id="1_404qr"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_macro.png" id="2_0ta52"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_dressed.png" id="3_awufn"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_dressed_n.png" id="4_juwto"]
+
+[resource]
+resource_name = "pillar"
+render_priority = 0
+shader = ExtResource("1_404qr")
+shader_parameter/stone = ExtResource("3_awufn")
+shader_parameter/stone_n = ExtResource("4_juwto")
+shader_parameter/macro = ExtResource("2_0ta52")
+shader_parameter/tile = 2.0
+shader_parameter/tint = Color(1.34, 1.3, 1.2, 1)
+shader_parameter/moss = 0.0
+shader_parameter/by_uv = true
+shader_parameter/flat_from = null
+shader_parameter/rain = 0.3
+shader_parameter/chevron = 0.0
+shader_parameter/joints = null

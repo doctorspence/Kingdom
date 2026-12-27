@@ -11,13 +11,18 @@ const DIR := "user://bake_cache"
 static var _src_hash := {}
 
 
-## A key from script paths (their source text) and any extra values; "" = don't cache.
+## A key from script paths (their source text; other files by their contents) and any extra values; "" = don't cache.
 static func key(script_paths: Array, extra: Variant = null) -> String:
 	var s := ""
 	for path: String in script_paths:
 		if not _src_hash.has(path):
-			var sc := load(path) as Script
-			_src_hash[path] = "" if sc == null or sc.source_code.is_empty() else sc.source_code.sha256_text()
+			if path.get_extension() == "gd":
+				var sc := load(path) as Script
+				_src_hash[path] = "" if sc == null or sc.source_code.is_empty() else sc.source_code.sha256_text()
+			else:
+				_src_hash[path] = FileAccess.get_sha256(path)
+			if _src_hash[path] == "" and OS.has_feature("editor"):
+				push_warning("BakeCache: can't read %s, so what depends on it is built again every time" % path)
 		if _src_hash[path] == "":
 			return ""
 		s += _src_hash[path]

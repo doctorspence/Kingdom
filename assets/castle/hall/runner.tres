@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/hall/hall_runner.png" id="1_fhka8"]
+[ext_resource type="Texture2D" path="res://assets/castle/hall/hall_runner_n.png" id="2_qa135"]
+
+[resource]
+resource_name = "runner"
+albedo_texture = ExtResource("1_fhka8")
+metallic_specular = 0.1
+normal_enabled = true
+normal_texture = ExtResource("2_qa135")
+texture_filter = 5

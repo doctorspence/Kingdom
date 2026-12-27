@@ -29,6 +29,7 @@ const JOINED_OUT := [
 	["highcrown", "Exits/ToTithelands"],
 	["highcrown", "Exits/ToSallowMire"],
 	["sallow_mire", "Exits/ToHighcrown"],
+	["sallow_mire", "Exits/ToBlackthornVale"],
 ]
 ## Skyline stand-ins: [zone it stands in, node, zone it stands for] (shown while that zone isn't loaded).
 const STAND_INS := [["tithelands", "Highcrown", "highcrown"]]
@@ -36,9 +37,19 @@ const STAND_INS := [["tithelands", "Highcrown", "highcrown"]]
 ## earlier zone's metres. Highcrown's river gorge (x 95 and east) meets the Mire low: open, you
 ## could walk round the castle into the Mire and up the Postern Stair to the North Postern
 ## without facing Aubrecht. The ground still meets there (no gap); only the walking is stopped.
+## The Mire opens onto Blackthorn Vale (z along its east edge) round the east track; north of that the valley's
+## ridge stands over the swamp as cliffs. The Vale's corner behind Highcrown is cliff and gorge: all closed.
 const KEEP_CLOSED := {
 	"highcrown|sallow_mire": [Vector2(95.0, 1000.0)],
+	"sallow_mire|witch_hunter": [Vector2(-1000.0, -92.0), Vector2(26.0, 1000.0)],
+	"highcrown|witch_hunter": [Vector2(-1000.0, 1000.0)],
 }
+## Ground that can't blend itself to its neighbour (Blackthorn Vale's Terrain3D): the zone named first blends to it instead.
+const SEAM_TO_LATER := {"sallow_mire": "witch_hunter"}
+## Ground kept from the start, drawn only near its zone: making Blackthorn Vale's takes a third of a second, too long while you walk.
+const KEPT_GROUND := {"witch_hunter": "res://levels/witch_hunter/vale_ground.tscn"}
+## Files read once while the game loads and kept, so that a zone's parts don't stop the game later.
+const KEEP_READ := ["res://levels/witch_hunter/vale_scenery.scn"]
 ## How far the ground blends to the neighbour's along a shared edge (metres).
 const SEAM_BAND := 25.0
 ## A zone loads when anyone is within this of its square, and goes once everyone is past UNLOAD_DIST.
@@ -58,23 +69,79 @@ var _pinned := {}  # zone id -> seconds it stays wanted (fast travel)
 var _streaming := true
 var _decide_timer := 0.0
 var _held: Node = null
+var _grounds := {}  # zone id -> its kept ground
+var _kept_files: Array[Resource] = []
+var time_parts := false  # tests/castle_stream_check.gd: note how long each part takes to add
+var part_times := []     # [part, ms]
 
 
 func _ready() -> void:
 	add_to_group(&"realm")
 	var ids: Array[String] = Net.REALM_ZONES
+	for id: String in SEAM_TO_LATER.values():
+		_oracle[id] = _instance(id)  # first: an earlier zone's ground needs its heights
 	for id in ids:
-		_oracle[id] = _instance(id)
+		if not _oracle.has(id):
+			_oracle[id] = _instance(id)
 	_build_core()
+	for f: String in KEEP_READ:
+		_kept_files.append(load(f))
+	for id: String in KEPT_GROUND:
+		_grounds[id] = (load(KEPT_GROUND[id]) as PackedScene).instantiate()
+		add_child(_grounds[id])
 	_streaming = Net.mode != Net.Mode.JOIN
 	if not _streaming:
 		for id in ids:
 			_load_now(id)  # a friend: everything, before connecting (see the top)
 		return
 	var start := Net.start_zone if ids.has(Net.start_zone) else ids[0]
+	_read_ahead()
 	_load_now(start)
 	if start != ids[0]:
 		_spawn_in(start)
+
+
+## Read ahead, at the loading screen: every zone's ground, woods and plants and the big castles' saved copies (BakeScene, "in pieces"),
+## and carve the castle gates' doors, so that a zone coming in as you walk reads and builds nothing. A castle changed
+## since it was last saved is built here once, which saves it. (An exported game keeps no copies: built as you come near.)
+func _read_ahead() -> void:
+	if BakeCache.key([(get_script() as Script).resource_path]) == "":
+		return
+	BakeScene.keeping = true
+	for id: String in _oracle:
+		if KEPT_GROUND.has(id):
+			continue
+		# For a moment, a copy of the zone with only its ground, its places and its castle: what the saved copies go
+		# by is only right in the world, with the shrines set on the ground. The castle stays in pieces, never put up.
+		var root := _instance(id)
+		var castle: Array[Node] = []
+		var plants: Array[Node] = []
+		for c in root.get_children():
+			if c.has_method(&"stream_steps"):
+				root.remove_child(c)
+				castle.append(c)
+			elif c.has_method(&"scene_key") and c.name != &"Terrain":
+				root.remove_child(c)
+				plants.append(c)
+			elif c.name != &"Terrain" and c.name != &"Places":
+				root.remove_child(c)
+				c.free()
+		add_child(root)
+		if root.has_node(^"Places"):
+			root.get_node(^"Places").call(&"snap")
+		for c in plants:
+			BakeScene.keep(c.call(&"scene_kind"), c.call(&"scene_key"))
+			c.free()
+		if not castle.is_empty():
+			for g in (_oracle[id] as Node).find_children("*", "StaticBody3D", true, false):
+				if g is ShortcutGate:
+					(g as ShortcutGate).make_ready()
+		for c in castle:
+			c.set(&"streamed", true)
+			root.add_child(c)
+		remove_child(root)
+		root.free()
+	BakeScene.keeping = false
 
 
 func _instance(id: String) -> Node3D:
@@ -137,8 +204,8 @@ func _square(id: String) -> Rect2:
 	return Rect2(r.position + Vector2(o.x, o.z), r.size)
 
 
-## How a pair of zones meets: {} if not along a north/south edge, else the earlier zone's
-## edge ("EdgeN"/"EdgeS"), the later's, the open stretches in each one's metres, and the seam.
+## How a pair of zones meets: {} if their squares don't touch, else the earlier zone's edge ("EdgeN"...), the
+## later's, the open stretches in each one's metres (x along a north or south edge, z along an east or west one), and the seam.
 func _meeting(a_id: String, b_id: String) -> Dictionary:
 	var ta := _terrain(_oracle[a_id]) as ZoneTerrain
 	var tb := _terrain(_oracle[b_id]) as ZoneTerrain
@@ -147,10 +214,16 @@ func _meeting(a_id: String, b_id: String) -> Dictionary:
 	var rb := tb.rect()
 	var north: bool = absf((off.z + rb.end.y) - ra.position.y) < 1.0
 	var south: bool = absf((off.z + rb.position.y) - ra.end.y) < 1.0
-	if not north and not south:
+	var east: bool = absf((off.x + rb.position.x) - ra.end.x) < 1.0
+	var west: bool = absf((off.x + rb.end.x) - ra.position.x) < 1.0
+	var side := east or west
+	if not north and not south and not side:
 		return {}
 	var x0 := maxf(ra.position.x, off.x + rb.position.x)
 	var x1 := minf(ra.end.x, off.x + rb.end.x)
+	if side:
+		x0 = maxf(ra.position.y, off.z + rb.position.y)
+		x1 = minf(ra.end.y, off.z + rb.end.y)
 	if x1 <= x0:
 		return {}
 	var opens: Array[Vector2] = [Vector2(x0, x1)]
@@ -167,7 +240,10 @@ func _meeting(a_id: String, b_id: String) -> Dictionary:
 		opens = next
 	var opens_b: Array[Vector2] = []
 	for o in opens:
-		opens_b.append(o - Vector2(off.x, off.x))
+		opens_b.append(o - Vector2(off.z, off.z) if side else o - Vector2(off.x, off.x))
+	if side:
+		return {"edge_a": "EdgeE" if east else "EdgeW", "edge_b": "EdgeW" if east else "EdgeE",
+			"opens_a": opens, "opens_b": opens_b, "off": off, "east": east, "x0": x0, "x1": x1}
 	return {"edge_a": "EdgeN" if north else "EdgeS", "edge_b": "EdgeS" if north else "EdgeN",
 		"opens_a": opens, "opens_b": opens_b, "off": off, "north": north, "x0": x0, "x1": x1}
 
@@ -198,21 +274,31 @@ func _setup_ground(id: String, root: Node3D) -> void:
 		if not _oracle.has(a_id):
 			continue
 		var m := _meeting(a_id, id) if _oracle.has(id) else _meeting_early(a_id, id, t)
-		if m.is_empty():
+		if m.is_empty() or not m.has("north"):
 			continue
 		var ta := _terrain(_oracle[a_id]) as ZoneTerrain
 		var off: Vector3 = m.off
 		var edge_z_in_a := ta.rect().position.y if m.north else ta.rect().end.y
 		seams.append({"side": "south" if m.north else "north", "x0": float(m.x0) - off.x, "x1": float(m.x1) - off.x,
 			"band": SEAM_BAND, "height": func(xb: float) -> float: return ta.height_at(xb + off.x, edge_z_in_a) - off.y})
+	if SEAM_TO_LATER.has(id):
+		var b: String = SEAM_TO_LATER[id]
+		var m := _meeting(id, b) if _oracle.has(id) else _meeting_early(id, b, t, true)
+		if not m.is_empty() and m.has("east"):
+			var tb := _terrain(_oracle[b]) as ZoneTerrain
+			var off: Vector3 = m.off
+			var edge_x := tb.rect().position.x if m.east else tb.rect().end.x
+			seams.append({"side": "east" if m.east else "west", "x0": m.x0, "x1": m.x1, "band": SEAM_BAND,
+				"height": func(z: float) -> float: return tb.height_at(edge_x, z - off.z) + off.y})
 	t.set("seams", seams)
 
 
 ## _meeting for a zone whose oracle is being made right now (its own ground is `t`).
-func _meeting_early(a_id: String, b_id: String, t: ZoneTerrain) -> Dictionary:
-	_oracle[b_id] = t.get_parent()
+func _meeting_early(a_id: String, b_id: String, t: ZoneTerrain, is_a := false) -> Dictionary:
+	var own := a_id if is_a else b_id
+	_oracle[own] = t.get_parent()
 	var m := _meeting(a_id, b_id)
-	_oracle.erase(b_id)
+	_oracle.erase(own)
 	return m
 
 
@@ -265,7 +351,10 @@ func _note_edges(root: Node3D) -> void:
 func _build_edge(root: Node3D, edge: String, spec: Dictionary, opens: Array) -> void:
 	var pos: Vector3 = spec.pos
 	var size: Vector3 = spec.size
-	var pieces: Array[Vector2] = [Vector2(pos.x - size.x * 0.5, pos.x + size.x * 0.5)]
+	var side := edge == "EdgeE" or edge == "EdgeW"  # runs north to south
+	var mid := pos.z if side else pos.x
+	var length := size.z if side else size.x
+	var pieces: Array[Vector2] = [Vector2(mid - length * 0.5, mid + length * 0.5)]
 	for o: Vector2 in opens:
 		var next: Array[Vector2] = []
 		for pc in pieces:
@@ -282,11 +371,13 @@ func _build_edge(root: Node3D, edge: String, spec: Dictionary, opens: Array) -> 
 		piece.name = edge if pieces.size() == 1 and opens.is_empty() else "%sKeep%d" % [edge, i]
 		for g in spec.groups:
 			piece.add_to_group(g)
-		piece.position = Vector3((pieces[i].x + pieces[i].y) * 0.5, pos.y, pos.z)
+		var at := (pieces[i].x + pieces[i].y) * 0.5
+		piece.position = Vector3(pos.x, pos.y, at) if side else Vector3(at, pos.y, pos.z)
 		var pcs := CollisionShape3D.new()
 		pcs.name = "Shape"
 		var pb := BoxShape3D.new()
-		pb.size = Vector3(pieces[i].y - pieces[i].x, size.y, size.z)
+		var run := pieces[i].y - pieces[i].x
+		pb.size = Vector3(size.x, size.y, run) if side else Vector3(run, size.y, size.z)
 		pcs.shape = pb
 		piece.add_child(pcs)
 		root.add_child(piece)
@@ -308,6 +399,9 @@ func _load_now(id: String) -> void:
 	_note_edges(root)
 	zones[id] = root
 	add_child(root)
+	if root.has_method(&"stream_parts"):
+		for p: Node in root.call(&"stream_parts"):
+			_add_part(root, p)
 	_state[id] = "loaded"
 	_after_load(id)
 
@@ -328,10 +422,13 @@ func _begin(id: String) -> void:
 	var parts: Array = root.get_children().filter(func(p: Node) -> bool: return p.name != &"Terrain" and p.name != &"Places")
 	for p in parts:
 		root.remove_child(p)
+	if root.has_method(&"stream_parts"):
+		parts.append_array(root.call(&"stream_parts"))
 	# The enemy spawner last: it fills the zone's spawn points the frame it arrives, so they must all be there.
 	var spawners := parts.filter(func(p: Node) -> bool: return p is SpawnDirector)
-	for sp in spawners:
+	for sp: SpawnDirector in spawners:
 		parts.erase(sp)
+		sp.spread = true  # a few enemies a frame, not the whole zone at once
 	parts.append_array(spawners)
 	_parts[id] = parts
 
@@ -385,6 +482,7 @@ func _process(delta: float) -> void:
 		if float(_pinned[id]) <= 0.0:
 			_pinned.erase(id)
 	_step_loading()
+	_show_grounds()
 	_hold_unplaced(delta)
 	if not _streaming:
 		return
@@ -423,7 +521,24 @@ func _step_loading() -> void:
 		var parts: Array = _parts[id]
 		var t0 := Time.get_ticks_msec()
 		while not parts.is_empty():
-			root.add_child(parts.pop_front())
+			var part: Variant = parts.pop_front()
+			if part is Callable:
+				var tp := Time.get_ticks_usec()
+				(part as Callable).call()
+				if time_parts:
+					part_times.append(["(a castle piece)", (Time.get_ticks_usec() - tp) / 1000.0])
+			else:
+				if &"streamed" in part:
+					part.streamed = true
+				_add_part(root, part)
+				if part.has_method(&"stream_steps"):   # it goes up in pieces: those next, before the other parts
+					var steps: Array = []
+					steps.append_array(part.call(&"stream_steps"))
+					steps.append_array(parts)
+					parts = steps
+					_parts[id] = parts
+				elif part.has_method(&"scene_key"):
+					break  # woods and plants go up at the end of the frame they are added: one kind a frame
 			if Time.get_ticks_msec() - t0 >= ADD_BUDGET_MS:
 				break
 		if parts.is_empty():
@@ -431,6 +546,31 @@ func _step_loading() -> void:
 			_state[id] = "loaded"
 			_after_load(id)
 		return  # one zone at a time
+
+
+## Add a part to its zone (under the node its "stream_parent" names, when it has one).
+func _add_part(root: Node, part: Node) -> void:
+	var t0 := Time.get_ticks_usec()
+	(root.get_node(part.get_meta(&"stream_parent")) if part.has_meta(&"stream_parent") else root).add_child(part)
+	if time_parts:
+		part_times.append([part.name, (Time.get_ticks_usec() - t0) / 1000.0])
+
+
+## Kept ground (Terrain3D) draws round the camera: only near its zone, and it must be told the camera.
+func _show_grounds() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for id: String in _grounds:
+		var g: Node3D = _grounds[id]
+		var sq := _square(id)
+		var p := cam.global_position
+		var near := maxf(maxf(sq.position.x - p.x, p.x - sq.end.x), maxf(sq.position.y - p.z, p.z - sq.end.y)) < UNLOAD_DIST
+		if g.visible != near:
+			g.visible = near
+		if near and g.get_meta(&"cam", 0) != cam.get_instance_id():
+			g.set_meta(&"cam", cam.get_instance_id())
+			g.call(&"set_camera", cam)
 
 
 ## Your character stands still (no falling) while the ground under it isn't loaded yet.

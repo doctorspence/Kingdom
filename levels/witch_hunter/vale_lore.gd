@@ -1,6 +1,6 @@
 extends Node3D
 ## Blackthorn Vale's found lore (ENEMIES_AND_LORE_PLAN.md section 5): six things to come across, each with
-## a few lines to read, and the props that go with them. Built by witch_hunter_play.gd. The texts are
+## a few lines to read, and the props that go with them. Placed by vale.gd. The texts are
 ## PROPOSED lore: they say what was done here, never who began it or what lies under the Abbey (OPEN).
 ## Also the monastery's bell, which is heard at night while the Last Brother walks.
 
@@ -19,7 +19,7 @@ const GRAVES := "Four graves, dug this week, set apart from the others. No names
 const STEPS := "The raiders have prised up the floor. Under it, steps go down.\n\nThey are packed with rubble to the top. It did not fall in. It was carried here, stone by stone, and the floor laid back over it."
 const CAGES := "\"Don't,\" one of them says. \"They count us at dusk.\""
 
-var place: Callable  # (map point, lift) -> world position on the ground
+var place: Callable  # (map point, lift) -> position in the valley (its own metres) on the ground
 var weather: Node
 var enemies: Node3D
 var notes := {}
@@ -31,6 +31,10 @@ var _straw: Material
 var _paper: Material
 var _bell: AudioStreamPlayer3D
 var _next_toll := 8.0
+
+
+func _ready() -> void:
+	build()
 
 
 func build() -> void:
@@ -45,7 +49,7 @@ func build() -> void:
 	_graves()
 	_note("HermitNote", Vector2(194.0, 108.0), 2.2, "Read the note", "Pinned under the jar", HERMIT, Vector2(195.5, 111.0))
 	var paper := _group("HermitPaper", Vector2(193.35, 108.12), 0.0)
-	paper.global_position.y = (place.call(Vector2(195.5, 111.0), 2.30) as Vector3).y
+	paper.position.y = (place.call(Vector2(195.5, 111.0), 2.30) as Vector3).y
 	_box(paper, _paper, Vector3.ZERO, Vector3(0.24, 0.008, 0.18), 0.3)
 	_ledger()
 	_steps()
@@ -57,7 +61,7 @@ func build() -> void:
 	_bell.attenuation_filter_cutoff_hz = 3500.0
 	_bell.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
 	add_child(_bell)
-	_bell.global_position = place.call(BELL_AT, 18.0)
+	_bell.position = place.call(BELL_AT, 18.0)
 
 
 ## The bell is heard at night, and only while the Last Brother walks. Nobody is on the rope.
@@ -71,7 +75,7 @@ func _process(delta: float) -> void:
 
 
 func bell_should_ring() -> bool:
-	if DayNight.night < 0.6 or enemies == null:
+	if DayNight.night_at(global_position) < 0.6 or enemies == null:
 		return false
 	return enemies.get_children().any(func(e: Node) -> bool:
 		return e is Enemy and (e as Enemy).data.id == &"enemy_vale_brother" and (e as Enemy).health > 0.0)
@@ -85,9 +89,9 @@ func _note(name_: String, at: Vector2, lift: float, prompt: String, title: Strin
 	n.title = title
 	n.text = text
 	add_child(n)
-	n.global_position = place.call(at, lift)
+	n.position = place.call(at, lift)
 	if ground != Vector2.INF:
-		n.global_position.y = (place.call(ground, lift) as Vector3).y
+		n.position.y = (place.call(ground, lift) as Vector3).y
 	notes[name_] = n
 	return n
 
@@ -98,7 +102,7 @@ func _group(name_: String, at: Vector2, yaw: float, lift := 0.0) -> Node3D:
 	var g := Node3D.new()
 	g.name = name_
 	add_child(g)
-	g.global_position = place.call(at, lift)
+	g.position = place.call(at, lift)
 	g.rotation.y = deg_to_rad(yaw)
 	return g
 

@@ -26,7 +26,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_out = args[1] if args.size() > 1 else ""
 	get_window().size = Vector2i(1100, 1000)
-	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.world_scene = Net.REALM_SCENE
+	Net.start_zone = "witch_hunter"
 	_ok(Net.host_game() == OK, "host started in Blackthorn Vale")
 	var p: Player = null
 	for i in 600:

@@ -13,6 +13,28 @@ const DRY_TIME := Vector2(50.0, 100.0)    # seconds of dry weather, min and max
 const RAIN_TIME := Vector2(40.0, 80.0)
 const FADE := 0.12                         # rain strength change per second
 
+## In the open world: the valley's ground (vale.gd sets it). Then this is not the map's only sky: it follows the
+## world's clock and eases its own light, haze and sky over the world's as you walk in (_blend).
+var zone: ZoneTerrain
+## How far the camera is in the valley, 0..1: from 35 m outside its edge to 20 m inside.
+var share := 1.0
+const ENV := "res://levels/witch_hunter/vale_env.tres"
+## Everything DayNight sets every frame (blended over what it just set) ...
+const DAILY := ["ambient_light_color", "ambient_light_energy", "ambient_light_sky_contribution", "fog_light_color",
+	"fog_light_energy", "fog_density", "fog_height_density", "volumetric_fog_albedo", "volumetric_fog_anisotropy",
+	"volumetric_fog_density", "volumetric_fog_ambient_inject", "adjustment_brightness", "adjustment_contrast",
+	"adjustment_saturation", "ssao_intensity", "tonemap_exposure"]
+## ... and what it leaves alone (blended over the values found at the start).
+const FIXED := ["fog_height", "fog_sky_affect", "tonemap_white", "glow_intensity", "glow_strength", "glow_bloom",
+	"glow_hdr_threshold", "ssil_intensity"]
+## The open world's colours are worked out by another curve (AgX) than the test walk's (filmic), which comes out
+## darker: this makes up for it.
+const VALE_EXPOSURE := 1.35
+var _day: DayNight
+var _world_env: Environment
+var _world_fixed := {}
+var _world_sky: Sky
+
 var raining := false
 var time_name := "night"  # the nearest of the three looks
 ## 1 in full night, down to LIGHTEST at the height of sunrise and sunset.
@@ -63,7 +85,11 @@ var _cover := 0.0
 
 
 func _ready() -> void:
-	add_to_group(&"zone_clock")
+	if zone:
+		process_priority = -19  # right after DayNight, before everything that reads the night
+		share = 0.0
+	else:
+		add_to_group(&"zone_clock")
 	_rng.seed = 4242
 	_rain = _make_rain()
 	add_child(_rain)
@@ -75,6 +101,9 @@ func _ready() -> void:
 
 
 func _find() -> void:
+	if zone:
+		_join_world()
+		return
 	# The environment actually in use (the scene can hold extra, unused ones).
 	_env = get_world_3d().environment
 	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
@@ -91,9 +120,78 @@ func _find() -> void:
 	_show_time()
 
 
+## The open world: a copy of the valley's own environment and moon to work on, and the world's to blend them into.
+func _join_world() -> void:
+	_day = get_tree().get_first_node_in_group(&"day_night") as DayNight
+	if _day == null or _day._env == null:
+		return
+	_world_env = _day._env
+	_world_sky = _world_env.sky
+	for key: String in FIXED:
+		_world_fixed[key] = _world_env.get(key)
+	_env = (load(ENV) as Environment).duplicate(true)
+	_env.fog_height += zone.global_position.y
+	_env.ambient_light_sky_contribution = 0.0  # its light is one even colour
+	_env.ssao_intensity = 0.0
+	_env.ssil_intensity = 0.0
+	_sky = _env.sky.sky_material as ShaderMaterial
+	_moon_smear = _sky.get_shader_parameter("moon_color")
+	_moon = DirectionalLight3D.new()
+	_moon.basis = Basis.from_euler(Vector3(deg_to_rad(-28.0), deg_to_rad(40.0), 0.0))
+	add_child(_moon)
+	_moon.visible = false
+	var r := zone.rect()
+	DayNight.vale_square = Rect2(r.position + Vector2(zone.global_position.x, zone.global_position.z), r.size)
+	_show_time()
+	DayNight.vale_night = night_amount
+
+
+func _exit_tree() -> void:
+	if zone == null:
+		return
+	DayNight.vale_night = -1.0
+	DayNight.away = 0.0
+	if _world_env:  # (let go only when everyone is far away: put back what DayNight doesn't set)
+		_world_env.sky = _world_sky
+		for key: String in FIXED:
+			_world_env.set(key, _world_fixed[key])
+
+
+## Ease the valley's light, haze and sky over the open world's (DayNight has just set those for this frame).
+func _blend() -> void:
+	DayNight.vale_night = night_amount
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var l := zone.to_local(cam.global_position)
+		share = smoothstep(35.0, -20.0, zone.outside(l.x, l.z))
+	DayNight.away = share
+	for key: String in DAILY:
+		if share > 0.0:
+			_world_env.set(key, lerp(_world_env.get(key), _env.get(key), share))
+	for key: String in FIXED:
+		_world_env.set(key, lerp(_world_fixed[key], _env.get(key), share))
+	# The skies can't be mixed: the haze covers the sky completely at the moment they change over.
+	_world_env.tonemap_exposure *= lerpf(1.0, VALE_EXPOSURE, share)
+	_world_env.sky = _env.sky if share > 0.5 else _world_sky
+	_world_env.fog_sky_affect = lerpf(_world_env.fog_sky_affect, 1.0, smoothstep(0.0, 1.0, 1.0 - absf(share * 2.0 - 1.0)))
+	if share <= 0.0:
+		return
+	DayNight.night = lerpf(DayNight.open_night, night_amount, share)
+	var sun := _day.sun
+	if sun:
+		sun.light_energy = lerpf(sun.light_energy, _moon.light_energy, share)
+		sun.light_color = sun.light_color.lerp(_moon.light_color, share)
+		sun.quaternion = sun.quaternion.slerp(_moon.quaternion, share)
+		sun.shadow_enabled = sun.shadow_enabled if share < 0.5 else true
+
+
 ## Jump the clock to a look: "night", "sunrise" or "sunset" (F10 and the tests).
 func set_time(look: String) -> void:
 	time = JUMP.get(look, START)
+	if _day:
+		_day.set_time(time)
+		_show_time()
+		return
 	_show_time()
 	_tell_friends()
 
@@ -106,10 +204,18 @@ func to_dict() -> Dictionary:
 func load_dict(d: Dictionary) -> void:
 	time = fposmod(float(d.get("time", START)), 1.0)
 	_other_rain = bool(d.get("raining", false))
+	if _day:
+		_day.load_dict(d)
 	_show_time()
 
 
 func _run_clock(delta: float) -> void:
+	if zone:
+		if _day:
+			time = _day.time  # one clock for the whole world
+		if absf(time - _shown) > 0.0004:
+			_show_time()
+		return
 	time = fmod(time + delta / DAY_SECONDS, 1.0)
 	if absf(time - _shown) > 0.0004:  # about once a second
 		_show_time()
@@ -178,6 +284,8 @@ func _show_time() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if zone:
+		return  # (the open world has its own test keys)
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
 		raining = not raining
 		_left = _span()
@@ -208,13 +316,13 @@ func _process(delta: float) -> void:
 		_shelter_timer = 0.25
 		_sheltered = _inside_building(camera.global_position)
 	_cover = move_toward(_cover, 1.0 if _sheltered else 0.0, delta * 2.5)
-	var falling := strength * (1.0 - _cover)
+	var falling := strength * (1.0 - _cover) * smoothstep(0.3, 0.8, share)
 	_rain.emitting = falling > 0.02
 	_rain.amount_ratio = clampf(falling, 0.05, 1.0)
 	_mist.emitting = falling > 0.3
 	# Rain is heard everywhere it falls, muffled under a roof; a low wind always blows.
-	_sound.volume_db = linear_to_db(maxf(strength * (1.0 - 0.6 * _cover), 0.0001)) - 4.0
-	_wind.volume_db = linear_to_db(0.35 + 0.35 * strength) - 10.0 - 6.0 * _cover
+	_sound.volume_db = linear_to_db(maxf(strength * (1.0 - 0.6 * _cover) * share, 0.0001)) - 4.0
+	_wind.volume_db = linear_to_db(maxf((0.35 + 0.35 * strength) * share, 0.0001)) - 10.0 - 6.0 * _cover
 	if _env == null or _base.is_empty():
 		return
 	var s := smoothstep(0.0, 1.0, strength)
@@ -236,6 +344,8 @@ func _process(delta: float) -> void:
 	_env.tonemap_exposure = _base["exposure"] * (1.0 - 0.1 * s)
 	if _moon:
 		_moon.light_energy = _base["moon"] * (1.0 - 0.7 * s)
+	if zone and _world_env:
+		_blend()
 
 
 func _make_loop(path: String) -> AudioStreamPlayer:
@@ -253,6 +363,8 @@ func _make_loop(path: String) -> AudioStreamPlayer:
 
 
 func _inside_building(p: Vector3) -> bool:
+	if zone:
+		p = zone.to_local(p)  # (the footprints are in the valley's own metres)
 	for k: Array in ZONE.no_grass:
 		var l: Vector3 = (k[0] as Transform3D) * Vector3(p.x, 0.0, p.z)
 		if absf(l.x) < k[1] and absf(l.z) < k[2]:

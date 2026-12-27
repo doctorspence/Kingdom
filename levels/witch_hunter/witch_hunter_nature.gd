@@ -27,9 +27,13 @@ var _wisps: Array[Node3D] = []
 var _pixel_cache := {}
 var _timer := 0.0
 var counts := {"trees": 0, "plants": 0, "lanterns": 0}
+## In the open world (vale.gd) everything comes ready-made from vale_scenery.scn: nothing is built here.
+var prebuilt := false
 
 
 func _ready() -> void:
+	if prebuilt:
+		return
 	_zone = ZONE_SCRIPT.new()
 	_layout = JSON.parse_string(FileAccess.get_file_as_string("res://levels/witch_hunter/source/layout.json"))
 	_rng.seed = SEED
@@ -59,6 +63,37 @@ func _exit_tree() -> void:
 		_zone.free()
 
 
+## Note on the finished nodes what they are, so adopt() finds them again in the saved copy (tools/build_vale.gd).
+func label_parts(into: Node) -> void:
+	for l in _lamps:
+		l.set_meta(&"vale", "lamp")
+	for w in _wisps:
+		w.set_meta(&"vale", "wood_wisp" if w in _wood_wisps else "wisp")
+	for l in _night_lights:
+		l.set_meta(&"vale", "night_light")
+	into.set_meta(&"fogs", _night_fogs)
+	into.set_meta(&"glows", _night_glows)
+
+
+## Take over a saved copy's lamps, wisps and night lights (its nodes may enter the world later).
+func adopt(whole: Node) -> void:
+	_lamps.clear()
+	_wisps.clear()
+	_wood_wisps.clear()
+	_night_lights.clear()
+	_night_fogs.assign(whole.get_meta(&"fogs", []))
+	_night_glows.assign(whole.get_meta(&"glows", []))
+	_mood_key = ""
+	for n in whole.find_children("*", "Node3D", true, false):
+		match String(n.get_meta(&"vale", "")):
+			"lamp": _lamps.append(n)
+			"wisp": _wisps.append(n)
+			"wood_wisp":
+				_wisps.append(n)
+				_wood_wisps.append(n)
+			"night_light": _night_lights.append(n)
+
+
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for i in _wisps.size():
@@ -72,7 +107,12 @@ func _process(delta: float) -> void:
 	_timer = 0.4
 	_follow_weather()
 	# Only the nearest lanterns cast real light; the rest just glow.
-	var here := camera.global_position
+	var here := to_local(camera.global_position)
+	if absf(here.x) > SIZE or absf(here.z) > SIZE:
+		return  # nobody near the valley
+	here = camera.global_position
+	if _lamps.any(func(l: OmniLight3D) -> bool: return not l.is_inside_tree()):
+		return  # still going in
 	_lamps.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))
 	for i in _lamps.size():
@@ -133,7 +173,7 @@ func _clear(x: float, y: float, road: float, pad: float) -> bool:
 		return false  # the bridge
 	for s: Dictionary in _layout.get("shrines", []):
 		if Vector2(x - s.x, y - s.y).length() < 5.0:
-			return false  # a shrine (witch_hunter_play.gd)
+			return false  # a shrine (vale.gd)
 	if _buildings and _buildings.blocks(x, y):
 		return false
 	return _road_distance(x, y) > road and not _on_pad(x, y, pad) and not _dressing.occupied(x, y)
@@ -219,7 +259,7 @@ func _add_moon_gaps() -> void:
 		_night_light(spot)
 		add_child(spot)
 		# from high up, leaning a little like the moon is not overhead
-		spot.global_transform = Transform3D(Basis.IDENTITY, p + Vector3(-3.0, 20.0, 1.5)).looking_at(p, Vector3.FORWARD)
+		spot.transform = Transform3D(Basis.IDENTITY, p + Vector3(-3.0, 20.0, 1.5)).looking_at(p, Vector3.FORWARD)
 		var fog := FogVolume.new()
 		fog.shape = RenderingServer.FOG_VOLUME_SHAPE_CYLINDER
 		fog.size = Vector3(g[2] * 1.5, 16.0, g[2] * 1.5)
@@ -230,7 +270,7 @@ func _add_moon_gaps() -> void:
 		_night_fog(mat, 0.25)
 		fog.material = mat
 		add_child(fog)
-		fog.global_position = p + Vector3(0, 7.0, 0)
+		fog.position = p + Vector3(0, 7.0, 0)
 
 
 ## Cypress pairs along the main road and crooked trees leaning over the paths.
@@ -642,7 +682,7 @@ func _add_wood_floor() -> void:
 			fog.size = Vector3(cell + 3.0, top - bottom, cell + 3.0)
 			fog.material = mist
 			add_child(fog)
-			fog.global_position = Vector3(cx - SIZE / 2.0, (top + bottom) / 2.0, SIZE / 2.0 - cy)
+			fog.position = Vector3(cx - SIZE / 2.0, (top + bottom) / 2.0, SIZE / 2.0 - cy)
 		x0 += cell
 	# Moon dapples: along the Blackwood path, alternating sides, and a few deeper in.
 	var dapples: Array[Vector2] = []
@@ -682,7 +722,7 @@ func _add_wood_floor() -> void:
 		light.distance_fade_length = 15.0
 		_night_light(light)
 		add_child(light)
-		light.global_transform = Transform3D(Basis.IDENTITY, p + Vector3(-2.5, 17.0, 1.2)).looking_at(p, Vector3.FORWARD)
+		light.transform = Transform3D(Basis.IDENTITY, p + Vector3(-2.5, 17.0, 1.2)).looking_at(p, Vector3.FORWARD)
 	# Fungus glows: little clusters of pale cold caps on the forest floor.
 	# dull grey-green caps by day; only the emission (off by day) makes them glow
 	var caps := _flat(Color(0.52, 0.90, 0.80), 2.6)
@@ -739,7 +779,7 @@ func _add_wood_floor() -> void:
 func _follow_weather() -> void:
 	if _weather == null and _weather_tries < 20:
 		_weather_tries += 1
-		var root := get_tree().current_scene
+		var root := get_parent() if prebuilt else get_tree().current_scene
 		if root:
 			_weather = root.find_child("Weather", true, false)
 	var night := 1.0

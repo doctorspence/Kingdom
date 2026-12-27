@@ -10,8 +10,8 @@ extends SceneTree
 const EN := "res://game/enemies/"
 const SP := "res://data/spawns/"
 ## Metres left off a zone's sides (ZoneTerrain.trim_*) and, where it isn't 5, how far inside the edge its wall stands.
-const TRIMS := {"highcrown": {"north": 96.0, "south": 36.0}, "sallow_mire": {"south": 40.0, "east": 36.0}}
-const TRIM_WALL := {"sallow_mireeast": 3.0}
+const TRIMS := {"highcrown": {"north": 96.0, "south": 36.0}, "sallow_mire": {"south": 60.0, "east": 56.0}}
+const TRIM_WALL := {"sallow_mireeast": 2.0}
 
 var _root: Node3D
 
@@ -284,21 +284,21 @@ func _sallow_mire() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Pools"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(364, 360)  # the playable ground (the zone's south and east sides are trimmed)
+	pm.size = Vector2(344, 340)  # the playable ground (the zone's south and east sides are trimmed)
 	pm.subdivide_width = 40
 	pm.subdivide_depth = 40
 	water.mesh = pm
 	water.material_override = load("res://levels/common/materials/water.tres")
-	water.position = Vector3(-18, land.WATER, -20)
+	water.position = Vector3(-28, land.WATER, -30)
 	_add(_root, water)
 
-	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 141), Vector3(-3, 0, 139), Vector3(3, 0, 139), Vector3(0, 0, 137)], 0.0)
+	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 136), Vector3(-3, 0, 134), Vector3(3, 0, 134), Vector3(0, 0, 132)], 0.0)
 	var arrivals := _arrivals()
-	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 141), Vector3(-3, 0, 139), Vector3(3, 0, 139), Vector3(0, 0, 137)], 0.0)
-	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 151.5), Vector3(8, 5, 4), r.terrain)  # at the south edge
+	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 136), Vector3(-3, 0, 134), Vector3(3, 0, 134), Vector3(0, 0, 132)], 0.0)
+	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 133), Vector3(8, 5, 4), r.terrain)  # at the south edge
 	# Blackthorn Vale (zone 4) lies east: the east track climbs out through a cut in the rim (owner, 2026-12-20).
-	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(151, 0, 4.7), Vector3(149, 0, 2), Vector3(149, 0, 8), Vector3(146, 0, 5.5)], 90.0)
-	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(158, 0, 3.5), Vector3(4, 5, 10), r.terrain)  # at the east edge
+	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(138, 0, 7), Vector3(136, 0, 4.5), Vector3(136, 0, 10), Vector3(133, 0, 8)], 90.0)
+	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(141, 0, 7), Vector3(4, 5, 10), r.terrain)  # at the east edge
 	_root.get_node(^"Exits/ToBlackthornVale").set(&"gather_time", 1.0)
 	var marks := Node3D.new()
 	marks.name = "ValeWaymarks"
@@ -307,16 +307,16 @@ func _sallow_mire() -> void:
 	_add(_root, marks)
 
 	_spawns(r.spawns, [
-		["Causeway", 3.0, 119.0, "spawn_sm_drowned", {}],
-		["CausewayHounds", -20.0, 118.0, "spawn_sm_hounds", {}],
+		["Causeway", 3.0, 116.0, "spawn_sm_drowned", {}],
+		["CausewayHounds", -20.0, 116.0, "spawn_sm_hounds", {}],
 		["Hamlet", -100.0, 62.0, "spawn_sm_drowned", {}],
 		["HamletWitch", -112.0, 46.0, "spawn_sm_witch", {}],
 		["HamletWest", -128.0, 30.0, "spawn_sm_drowned", {}],
 		["Cuttings", 96.0, 96.0, "spawn_sm_brute", {"named": t2.call("da_plague_brute"), "named_chance": 0.12}],
 		["CuttingsCrew", 84.0, 84.0, "spawn_sm_drowned", {}],
 		["CuttingsNorth", 110.0, 58.0, "spawn_sm_hounds", {}],
-		["WarCamp", 124.0, 28.0, "spawn_sm_raiders", {"named": t2.call("da_blackguard"), "named_chance": 0.12}],
-		["WarCampFire", 134.0, 44.0, "spawn_sm_warband", {"named": t2.call("da_blood_cultist"), "named_chance": 0.12}],
+		["WarCamp", 110.0, 30.0, "spawn_sm_raiders", {"named": t2.call("da_blackguard"), "named_chance": 0.12}],
+		["WarCampFire", 114.0, 44.0, "spawn_sm_warband", {"named": t2.call("da_blood_cultist"), "named_chance": 0.12}],
 		["WitchHut", 100.0, -36.0, "spawn_sm_witch", {}],
 		["RiverCrossing", -54.0, -44.0, "spawn_sm_drowned", {}],
 		["MidEast", 40.0, 30.0, "spawn_sm_raiders", {"named": t2.call("da_berserker"), "named_chance": 0.12}],
@@ -326,7 +326,7 @@ func _sallow_mire() -> void:
 		["Chapel", -24.0, -108.0, "spawn_sm_lantern", {}],
 		["Barrow", 60.0, -116.0, "spawn_sm_brute", {}],
 		["BarrowHounds", 76.0, -100.0, "spawn_sm_hounds", {}],
-		["East", 140.0, 0.0, "spawn_sm_hounds", {}],
+		["East", 120.0, -8.0, "spawn_sm_hounds", {}],
 		["West", -140.0, -60.0, "spawn_sm_drowned", {}],
 	])
 	_save_scene("res://levels/sallow_mire/sallow_mire.tscn")

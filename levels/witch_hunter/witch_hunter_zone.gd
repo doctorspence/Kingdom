@@ -9,6 +9,11 @@ const MAP_PIXELS := 512
 
 var _heights: PackedFloat32Array
 var _layout: Dictionary
+var _road_pieces: Array = []  # [points, box]
+const ROAD_NEAR := 12.0
+var _roads_near := {}  # 10 m square -> the road stretches near it
+var _built_near := {}  # 10 m square -> the footprints near it
+var _built_count := -1
 ## The game's grass looks for a land script; this ground has none.
 var land: RefCounted = null
 ## Building footprints (filled by witch_hunter_buildings.gd): no grass grows there.
@@ -31,6 +36,28 @@ func _init() -> void:
 			line.append(Vector2(p[0] - size * 0.5, size * 0.5 - p[1]))
 		lines.append(line)
 	roads = lines
+	# The same roads in short stretches with their boxes, so the grass finds the nearest one quickly.
+	for line in roads:
+		for i in range(0, line.size() - 1, 4):
+			var piece := line.slice(i, i + 5)
+			var box := Rect2(piece[0], Vector2.ZERO)
+			for p in piece:
+				box = box.expand(p)
+			_road_pieces.append([piece, box])
+
+
+func _distance_to_lines(lines: Array[PackedVector2Array], p: Vector2) -> float:
+	if not is_same(lines, roads):
+		return super(lines, p)
+	# Only the stretches within ROAD_NEAR m of this spot's 10 m square are looked at: farther off counts as "far".
+	var cell := Vector2i(floori(p.x / 10.0), floori(p.y / 10.0))
+	if not _roads_near.has(cell):
+		var square := Rect2(Vector2(cell) * 10.0, Vector2(10, 10)).grow(ROAD_NEAR)
+		_roads_near[cell] = _road_pieces.filter(func(r: Array) -> bool: return square.intersects(r[1], true)).map(func(r: Array) -> PackedVector2Array: return r[0])
+	var best := ROAD_NEAR
+	for line: PackedVector2Array in _roads_near[cell]:
+		best = minf(best, _distance_to_line(line, p))
+	return best
 
 
 func _rebuild() -> void:
@@ -61,7 +88,16 @@ func river_distance(x: float, z: float) -> float:
 func _ground_weights(v: Vector3, slope: float) -> Color:
 	if v.y < water_level() + 0.5 or slope > 0.55 or _distance_to_lines(roads, Vector2(v.x, v.z)) < 2.6:
 		return Color(0, 1, 0, 0)
-	for k: Array in no_grass:
+	if _built_count != no_grass.size():
+		_built_count = no_grass.size()
+		_built_near.clear()
+	var cell := Vector2i(floori(v.x / 10.0), floori(v.z / 10.0))
+	if not _built_near.has(cell):
+		var middle := Vector3(cell.x * 10.0 + 5.0, 0.0, cell.y * 10.0 + 5.0)
+		_built_near[cell] = no_grass.filter(func(k: Array) -> bool:
+			var l: Vector3 = (k[0] as Transform3D) * middle
+			return absf(l.x) < k[1] + 7.1 and absf(l.z) < k[2] + 7.1)
+	for k: Array in _built_near[cell]:
 		var l: Vector3 = (k[0] as Transform3D) * Vector3(v.x, 0.0, v.z)
 		if absf(l.x) < k[1] and absf(l.z) < k[2]:
 			return Color(0, 1, 0, 0)

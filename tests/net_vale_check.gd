@@ -1,9 +1,8 @@
 extends Node
-## Blackthorn Vale with a friend (levels/witch_hunter/witch_hunter_play.tscn). Two copies:
-##   host: hosts in the Vale (its own map), waits for the friend, then takes the party back west
-##         to the Sallow Mire (the open world): both arrive at the Mire's east edge.
-##   a:    joins (loads the open world first, like any friend), is sent on to the Vale, sees the
-##         host there, then follows the party to the Mire.
+## Blackthorn Vale with a friend, in the open world (levels/realm/realm.gd). Two copies:
+##   host: starts in the Vale, waits for the friend, then takes the party back west to the Sallow Mire:
+##         both step to the Mire's east edge, nothing loads.
+##   a:    joins, stands in the Vale by the host, sees everyone there and the same sky, then follows.
 ## Prints RESULT lines. Start the host first:
 ##   Godot_console --headless --path . --script res://tests/run.gd -- net_vale_check host
 ##   Godot_console --headless --path . --script res://tests/run.gd -- net_vale_check a
@@ -39,17 +38,18 @@ func _run() -> void:
 
 
 func _host() -> void:
-	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.world_scene = Net.REALM_SCENE
+	Net.start_zone = "witch_hunter"
 	Net.chat_received.connect(func(_who: String, text: String, _system: bool) -> void: _friend_ready = _friend_ready or text == SEEN)
 	_result(Net.host_game() == OK, "hosting in Blackthorn Vale")
-	var p := await _wait_scene("BlackthornVale", 120.0)
+	var p := await _wait_scene("Realm", 120.0)
 	_result(p != null, "the Vale loaded")
 	var ok := await _wait_players(2, 150.0)
 	_result(ok, "the friend joined in the Vale")
 	if not ok:
 		return
 	var friend := _other()
-	get_tree().current_scene.get_node(^"Weather").set_time("sunset")
+	(get_tree().current_scene.get(&"zones")["witch_hunter"] as Node).get_node(^"Weather").set_time("sunset")
 	_result(friend != null and p.global_position.distance_to(friend.global_position) < 200.0, "the friend's character is here (%s)" % (friend.global_position.round() if friend else Vector3.ZERO))
 	var t := 0.0
 	while t < 180.0 and not _friend_ready:
@@ -57,13 +57,10 @@ func _host() -> void:
 		t += 0.2
 	_result(_friend_ready, "the friend has looked round")
 	Net.travel("sallow_mire", "from_witch_hunter")
-	p = await _wait_scene("Realm", 120.0)
-	_result(p != null, "the party went back to the open world")
-	if p == null:
-		return
-	ok = await _wait_players(2, 150.0)
-	_result(ok, "the friend came too")
-	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(149, 0, 5)
+	var scene := get_tree().current_scene
+	await get_tree().create_timer(3.0).timeout
+	_result(get_tree().current_scene == scene, "the party went to the Mire without loading")
+	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(136, 0, 7)
 	_result(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(east.x, east.z)) < 10.0, "the host is at the Mire's east edge")
 	friend = _other()
 	if friend:
@@ -76,11 +73,12 @@ func _friend() -> void:
 	await get_tree().create_timer(6.0).timeout
 	Net.world_scene = Net.WORLD_SCENE  # friends load the open world first, then are sent on
 	Net.join_game("127.0.0.1")
-	var p := await _wait_scene("BlackthornVale", 180.0)
-	_result(p != null, "sent on to Blackthorn Vale and placed")
+	var p := await _wait_scene("Realm", 180.0)
+	_result(p != null, "joined in the open world and placed")
 	if p == null:
 		return
 	_result(multiplayer.has_multiplayer_peer() and not multiplayer.is_server(), "connected to the host")
+	_result(p.zone() != null and String(p.zone().zone_id) == "witch_hunter", "standing in Blackthorn Vale (%s)" % p.global_position.round())
 	var t := 0.0
 	while t < 20.0 and _other() == null:
 		await get_tree().create_timer(0.2).timeout
@@ -97,18 +95,17 @@ func _friend() -> void:
 		var own := "WH_hat" if String(e.data.id) == "enemy_wh_hunter" else "WH_helm"
 		return e.model.get("outfit") is PackedScene and own in e.model.outfit.resource_path)
 	_result(dressed.size() == pair.size(), "...hunters in hats, crossbowmen in helms")
-	var sky := get_tree().current_scene.get_node(^"Weather")
+	var sky := (get_tree().current_scene.get(&"zones")["witch_hunter"] as Node).get_node(^"Weather")
 	t = 0.0
 	while t < 30.0 and String(sky.time_name) != "sunset":  # the host moved the clock to sunset
 		await get_tree().create_timer(0.2).timeout
 		t += 0.2
 	_result(String(sky.time_name) == "sunset" and DayNight.night < 0.5, "the same sunset as the host's")
 	Net.send_chat(SEEN)
-	p = await _wait_scene("Realm", 180.0)
-	_result(p != null, "followed the party to the open world")
-	if p == null:
-		return
-	await get_tree().create_timer(3.0).timeout
+	t = 0.0
+	while t < 40.0 and not (p.zone() != null and String(p.zone().zone_id) == "sallow_mire"):
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
 	_result(p.zone() != null and String(p.zone().zone_id) == "sallow_mire", "in the Sallow Mire")
 	_result(Net.mode == Net.Mode.JOIN and multiplayer.get_unique_id() != 1, "still a friend, still connected")
 

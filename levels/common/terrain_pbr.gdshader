@@ -66,6 +66,7 @@ uniform sampler2D yard_c : hint_default_black, repeat_disable, filter_linear;
 uniform sampler2D cobble_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cobble_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D flag_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D flag_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -218,7 +219,10 @@ void fragment() {
 		vec3 cob = texture(cobble_c, uv * 0.3).rgb;
 		cob = mix(vec3(dot(cob, vec3(0.3, 0.59, 0.11))), cob, 0.3);
 		cob = mix(cob * 0.36, earth, smoothstep(0.52, 0.78, n2 * 0.6 + n3 * 0.4) * 0.75);  // silted over in places
-		vec3 slab = texture(flag_c, uv * 0.42).rgb * vec3(0.46, 0.46, 0.44) * (0.75 + 0.4 * n2);
+		// Worn flagstones (tools/paint_castle_stone.gd, a 5 m square), earth trodden over some of them.
+		vec3 slab = texture(flag_c, uv * 0.2).rgb * vec3(0.50, 0.50, 0.48) * (0.75 + 0.4 * n2);
+		slab = mix(slab, earth, smoothstep(0.55, 0.80, n2 * 0.5 + n3 * 0.5) * 0.7);
+		vec2 fn = (texture(flag_n, uv * 0.2).xy * 2.0 - 1.0) * normal_strength;
 		vec3 sand = mix(earth, vec3(0.112, 0.092, 0.064) * (0.7 + 0.5 * grit), 0.55 + 0.45 * smoothstep(0.3, 0.6, n3));
 		vec3 soot = vec3(0.013, 0.0125, 0.012) * (0.5 + 1.1 * grit) + vec3(0.02, 0.018, 0.016) * smoothstep(0.6, 0.75, fine);
 		// Straw: short stalks lying two ways over dark earth.
@@ -240,7 +244,7 @@ void fragment() {
 		float yr = mix(0.92 - 0.12 * ya.z, 0.16, clamp(wet, 0.0, 1.0));
 		ROUGHNESS = mix(ROUGHNESS, mix(yr, min(yr, 0.35), wetness * 0.7), cover);
 		vec3 yn = planar_normal(cobble_n, uv * 0.3, wnorm) * ya.y + mn * (ya.x + yb.x + yb.y + yb.z + yb.w + yc.y + yc.x * (1.0 - puddle)) + gn * yc.z
-				+ wnorm * (ya.z + ya.w + yc.x * puddle + 0.001);
+				+ normalize(vec3(wnorm.x + fn.x, wnorm.y, wnorm.z - fn.y)) * ya.z + wnorm * (ya.w + yc.x * puddle + 0.001);
 		n_world = normalize(mix(n_world, normalize(yn), cover));
 	}
 	SPECULAR = 0.1;

@@ -1,11 +1,11 @@
 extends Node
-## Blackthorn Vale (zone 4, levels/witch_hunter/witch_hunter_play.tscn) joined to the game, playing
-## alone as the host (owner, 2026-12-20: out of the Sallow Mire's east side, in on the Vale's west):
-## - the Mire's east track is walkable by a player-sized body from the cutters' track to the exit;
-## - standing in the Mire's east exit loads the Vale, arriving on its west edge;
-## - the Vale has its four shrines on the ground, its way back, and its name on the map;
-## - its way back loads the open world and puts you at the Mire's east edge;
-## - fast travel from the Mire to a Vale shrine loads the Vale at that shrine.
+## Blackthorn Vale (zone 4, levels/witch_hunter/vale.tscn) as part of the open world, playing alone as the host
+## (owner, 2026-12-26: the maps touch, no loading screen). Walking in is in realm_check; here:
+## - the Mire's east track is walkable by a player-sized body from the cutters' track to the border;
+## - the Mire run on its own (as the checks do): its east end loads the open world, on the Vale's west edge;
+## - the Vale has its four shrines on the ground and its name on the map;
+## - fast travel between a Mire and a Vale shrine never loads;
+## - a death pile comes back where it lay, and one from an old save is moved to where its zone lies now.
 ##   Godot_console --headless --path . --script res://tests/run.gd -- vale_travel_check
 
 var _fails := 0
@@ -23,8 +23,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	print("vale_travel_check")
-	_ok(Net.ZONES.has("witch_hunter") and Net.scene_for("witch_hunter") == "res://levels/witch_hunter/witch_hunter_play.tscn",
-			"the Vale is a zone, played on its own map")
+	_ok(Net.REALM_ZONES.has("witch_hunter") and Net.scene_for("witch_hunter") == Net.REALM_SCENE,
+			"the Vale is played in the open world")
 
 	# 1. The Mire on its own: walk its east track.
 	Net.world_scene = Net.ZONES["sallow_mire"]
@@ -40,17 +40,18 @@ func _run() -> void:
 
 	# 2. Through the east exit into the Vale.
 	await _stand_in_exit("ToBlackthornVale")
-	p = await _wait_player("BlackthornVale")
-	_ok(p != null, "the Mire's east exit loaded Blackthorn Vale")
+	p = await _wait_player("Realm")
+	_ok(p != null, "the Mire's east end loaded the open world")
 	if p == null:
 		return _end()
 	await _secs(1.5)
-	var map_at := Vector2(p.global_position.x + 180.0, 180.0 - p.global_position.z)
+	var vale := Net.ZONE_ORIGINS["witch_hunter"]
+	var map_at := Vector2(p.global_position.x - vale.x + 180.0, 180.0 - p.global_position.z + vale.z)
 	_ok(map_at.x < 16.0 and absf(map_at.y - 132.0) < 6.0, "arrived on the Vale's west edge (map %s)" % map_at.round())
 	_ok(p.zone() != null and String(p.zone().zone_id) == "witch_hunter" and p.zone().zone_name == "Blackthorn Vale",
 			"in Blackthorn Vale")
 	_ok(p.is_on_floor() or absf(p.global_position.y - p.zone().ground_y(p.global_position)) < 0.6, "standing on the ground")
-	var shrines := get_tree().get_nodes_in_group(&"interactables").filter(func(n: Node) -> bool: return n is Shrine)
+	var shrines := get_tree().get_nodes_in_group(&"interactables").filter(func(n: Node) -> bool: return n is Shrine and String(n.get(&"shrine_id")).begins_with("wh_"))
 	_ok(shrines.size() == 4, "four shrines (%d)" % shrines.size())
 	for s: Shrine in shrines:
 		var ground := p.zone().ground_y(s.global_position)
@@ -66,34 +67,33 @@ func _run() -> void:
 		_ok(map.view == "witch_hunter", "the map opens on the Vale (%s)" % map.view)
 		map.close()
 
-	# 3. Back west: the open world, at the Mire's east edge.
-	await _stand_in_exit("ToSallowMire")
-	p = await _wait_player("Realm")
-	_ok(p != null, "the way back loaded the open world")
-	if p == null:
-		return _end()
-	await _secs(2.0)
-	var east := Vector3(149, 0, 5) + Net.ZONE_ORIGINS["sallow_mire"]
-	_ok(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(east.x, east.z)) < 8.0,
-			"at the Mire's east edge (%s)" % p.global_position.round())
-	_ok(p.zone() != null and String(p.zone().zone_id) == "sallow_mire", "in the Sallow Mire")
+	# 3. Fast travel: to the Mire's stair, and back to the Vale's Abbey Road shrine.
+	var scene := get_tree().current_scene
+	for t: Array in [["sallow_mire", &"sm_stairfoot"], ["witch_hunter", &"wh_abbey_road"]]:
+		_clear_enemies()
+		p.exploration.discover_shrine("%s/%s" % [Net.world_name, t[0]], t[1])
+		await _secs(0.3)
+		if map:
+			map.open(p, true)
+			await _secs(0.2)
+			map.choose(t[0], String(t[1]))
+			for i in 150:  # up to 15 s: the zone may still be on its way in
+				await _secs(0.1)
+				var there := Shrine.by_id(get_tree(), t[1])
+				if there and p.global_position.distance_to(there.spawn_transform().origin) < 3.0:
+					print("  arrived after %.1f s" % (i * 0.1))
+					break
+		var shrine := Shrine.by_id(get_tree(), t[1])
+		_ok(shrine != null and p.global_position.distance_to(shrine.spawn_transform().origin) < 3.0 and get_tree().current_scene == scene
+				and String(p.zone().zone_id) == t[0], "fast travel to %s, no loading (%s)" % [t[1], p.global_position.round()])
 
-	# 4. Fast travel from the Mire to the Vale's Abbey Road shrine.
-	_clear_enemies()
-	p.exploration.discover_shrine("%s/witch_hunter" % Net.world_name, &"wh_abbey_road")
-	hud = get_tree().current_scene.find_children("Hud", "", true, false)
-	map = (hud[0] as Node).get(&"_map_panel") if not hud.is_empty() else null
-	if map:
-		map.open(p, true)
-		await _secs(0.2)
-		map.choose("witch_hunter", "wh_abbey_road")
-		p = await _wait_player("BlackthornVale")
-		_ok(p != null, "fast travel loaded the Vale")
-		if p:
-			await _secs(1.5)
-			var shrine := Shrine.by_id(get_tree(), &"wh_abbey_road")
-			_ok(shrine != null and p.global_position.distance_to(shrine.spawn_transform().origin) < 3.0,
-					"at the Abbey Road shrine (%s)" % p.global_position.round())
+	# 4. Death piles: saved by where they lie in their zone.
+	var session := get_tree().get_first_node_in_group(&"game_session")
+	var old: Dictionary = session._placed_pile({"zone": "witch_hunter", "where": [10.0, 5.0, -20.0]})
+	_ok(Vector3(old.where[0], old.where[1], old.where[2]).is_equal_approx(vale + Vector3(10, 5, -20)), "an old save's pile lies in the Vale's new place")
+	var kept: Dictionary = session._placed_pile({"zone": "witch_hunter", "where": [1.0, 1.0, 1.0], "at": [10.0, 5.0, -20.0]})
+	_ok(kept.where == old.where, "a new save's pile goes by its place in the zone")
+	_ok(session._placed_pile({"zone": "tithelands", "where": [1.0, 2.0, 3.0]}).where == [1.0, 2.0, 3.0], "the Tithelands' piles stay put")
 	_end()
 
 

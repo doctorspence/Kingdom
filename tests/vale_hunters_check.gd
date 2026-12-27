@@ -1,10 +1,11 @@
 extends Node
-## The witch hunters and the coven of Blackthorn Vale (witch_hunter_play.gd POSTS): everyone is at his post, on
+## The witch hunters and the coven of Blackthorn Vale (vale.gd POSTS): everyone is at his post, on
 ## his feet, at zone level; nobody sees the arrival or a shrine from his post; perched crossbowmen
 ## stay up and shoot; hunters fight and die; resting brings them back.
 ##   Godot_console --headless --path . --script res://tests/run.gd -- vale_hunters_check
 
 var _fails := 0
+var _vale := Vector3.ZERO  # where the zone stands in the open world
 
 
 func _ready() -> void:
@@ -19,7 +20,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	print("vale_hunters_check")
-	Net.world_scene = Net.ZONES["witch_hunter"]
+	Net.world_scene = Net.REALM_SCENE
+	Net.start_zone = "witch_hunter"
 	Net.arrival = "from_sallow_mire"
 	_ok(Net.host_game() == OK, "host started in the Vale")
 	var p := await _wait_player()
@@ -27,7 +29,8 @@ func _run() -> void:
 	if p == null:
 		return _end()
 	await _secs(2.0)
-	var scene := get_tree().current_scene
+	var scene: Node3D = get_tree().current_scene.get(&"zones")["witch_hunter"]
+	_vale = scene.global_position
 	var z := p.zone()
 	var posts: Array = scene.POSTS
 	var points := {}
@@ -125,7 +128,7 @@ func _bow_test(p: Player, sp: SpawnPoint, d: Dictionary) -> void:
 	var up := e.global_position.y
 	var from := Vector2(d.at)
 	var at: Vector2 = from + (Vector2(d.look) - from).normalized() * 17.0
-	var spot := Vector3(at.x - 180.0, 0, 180.0 - at.y)
+	var spot := Vector3(at.x - 180.0, 0, 180.0 - at.y) + _vale
 	spot.y = p.zone().ground_y(spot) + 0.1
 	_heal(p)
 	p.global_position = spot
@@ -221,7 +224,7 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	_ok(room.contains(e.global_position), "the Witchfinder stands in his arena")
 	_ok(not way_down.is_open(), "the way down is sealed")
 	var floor_y := e.global_position.y + 0.1
-	_stand(p, Vector3(3.0, floor_y + 0.1, -93.0))  # outside the west door
+	_stand(p, _nave(3.0, floor_y))  # outside the west door
 	await _secs(2.5)
 	_ok(not e.is_fighting() and not room.contains(p.global_position), "he leaves a player outside the west door alone")
 	_ok(not room.contains(room.pile_point()), "a death pile waits outside the door")
@@ -229,7 +232,7 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	var west: FogGate = mist[0]
 	west.interact(p)
 	_ok(room.contains(p.global_position), "the mist lets you in")
-	_stand(p, Vector3(31.0, floor_y + 0.1, -93.0))
+	_stand(p, _nave(31.0, floor_y))
 	var stake := false
 	var sealed := false
 	var until := Time.get_ticks_msec() + 30000
@@ -237,7 +240,7 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 		await get_tree().physics_frame
 		_heal(p)
 		if e.global_position.distance_to(p.global_position) < 7.0:
-			_stand(p, Vector3(12.0 if p.global_position.x > 28.0 else 40.0, floor_y + 0.1, -93.0))
+			_stand(p, _nave(12.0 if p.global_position.x - _vale.x > 28.0 else 40.0, floor_y))
 		stake = stake or (e.state == Enemy.State.ATTACK and e._attack.attack != null and e._attack.attack.projectile_speed > 0.0)
 		sealed = sealed or mist.all(func(g: FogGate) -> bool: return g.is_sealed())
 	_ok(e.is_fighting() or stake, "he fights a player in the nave")
@@ -309,8 +312,10 @@ func _lore_test(p: Player, scene: Node) -> void:
 func _night_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	var sky := scene.get_node(^"Weather")
 	var lore := scene.get_node(^"Lore")
-	_ok(DayNight.night > 0.9, "the valley's night counts as night")
-	_ok(is_equal_approx(Enemy.sight_mult, 1.0), "the hunters see as far as before in the dark")
+	sky.set_time("night")
+	await _secs(1.5)
+	_ok(DayNight.night_at(p.global_position) > 0.9, "the valley's night counts as night")
+	_ok(is_equal_approx(sp.spawned[0].night_sight(), 1.0), "the hunters see as far as before in the dark")
 	_ok(sp.spawned.size() == 1 and lore.bell_should_ring(), "the Last Brother walks and the bell rings")
 	var witch: Enemy = null
 	for e: Enemy in get_tree().get_nodes_in_group(&"enemies"):
@@ -319,9 +324,9 @@ func _night_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 	var dark := witch.make_hit(0).damage
 	sky.set_time("sunrise")
 	await _secs(1.0)
-	_ok(absf(DayNight.night - 0.25) < 0.05, "a dim sunrise comes (night %.2f)" % DayNight.night)
+	_ok(absf(DayNight.night_at(p.global_position) - 0.25) < 0.05, "a dim sunrise comes (night %.2f)" % DayNight.night_at(p.global_position))
 	_ok(not sp.spawned.any(func(x) -> bool: return is_instance_valid(x)) and not lore.bell_should_ring(), "by day he is gone and the bell is still")
-	_ok(is_equal_approx(dark, witch.make_hit(0).damage * 1.15 / lerpf(1.0, 1.15, DayNight.night)), "the coven hits 15% harder at night")
+	_ok(is_equal_approx(dark, witch.make_hit(0).damage * 1.15 / lerpf(1.0, 1.15, DayNight.night_at(witch.global_position))), "the coven hits 15% harder at night")
 	scene.get_node(^"SpawnDirector").on_rest()
 	await _secs(1.0)
 	_ok(sp.spawned.is_empty(), "a rest by day doesn't bring him")
@@ -357,6 +362,11 @@ func _fight_named(p: Player, e: Enemy) -> void:
 		print("    state %s, %.1f m off, %.1f m up, player health %.0f" % [Enemy.State.keys()[e.state], e.global_position.distance_to(p.global_position), p.global_position.y - e.global_position.y, p.health])
 	_ok(swung, "%s fights" % e.data.display_name)
 	await _go_away(p)
+
+
+## A spot along the middle of the church, x in the zone's metres.
+func _nave(x: float, floor_y: float) -> Vector3:
+	return Vector3(x + _vale.x, floor_y + 0.1, -93.0 + _vale.z)
 
 
 func _stand(p: Player, at: Vector3) -> void:
@@ -407,7 +417,7 @@ func _fight_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 func _patrol_test(p: Player, sp: SpawnPoint) -> void:
 	var e: Enemy = sp.spawned.filter(func(x) -> bool: return is_instance_valid(x))[0]
 	# Out of sight south of the town, but within the 70 m that keeps the whole route awake.
-	p.global_position = Vector3(125.0 - 180.0, 0, 180.0 - 112.0)
+	p.global_position = Vector3(125.0 - 180.0, 0, 180.0 - 112.0) + _vale
 	p.global_position.y = p.zone().ground_y(p.global_position) + 0.1
 	# All the way to the far end of the route, however long the pauses.
 	var last := sp.global_transform * sp.patrol[sp.patrol.size() - 1]
@@ -422,7 +432,7 @@ func _patrol_test(p: Player, sp: SpawnPoint) -> void:
 
 
 func _go_away(p: Player) -> void:
-	p.global_position = Vector3(8 - 180, 0, 180 - 132)
+	p.global_position = Vector3(8 - 180, 0, 180 - 132) + _vale
 	p.global_position.y = p.zone().ground_y(p.global_position) + 0.1
 	_heal(p)
 	await _secs(1.5)
@@ -442,7 +452,7 @@ func _wait_player() -> Player:
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 		var cs := get_tree().current_scene
-		if cs and cs.name == "BlackthornVale":
+		if cs and cs.name == "Realm" and cs.call(&"is_loaded", "witch_hunter"):
 			var p := get_tree().get_first_node_in_group(&"local_player") as Player
 			if p and p.is_inside_tree():
 				return p

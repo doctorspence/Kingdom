@@ -144,7 +144,7 @@ func _run() -> void:
 	_clear_enemies()
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
-	var foot := mire.to_global(Vector3(0, 0, 148))
+	var foot := mire.to_global(Vector3(0, 0, 134))
 	var zones_m := []
 	fell = false
 	Input.action_press("move_forward")
@@ -168,6 +168,67 @@ func _run() -> void:
 	_ok(p.world_key().ends_with("/sallow_mire"), "exploration is filed under the Sallow Mire now")
 	await _secs(1.5)
 	_ok(not realm.call(&"is_loaded", "tithelands"), "the Tithelands, far behind you, is let go (%s)" % [realm.get(&"zones").keys()])
+	_clear_enemies()
+
+	# East along the Mire's track, over the border and into Blackthorn Vale: walked, no loading screen.
+	waited = await _until_loaded(realm, "witch_hunter", 60.0)
+	_ok(waited >= 0.0, "Blackthorn Vale loads while you are in the Mire (%.1f s)" % waited)
+	if waited < 0.0:
+		return _end()
+	await _secs(3.0)
+	var vale: Node3D = realm.get(&"zones")["witch_hunter"]
+	var vt := vale.get_node(^"Terrain") as ZoneTerrain
+	var edge_x := mire.global_position.x + mt.rect().end.x
+	_ok(absf(vale.global_position.x + vt.rect().position.x - edge_x) < 0.01, "the Vale's west edge lies on the Mire's east edge (x %.0f)" % edge_x)
+	var worst_v := 0.0
+	var worst_vz := 0.0
+	var ground_off := 0.0
+	var zv := -90.0
+	while zv <= 130.0:   # the Mire's metres; farther north the Vale's ridge stands over it as cliffs
+		var a3 := mt.ground_y(mire.to_global(Vector3(143.9, 0, zv)))
+		var b3 := vt.ground_y(mire.to_global(Vector3(144.1, 0, zv)))
+		if absf(a3 - b3) > worst_v:
+			worst_v = absf(a3 - b3)
+			worst_vz = zv
+		zv += 5.0
+	for at in [Vector3(-150, 0, 58), Vector3(-75, 0, 5), Vector3(100, 0, -100), Vector3(60, 0, 90)]:
+		var w3 := vale.to_global(at)
+		ground_off = maxf(ground_off, absf(_terrain_hit(space, w3) - vt.ground_y(w3)))
+	_ok(worst_v < 0.6, "the Mire's ground meets the Vale's without a step (worst %.2f m at z %.0f)" % [worst_v, worst_vz])
+	_ok(ground_off < 0.3, "the Vale's ground stands where the game thinks it does (%.2f m off)" % ground_off)
+	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(135, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(155, 0, 80)) + Vector3.UP * 45.0, 1)
+	_ok(not space.intersect_ray(wq).is_empty(), "south of the track the border stays walled")
+	(vale.get_node(^"SpawnDirector") as SpawnDirector).populate(true)  # (cleared above, on the way down into the Mire)
+	var vale_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return vale.is_ancestor_of(e))
+	_ok(vale_enemies.size() > 55, "the Vale's enemies are there (%d)" % vale_enemies.size())
+	_clear_enemies()
+	var from := mire.to_global(Vector3(118, 0, 9))
+	p.global_position = Vector3(from.x, mt.ground_y(from) + 0.3, from.z)
+	p.velocity = Vector3.ZERO
+	var night_out := DayNight.away
+	var zones_v := []
+	fell = false
+	var goals := [mire.to_global(Vector3(128, 0, 6.4)), mire.to_global(Vector3(144, 0, 7)), vale.to_global(Vector3(-150, 0, 58))]
+	Input.action_press("move_forward")
+	for i in 1800:  # up to 30 s
+		await get_tree().physics_frame
+		var to: Vector3 = goals[0] - p.global_position
+		if Vector2(to.x, to.z).length() < 1.5:
+			goals.pop_front()
+			if goals.is_empty():
+				break
+		(p.camera_rig as PlayerCamera).yaw = atan2(-to.x, -to.z)
+		var z := p.zone()
+		if z and not zones_v.has(String(z.zone_id)):
+			zones_v.append(String(z.zone_id))
+		if z and p.global_position.y < z.ground_y(p.global_position) - 1.0:
+			fell = true
+	Input.action_release("move_forward")
+	_ok(goals.is_empty() and not fell and zones_v == ["sallow_mire", "witch_hunter"] and get_tree().current_scene == scene_before,
+			"walked out of the Mire into Blackthorn Vale with no loading (%s, %s)" % [p.global_position.round(), zones_v])
+	await _secs(1.0)
+	_ok(night_out < 0.5 and DayNight.away > 0.95, "its own dark sky closes in as you walk (%.2f, then %.2f)" % [night_out, DayNight.away])
+	_ok(p.world_key().ends_with("/witch_hunter"), "exploration is filed under Blackthorn Vale now")
 	_clear_enemies()
 
 	# Fast travel to the Crossroads (the Tithelands isn't loaded): it loads, then you're there.
@@ -211,6 +272,19 @@ func _until_loaded(realm: Node, id: String, limit: float) -> float:
 		await _secs(0.1)
 		t += 0.1
 	return -1.0
+
+
+## The ground itself at a spot (Terrain3D), under whatever stands there.
+func _terrain_hit(space: PhysicsDirectSpaceState3D, at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 200, at.z), Vector3(at.x, -100, at.z), 1)
+	for i in 12:
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return -INF
+		if (hit.collider as Object).is_class("Terrain3D"):
+			return (hit.position as Vector3).y
+		q.exclude = q.exclude + [hit.rid]
+	return -INF
 
 
 func _ground(space: PhysicsDirectSpaceState3D, at: Vector3) -> float:

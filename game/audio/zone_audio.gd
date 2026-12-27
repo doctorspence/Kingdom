@@ -124,9 +124,9 @@ func _update_targets() -> void:
 	var rain := day_night.rain_amount if day_night else 0.0
 	var surface := 1.0 - cave
 	var duck := 1.0 - 0.7 * boss_level  # the ambience steps back during a boss fight
-	targets[&"forest"] = surface * lerpf(1.0, 0.35, night) * lerpf(1.0, 0.45, rain) * duck
-	targets[&"wind"] = surface * lerpf(0.3, 0.65, night) * lerpf(1.0, 1.4, rain) * duck
-	targets[&"rain"] = surface * rain * duck
+	targets[&"forest"] = surface * (1.0 - DayNight.away) * lerpf(1.0, 0.35, night) * lerpf(1.0, 0.45, rain) * duck
+	targets[&"wind"] = surface * (1.0 - DayNight.away) * lerpf(0.3, 0.65, night) * lerpf(1.0, 1.4, rain) * duck
+	targets[&"rain"] = surface * (1.0 - DayNight.away) * rain * duck
 	targets[&"cave"] = cave * duck
 	targets[&"cave_deep"] = cave * 0.55 * duck
 
@@ -195,7 +195,7 @@ func _start_boss_track() -> void:
 
 
 func _update_music(delta: float) -> void:
-	var allowed := (1.0 - DayNight.cave) * (1.0 - boss_level)
+	var allowed := (1.0 - DayNight.cave) * (1.0 - boss_level) * (1.0 - DayNight.away)  # (the Vale has only its wind and rain)
 	if not _music.playing:
 		_music_wait -= delta
 		if _music_wait <= 0.0 and allowed > 0.9:

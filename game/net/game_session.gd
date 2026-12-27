@@ -130,10 +130,32 @@ func apply_world(data: Dictionary) -> void:
 	_other_piles = []
 	for pile in data.get("piles", []):
 		if _loaded_zones().has(String(pile.get("zone", "tithelands"))):
-			here.append(pile)
+			here.append(_placed_pile(pile))
 		else:
 			_other_piles.append(pile)
 	Loot.restore_piles.call_deferred(here)
+
+
+## A saved death pile, where its zone lies now. Saves from before 2026-12-26 have no "at": Blackthorn Vale was
+## then a map of its own (its own metres), and the Mire lay 20 m farther north.
+func _placed_pile(pile: Dictionary) -> Dictionary:
+	if Net.world_scene != Net.REALM_SCENE:
+		return pile
+	var o: Vector3 = Net.ZONE_ORIGINS.get(String(pile.get("zone", "tithelands")), Vector3.ZERO)
+	var w: Array = pile.get("where", [])
+	var at: Array = pile.get("at", [])
+	var move := Vector3.ZERO
+	if at.size() == 3:
+		w = at
+		move = o
+	elif pile.get("zone") == "witch_hunter":
+		move = o
+	elif pile.get("zone") == "sallow_mire":
+		move = Vector3(0, 0, 20)
+	if w.size() == 3:
+		pile = pile.duplicate()
+		pile["where"] = [w[0] + move.x, w[1] + move.y, w[2] + move.z]
+	return pile
 
 
 ## Death piles saved in other zones (kept as they were).
@@ -181,6 +203,9 @@ func world_data() -> Dictionary:
 			var z := ZoneTerrain.at(get_tree(), Vector3(w[0], w[1], w[2]))
 			if z:
 				pile["zone"] = String(z.zone_id)  # the open world: the zone it lies in
+			if Net.world_scene == Net.REALM_SCENE:  # and where in that zone, should the zone ever move
+				var o: Vector3 = Net.ZONE_ORIGINS.get(pile.zone, Vector3.ZERO)
+				pile["at"] = [w[0] - o.x, w[1] - o.y, w[2] - o.z]
 		piles.append(pile)
 	piles.append_array(_other_piles)
 	return {

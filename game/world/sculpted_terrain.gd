@@ -36,6 +36,7 @@ var neighbours: Array[Rect2] = []
 ## `band` metres of the edge blends to the neighbour's own height along it, so the two meet
 ## without a step. Each: {"side": "south" or "north", "x0", "x1" (the shared stretch, this
 ## zone's metres), "band", "height": Callable(x) -> the neighbour's ground there, in this zone's metres}.
+## "side" may also be "east" or "west": then x0, x1 and the callable's argument are z metres along that edge.
 var seams: Array[Dictionary] = []
 
 var land: Object
@@ -286,9 +287,16 @@ func _apply_seam(seam: Dictionary) -> void:
 	var x1: float = seam.x1
 	var hfn: Callable = seam.height
 	var cache := {}
-	for iz in _n:
+	var r := rect()
+	var ew: bool = seam.side == "east" or seam.side == "west"
+	for iz in _n:   # lines across the edge (rows for a north or south edge, columns for an east or west one)
 		var z := -_half + iz * cell
-		var inward := (rect().end.y - z) if seam.side == "south" else (z - rect().position.y)   # metres from the edge
+		var inward: float   # metres from the edge
+		match String(seam.side):
+			"south": inward = r.end.y - z
+			"north": inward = z - r.position.y
+			"east": inward = r.end.x - z
+			_: inward = z - r.position.x
 		if inward > band:
 			continue
 		var w := 1.0 - smoothstep(0.0, band, inward)
@@ -299,7 +307,7 @@ func _apply_seam(seam: Dictionary) -> void:
 				continue
 			if not cache.has(ix):
 				cache[ix] = float(hfn.call(clampf(x, x0, x1)))
-			var i := iz * _n + ix
+			var i := ix * _n + iz if ew else iz * _n + ix
 			_h[i] = lerpf(_h[i], cache[ix], w * along)
 
 
@@ -346,7 +354,14 @@ func _cache_key() -> String:
 	return s.sha256_text()
 
 
+## Grids already read, by key: the open world makes each ground more than once (its oracle, then the zone itself).
+static var _grids := {}
+
+
 func _load_cache(key: String) -> bool:
+	if _grids.has(key):
+		_take_grid(_grids[key])
+		return true
 	var f := FileAccess.open(_cache_path(key), FileAccess.READ)
 	if f == null:
 		return false
@@ -354,16 +369,22 @@ func _load_cache(key: String) -> bool:
 	var d: Variant = bytes_to_var(f.get_buffer(f.get_length() - 8).decompress(raw_size, FileAccess.COMPRESSION_ZSTD))
 	if not (d is Dictionary) or d.get("key", "") != key:
 		return false
-	_h = d.h
-	_rd = d.rd
-	_rw = d.rw
-	_td = d.td
-	_vd = d.vd
-	_wl = d.wl
-	_vw = d.vw
-	_pm = d.pm
-	_rock = d.rock
-	_fp = d.fp
+	_grids[key] = d
+	_take_grid(d)
+	return true
+
+
+func _take_grid(d: Dictionary) -> void:
+	_h = d.h.duplicate()
+	_rd = d.rd.duplicate()
+	_rw = d.rw.duplicate()
+	_td = d.td.duplicate()
+	_vd = d.vd.duplicate()
+	_wl = d.wl.duplicate()
+	_vw = d.vw.duplicate()
+	_pm = d.pm.duplicate()
+	_rock = d.rock.duplicate()
+	_fp = d.fp.duplicate()
 	_road_lines = d.road_lines
 	_river_line = d.river_line
 	_water_mid = d.water_mid
@@ -373,7 +394,6 @@ func _load_cache(key: String) -> bool:
 	tracks.clear()
 	for p in d.tracks:
 		tracks.append(p)
-	return true
 
 
 func _save_cache(key: String) -> void:

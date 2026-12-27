@@ -10,7 +10,7 @@ extends RefCounted
 
 const WATER := 1.6
 ## Where you arrive from the castle: the south edge, at the end of the back slope.
-const ARRIVE_Z := 140.0
+const ARRIVE_Z := 124.0
 
 var noise: FastNoiseLite
 
@@ -27,9 +27,9 @@ static var ROADS := [
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
 	{  # The east track: off the cutters' track, past the raiders' war camp and up through a cut in the
-		# rim, out of the Mire to Blackthorn Vale (zone 4, owner 2026-12-20). Ends past the east edge.
-		"points": PackedVector2Array([Vector2(112, 14), Vector2(128, 10), Vector2(146, 6), Vector2(164, 3), Vector2(180, 2),
-			Vector2(199, 2)]),
+		# rim, straight onto Blackthorn Vale's west track (zone 4 joins the Mire at x 144, z 7).
+		"points": PackedVector2Array([Vector2(112, 14), Vector2(128, 10), Vector2(144, 7), Vector2(164, 7), Vector2(180, 7),
+			Vector2(199, 7)]),
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
 	{  # To the drowned hamlet.
@@ -45,7 +45,7 @@ static var TRACKS := [
 
 ## Level spots: (x, z, radius, blend).
 static var FLATS := PackedVector4Array([
-	Vector4(0, 140, 8, 4),        # the arrival, where the castle's back slope ends
+	Vector4(0, 124, 8, 4),        # the arrival, where the castle's back slope ends
 	Vector4(-100, 60, 16, 5),     # the drowned hamlet's green
 	Vector4(104, -40, 9, 4),      # the witch's hut
 	Vector4(-24, -112, 14, 5),    # the sunken chapel
@@ -53,13 +53,13 @@ static var FLATS := PackedVector4Array([
 ])
 
 static var CLEARINGS := PackedVector3Array([
-	Vector3(0, 140, 8), Vector3(-100, 60, 14), Vector3(104, -40, 8), Vector3(-24, -112, 12), Vector3(96, 96, 14),
+	Vector3(0, 124, 8), Vector3(-100, 60, 14), Vector3(104, -40, 8), Vector3(-24, -112, 12), Vector3(96, 96, 14),
 ])
 
 static var KEEP_CLEAR := PackedVector3Array([
-	Vector3(0, 140, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
+	Vector3(0, 124, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
 	Vector3(8, 96, 4),
-	Vector3(115.5, 9.4, 3), Vector3(134, 5.2, 3), Vector3(143, 4.5, 6), Vector3(152, 4.7, 9),  # the lanterns and stones on the way to Blackthorn Vale
+	Vector3(115.5, 9.4, 3), Vector3(128, 6.4, 3), Vector3(134, 8, 7), Vector3(142, 7, 9),  # the lanterns and stones on the way to Blackthorn Vale
 	# The Postern Stair's ramp, kept clear of trees all the way up.
 	Vector3(0, 122, 6), Vector3(0, 140, 6), Vector3(0, 158, 6), Vector3(0, 176, 6), Vector3(0, 194, 6), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
 ])
@@ -97,7 +97,7 @@ var clearings: PackedVector3Array = CLEARINGS
 var keep_clear := PackedVector3Array()
 ## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length, eye].
 var view_wedges := [
-	[0.0, 157.0, 0.0, 30.0, 90.0, 1.8],  # the head of the Postern Stair: down over the Mire
+	[0.0, 137.0, 0.0, 30.0, 90.0, 1.8],  # the head of the Postern Stair: down over the Mire
 ]
 var _road_cells := {}
 
