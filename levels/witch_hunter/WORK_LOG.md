@@ -293,5 +293,6 @@ reference pictures (used for mood only; the designs are our own).
   `-- turf` (a few seconds, no window needed). `vale_turf_check` fails when roads, buildings, shrines or water moved and it wasn't made again.
 - Any zone can have the grass now: a SculptedTerrain as it is, another ground by handing over its grid (`turf_ground()` in `witch_hunter_zone.gd`).
 - The grass is built on a worker thread, in both zones. Before, the Tithelands' stopped the game for 0.3-0.8 s when that zone came in as you walked.
-- **Cost:** 1.7 to 2.7 ms a frame at 1600x900 (three views, busy PC); 6.9 to 8.7 ms in all there.
-- Not on the test walk (`witch_hunter_walk.tscn`). Not seen in motion or played by hand yet.
+- **Cost:** about 2 to 3 ms a frame at 1600x900 (four views, busy PC); 7 to 9.5 ms in all there. A full speed test needs a quiet PC.
+- **Checks:** `vale_turf_check`, `vale_hunters_check`, `vale_travel_check`, `zone_travel_check`, `realm_check`, `zone_check` and `net_vale_check` (two players)
+  PASS. A recorded run showed no popping. Not on the test walk (`witch_hunter_walk.tscn`). Not played by hand yet.
