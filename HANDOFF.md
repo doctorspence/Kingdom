@@ -31,6 +31,31 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   the Tithelands (`enemy.gd`, `_finish_roar`). Known: a stutter of up to about half a second when Highcrown's castle itself streams in (three big
   pieces: Castle, Dressing, Yards); it was there before. 🧪 Not playtested by hand.
 - **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
+- **Highcrown's Commandery is a 12th-century war room (2026-12-27, owner: "Commandery"):** limewashed walls with a painted row of hung
+  shields over red and ochre zigzags, flagstones, an oak ceiling with the roof hatch framed in it, leaded windows (seen outside too), a woven rug,
+  a drawn campaign map on the table with counters, pennons, candles and a dagger, spears and axes in the racks, a press of books, a scribe's table
+  and stool, two suits of armour (mail, surcoat, great helm), curved shields, a ring chandelier. The map shows no real place in the game. Doors,
+  hatch, map table, racks and chests are where they were. New solid things: the press, the scribe's table, two armour stands, a candle stand.
+  The new racks, shields and armour stands also show in the other rooms that use them. The thin lines across the woven rugs (Noble Wing too) are
+  gone. Timber stairs have a side board under the steps' ends (it closed a pinhole at the Archive's stair). Code: `_commandery`, `_cm_ceiling`, `_cm_map_table` in `castle_dressing.gd`; `DADO_COMMANDERY` in `castle_works.gd`. Pictures:
+  `tools/paint_commandery.gd` -> `assets/castle/commandery/`. Before and now: `docs/craft_kit/commandery.jpg`. Not playtested. Still in the old
+  style: the Guard Quarters.
+- **Highcrown's Chapel is a Norman chapel (2026-12-27, owner: "Chapel"):** limewashed walls over a row of small stone arches on a red painted
+  ground, a painted ribbon border, inlaid tiles down the aisle, an oak roof over the pews, and a great zigzag arch in front of the altar and the
+  crypt stair, which stand under a blue vault painted with stars. Coloured glass in every window, three new tall windows in each end wall (seen
+  outside too), a carved altar with linen, gilt cross, candles and a book, silk hangings, a stone font by the south wall, two ring chandeliers,
+  carved oak pews. The altar, pews, door and stair are where they were. New solid things: the arch's two piers (1.5 x 1 m, against the side walls
+  at z -48.1), five candle stands, the font. Code: `_chapel` and the `_ch_*` functions in `castle_dressing.gd`; `pew` in `oak_craft.gd`;
+  `stained_glass.gdshader`; `CHAPEL_GABLE` in `castle_works.gd`. Pictures and materials: `tools/paint_chapel.gd` -> `assets/castle/chapel/`.
+  Before and now: `docs/craft_kit/chapel.jpg`. Not playtested. Still in the old style: the Commandery, the Guard Quarters.
+- **Highcrown's Noble Wing is a lord's own 12th-century hall and bedchamber (2026-12-26, owner: "Noble Wing"):** oak floorboards, limewash over a
+  painted arcade, a stone hearth with a log fire that moves (new: solid, 2.7 x 0.8 m, on the east wall at z -42), a woven rug, rush
+  matting under a table laid for supper, silk hangings, a curtained bed and a washing table upstairs, the windows seen from inside, less orange
+  light. The stair, posts and parapet are carved oak; their size and solid parts are the same. The stair has open steps now. Code: `_noble_wing`, `_hearth`, `_rug`, `_bed`,
+  `_hanging`, `_press_things` in `castle_dressing.gd`; `post`, `beam`, `parapet`, `stair`, `press` in `oak_craft.gd`; `hearth_fire.gdshader`. Pictures
+  and materials: `tools/paint_noble_wing.gd` -> `assets/castle/noble/`. Every bookcase in the castle (keep, Noble Tower too) is now a real press with
+  books, jugs and rolls on its shelves; the old ones were solid blocks with the books hidden inside. The Commandery and the keep's Command room
+  still have the old blue rug. Pictures: `docs/craft_kit/noble_wing.jpg`. Not playtested.
 - **The inside of Highcrown's Great Hall is a 12th-century English hall (2026-12-26, owner: "Great Hall inside"):** inlaid clay floor tiles
   between the pillars and flagstones in the aisles, a woven runner that climbs the steps, limewashed walls with thin red painted lines and a
   painted cloth along the foot, round pillars (every other one grooved in zigzags) with cushion capitals carrying round arches, an oak roof

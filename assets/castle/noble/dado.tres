@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/castle_stone.gdshader" id="1_h7h7x"]
+[ext_resource type="Texture2D" path="res://assets/castle/stone/castle_macro.png" id="2_ht7t5"]
+[ext_resource type="Texture2D" path="res://assets/castle/noble/noble_dado.png" id="3_7ulm8"]
+[ext_resource type="Texture2D" path="res://assets/castle/noble/noble_dado_n.png" id="4_q68o8"]
+
+[resource]
+resource_name = "dado"
+render_priority = 0
+shader = ExtResource("1_h7h7x")
+shader_parameter/stone = ExtResource("3_7ulm8")
+shader_parameter/stone_n = ExtResource("4_q68o8")
+shader_parameter/macro = ExtResource("2_ht7t5")
+shader_parameter/tile = 2.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/moss = 0.0
+shader_parameter/by_uv = null
+shader_parameter/flat_from = null
+shader_parameter/rain = 0.3
+shader_parameter/chevron = null
+shader_parameter/joints = null
