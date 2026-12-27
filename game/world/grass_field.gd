@@ -18,7 +18,7 @@ extends Node3D
 ## 0 = the same even carpet as always. 1 = patches of tall and short, lush and dry grass, and rank
 ## growth along roads and walls (two fixed noise fields, so the same spot always looks the same).
 @export_range(0.0, 1.0) var patchiness := 0.0
-## More and thinner blades in each tuft, to stand among the filler grass (turf_field.gd): the Tithelands.
+## More and thinner blades in each tuft, to stand among the filler grass (turf_field.gd): the Tithelands, the Vale.
 @export var fine_blades := false
 
 var _chunks := {}  # Vector2i -> MultiMeshInstance3D

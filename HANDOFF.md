@@ -17,6 +17,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
   Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
   `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
+- **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
+  ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
+  `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk
+  no longer stops for it. About 2 ms a frame. Not playtested by hand. `levels/witch_hunter/WORK_LOG.md`.
 - **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
   pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
   (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate

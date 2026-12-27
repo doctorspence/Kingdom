@@ -4,8 +4,9 @@ extends SceneTree
 ##       Terrain3D can't be moved, so its heights and paint are written there; the origin's x and z must be multiples of 5 m)
 ##   vale_env.tres : the valley's light, haze and sky
 ##   vale_scenery.scn : every building, tree, plant and prop, ready-made, as a flat list of small parts
+##   vale_turf.res : what is painted where on that ground, for the filler grass (made last, from the other two)
 ## Run it again after changing the valley's origin, ground, buildings, plants or dressing (it needs a window for the plants):
-##   Godot_console --path . -s tools/build_vale.gd        ("-- scenery" or "-- ground" for one half)
+##   Godot_console --path . -s tools/build_vale.gd        ("-- scenery" or "-- ground" for one half, "-- turf" for just the last)
 
 const DIR := "res://levels/witch_hunter"
 const RES := 505
@@ -23,11 +24,88 @@ func _init() -> void:
 func _run() -> void:
 	origin = (load("res://game/net/net.gd") as Script).get_script_constant_map()["ZONE_ORIGINS"]["witch_hunter"]
 	var args := OS.get_cmdline_user_args()
-	if not "scenery" in args:
+	if not "scenery" in args and not "turf" in args:
 		await _ground()
-	if not "ground" in args:
+	if not "ground" in args and not "turf" in args:
 		await _scenery()
+	await _turf()
 	quit()
+
+
+## What the filler grass needs to know at every point of the ground's grid (witch_hunter_zone.gd, turf_ground):
+##   ground: red = grass and heather, green = mud, blue = nothing grows (roads, water, floors, shrines, the very edge), alpha = rock
+##   litter: fallen leaves, where the grass is thin;  soil: the colour the ground is drawn in
+func _turf() -> void:
+	var zone: ZoneTerrain = load(DIR + "/witch_hunter_zone.gd").new()
+	var kinds: Array[Color] = [Color(1, 0, 0, 0), Color(0, 1, 0, 0), Color(1, 0, 0, 0), Color(0, 0, 0, 1),
+			Color(0, 0, 0, 1), Color(1, 0, 0, 0), Color(0, 0, 1, 0), Color(0, 0.3, 0.7, 0)]  # terrain_assets.tres, in order
+	var tones: Array[Color] = []
+	var assets: Resource = load(DIR + "/terrain_assets.tres")
+	var paints: Array = assets.get("texture_list")
+	for t: Resource in paints:
+		var img: Image = (t.get("albedo_texture") as Texture2D).get_image().duplicate()  # (its own copy: unpacking changes it)
+		img.decompress()
+		img.convert(Image.FORMAT_RGB8)
+		var sum := Color(0, 0, 0)
+		for y in range(0, img.get_height(), 4):
+			for x in range(0, img.get_width(), 4):
+				sum += img.get_pixel(x, y).srgb_to_linear()
+		var tint: Color = (t.get("albedo_color") as Color).srgb_to_linear()
+		tones.append(Color(sum.r * tint.r, sum.g * tint.g, sum.b * tint.b) / (ceilf(img.get_width() / 4.0) * ceilf(img.get_height() / 4.0)))
+	var land: Node3D = (load(DIR + "/vale_ground.tscn") as PackedScene).instantiate()
+	root.add_child(land)
+	await process_frame
+	var data: Object = land.get("data")
+	var ground := Image.create(RES, RES, false, Image.FORMAT_RGBA8)
+	var soil := Image.create(RES, RES, false, Image.FORMAT_RGB8)
+	var litter := Image.create(RES, RES, false, Image.FORMAT_R8)
+	var bare := Color(0, 0, 1, 0)
+	for y in RES:
+		for x in RES:
+			var p := Vector3(x * STEP - 180.0, 0.0, y * STEP - 180.0)
+			var i := mini(x, RES - 2)
+			var j := mini(y, RES - 2)
+			var id: Vector3 = data.call("get_texture_id", origin + Vector3((i + 0.25) * STEP - 180.0, 0.0, (j + 0.25) * STEP - 180.0))
+			if not id.is_finite():
+				id = Vector3(3, 3, 0)
+			var a := int(id.x)
+			var b := int(id.y)
+			ground.set_pixel(x, y, kinds[a].lerp(kinds[b], id.z))
+			soil.set_pixel(x, y, tones[a].lerp(tones[b], id.z).linear_to_srgb())
+			litter.set_pixel(x, y, Color((1.0 - id.z) * float(a == 2) + id.z * float(b == 2), 0, 0))
+			if x == 0 or y == 0 or x == RES - 1 or y == RES - 1 or zone.height_at(p.x, p.z) < zone.water_level() + 0.08:
+				ground.set_pixel(x, y, bare)
+	var whole := (load(DIR + "/vale_scenery.scn") as PackedScene).instantiate()
+	var floors: Array = whole.get_meta(&"no_grass", [])
+	whole.free()
+	for k: Array in floors:
+		var out := (k[0] as Transform3D).affine_inverse()
+		var mid := out * Vector3.ZERO
+		var reach := Vector2(k[1], k[2]).length() * maxf(out.basis.x.length(), out.basis.z.length())
+		_dab(ground, mid, reach, func(p: Vector3) -> bool:
+			var l: Vector3 = (k[0] as Transform3D) * p
+			return absf(l.x) < k[1] and absf(l.z) < k[2])
+	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/source/layout.json")).shrines:
+		var mid := Vector3(s.x - 180.0, 0.0, 180.0 - s.y)
+		_dab(ground, mid, 2.6, func(p: Vector3) -> bool: return p.distance_to(mid) < 2.6)
+	var made := Resource.new()
+	made.set_meta(&"ground", ground)
+	made.set_meta(&"soil", soil)
+	made.set_meta(&"litter", litter)
+	print("turf: ", floors.size(), " floors, tones ", tones.map(func(c: Color) -> String: return c.linear_to_srgb().to_html(false)),
+			", ", error_string(ResourceSaver.save(made, DIR + "/vale_turf.res", ResourceSaver.FLAG_COMPRESS)))
+	zone.free()
+	land.free()
+
+
+## Nothing grows at the grid points within `reach` of `mid` (zone metres) that `inside` says yes to.
+func _dab(ground: Image, mid: Vector3, reach: float, inside: Callable) -> void:
+	var from := Vector2i(((Vector2(mid.x, mid.z) + Vector2.ONE * (180.0 - reach)) / STEP).floor()).clampi(0, RES - 1)
+	var to := Vector2i(((Vector2(mid.x, mid.z) + Vector2.ONE * (180.0 + reach)) / STEP).ceil()).clampi(0, RES - 1)
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			if inside.call(Vector3(x * STEP - 180.0, 0.0, y * STEP - 180.0)):
+				ground.set_pixel(x, y, Color(0, 0, 1, 0))
 
 
 func _ground() -> void:
