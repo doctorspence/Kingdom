@@ -57,7 +57,7 @@ Siege Lines (arrival), Gate Yard (after Odo Vane), Outer Bailey (the stables), I
   - **Experiment hall:** iron cages, chains and a table.
   - **Reliquary:** glowing black-stone caskets.
   - **Lights:** they now fade out past about 40 m, which roughly doubled the frame rate in the fortress pictures (77 to 127 at 1280x720). The halls are brighter inside.
-  - **Still plain:** the siege engines, the gatehouse shapes, house-sized details and the noble wing.
+  - **Still plain:** the siege engines, the gatehouse shapes, house-sized details. (The noble wing was finished as a lord's 12th-century hall and bedchamber on 2026-12-26.)
 
 ## Open questions for the owner
 - Boss names (Sir Odo Vane, High Commander Aldous Grey, Lord Censor Aubrecht) are suggestions.

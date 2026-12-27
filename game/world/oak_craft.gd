@@ -1101,6 +1101,151 @@ static func high_seat() -> ArrayMesh:
 	return b.to_mesh()
 
 
+# ---- the Noble Wing's woodwork ------------------------------------------------------------------
+
+## A post that carries a floor, `h` to its underside: a square foot cut with roses, an eight-sided shaft, a cap and a
+## cross-piece braced from both sides (along X).
+static func post(h: float) -> ArrayMesh:
+	var b := _new(6100 + int(h * 10.0))
+	wood(b, Vector3(0, 0.07, 0), Vector3(0.56, 0.14, 0.56), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 0.55, 0), Vector3(0.4, 0.85, 0.4))
+	wood(b, Vector3(0, 1.0, 0), Vector3(0.46, 0.07, 0.46), Basis.IDENTITY, true)
+	for k in 4:
+		var n := Basis(Vector3.UP, PI * 0.5 * k) * Vector3.BACK
+		rose(b, Vector3(0, 0.57, 0) + n * 0.2, n, 0.13)
+	for k in 2:
+		wood(b, Vector3(0, (h + 0.55) * 0.5, 0), Vector3(0.31, h - 1.45, 0.31), Basis(Vector3.UP, PI * 0.25 * k))
+	wood(b, Vector3(0, h - 0.44, 0), Vector3(0.44, 0.1, 0.44), Basis.IDENTITY, true)
+	wood(b, Vector3(0, h - 0.31, 0), Vector3(0.36, 0.18, 0.36))
+	wood(b, Vector3(0, h - 0.11, 0), Vector3(1.9, 0.22, 0.3), Basis.IDENTITY, true)
+	for s: float in [-1.0, 1.0]:
+		wood(b, Vector3(s * 0.47, h - 0.62, 0), Vector3(0.95, 0.17, 0.17), Basis(Vector3.BACK, s * 0.83))
+		for z: float in [-1.0, 1.0]:
+			peg(b, Vector3(s * 0.7, h - 0.11, z * 0.15), Vector3(0, 0, z), 0.04)
+	return b.to_mesh()
+
+
+## A great beam along X, its middle at 0, zigzags cut down both its sides.
+static func beam(l: float, h: float, d: float) -> ArrayMesh:
+	var b := _new(6200 + int(l * 10.0))
+	wood(b, Vector3.ZERO, Vector3(l, h, d))
+	for z: float in [-1.0, 1.0]:
+		chevron(b, Vector3(0, 0, z * d * 0.5), Vector3(z, 0, 0), Vector3(0, 0, z), l * 0.98, h * 0.6, int(l * 2.4))
+	return b.to_mesh()
+
+
+## The parapet of an upper floor along X: posts with turned caps, boards cut with a row of round arches between two rails.
+static func parapet(l: float, h: float) -> ArrayMesh:
+	var b := _new(6300 + int(l * 10.0))
+	var n := maxi(1, roundi(l / 2.0))
+	var bay := l / n
+	for k in n + 1:
+		var x := clampf(bay * k - l * 0.5, -l * 0.5 + 0.075, l * 0.5 - 0.075)
+		wood(b, Vector3(x, h * 0.5 + 0.03, 0), Vector3(0.15, h + 0.06, 0.15), Basis.IDENTITY, true)
+		wood(b, Vector3(x, h + 0.08, 0), Vector3(0.2, 0.045, 0.2), Basis.IDENTITY, true)
+		for j in 2:
+			wood(b, Vector3(x, h + 0.16, 0), Vector3(0.13, 0.13, 0.13), Basis(Vector3.UP, PI * 0.25 * j), true)
+	wood(b, Vector3(0, h - 0.03, 0), Vector3(l - 0.1, 0.09, 0.17), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 0.07, 0), Vector3(l - 0.1, 0.14, 0.12), Basis.IDENTITY, true)
+	for k in n:
+		var x := bay * (k + 0.5) - l * 0.5
+		for j in 3:
+			wood(b, Vector3(x, 0.14 + (h - 0.215) * (j + 0.5) / 3.0, 0), Vector3(bay - 0.14, (h - 0.215) / 3.0 - 0.004, 0.05))
+		for z: float in [-1.0, 1.0]:
+			arcade(b, Vector3(x, 0.14 + (h - 0.215) * 0.5, z * 0.025), Vector3(z, 0, 0), Vector3(0, 0, z), bay - 0.24, h - 0.36, 7)
+	return b.to_mesh()
+
+
+## A straight oak stair: it climbs `rise` along +Z over `run`, `w` wide, with a boarded balustrade on its `side` (+1 or
+## -1 along X) and posts under it.
+static func stair(w: float, run: float, rise: float, side: float) -> ArrayMesh:
+	var b := _new(6400 + int(run * 10.0))
+	var steps := maxi(2, int(rise / 0.28))
+	var tread := run / steps
+	var up := rise / steps
+	for k in steps:
+		wood(b, Vector3(0, up * (k + 1) - 0.03, tread * (k + 0.5) - 0.02), Vector3(w - 0.06, 0.06, tread + 0.05))
+	var ang := atan2(rise, run)
+	var tilt := Basis(Vector3.RIGHT, -ang)
+	var on := func(z: float, lift: float, x: float) -> Vector3:   # `lift` straight up from the steps' noses
+		return Vector3(x, z * rise / run + up + lift, z)
+	var hyp := run / cos(ang)
+	for s: float in [-1.0, 1.0]:
+		for k in 3:
+			var c: Vector3 = on.call((run - 0.55) * (k + 0.5) / 3.0 - 0.02, -0.22, s * (w * 0.5 - 0.035))   # they end under the upper floor's edge
+			wood(b, c, Vector3(0.09, 0.42, hyp * (1.0 - 0.55 / run) / 3.0 + (0.02 if k == 1 else 0.0)), tilt)
+			chevron(b, c + Vector3(s * 0.045, 0, 0), tilt * Vector3(0, 0, -s), Vector3(s, 0, 0), hyp / 3.0 - 0.3, 0.26, 9)
+		var z := 2.0
+		while z < run:
+			var top: float = (on.call(z, -0.36, 0.0) as Vector3).y
+			var x := s * (w * 0.5 - 0.1)
+			wood(b, Vector3(x, top * 0.5, z), Vector3(0.18, top, 0.18), Basis.IDENTITY, true)
+			wood(b, Vector3(x, 0.06, z), Vector3(0.28, 0.12, 0.28), Basis.IDENTITY, true)
+			if top > 2.0:
+				wood(b, Vector3(x, top - 0.55, z + 0.36), Vector3(0.11, 0.95, 0.11), Basis(Vector3.RIGHT, 0.72))
+			z += 2.6
+	# Beams across, from post to post.
+	for z: float in [4.6, 7.2, 9.8]:
+		if z < run:
+			var top: float = (on.call(z, -0.5, 0.0) as Vector3).y
+			wood(b, Vector3(0, top, z), Vector3(w - 0.2, 0.18, 0.14), Basis.IDENTITY, true)
+	var rx := side * (w * 0.5 + 0.15)
+	var z0 := -0.52
+	var z1 := run + 0.02
+	var len := (z1 - z0) / cos(ang)
+	var mid := (z0 + z1) * 0.5
+	for k in 3:
+		var zc := lerpf(z0, z1, (k + 0.5) / 3.0)
+		wood(b, on.call(zc, 1.1, rx), Vector3(0.17, 0.1, len / 3.0 + 0.004 * k), tilt, true)
+		wood(b, on.call(zc, -0.12, rx), Vector3(0.12, 0.16, len / 3.0 + 0.004 * k), tilt, true)
+		for j in 3:
+			wood(b, on.call(zc, 0.13 + 0.345 * j, rx), Vector3(0.05, 0.337 * cos(ang), len / 3.0 - 0.004), tilt)
+	for s: float in [-1.0, 1.0]:
+		for k in 4:
+			chevron(b, on.call(lerpf(z0, z1, (k + 0.5) / 4.0), 0.49, rx + s * 0.025), tilt * Vector3(0, 0, -s), Vector3(s, 0, 0), len * 0.25 - 0.2, 0.6, 7)
+	for k in 5:
+		var at: Vector3 = on.call(lerpf(z0, z1, k / 4.0), 0.0, rx)
+		var foot := -0.28 if k else -at.y
+		var h := 1.22 - foot
+		wood(b, at + Vector3(0, foot + h * 0.5, 0), Vector3(0.16, h, 0.16), Basis.IDENTITY, true)
+		wood(b, at + Vector3(0, 1.24, 0), Vector3(0.22, 0.05, 0.22), Basis.IDENTITY, true)
+		for j in 2:
+			wood(b, at + Vector3(0, 1.33, 0), Vector3(0.14, 0.14, 0.14), Basis(Vector3.UP, PI * 0.25 * j), true)
+	return b.to_mesh()
+
+
+## A press, `w` wide, 3.2 m high and 0.6 m deep: a cupboard with two strapped doors below, open shelves above (their
+## boards' tops at 1.24, 1.81 and 2.37) under a zigzag frieze. Its foot's middle is at 0, its front at +Z.
+static func press(w: float) -> ArrayMesh:
+	var b := _new(6500 + int(w * 100.0))
+	for s: float in [-1.0, 1.0]:
+		wood(b, Vector3(s * (w * 0.5 - 0.035), 1.6, 0), Vector3(0.07, 3.1, 0.56))
+		wood(b, Vector3(s * (w * 0.5 - 0.04), 1.6, 0.27), Vector3(0.1, 3.1, 0.06), Basis.IDENTITY, true)
+	var n := maxi(3, roundi(w / 0.32))
+	for k in n:
+		wood(b, Vector3((k + 0.5) * (w - 0.1) / n - (w - 0.1) * 0.5, 1.6, -0.27), Vector3((w - 0.1) / n - 0.004, 3.1, 0.04))
+	wood(b, Vector3(0, 2.1, -0.18), Vector3(w - 0.12, 1.74, 0.03), Basis.IDENTITY, true)   # the shelves' back: near enough to the front that the solid box shows
+	wood(b, Vector3(0, 0.07, 0.01), Vector3(w + 0.03, 0.14, 0.62), Basis.IDENTITY, true)
+	wood(b, Vector3(0, 1.21, 0.02), Vector3(w + 0.03, 0.06, 0.64), Basis.IDENTITY, true)
+	for y: float in [1.79, 2.35]:
+		wood(b, Vector3(0, y, 0), Vector3(w - 0.12, 0.04, 0.5))
+	wood(b, Vector3(0, 2.98, 0.25), Vector3(w - 0.12, 0.24, 0.05))
+	wood(b, Vector3(0, 3.0, 0), Vector3(w - 0.12, 0.04, 0.5))
+	chevron(b, Vector3(0, 2.98, 0.275), Vector3.RIGHT, Vector3.BACK, w - 0.2, 0.2, int(w * 6.0))
+	wood(b, Vector3(0, 3.15, 0.01), Vector3(w + 0.08, 0.1, 0.66), Basis.IDENTITY, true)
+	var dw := (w - 0.14) * 0.5
+	for s: float in [-1.0, 1.0]:
+		for k in 2:
+			wood(b, Vector3(s * dw * (0.25 + 0.5 * k), 0.66, 0.24), Vector3(dw * 0.5 - 0.004, 1.0, 0.045))
+		wood(b, Vector3(0, 0.66, 0.2), Vector3(w - 0.12, 1.02, 0.02), Basis.IDENTITY, true)
+		for y: float in [0.36, 0.96]:
+			strap(b, Vector3(s * (dw - 0.01), y, 0.2625), Vector3(-s, 0, 0), Vector3.BACK, dw * 0.72, 0.055)
+		rose(b, Vector3(s * dw * 0.5, 0.66, 0.2625), Vector3.BACK, 0.12)
+	lock_plate(b, Vector3(0.0, 0.7, 0.2625), Vector3.BACK, 0.13)
+	ring(b, Vector3(-0.12, 0.7, 0.2625), Vector3.BACK, 0.05)
+	return b.to_mesh()
+
+
 ## Sample panels of the two ages for the reference sheets (0.95 x 0.7 m, round their middle).
 static func sample_of(kind: String) -> ArrayMesh:
 	var b := _new(5000 + kind.hash() % 900, -4.0)

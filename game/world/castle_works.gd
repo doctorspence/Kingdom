@@ -32,6 +32,7 @@ const FLAG := preload("res://assets/castle/stone/flags.tres")
 ## The Great Hall's own walls and windows from inside (tools/paint_great_hall.gd).
 const LIMEWASH: Material = preload("res://assets/castle/hall/limewash.tres")
 const DADO: Material = preload("res://assets/castle/hall/dado.tres")
+const DADO_NOBLE: Material = preload("res://assets/castle/noble/dado.tres")
 const GLASS_IN: Material = preload("res://assets/castle/hall/glass.tres")
 const GLASS: Material = preload("res://assets/castle/stone/leaded.tres")
 const GLASS_DIM: Material = preload("res://assets/castle/stone/leaded_dim.tres")
@@ -1186,6 +1187,7 @@ func _hall(h: Array) -> void:
 	var basis := Basis()
 	var open := extras.has("open")
 	var great := name_ == "GreatHall"
+	var noble := name_ == "NobleWing"   # both are finished in CastleDressing
 	var door_pts := _door_points(c, w, d, doors)
 	if open:
 		# A shed: posts every few meters and a roof.
@@ -1211,8 +1213,8 @@ func _hall(h: Array) -> void:
 				if ud[0] == side:
 					var sill: float = float(ud[3]) - floor_y
 					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
-			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else (LIMEWASH if great else PLASTER),
-					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else null)
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, null if name_ == "Chapel" else (LIMEWASH if great or noble else PLASTER),
+					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else (DADO_NOBLE if noble else null))
 		_quoins(basis, Vector3(c.x, 0, c.y), Vector2(w + t, d + t) * 0.5, floor_y, floor_y + hh)
 		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
 		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
@@ -1257,7 +1259,7 @@ func _hall(h: Array) -> void:
 					if dr[0] == ("e" if s > 0.0 else "w") and absf(z - float(dr[1])) < room and sill < low + DOOR_H + 0.8 and sill + 2.6 > low:
 						z = float(dr[1]) + (room if z >= float(dr[1]) else -room)
 				_window(_kface("e" if s > 0.0 else "w", c, Vector3(w + 1.0, 0, d + 1.0)), c.y + z, floor_y + sill, 0.8, 2.3)
-				if great:   # and the same window from inside
+				if great or noble:   # and the same window from inside
 					_window(_kface("w" if s > 0.0 else "e", c, Vector3(1.0 - w, 0, 1.0 - d)), c.y + z, floor_y + sill, 0.8, 2.3, GLASS_IN)
 	for e: String in extras:
 		match e:
@@ -1273,10 +1275,12 @@ func _hall(h: Array) -> void:
 				# a rail along its open edge, up to the stair.
 				var up := float(opts.get("upper_y", floor_y + 6.0))
 				_box(PLANK, Transform3D(basis, Vector3(c.x, up - 0.2, c.y - d * 0.25)), Vector3(w - 1.0, 0.4, d * 0.5 - 1.0), true)
+				_unseen = noble   # its stair, rail and posts are carved ones (CastleDressing)
 				_box(WOOD, Transform3D(basis, Vector3(c.x + 1.4, up + 0.55, c.y - 0.6)), Vector3(w - 3.8, 1.1, 0.12), true)
 				_stairs(Vector3(c.x - w * 0.5 + 2.0, floor_y, c.y + 10.0), Vector3(c.x - w * 0.5 + 2.0, up, c.y - 0.4), 2.4, false, [-1.0], false, true)
 				for k in 4:
 					_cylinder(WOOD, Vector3(c.x + lerpf(-w * 0.35, w * 0.35, k / 3.0), floor_y, c.y - 0.8), 0.25, up - floor_y, 8, true)
+				_unseen = false
 	# Galleries (K6): plank floors along the walls with stone rails on their open edges.
 	for g: Dictionary in opts.get("galleries", []):
 		var gr: Rect2 = g.rect

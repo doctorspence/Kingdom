@@ -37,6 +37,13 @@ const GH_TILES: Material = preload("res://assets/castle/hall/tiles.tres")
 const GH_RUNNER: Material = preload("res://assets/castle/hall/runner.tres")
 const GH_WASH: Material = preload("res://assets/castle/hall/limewash.tres")
 const GH_PILLAR: Array[Material] = [preload("res://assets/castle/hall/pillar.tres"), preload("res://assets/castle/hall/pillar_chevron.tres")]
+const NW_BOARDS: Material = preload("res://assets/castle/noble/boards.tres")
+const NW_DADO: Material = preload("res://assets/castle/noble/dado.tres")
+const NW_RUSH: Material = preload("res://assets/castle/noble/rush.tres")
+const NW_RUG: Material = preload("res://assets/castle/noble/rug.tres")
+const NW_SILK: Material = preload("res://assets/castle/noble/silk.tres")
+const NW_COVER: Material = preload("res://assets/castle/noble/coverlet.tres")
+const NW_WOOL: Material = preload("res://assets/castle/noble/wool.tres")
 const BANNER: Material = preload("res://assets/castle/hall/linen.tres")   # every hung banner in the castle
 const TRIM: Material = preload("res://assets/castle/stone/dressed.tres")
 const TRIM_BAND: Material = preload("res://assets/castle/stone/band.tres")
@@ -58,6 +65,7 @@ var _ug := false
 var _bs_mat: StandardMaterial3D
 var _gold_mat: StandardMaterial3D
 var _wax_mat: StandardMaterial3D
+var _plain := {}   # small things in one colour: books, pewter, bread (_plain_mat)
 var _flame: StandardMaterial3D
 
 
@@ -95,7 +103,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -240,7 +248,7 @@ func _hall_dressing(h: Array) -> void:
 						_box(PLANK, Transform3D(Basis(Vector3.UP, k * 0.3), Vector3(sp.x, floor_y + hgt * 0.5, sp.y)), Vector3(1.3, hgt, 1.3), true)
 						_box(CANVAS, Transform3D(Basis(), Vector3(sp.x, floor_y + hgt + 0.2, sp.y + 0.2)), Vector3(0.8, 0.4, 0.6), false)
 	# Warm light inside.
-	if not open:
+	if not open and h[0] != "NobleWing":
 		for k in maxi(2, int(d / 9.0)):
 			var l := OmniLight3D.new()
 			l.light_color = GH_FIRE if h[0] == "GreatHall" else D.HALL_LIGHT_COLOR
@@ -589,19 +597,9 @@ func _gh_joists(r: Rect2, y: float) -> void:
 
 ## A meal on a long table (its boards' top at `y`): pewter, turned bowls, bread, jugs, candles on iron prickets.
 func _gh_meal(x: float, y: float, z0: float, z1: float) -> void:
-	var pewter := StandardMaterial3D.new()
-	pewter.resource_name = "pewter"
-	pewter.albedo_color = Color(0.36, 0.355, 0.33)
-	pewter.metallic = 0.75
-	pewter.roughness = 0.5
-	var crust := StandardMaterial3D.new()
-	crust.resource_name = "crust"
-	crust.albedo_color = Color(0.40, 0.235, 0.105)
-	crust.roughness = 0.95
-	var clay := StandardMaterial3D.new()
-	clay.resource_name = "clay"
-	clay.albedo_color = Color(0.36, 0.25, 0.14)
-	clay.roughness = 0.6
+	var pewter := _plain_mat("pewter", Color(0.36, 0.355, 0.33), 0.5, 0.75)
+	var crust := _plain_mat("crust", Color(0.40, 0.235, 0.105), 0.95)
+	var clay := _plain_mat("clay", Color(0.36, 0.25, 0.14), 0.6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(x)
 	var plate := [Vector2(0.0, 0.004), Vector2(0.10, 0.004), Vector2(0.125, 0.018), Vector2(0.165, 0.024), Vector2(0.165, 0.018), Vector2(0.10, 0.0)]
@@ -1531,21 +1529,15 @@ func _peg_row(at: Vector3, n: Vector2, count: int) -> void:
 		_box(IRON, Transform3D(b, at + o + b.z * 0.38 + Vector3(0, 0.1, 0)), Vector3(0.2, 0.1, 0.06), false)
 
 
+## A press from the craftsman's kit with what a lord keeps on its shelves.
 func _bookcase(c: Vector2, fy: float, n: Vector2, w: float) -> void:
 	var along_x := absf(n.y) > 0.5
 	var half := Vector2(w * 0.5, 0.3) if along_x else Vector2(0.3, w * 0.5)
 	if not _prop_ok(c, half):
 		return
 	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(WOOD, Transform3D(b, Vector3(c.x, fy + 1.6, c.y)), Vector3(w, 3.2, 0.6), false)
-	var books := [RED, CANVAS, IRON, _gold(), CLOTH]
-	for row in 4:
-		var y := fy + 0.5 + row * 0.7
-		_box(PLANK, Transform3D(b, Vector3(c.x, y - 0.32, c.y) + b.z * 0.05), Vector3(w - 0.1, 0.06, 0.5), false)
-		var nb := int(w / 0.18)
-		for k in nb:
-			var bh := 0.42 + 0.12 * float((k * 7 + row * 3) % 3)
-			_box(books[(k + row) % 5], Transform3D(b, Vector3(c.x, y - 0.29 + bh * 0.5, c.y) + b.x * (k - (nb - 1) * 0.5) * 0.17 + b.z * 0.08), Vector3(0.13, bh, 0.34), false)
+	_craft("press", CRAFT.press, [w], Vector3(c.x, fy, c.y), b)
+	_press_things(Transform3D(b, Vector3(c.x, fy, c.y)), w)
 	_collision_box(Transform3D(b, Vector3(c.x, fy + 1.6, c.y)), Vector3(w, 3.2, 0.6))
 
 
@@ -1631,6 +1623,26 @@ func _wax() -> StandardMaterial3D:
 		_wax_mat.albedo_color = Color(0.72, 0.62, 0.42)
 		_wax_mat.roughness = 0.55
 	return _wax_mat
+
+
+func _fire_mat() -> Material:
+	if not _plain.has("hearth_fire"):
+		var m := ShaderMaterial.new()
+		m.resource_name = "hearth_fire"
+		m.shader = load("res://game/world/hearth_fire.gdshader")
+		_plain["hearth_fire"] = m
+	return _plain["hearth_fire"]
+
+
+func _plain_mat(name_: String, col: Color, rough := 0.9, metal := 0.0) -> Material:
+	if not _plain.has(name_):
+		var m := StandardMaterial3D.new()
+		m.resource_name = name_
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		_plain[name_] = m
+	return _plain[name_]
 
 
 func _gold() -> StandardMaterial3D:
@@ -1746,7 +1758,7 @@ func _commit() -> void:
 			var st: SurfaceTool = d[mat]
 			var mi := MeshInstance3D.new()
 			mi.name = "Dressing_" + key
-			if mat == GH_RUNNER:   # laid by UV with a normal map
+			if mat == GH_RUNNER or mat == NW_RUG:   # laid by UV with a normal map
 				st.generate_tangents()
 			mi.mesh = st.commit()
 			mi.material_override = mat
@@ -1777,51 +1789,91 @@ func _lantern(at: Vector3, chain_len: float) -> void:
 
 # ---- stage E1: the Noble Wing and the Commandery (interiors only; the roofs and the new doors are stage 4) ----
 
-## Noble Wing: herringbone floor with blue rugs, a dining table under the upper floor, bookcases and banners;
-## upstairs (30) a canopy bed, bookcases, a portrait and a rug. The east wall and the Coffer's corner are left clear.
+## Noble Wing: a lord's own hall and bedchamber of the 12th century (owner, 2026-12-26): broad oak boards, limewash over
+## a painted arcade, a stone hearth, a woven rug, rush matting under a table laid for supper, a carved stair up to the
+## chamber (30) with its curtained bed, silk hangings and presses. The Coffer's corner and the walk lines are left clear.
 func _noble_wing(h: Array) -> void:
 	var c := Vector2(h[1], h[2])
 	var w: float = h[4]
 	var d: float = h[5]
+	var hh: float = h[6]
 	var fy := _h(c.x, c.y)
 	var x0 := c.x - w * 0.5 + 0.5
 	var x1 := c.x + w * 0.5 - 0.5
 	var z0 := c.y - d * 0.5 + 0.5
 	var z1 := c.y + d * 0.5 - 0.5
 	var up := fy + 6.0
+	var edge := c.y - 0.5   # where the upper floor ends
 	_lanes = D.NOBLE_LANES
-	_overlay(HERRING, Rect2(56.7, z0, x1 - 56.7, z1 - z0), fy + 0.03, 0.0)
-	_overlay(HERRING, Rect2(x0, z0, 56.7 - x0, -46.0 - z0), fy + 0.03, 0.0)
-	_overlay(HERRING, Rect2(x0, -33.8, 56.7 - x0, z1 + 33.8), fy + 0.03, 0.0)
-	_overlay(RUG_BLUE, Rect2(58.4, -42.0, 6.2, 9.6), fy + 0.03, 0.02)
-	_overlay(RUG_BLUE, Rect2(59.0, -57.5, 4.4, 8.0), fy + 0.03, 0.02)
-	# Under the upper floor (30): the dining table and chairs, bookcases on the north wall, banners.
+	_overlay(NW_BOARDS, Rect2(56.7, z0, x1 - 56.7, z1 - z0), fy + 0.03, 0.0)
+	_overlay(NW_BOARDS, Rect2(x0, z0, 56.7 - x0, -46.0 - z0), fy + 0.03, 0.0)
+	_overlay(NW_BOARDS, Rect2(x0, -33.8, 56.7 - x0, z1 + 33.8), fy + 0.03, 0.0)
+	for r: Rect2 in [Rect2(56.62, -46.0, 0.16, 12.2), Rect2(x0, -46.08, 56.78 - x0, 0.16), Rect2(x0, -33.88, 56.78 - x0, 0.16)]:
+		_overlay(WOOD, r, fy + 0.035, 0.0)
+	_rug(Rect2(58.4, -42.0, 6.2, 9.6), fy + 0.105)
+	_overlay(NW_RUSH, Rect2(59.9, -57.0, 5.2, 8.0), fy + 0.03, 0.02)
+	# The upper floor's timbers, its posts and parapet, and the stair (their solid shapes are the works').
+	var under := up - 0.4
+	for k in 18:
+		_box(WOOD, Transform3D(Basis(), Vector3(lerpf(x0 + 0.3, x1 - 0.3, k / 17.0), under - 0.13, (z0 + edge) * 0.5)), Vector3(0.17, 0.26, edge - z0), false)
+	for bz: float in [c.y - 0.8, -50.6, -55.2, z0 + 0.2]:
+		_craft("beam", CRAFT.beam, [w - 1.0, 0.36, 0.34], Vector3(c.x, under - 0.44, bz))
+		for s: float in [-1.0, 1.0]:
+			for j in 2:
+				_box(TRIM, Transform3D(Basis(), Vector3(c.x + s * (w * 0.5 - 0.5 - 0.26 + 0.09 * j), under - 0.74 - 0.24 * j, bz)), Vector3(0.52 - 0.18 * j, 0.24, 0.46 - 0.08 * j), false)
+	for bz: float in [c.y - 0.8, z0 + 0.06]:   # boards between the joists' ends
+		_box(WOOD, Transform3D(Basis(), Vector3(c.x, under - 0.13, bz)), Vector3(w - 1.0, 0.26, 0.06), false)
+	_craft("beam", CRAFT.beam, [w - 1.0, 0.42, 0.1], Vector3(c.x, up - 0.215, edge + 0.045))
+	for k in 4:
+		_craft("post", CRAFT.post, [snappedf(under - 0.62 - fy, 0.01)], Vector3(c.x + lerpf(-w * 0.35, w * 0.35, k / 3.0), fy, c.y - 0.8))
+	_craft("parapet", CRAFT.parapet, [w - 3.8, 1.1], Vector3(c.x + 1.4, up, c.y - 0.6))
+	_craft("stair", CRAFT.stair, [2.4, 10.4, 6.0, -1.0], Vector3(x0 + 1.5, fy, c.y + 10.0), Basis(Vector3.UP, PI))
+	_gh_roof(c, w, d, hh, fy)
+	# Under the upper floor: supper laid on the rushes, silk on the wall behind it, presses, banners.
 	_table(Vector2(62.5, -53.0), fy, Vector2(1.5, 5.2), 0.9)
-	for cz: float in [-54.6, -51.4]:
-		_chair(Vector3(60.9, fy, cz), Vector2(1, 0))
-		_chair(Vector3(64.1, fy, cz), Vector2(-1, 0))
-	_candle(Vector3(62.5, fy + 0.95, -53.8), 0.3)
-	_candle(Vector3(62.5, fy + 0.95, -52.2), 0.25)
+	_gh_meal(62.5, fy + 0.905, -55.0, -51.2)
+	for cz: float in [-54.4, -53.0, -51.6]:
+		_chair(Vector3(61.35, fy + 0.07, cz), Vector2(1, 0))
+		_chair(Vector3(63.65, fy + 0.07, cz), Vector2(-1, 0))
+	_chair(Vector3(62.5, fy + 0.07, -56.2), Vector2(0, 1), true)
 	for bx: float in [58.0, 60.0, 65.0, 67.0]:
 		_bookcase(Vector2(bx, z0 + 0.3), fy, Vector2(0, 1), 1.8)
-	_standard(Vector3(x1 - 0.06, fy + 5.2, -52.0), Vector2(-1, 0), 1.6, 4.4)
-	_standard(Vector3(x0 + 0.06, fy + 5.2, -54.0), Vector2(1, 0), 1.6, 4.4)
-	# The south half (open to the roof): a hearth with a fire, banners, a lantern, candles.
-	_standard(Vector3(x1 - 0.06, fy + 10.5, -36.0), Vector2(-1, 0), 1.8, 7.0)
-	_standard(Vector3(x0 + 0.06, fy + 10.5, -34.0), Vector2(1, 0), 1.8, 7.0)
+	_hanging(Vector3(62.5, fy + 4.0, z0 + 0.05), Vector2(0, 1), 3.0, 3.0)
+	_standard(Vector3(x1 - 0.06, fy + 4.7, -52.0), Vector2(-1, 0), 1.6, 3.9)
+	_standard(Vector3(x0 + 0.06, fy + 4.7, -54.0), Vector2(1, 0), 1.6, 3.9)
+	# The south half (open to the roof): the hearth, banners between the windows, a lantern.
+	_hearth(Vector3(x1, fy, -42.1), Vector2(-1, 0), fy + hh)
+	_standard(Vector3(x1 - 0.06, fy + 10.5, -36.3), Vector2(-1, 0), 1.8, 7.0)
+	_standard(Vector3(x0 + 0.06, fy + 10.5, -36.3), Vector2(1, 0), 1.8, 7.0)
 	_lantern(Vector3(62.0, fy + 8.4, -37.0), 2.6)
-	_wall_torch(Vector3(x1 - 0.05, fy + 3.2, -41.0), Vector2(-1, 0), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, D.FLOOR_LIGHT_RANGE)
-	_wall_torch(Vector3(x0 + 0.05, fy + 3.2, -50.0), Vector2(1, 0), false, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, D.FLOOR_LIGHT_RANGE)
-	# Upstairs.
+	_wall_torch(Vector3(x0 + 0.05, fy + 3.2, -50.0), Vector2(1, 0), false, GH_FIRE, D.FLOOR_LIGHT_ENERGY, D.FLOOR_LIGHT_RANGE)
+	_wall_torch(Vector3(x0 + 0.05, fy + 2.7, -42.4), Vector2(1, 0), true, GH_FIRE, 2.6, 8.0)   # under the stair, by the door
+	_wall_torch(Vector3(x1 - 0.05, fy + 3.2, -48.6), Vector2(-1, 0), false, GH_FIRE, D.FLOOR_LIGHT_ENERGY, D.FLOOR_LIGHT_RANGE)
+	_light(Vector3(61.5, fy + 5.2, -36.5), GH_FIRE, 1.9, 20.0)
+	_light(Vector3(61.0, fy + 3.0, -49.5), GH_FIRE, 2.2, 13.0)
+	_light(Vector3(62.5, fy + 2.1, -53.4), GH_FIRE, 2.4, 9.0)   # the supper's candles
+	# Upstairs: the bedchamber.
 	_lanes = D.NOBLE_UPPER_LANES
-	_overlay(RUG_BLUE, Rect2(58.6, -58.6, 5.2, 7.4), up, 0.0)
+	_box(NW_BOARDS, Transform3D(Basis(), Vector3(c.x, up - 0.012, (z0 + edge) * 0.5)), Vector3(w - 1.0, 0.05, edge - z0), false)
+	_box(NW_DADO, Transform3D(Basis(), Vector3(c.x, up + 1.0, z0 + 0.005)), Vector3(w - 1.0, 2.0, 0.02), false)
+	for sx: float in [x0 + 0.005, x1 - 0.005]:
+		_box(NW_DADO, Transform3D(Basis(), Vector3(sx, up + 1.0, (z0 + edge) * 0.5)), Vector3(0.02, 2.0, edge - z0), false)
+	_rug(Rect2(58.6, -58.6, 5.2, 7.4), up + 0.045)
 	_bed(Vector2(66.4, -57.2), up)
 	for bx: float in [56.8, 58.6, 64.0]:
 		_bookcase(Vector2(bx, z0 + 0.3), up, Vector2(0, 1), 1.7)
-	_portrait(Vector3(61.2, up + 3.0, z0 + 0.06), Vector2(0, 1))
+	_hanging(Vector3(61.5, up + 4.0, z0 + 0.05), Vector2(0, 1), 3.0, 3.0)
 	_chest(Vector2(x1 - 0.6, -49.0), up, false)
-	_wall_torch(Vector3(x1 - 0.05, up + 3.0, -53.0), Vector2(-1, 0), true, D.FLOOR_LIGHT_COLOR, D.FLOOR_LIGHT_ENERGY, 10.0)
-	_candle(Vector3(66.4, up + 0.9, -59.2), 0.3)
+	# A washing table: a jug, a bowl, a candle.
+	_table(Vector2(x1 - 0.55, -51.4), up, Vector2(0.75, 1.3), 0.8)
+	_craft("stool", CRAFT.early_stool, [], Vector3(x1 - 1.5, up, -51.5))
+	_lathe(_plain_mat("pewter", Color(0.36, 0.355, 0.33), 0.5, 0.75), Vector3(x1 - 0.5, up + 0.805, -51.2),
+			[Vector2(0.09, 0.0), Vector2(0.2, 0.05), Vector2(0.24, 0.11), Vector2(0.23, 0.115), Vector2(0.18, 0.055), Vector2(0.0, 0.03)], 18)
+	_lathe(_plain_mat("clay", Color(0.36, 0.25, 0.14), 0.6), Vector3(x1 - 0.42, up + 0.805, -51.75),
+			[Vector2(0.065, 0.0), Vector2(0.115, 0.08), Vector2(0.11, 0.15), Vector2(0.055, 0.25), Vector2(0.07, 0.33), Vector2(0.05, 0.33), Vector2(0.04, 0.2)], 14)
+	_candle(Vector3(x1 - 0.75, up + 0.805, -51.75), 0.18)
+	_wall_torch(Vector3(x1 - 0.05, up + 2.7, -53.4), Vector2(-1, 0), true, GH_FIRE, D.FLOOR_LIGHT_ENERGY * 0.8, 10.0)
+	_light(Vector3(60.0, up + 3.2, -52.5), GH_FIRE, 2.0, 13.0)
 	# The flat roof (36.4): supplies in the north-west corner, a lookout's brazier and rack in the south-east.
 	_lanes = D.NOBLE_ROOF_LANES
 	var ry := fy + float(h[6]) + 0.4
@@ -1869,29 +1921,270 @@ func _commandery(h: Array) -> void:
 	_lanes = []
 
 
-## A canopy bed: four posts, a red canopy and curtains, a mattress with a blue cover and pillows.
+## A lord's bed from the craftsman's kit, its head to the north: linen, two pillows, a silk coverlet, a woollen tester with
+## a scalloped edge and curtains drawn back to the posts.
 func _bed(c: Vector2, fy: float) -> void:
 	if not _prop_ok(c, Vector2(1.3, 1.7)):
 		return
 	_craft("bed", CRAFT.bed, [2.08, 2.9, 0.68, 2.3, 2.56], Vector3(c.x, fy, c.y))
 	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.35, c.y)), Vector3(2.0, 0.5, 2.8))
-	_box(CANVAS, Transform3D(Basis(), Vector3(c.x, fy + 0.7, c.y)), Vector3(1.8, 0.2, 2.6), false)
-	_box(RUG_BLUE, Transform3D(Basis(), Vector3(c.x, fy + 0.84, c.y + 0.4)), Vector3(1.85, 0.1, 1.7), false)
+	var at := Vector3(c.x, fy, c.y)
+	_box(BANNER, Transform3D(Basis(), at + Vector3(0, 0.71, 0)), Vector3(1.84, 0.2, 2.62), false)
 	for sx: float in [-1.0, 1.0]:
-		_box(CLOTH, Transform3D(Basis(), Vector3(c.x + sx * 0.45, fy + 0.92, c.y - 1.0)), Vector3(0.7, 0.16, 0.4), false)
-	_box(RED, Transform3D(Basis(), Vector3(c.x, fy + 2.62, c.y)), Vector3(2.1, 0.12, 2.9), false)
+		_ellipsoid(BANNER, at + Vector3(sx * 0.46, 0.89, -1.0), Vector3(0.41, 0.13, 0.25), 14, 8, Basis(Vector3.UP, sx * 0.09))
+	_spread(NW_COVER, at + Vector3(0, 0.83, 0.38), Vector2(0.93, 0.95), 0.26)
+	_spread(BANNER, at + Vector3(0, 0.845, -0.52), Vector2(0.935, 0.12), 0.2)   # the sheet folded back over it
+	var top := fy + 2.62
+	_box(NW_WOOL, Transform3D(Basis(), Vector3(c.x, top, c.y)), Vector3(2.14, 0.08, 2.96), false)
+	for side: Array in [[Vector3(0, 0, 1.48), Vector2(0, 1), 2.14], [Vector3(-1.07, 0, 0), Vector2(-1, 0), 2.96], [Vector3(1.07, 0, 0), Vector2(1, 0), 2.96]]:
+		var b := Basis(Vector3.UP, atan2(side[1].x, side[1].y))
+		var n := roundi(float(side[2]) / 0.24)
+		var sw := float(side[2]) / n
+		for k in n:   # the scallops
+			var o: Vector3 = Vector3(c.x, top, c.y) + side[0] + b.x * sw * (k - (n - 1) * 0.5)
+			_box(NW_COVER, Transform3D(b, o - Vector3(0, 0.12, 0)), Vector3(sw, 0.2, 0.03), false)
+			_cylinder_flat(NW_COVER, o - Vector3(0, 0.22, 0), b, sw * 0.5, 0.03)
 	for sx: float in [-1.0, 1.0]:
-		_box(RED, Transform3D(Basis(), Vector3(c.x + sx * 1.04, fy + 1.9, c.y + 0.9)), Vector3(0.06, 1.4, 0.9), false)
+		_drape(NW_WOOL, Vector3(c.x + sx * 0.99, top - 0.05, c.y + 1.08), Vector2(sx, 0), 0.62, 2.2, 4)
+		_drape(NW_WOOL, Vector3(c.x + sx * 0.99, top - 0.05, c.y - 1.02), Vector2(sx, 0), 0.74, 2.2, 5)
 
 
-## A framed portrait on a wall: gold frame, a dark panel, an ivory face and a red cross on the tabard.
-func _portrait(at: Vector3, n: Vector2) -> void:
+## Half a disc hanging down, `r` round, `th` thick, its face along b.z.
+func _cylinder_flat(mat: Material, at: Vector3, b: Basis, r: float, th: float) -> void:
+	var st := _st(mat, at)
+	for k in 6:
+		var a0 := PI + PI * k / 6.0
+		var a1 := PI + PI * (k + 1) / 6.0
+		var p0 := at + b * Vector3(cos(a0) * r, sin(a0) * r, 0)
+		var p1 := at + b * Vector3(cos(a1) * r, sin(a1) * r, 0)
+		var z := b.z * th * 0.5
+		_tri(st, at + z, p0 + z, p1 + z)
+		_tri(st, at - z, p1 - z, p0 - z)
+
+
+## A cloth lying on a bed: flat over `half`, falling `drop` over both sides and the foot, never quite smooth.
+func _spread(mat: Material, at: Vector3, half: Vector2, drop: float) -> void:
+	var st := _st(mat, at)
+	var nx := 20
+	var nz := 14
+	var p := func(i: int, j: int) -> Vector3:
+		var u := lerpf(-half.x - drop, half.x + drop, float(i) / nx)
+		var v := lerpf(-half.y, half.y + drop, float(j) / nz)
+		var over := maxf(absf(u) - half.x, 0.0)
+		var foot := maxf(v - half.y, 0.0)
+		var y := 0.012 * sin(u * 7.0 + v * 3.0) * sin(v * 5.0 - u * 2.0) - over - foot
+		var wave := 0.02 * sin(v * 21.0) * minf(1.0, over * 8.0)
+		return at + Vector3(clampf(u, -half.x, half.x) + signf(u) * (minf(over, 0.02) + wave), y, minf(v, half.y) + minf(foot, 0.02))
+	for i in nx:
+		for j in nz:
+			_quad(st, p.call(i, j), p.call(i, j + 1), p.call(i + 1, j + 1), p.call(i + 1, j))
+
+
+## Cloth hanging in deep folds from `top`, `w` wide, seen from both sides.
+func _drape(mat: Material, top: Vector3, n: Vector2, w: float, h: float, folds: int) -> void:
 	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(_gold(), Transform3D(b, at), Vector3(1.5, 2.0, 0.08), false)
-	_box(DARK_STONE, Transform3D(b, at + b.z * 0.03), Vector3(1.3, 1.8, 0.06), false)
-	_box(CLOTH, Transform3D(b, at + Vector3(0, 0.4, 0) + b.z * 0.07), Vector3(0.4, 0.46, 0.04), false)
-	_box(CLOTH, Transform3D(b, at + Vector3(0, -0.4, 0) + b.z * 0.07), Vector3(0.9, 0.9, 0.04), false)
-	_pattee(Transform3D(b, at + Vector3(0, -0.4, 0) + b.z * 0.1), 0.5, RED)
+	var st := _st(mat, top)
+	var cols := folds * 6
+	var p := func(i: int, j: int) -> Vector3:
+		var t := float(i) / cols
+		var down := j / 6.0
+		var tie := 1.0 - 0.42 * exp(-pow((down - 0.55) / 0.16, 2.0))   # gathered by a cord
+		return top + b.x * w * (t - 0.5) * tie + b.z * 0.055 * sin(t * folds * TAU + down * 0.6) * (0.7 + 0.5 * down) - Vector3.UP * h * down
+	for i in cols:
+		for j in 6:
+			_quad(st, p.call(i, j + 1), p.call(i + 1, j + 1), p.call(i + 1, j), p.call(i, j))
+			_quad(st, p.call(i, j), p.call(i + 1, j), p.call(i + 1, j + 1), p.call(i, j + 1))
+	_box(BANNER, Transform3D(b, top - Vector3.UP * h * 0.55), Vector3(w * 0.62, 0.05, 0.15), false)
+
+
+## A silk hanging on a pole, `top` the middle of its top edge. The silk's rings are 1 m apart, on whole meters of the map.
+func _hanging(top: Vector3, n: Vector2, w: float, h: float) -> void:
+	var b := Basis(Vector3.UP, atan2(n.x, n.y))
+	_box(NW_SILK, Transform3D(b, top - Vector3.UP * h * 0.5), Vector3(w, h, 0.05), false)
+	for sx: float in [-1.0, 1.0]:
+		_box(NW_WOOL, Transform3D(b, top - Vector3.UP * h * 0.5 + b.x * sx * (w * 0.5 + 0.06)), Vector3(0.12, h + 0.24, 0.056), false)
+	for y: float in [0.06, -h - 0.06]:
+		_box(NW_WOOL, Transform3D(b, top + Vector3.UP * y), Vector3(w + 0.24, 0.12, 0.056), false)
+	var tufts := int(w / 0.1)
+	for k in tufts:
+		_box(BANNER if k % 2 else NW_WOOL, Transform3D(b, top - Vector3.UP * (h + 0.18) + b.x * w * ((k + 0.5) / tufts - 0.5) * 1.06), Vector3(0.055, 0.13 + 0.02 * (k % 3), 0.02), false)
+	_tube(WOOD, top + b.x * (w * 0.5 + 0.28) + Vector3.UP * 0.2 + b.z * 0.06, top - b.x * (w * 0.5 + 0.28) + Vector3.UP * 0.2 + b.z * 0.06, 0.035, 8)
+	for k in 7:
+		_box(IRON, Transform3D(b, top + Vector3.UP * 0.16 + b.x * (w + 0.1) * (k / 6.0 - 0.5) + b.z * 0.04), Vector3(0.04, 0.14, 0.1), false)
+
+
+## A woven rug over `r`, its top at `y`: the picture's 0.6 m border, and its middle repeated an even number of times.
+func _rug(r: Rect2, y: float) -> void:
+	const EDGE := 192.0 / 1024.0
+	const CELL := 320.0 / 1024.0
+	var cuts := func(a: float, len_: float) -> Array:   # [where, picture from, picture to] along one side
+		var n := maxi(2, roundi((len_ - 1.2) / 2.4) * 2)
+		var out: Array = [[a, a + 0.6, 0.0, EDGE]]
+		for k in n:
+			out.append([a + 0.6 + (len_ - 1.2) * k / n, a + 0.6 + (len_ - 1.2) * (k + 1) / n, EDGE + CELL * (k % 2), EDGE + CELL * (k % 2 + 1)])
+		out.append([a + len_ - 0.6, a + len_, 1.0 - EDGE, 1.0])
+		return out
+	var st := _st(NW_RUG, Vector3(r.get_center().x, y, r.get_center().y))
+	var wob := func(x: float, z: float, down := 0.0) -> Vector3:   # the edges are never quite straight
+		var ex := 0.022 * sin(z * 2.1) if x < r.position.x + 0.01 or x > r.end.x - 0.01 else 0.0
+		var ez := 0.022 * sin(x * 2.6) if z < r.position.y + 0.01 or z > r.end.y - 0.01 else 0.0
+		return Vector3(x + ex, y - down, z + ez)
+	var put := func(q: Array, n: Vector3) -> void:
+		for j: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(n)
+			st.set_uv(q[j][1])
+			st.add_vertex(q[j][0])
+	var xs: Array = cuts.call(r.position.x, r.size.x)
+	var zs: Array = cuts.call(r.position.y, r.size.y)
+	for a: Array in xs:
+		for b: Array in zs:
+			put.call([[wob.call(a[0], b[0]), Vector2(a[2], b[2])], [wob.call(a[1], b[0]), Vector2(a[3], b[2])],
+					[wob.call(a[1], b[1]), Vector2(a[3], b[3])], [wob.call(a[0], b[1]), Vector2(a[2], b[3])]], Vector3.UP)
+	for a: Array in xs:
+		put.call([[wob.call(a[0], r.end.y), Vector2(a[2], 1)], [wob.call(a[1], r.end.y), Vector2(a[3], 1)],
+				[wob.call(a[1], r.end.y, 0.05), Vector2(a[3], 0.99)], [wob.call(a[0], r.end.y, 0.05), Vector2(a[2], 0.99)]], Vector3.BACK)
+		put.call([[wob.call(a[1], r.position.y), Vector2(a[3], 0)], [wob.call(a[0], r.position.y), Vector2(a[2], 0)],
+				[wob.call(a[0], r.position.y, 0.05), Vector2(a[2], 0.01)], [wob.call(a[1], r.position.y, 0.05), Vector2(a[3], 0.01)]], Vector3.FORWARD)
+	for b: Array in zs:
+		put.call([[wob.call(r.end.x, b[1]), Vector2(1, b[3])], [wob.call(r.end.x, b[0]), Vector2(1, b[2])],
+				[wob.call(r.end.x, b[0], 0.05), Vector2(0.99, b[2])], [wob.call(r.end.x, b[1], 0.05), Vector2(0.99, b[3])]], Vector3.RIGHT)
+		put.call([[wob.call(r.position.x, b[0]), Vector2(0, b[2])], [wob.call(r.position.x, b[1]), Vector2(0, b[3])],
+				[wob.call(r.position.x, b[1], 0.05), Vector2(0.01, b[3])], [wob.call(r.position.x, b[0], 0.05), Vector2(0.01, b[2])]], Vector3.LEFT)
+	var n_f := int(r.size.x / 0.1)
+	for k in n_f:   # the warp's ends, knotted
+		for s: float in [-1.0, 1.0]:
+			_box(BANNER, Transform3D(Basis(Vector3.UP, 0.25 * sin(k * 2.7)), Vector3(r.position.x + r.size.x * (k + 0.5) / n_f, y - 0.028, r.get_center().y + s * (r.size.y * 0.5 + 0.06))), Vector3(0.03, 0.02, 0.15), false)
+
+
+## A stone hearth against a wall (`at` its foot's middle on the wall's face, `n` out of the wall): a round arch on two
+## small columns, a hood drawn in to a flue that climbs to `top`, a log fire. The fire itself stops you.
+func _hearth(at: Vector3, n: Vector2, top: float) -> void:
+	var b := Basis(Vector3.UP, atan2(n.x, n.y))
+	var xf := Transform3D(b, at)
+	var put := func(mat: Material, p: Vector3, size: Vector3) -> void:
+		_box(mat, Transform3D(b, xf * p), size, false)
+	const DEEP := 0.66
+	const R := 0.82
+	const SPRING := 1.25
+	put.call(TRIM, Vector3(0, 0.055, 0.62), Vector3(3.0, 0.11, 1.24))
+	put.call(_plain_mat("soot", Color(0.035, 0.03, 0.027), 1.0), Vector3(0, 1.05, 0.02), Vector3(1.66, 2.1, 0.03))
+	for s: float in [-1.0, 1.0]:
+		for k in 3:
+			put.call(TRIM if (k + int(s > 0.0)) % 2 else TRIM_BAND, Vector3(s * 1.07, 0.11 + 0.38 * (k + 0.5), DEEP * 0.5), Vector3(0.5 - 0.012 * (k % 2), 0.372, DEEP))
+		var foot := xf * Vector3(s * 1.07, 0.11, DEEP + 0.12)
+		_box(TRIM, Transform3D(b, foot + Vector3(0, 0.05, 0)), Vector3(0.32, 0.1, 0.28), false)
+		_lathe(GH_PILLAR[0], foot, [Vector2(0.13, 0.1), Vector2(0.14, 0.13), Vector2(0.10, 0.17), Vector2(0.085, 0.2), Vector2(0.085, 0.86), Vector2(0.105, 0.88), Vector2(0.085, 0.91)], 14)
+		_cushion(TRIM, foot + Vector3(0, 0.9, 0), 0.085, 0.14, 0.14)
+		put.call(TRIM_BAND, Vector3(s * 1.07, SPRING - 0.05, DEEP * 0.5 + 0.09), Vector3(0.56, 0.1, DEEP + 0.2))
+	# The arch, and the wall over it up to the mantel.
+	for k in 11:
+		var t0 := PI * (k + 0.02) / 11.0
+		var t1 := PI * (k + 0.98) / 11.0
+		var out := R + 0.33 + 0.012 * (k * 3 % 4)
+		var v: Array = []
+		for z: float in [0.03, DEEP + 0.05 + 0.008 * (k * 5 % 3)]:
+			for q: Vector2 in [Vector2(cos(t1), sin(t1)) * R, Vector2(cos(t0), sin(t0)) * R, Vector2(cos(t0), sin(t0)) * out, Vector2(cos(t1), sin(t1)) * out]:
+				v.append(xf * Vector3(q.x, SPRING + q.y, z))
+		var st := _st(TRIM if k % 2 == 0 else TRIM_BAND, v[0])
+		for f: Array in [[4, 5, 6, 7], [5, 1, 2, 6], [0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4]]:
+			_quad(st, v[f[0]], v[f[1]], v[f[2]], v[f[3]])
+	var fill := _st(TRIM, at)
+	var rr := R + 0.15
+	const HIGH := 2.55
+	for k in 24:
+		var u0 := 1.32 * (k / 12.0 - 1.0)
+		var u1 := 1.32 * ((k + 1) / 12.0 - 1.0)
+		_quad(fill, xf * Vector3(u0, SPRING + sqrt(maxf(0.0, rr * rr - u0 * u0)), DEEP), xf * Vector3(u1, SPRING + sqrt(maxf(0.0, rr * rr - u1 * u1)), DEEP),
+				xf * Vector3(u1, HIGH, DEEP), xf * Vector3(u0, HIGH, DEEP))
+	for s: float in [-1.0, 1.0]:
+		var q := [xf * Vector3(s * 1.32, SPRING, DEEP), xf * Vector3(s * 1.32, SPRING, 0), xf * Vector3(s * 1.32, HIGH, 0), xf * Vector3(s * 1.32, HIGH, DEEP)]
+		if s < 0.0:
+			q.reverse()
+		_quad(fill, q[0], q[1], q[2], q[3])
+	put.call(TRIM_BAND, Vector3(0, HIGH + 0.08, 0.43), Vector3(2.96, 0.16, 0.9))
+	# The hood and the flue.
+	var y0 := HIGH + 0.16
+	var y1 := y0 + 2.7
+	var hood := _st(TRIM, at)
+	var lo := [xf * Vector3(-1.3, y0, 0), xf * Vector3(-1.3, y0, 0.76), xf * Vector3(1.3, y0, 0.76), xf * Vector3(1.3, y0, 0)]
+	var hi := [xf * Vector3(-0.52, y1, 0), xf * Vector3(-0.52, y1, 0.34), xf * Vector3(0.52, y1, 0.34), xf * Vector3(0.52, y1, 0)]
+	for k in 3:
+		_quad(hood, lo[k], lo[k + 1], hi[k + 1], hi[k])
+	put.call(TRIM_BAND, Vector3(0, y1 + 0.05, 0.19), Vector3(1.18, 0.12, 0.44))
+	put.call(GH_WASH, Vector3(0, (y1 + top - at.y) * 0.5, 0.17), Vector3(1.04, top - at.y - y1, 0.34))
+	_pattee(Transform3D(b * Basis(Vector3.RIGHT, -0.154), xf * Vector3(0, y0 + 1.1, 0.605)), 0.62, RED)
+	for k in 3:
+		_candle(xf * Vector3([-1.2, -1.05, 1.15][k], HIGH + 0.16, 0.8 - 0.05 * k), 0.16 + 0.05 * k)
+	# Iron dogs, logs, embers, the fire.
+	for s: float in [-1.0, 1.0]:
+		put.call(IRON, Vector3(s * 0.42, 0.26, 0.62), Vector3(0.05, 0.36, 0.05))
+		put.call(IRON, Vector3(s * 0.42, 0.24, 0.36), Vector3(0.04, 0.04, 0.5))
+	put.call(_plain_mat("ash", Color(0.11, 0.10, 0.092), 1.0), Vector3(0, 0.13, 0.36), Vector3(1.2, 0.05, 0.5))
+	for l: Array in [[0.26, 0.31, 0.075], [0.45, 0.31, 0.07], [0.35, 0.43, 0.07]]:
+		_tube(WOOD, xf * Vector3(-0.6, l[1], l[0]), xf * Vector3(0.62, l[1] + 0.02, l[0] + 0.04), l[2], 9)
+	for k in 7:
+		_box(_flame_mat(), Transform3D(Basis(b.y, k * 1.3), xf * Vector3(-0.42 + 0.14 * k, 0.165, 0.36 + 0.07 * sin(k * 2.0))), Vector3(0.1, 0.05, 0.07), false)
+	var fire := _st(_fire_mat(), at)
+	for f: Array in [[0.25, 1.14, 1.12], [0.35, 1.26, 0.92], [0.46, 1.1, 0.72], [0.55, 0.9, 0.46]]:   # sheets of flame: depth, width, height
+		var sheet := float(roundi(float(f[0]) * 10.0))
+		var q: Array = []
+		for p: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			q.append([xf * Vector3((p.x - 0.5) * float(f[1]), 0.2 + p.y * float(f[2]), f[0]), Vector2(sheet + clampf(p.x, 0.001, 0.999), 1.0 - p.y)])
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			fire.set_normal(b.z)
+			fire.set_uv(q[k][1])
+			fire.add_vertex(q[k][0])
+	_light(xf * Vector3(0, 1.0, 1.7), GH_FIRE, 2.8, 13.0)
+	for s: float in [-1.0, 1.0]:
+		_collision_box(Transform3D(b, xf * Vector3(s * 1.085, 1.35, 0.4)), Vector3(0.53, 2.7, 0.8))
+	_collision_box(Transform3D(b, xf * Vector3(0, 1.35, 0.26)), Vector3(1.7, 2.7, 0.52))   # the fire
+	_collision_box(Transform3D(b, xf * Vector3(0, 2.36, 0.4)), Vector3(1.7, 0.68, 0.8))
+
+
+## What stands on a press's shelves: books lying flat as they were kept then, a few on edge, rolls, jugs and bowls.
+func _press_things(xf: Transform3D, w: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(snappedf(xf.origin.x * 3.0 + xf.origin.z, 0.1))
+	var skins := [_plain_mat("calf", Color(0.23, 0.13, 0.07), 0.75), _plain_mat("madder", Color(0.27, 0.085, 0.06), 0.8), _plain_mat("moss", Color(0.15, 0.165, 0.10), 0.8),
+			_plain_mat("vellum", Color(0.50, 0.43, 0.30), 0.85)]
+	var page := _plain_mat("page", Color(0.52, 0.46, 0.34), 0.95)
+	var clay := _plain_mat("clay", Color(0.36, 0.25, 0.14), 0.6)
+	var pewter := _plain_mat("pewter", Color(0.36, 0.355, 0.33), 0.5, 0.75)
+	var book := func(at: Vector3, size: Vector3, turn_: Basis) -> void:   # `size`: along the spine, thick, deep
+		var skin: Material = skins[rng.randi() % 4]
+		var b := xf.basis * turn_
+		_box(page, Transform3D(b, xf * at), Vector3(size.x - 0.02, size.y - 0.02, size.z - 0.012), false)
+		for s: float in [-1.0, 1.0]:
+			_box(skin, Transform3D(b, xf * at + b.y * s * (size.y * 0.5 - 0.006)), Vector3(size.x, 0.012, size.z), false)
+		_box(skin, Transform3D(b, xf * at + b.z * (size.z * 0.5 - 0.002)), Vector3(size.x, size.y, 0.012), false)
+	for y: float in [1.243, 1.813, 2.373]:
+		var x := -w * 0.5 + 0.16
+		while x < w * 0.5 - 0.3:
+			match rng.randi() % 7:
+				0, 1, 2:   # a pile
+					var h := y
+					for k in 2 + rng.randi() % 3:
+						var th := rng.randf_range(0.05, 0.095)
+						book.call(Vector3(x + 0.15, h + th * 0.5, 0.05), Vector3(rng.randf_range(0.25, 0.31), th, rng.randf_range(0.2, 0.26)), Basis(Vector3.UP, rng.randf_range(-0.14, 0.14)))
+						h += th
+					x += 0.36
+				3:   # some on edge, the last one leaning
+					for k in 4:
+						var th := rng.randf_range(0.045, 0.08)
+						var tall := rng.randf_range(0.27, 0.36)
+						book.call(Vector3(x + 0.05 + 0.085 * k, y + tall * 0.5, 0.06), Vector3(tall, th, 0.23), Basis(Vector3.BACK, PI * 0.5 + (0.13 if k == 3 else 0.0)))
+					x += 0.42
+				4:   # rolls
+					for k in 3:
+						var at := Vector3(x + 0.07 + 0.075 * (k % 2) + 0.037 * (k / 2), y + 0.036 + 0.062 * (k / 2), 0)
+						_tube(page, xf * (at + Vector3(0, 0, 0.21)), xf * (at - Vector3(0, 0, 0.14)), 0.035, 9)
+					x += 0.24
+				5:
+					_lathe(clay if rng.randf() < 0.6 else pewter, xf * Vector3(x + 0.12, y, 0.04), [Vector2(0.065, 0.0), Vector2(0.105, 0.07), Vector2(0.105, 0.13), Vector2(0.055, 0.22), Vector2(0.065, 0.29), Vector2(0.05, 0.29), Vector2(0.04, 0.2)], 12)
+					x += 0.3
+				6:
+					_lathe(pewter if rng.randf() < 0.4 else PLANK, xf * Vector3(x + 0.14, y, 0.05), [Vector2(0.06, 0.0), Vector2(0.11, 0.04), Vector2(0.14, 0.095), Vector2(0.13, 0.095), Vector2(0.095, 0.04), Vector2(0.0, 0.02)], 14)
+					x += 0.33
 
 
 # ---- stage E1 follow-up: the Noble Tower and the Armoury Tower ----------------------------------
@@ -4559,6 +4852,10 @@ func _k_daylight(inner: Rect2) -> void:
 	# The Great Hall: the two west windows with no gallery under them throw a patch across the floor.
 	for wz: float in [-37.4, -31.1]:
 		_k_spot(root, Vector3(-12.6, 36.6, wz), Vector3(1.5, 24.0, wz - 1.0), 7.0, 14.0)
+	# The Noble Wing: two over the stair onto the hall's floor, one across the bedchamber.
+	_k_spot(root, Vector3(53.9, 31.6, -39.2), Vector3(61.5, 24.0, -38.2), 7.0, 9.0)
+	_k_spot(root, Vector3(53.9, 31.6, -33.4), Vector3(61.5, 24.0, -33.8), 7.0, 9.0)
+	_k_spot(root, Vector3(68.5, 31.6, -50.8), Vector3(62.5, 30.0, -51.6), 9.0, 6.0)
 	root.set_meta("inside", [works.GLASS_IN])
 	root.set_meta("glass", _k_day_glass())   # the pale panes of K1 (slits), K2 and K3: ONE shared material
 	root.set_meta("stained", _k_sg.values())   # the K4 stained glass: Array of the keep's own StandardMaterial3D, one per colour
