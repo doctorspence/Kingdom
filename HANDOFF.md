@@ -12,6 +12,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
+  ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
+  the HUD, your own screen only); faint when badly hurt with nobody after you; ragged breathing when out of stamina; the heartbeat pulses
+  a gamepad. Attack warnings are never muffled (new `Senses` sound group) and strong reds keep their colour. Off switch: Settings >
+  Gameplay. No rules or damage changed. Contact rumble, camera and swing weight are on `experimental/gameplay-overhaul`, not here.
+  Checks: `danger_check` (add `shots` for pictures), `net_stealth_check` (guest). Not playtested by hand; the sounds are made in code and nobody has listened to them.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
   The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's

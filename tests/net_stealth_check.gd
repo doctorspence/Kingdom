@@ -244,7 +244,10 @@ func _client_step() -> void:
 			_at(2.8, func() -> void:
 				var look: String = _hud().call(&"eye_look")
 				_res("client_eye_fighting", enemy.state == Enemy.State.CHASE and look == "fighting",
-						"enemy shows %s, eye looks %s" % [Enemy.State.keys()[enemy.state], look]))
+						"enemy shows %s, eye looks %s" % [Enemy.State.keys()[enemy.state], look])
+				# A guest's PC isn't told who the enemy is after; its danger sense must work anyway.
+				var sense: DangerSense = _hud().find_children("*", "DangerSense", false, false)[0]
+				_res("client_senses_danger", sense.next_blow() > 5.0, "blow %.0f" % sense.next_blow()))
 		Phase.REF_HITS:
 			_release_inputs()
 			me.is_crouching = false

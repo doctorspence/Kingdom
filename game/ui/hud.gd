@@ -101,6 +101,9 @@ func _ready() -> void:
 	while player == null:
 		await get_tree().process_frame
 		player = get_tree().get_first_node_in_group(&"local_player") as Player
+	var sense := DangerSense.new()
+	sense.player = player
+	add_child(sense)
 	player.health_changed.connect(_health_bar.set_values)
 	player.stamina_changed.connect(_stamina_bar.set_values)
 	# Out of stamina: the bar blinks with a pulsing green glow until it recovers (Player.exhausted).
