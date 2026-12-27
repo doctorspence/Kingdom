@@ -13,7 +13,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 ## Where we are
 
 - **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`):** bandits and
-  Knights have names and spoken voices. Calm ones talk, visit and find their dead; in a fight they call moves and then do them, cover the hurt,
+  Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
   lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
   **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
   The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.

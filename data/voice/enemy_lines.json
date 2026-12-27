@@ -1,9 +1,5 @@
 {
-  "_about": "Everything enemies say. The game (game/enemies/enemy_voice.gd) and the recorder (tools/voices/record_enemy_voices.py) both read this file. After changing a line, run the recorder again. The player is never 'him' or 'her'. No lore claims: see WORLD_BIBLE.md.",
-  "voices": {
-    "loose": ["rogue_a", "rogue_b", "rogue_c", "rogue_d"],
-    "order": ["knight_a", "knight_b", "knight_c"]
-  },
+  "_about": "What enemies mean to tell each other. Never heard or shown (owner, 2026-12-27: remove the speaking): enemy_voice.gd uses the length of a line to time the moves, and checks use the words.",
   "names": {
     "loose": ["Wat", "Col", "Perkin", "Gib", "Tam", "Jory", "Dunn", "Ned", "Rafe", "Sim"],
     "order": ["Brother Hugh", "Brother Giles", "Brother Piers", "Brother Roland", "Brother Osric", "Brother Martin", "Brother Godwin", "Brother Simon"]

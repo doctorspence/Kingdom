@@ -15,7 +15,6 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	Prefs.enemy_words = true
 	var arena: Node = load("res://levels/sandbox/combat_test.tscn").instantiate()
 	get_tree().root.add_child(arena)
 	await _frames(20)

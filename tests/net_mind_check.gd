@@ -1,15 +1,13 @@
 extends Node
-## Enemy voices and nerve over the network: one host and one joining player ("a"), both on this PC.
+## Enemy nerve over the network: one host and one joining player ("a"), both on this PC.
 ##   ... --script res://tests/run.gd -- net_mind_check host
 ##   ... --script res://tests/run.gd -- net_mind_check a
-## The host makes a bandit-side enemy speak, then run; the friend's machine must show the same words, in the
-## same voice, and the same state. Prints "RESULT <role> <name>=PASS|FAIL".
+## The host makes a bandit-side enemy run; the friend's machine must see it run, and nobody makes a sound or shows words. Prints "RESULT <role> <name>=PASS|FAIL".
 
 var role := "host"
 var enemy: Enemy
 var t := 0.0
 var step := 0
-var _heard := ""
 var _ran := false
 
 
@@ -45,9 +43,6 @@ func _host() -> void:
 	if step == 0 and t > 3.0:
 		step = 1
 		enemy._gave_up_left = 999.0
-		enemy.voice.folder = "rogue_c"
-		enemy.voice.say_ids(PackedStringArray(["name_0", "flank_1"]), EnemyVoice.Loud.SHOUT)
-		_check("speaks", enemy.voice.is_speaking())
 	elif step == 1 and t > 7.0:
 		step = 2
 		enemy.mind.run_away(get_tree().get_first_node_in_group(&"local_player") as Player)
@@ -57,13 +52,9 @@ func _host() -> void:
 
 
 func _guest() -> void:
-	if enemy.voice.said.has("Wat! Go round! Go round!"):
-		_heard = enemy.voice.folder
 	_ran = _ran or enemy.state == Enemy.State.FLEE
 	if t > 11.0 and step == 0:
 		step = 1
-		_check("hears_the_same_words", _heard != "")
-		_check("in_the_same_voice", _heard == "rogue_c")
 		_check("sees_it_run", _ran)
 		get_tree().quit()
 

@@ -168,8 +168,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Heavy attacks wind up slower (about 0.5 s raise); jumping light and heavy attacks swing **downward** (overhead chop / overhead slam into a crouch), plunges use the slam too (owner's request 2026-11-24)
 - [x] Danger effects: heartbeat, muffled sound, colour drain, hard breathing (`game/player/danger_sense.gd`, `tests/danger_check.gd`)
 - [ ] 🧪 Get hurt by a bandit with sound on (headphones if you can): does the heartbeat start at the right moment, and is it too loud, too quiet or annoying? Empty your stamina and listen to the breathing. Can you still see and hear the attack warnings? (Off by default since 2026-12-27: turn it on in Settings > Gameplay.)
-- [x] Enemies live with each other: names and voices, talk, visits, called moves, cover, nerve, fetching help, searching; blows shove bodies (`ENEMY_LIFE_PLAN.md`, `tests/mind_check.gd`)
-- [ ] 🧪 Watch a bandit camp from cover for a minute, then fight it. Do the voices sound right (too calm, too loud, too chatty)? Can you use what they shout? Does a bandit running for help feel fair? Do hits feel heavier, or too sticky?
+- [x] Enemies live with each other: (silent: speaking removed at the owner's request) gestures, visits, shared moves, cover, nerve, fetching help, searching; blows shove bodies (`ENEMY_LIFE_PLAN.md`, `tests/mind_check.gd`)
+- [ ] 🧪 Watch a bandit camp from cover for a minute, then fight it. Do they seem to work together, without a word? Does a bandit running for help feel fair? Do hits feel heavier, or too sticky?
 - [ ] 🧪 Fight the Marauder and a group of bandits (with sound on): deflect a two-hit string in rhythm and listen for the rising clang, break a bandit's balance and riposte, try Steady during a combo, perfect-dodge a Captain swing. Tell me if the windows feel too tight or too loose, and whether enemies guard too often (numbers: `data/balance/player_tuning.tres` "Timing and rhythm", each enemy file "Balance and tempo")
 
 ---

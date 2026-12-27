@@ -52,7 +52,7 @@ func _script_is_sound() -> void:
 	var missing := 0
 	var gendered := 0
 	var topics_differ := 0
-	for style: String in d["voices"]:
+	for style: String in d["names"]:
 		var ids: Array[String] = []
 		for topic: String in d["lines"][style]:
 			if topic == "name":
@@ -68,11 +68,8 @@ func _script_is_sound() -> void:
 		for id in ids:
 			if EnemyVoice.words(style, id) == "":
 				missing += 1
-			for folder: String in d["voices"][style]:
-				if not ResourceLoader.exists(EnemyVoice.FOLDER % [folder, id]):
-					missing += 1
-		print("      %s: %d lines in %d voices" % [style, ids.size(), (d["voices"][style] as Array).size()])
-	_check("every line has words and a recording in every voice (%d missing)" % missing, missing == 0)
+		print("      %s: %d lines" % [style, ids.size()])
+	_check("every line has words to time it by (%d missing)" % missing, missing == 0)
 
 
 func _names_and_talk() -> void:
@@ -83,11 +80,10 @@ func _names_and_talk() -> void:
 		gang.append(await _add("bandit_sword", C + Vector3(cos(TAU * i / 3.0), 0, sin(TAU * i / 3.0)) * 1.3))
 	_deaf(gang)
 	var names := {}
-	var folders := {}
 	for e in gang:
 		names[e.voice.given_name] = true
-		folders[e.voice.folder] = true
-	_check("three bandits have three names (%s) and three voices" % ", ".join(names.keys()), names.size() == 3 and folders.size() == 3)
+	_check("three bandits have three names (%s)" % ", ".join(names.keys()), names.size() == 3)
+	_check("nothing is heard or shown when they signal", gang.all(func(e: Enemy) -> bool: return e.voice.get_child_count() == 0))
 	for e in gang:
 		e.mind._talk_wait = 0.5
 		e.mind._visit_wait = 999.0

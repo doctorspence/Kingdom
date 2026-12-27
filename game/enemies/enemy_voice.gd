@@ -1,23 +1,15 @@
 class_name EnemyVoice
 extends Node3D
-## One enemy's voice: its name, which recorded voice it has, and saying things out loud
-## (with the words over its head). The words are in data/voice/enemy_lines.json; the
-## recordings are made by tools/voices/record_enemy_voices.py.
-##
-## The host decides who says what (EnemyMind, EnemyTalk) and tells every machine, so
-## friends hear the same line from the same man. Only people talk: bandits and the Dark
-## Ages ("loose"), the White Knights ("order"). Beasts, the drowned and bosses don't.
+## What an enemy means to tell its friends, SILENTLY: no sound and no words on screen
+## (owner, 2026-12-27: "remove the speaking"). It still paces them: one signals at a time, and
+## the others act on it after about as long as saying it would take (EnemyMind, EnemyTalk).
+## Host only. The lines in data/voice/enemy_lines.json give the timing and let checks name what was meant.
+## Only people do this: bandits and the Dark Ages ("loose"), the White Knights ("order").
 
 const LINES := "res://data/voice/enemy_lines.json"
-const FOLDER := "res://assets/audio/voices/%s/%s.ogg"
-
-## How far each loudness carries (metres), and how loud it plays.
+## How urgent it is.
 enum Loud { TALK, CALL, SHOUT }
 const LOUDNESS := {"talk": Loud.TALK, "call": Loud.CALL, "shout": Loud.SHOUT}
-const CARRIES := [20.0, 40.0, 65.0]
-const VOLUME := [-1.0, 0.5, 1.5]
-## The words show over the head within this distance.
-const READ_WITHIN := [11.0, 20.0, 28.0]
 ## Nobody else close by starts talking over a line at least as loud.
 const FLOOR_RANGE := 13.0
 ## The same kind of remark isn't made again nearby for this long (seconds).
@@ -31,23 +23,17 @@ static var _data := {}
 static var _speaking: Array[EnemyVoice] = []
 static var _said: Array[Dictionary] = []     # {topic, at, time}
 static var _last_pick := {}                  # "style/topic" -> the line used last
-static var _streams := {}
 
 var enemy: Enemy
 ## "loose", "order", or "" (says nothing).
 var style := ""
-var folder := ""        # which recorded voice
 var name_index := 0
 var given_name := ""
 ## Everything it said, newest last (for the checks).
 var said: Array[String] = []
 
-var _queue: Array = []           # line ids still to play
 var _left := 0.0                 # seconds until it falls silent
-var _clip_left := 0.0
 var _loud := Loud.TALK
-var _player: AudioStreamPlayer3D
-var _label: Label3D
 
 
 static func lines() -> Dictionary:
@@ -77,23 +63,16 @@ func setup(e: Enemy) -> void:
 	set_process(false)
 	if style == "":
 		return
-	# A name and a voice nobody standing near already has.
+	# A name nobody standing near already has.
 	var names: Array = lines()["names"][style]
-	var folders: Array = lines()["voices"][style]
 	var used_names := {}
-	var used_folders := {}
 	for n in e.get_tree().get_nodes_in_group(&"enemies"):
 		var o := n as Enemy
 		if o and o != e and o.voice and o.voice.style == style and o.global_position.distance_to(e.global_position) < 35.0:
 			used_names[o.voice.name_index] = true
-			used_folders[o.voice.folder] = int(used_folders.get(o.voice.folder, 0)) + 1
 	var free := range(names.size()).filter(func(i: int) -> bool: return not used_names.has(i))
 	name_index = (free if not free.is_empty() else range(names.size())).pick_random()
 	given_name = names[name_index]
-	var order := folders.duplicate()
-	order.shuffle()
-	order.sort_custom(func(a: String, b: String) -> bool: return int(used_folders.get(a, 0)) < int(used_folders.get(b, 0)))
-	folder = order[0]
 
 
 func can_talk() -> bool:
@@ -137,25 +116,13 @@ func call_name(to: Enemy) -> float:
 
 ## Host: say exactly these recorded lines, one after the other, on every machine.
 func say_ids(ids: PackedStringArray, loud: Loud) -> float:
-	_net_say.rpc(folder, ids, loud)
-	return _start(folder, ids, loud)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _net_say(voice_folder: String, ids: PackedStringArray, loud: int) -> void:
-	_start(voice_folder, ids, loud as Loud)
+	return _start(ids, loud)
 
 
 ## Stop mid-word (hit, startled, killed).
 func hush() -> void:
 	if _left > 0.0:
 		_stop()
-		_net_hush.rpc()
-
-
-@rpc("authority", "call_remote", "reliable")
-func _net_hush() -> void:
-	_stop()
 
 
 static func loudness(topic: String) -> Loud:
@@ -206,65 +173,36 @@ func _has_floor(loud: Loud) -> bool:
 	return true
 
 
-# --- Every machine: play it, show the words ------------------------------------------
+# --- Timing ------------------------------------------
 
-func _start(voice_folder: String, ids: PackedStringArray, loud: Loud) -> float:
+func _start(ids: PackedStringArray, loud: Loud) -> float:
 	if style == "":
 		return 0.0
 	_stop()
-	folder = voice_folder
 	_loud = loud
 	var total := 0.0
 	var text := PackedStringArray()
 	for id in ids:
 		total += _length(id)
 		text.append(words(style, id))
-	_queue = Array(ids)
 	_left = total + 0.05
-	_clip_left = 0.0
 	said.append(" ".join(text))
 	if said.size() > 40:
 		said.pop_front()
 	_speaking.append(self)
-	_show_words(" ".join(text))
 	set_process(true)
-	_process(0.0)
 	return total
 
 
 func _process(delta: float) -> void:
 	_left -= delta
-	_clip_left -= delta
 	if _left <= 0.0:
 		_stop()
-		return
-	if _clip_left <= 0.0 and not _queue.is_empty():
-		var id: String = _queue.pop_front()
-		_clip_left = _length(id)
-		_play(id)
-	if _label and _label.visible:
-		_label.position = Vector3.UP * (2.35 * enemy.data.scale)
-		_size_words()
-
-
-## The words keep about the same size on screen up close, and fade out right in front of the camera.
-func _size_words() -> void:
-	var cam := get_viewport().get_camera_3d()
-	var away := cam.global_position.distance_to(_label.global_position) if cam else 6.0
-	_label.pixel_size = 0.0038 * clampf(away / 6.0, 0.15, 1.0)
-	var alpha := clampf(_left * 4.0, 0.0, 1.0) * clampf((away - 1.2) / 0.8, 0.0, 1.0)
-	_label.modulate.a = alpha
-	_label.outline_modulate.a = alpha * 0.8
 
 
 func _stop() -> void:
 	_left = 0.0
-	_queue.clear()
 	_speaking.erase(self)
-	if _player:
-		_player.stop()
-	if _label:
-		_label.visible = false
 	set_process(false)
 
 
@@ -274,55 +212,5 @@ func _exit_tree() -> void:
 		enemy.mind._later.clear()
 
 
-func _stream(id: String) -> AudioStream:
-	var path := FOLDER % [folder, id]
-	if not _streams.has(path):
-		_streams[path] = load(path) if ResourceLoader.exists(path) else null
-	return _streams[path]
-
-
 func _length(id: String) -> float:
-	var s := _stream(id)
-	return s.get_length() if s else 0.4 + 0.055 * words(style, id).length()
-
-
-func _play(id: String) -> void:
-	var s := _stream(id)
-	if s == null:
-		return
-	if _player == null:
-		_player = AudioStreamPlayer3D.new()
-		# (Senses: follows the Effects slider and is never muffled, so calls stay readable.)
-		_player.bus = &"Senses"
-		_player.attenuation_filter_cutoff_hz = 9000.0
-		add_child(_player)
-	_player.position = Vector3.UP * (1.6 * enemy.data.scale)
-	_player.stream = s
-	_player.volume_db = VOLUME[_loud]
-	_player.max_distance = CARRIES[_loud]
-	_player.unit_size = CARRIES[_loud] / 5.0
-	_player.play()
-
-
-func _show_words(text: String) -> void:
-	if not Prefs.enemy_words:
-		return
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam == null or cam.global_position.distance_to(global_position) > READ_WITHIN[_loud]:
-		return
-	if _label == null:
-		_label = Label3D.new()
-		_label.font_size = 40
-		_label.outline_size = 9
-		_label.outline_modulate = Color(0, 0, 0, 0.8)
-		_label.pixel_size = 0.0042
-		_label.width = 620.0
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-		_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		add_child(_label)
-	_label.text = text
-	_label.modulate = Color(0.93, 0.9, 0.82) if _loud == Loud.TALK else Color(1.0, 0.86, 0.62)
-	_label.position = Vector3.UP * (2.35 * enemy.data.scale)
-	_label.visible = true
-	_size_words()
+	return 0.4 + 0.055 * words(style, id).length()
