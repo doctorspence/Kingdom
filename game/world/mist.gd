@@ -38,6 +38,7 @@ func _build() -> void:
 	if terrain == null:
 		return
 	terrain.height_at(0, 0)
+	add_child(GroundFog.over(terrain))  # the sheets that roll over the whole zone
 	var land: Object = terrain.land
 	if land == null or land.get("mist_spots") == null:
 		return

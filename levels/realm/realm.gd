@@ -49,7 +49,7 @@ const SEAM_TO_LATER := {"sallow_mire": "witch_hunter"}
 ## Ground kept from the start, drawn only near its zone: making Blackthorn Vale's takes a third of a second, too long while you walk.
 const KEPT_GROUND := {"witch_hunter": "res://levels/witch_hunter/vale_ground.tscn"}
 ## Files read once while the game loads and kept, so that a zone's parts don't stop the game later.
-const KEEP_READ := ["res://levels/witch_hunter/vale_scenery.scn"]
+const KEEP_READ := ["res://levels/witch_hunter/vale_scenery.scn", "res://levels/witch_hunter/vale_turf.res"]
 ## How far the ground blends to the neighbour's along a shared edge (metres).
 const SEAM_BAND := 25.0
 ## A zone loads when anyone is within this of its square, and goes once everyone is past UNLOAD_DIST.
@@ -71,6 +71,8 @@ var _decide_timer := 0.0
 var _held: Node = null
 var _grounds := {}  # zone id -> its kept ground
 var _kept_files: Array[Resource] = []
+var time_parts := false  # tests/castle_stream_check.gd: note how long each part takes to add
+var part_times := []     # [part, ms]
 
 
 func _ready() -> void:
@@ -93,9 +95,53 @@ func _ready() -> void:
 			_load_now(id)  # a friend: everything, before connecting (see the top)
 		return
 	var start := Net.start_zone if ids.has(Net.start_zone) else ids[0]
+	_read_ahead()
 	_load_now(start)
 	if start != ids[0]:
 		_spawn_in(start)
+
+
+## Read ahead, at the loading screen: every zone's ground, woods and plants and the big castles' saved copies (BakeScene, "in pieces"),
+## and carve the castle gates' doors, so that a zone coming in as you walk reads and builds nothing. A castle changed
+## since it was last saved is built here once, which saves it. (An exported game keeps no copies: built as you come near.)
+func _read_ahead() -> void:
+	if BakeCache.key([(get_script() as Script).resource_path]) == "":
+		return
+	BakeScene.keeping = true
+	for id: String in _oracle:
+		if KEPT_GROUND.has(id):
+			continue
+		# For a moment, a copy of the zone with only its ground, its places and its castle: what the saved copies go
+		# by is only right in the world, with the shrines set on the ground. The castle stays in pieces, never put up.
+		var root := _instance(id)
+		var castle: Array[Node] = []
+		var plants: Array[Node] = []
+		for c in root.get_children():
+			if c.has_method(&"stream_steps"):
+				root.remove_child(c)
+				castle.append(c)
+			elif c.has_method(&"scene_key") and c.name != &"Terrain":
+				root.remove_child(c)
+				plants.append(c)
+			elif c.name != &"Terrain" and c.name != &"Places":
+				root.remove_child(c)
+				c.free()
+		add_child(root)
+		if root.has_node(^"Places"):
+			root.get_node(^"Places").call(&"snap")
+		for c in plants:
+			BakeScene.keep(c.call(&"scene_kind"), c.call(&"scene_key"))
+			c.free()
+		if not castle.is_empty():
+			for g in (_oracle[id] as Node).find_children("*", "StaticBody3D", true, false):
+				if g is ShortcutGate:
+					(g as ShortcutGate).make_ready()
+		for c in castle:
+			c.set(&"streamed", true)
+			root.add_child(c)
+		remove_child(root)
+		root.free()
+	BakeScene.keeping = false
 
 
 func _instance(id: String) -> Node3D:
@@ -475,7 +521,24 @@ func _step_loading() -> void:
 		var parts: Array = _parts[id]
 		var t0 := Time.get_ticks_msec()
 		while not parts.is_empty():
-			_add_part(root, parts.pop_front())
+			var part: Variant = parts.pop_front()
+			if part is Callable:
+				var tp := Time.get_ticks_usec()
+				(part as Callable).call()
+				if time_parts:
+					part_times.append(["(a castle piece)", (Time.get_ticks_usec() - tp) / 1000.0])
+			else:
+				if &"streamed" in part:
+					part.streamed = true
+				_add_part(root, part)
+				if part.has_method(&"stream_steps"):   # it goes up in pieces: those next, before the other parts
+					var steps: Array = []
+					steps.append_array(part.call(&"stream_steps"))
+					steps.append_array(parts)
+					parts = steps
+					_parts[id] = parts
+				elif part.has_method(&"scene_key"):
+					break  # woods and plants go up at the end of the frame they are added: one kind a frame
 			if Time.get_ticks_msec() - t0 >= ADD_BUDGET_MS:
 				break
 		if parts.is_empty():
@@ -487,7 +550,10 @@ func _step_loading() -> void:
 
 ## Add a part to its zone (under the node its "stream_parent" names, when it has one).
 func _add_part(root: Node, part: Node) -> void:
+	var t0 := Time.get_ticks_usec()
 	(root.get_node(part.get_meta(&"stream_parent")) if part.has_meta(&"stream_parent") else root).add_child(part)
+	if time_parts:
+		part_times.append([part.name, (Time.get_ticks_usec() - t0) / 1000.0])
 
 
 ## Kept ground (Terrain3D) draws round the camera: only near its zone, and it must be told the camera.

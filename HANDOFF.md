@@ -13,13 +13,30 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 ## Where we are
 
 - **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
-  `claude/siege-approach`, not merged):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
+  `claude/siege-approach`, merged into `codex/witch-atlas` 2026-12-27):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
   watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
   timber gatehouse. Routes and enemy packs are unchanged; the new tents, watchtowers, notice boards, benches and hearths are solid too, plank bridges cross the trenches at x ±44 and ±60, and a striped pole closes the left half of the road at z 164 (the right half is open). How it is built:
   `HIGHCROWN_FORTRESS_PLAN.md`, last section. PASS: `fortress_walk_check`, `highcrown_routes`, `highcrown_outside_loop_check`, `highcrown_map_check`, `realm_check`, `outpost_check`. FAIL: `outpost_breach_check` (3), `zone_travel_check` (1), `yards_chase_check` (9 stuck); all three fail the same way on the version before this work, and `claude/four-checks-fix` has fixes for them. `zone_check` fails only its 15 s load limit: 18.7 s both before and after, side by side on a busy PC; not timed on a quiet one. Speed, old and new by turns on a busy PC, second round: siege_lines 69 -> 76 FPS, gate_approach 57 -> 59 FPS (graphics card 3.3 -> 5.0 and 5.6 -> 4.9 ms a frame). No camp guard starts inside a solid object (22 checked). 🧪 Not playtested by hand.
 - **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
   and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Not posted; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
   `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
+- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
+  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
+  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
+  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
+  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
+- **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
+  ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
+  `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk
+  no longer stops for it. About 2 to 3 ms a frame. Not playtested by hand. `levels/witch_hunter/WORK_LOG.md`.
+- **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
+  pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
+  (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate
+  doors. A castle changed since it was last saved is rebuilt there, not as you walk up. Worst frame 1.8 s before, 0.12-0.15 s now (busy PC):
+  `tests/castle_stream_check.gd` (windowed). The 1.8 s was mostly a bug: `BakeCache.key` gave no key when a non-script file
+  (`assets/castle/hall/tiles.tres`) was listed, so the furnishings were rebuilt on every visit; any file can be listed now. Materials in kept
+  pieces are shared: a script that changes one takes its start value from `BakeScene.own_value`. **Open:** an exported (friends') build keeps no
+  saved copies, so its host still builds Highcrown while walking up.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).
   The Vale lies against the Mire's east edge (its south edge in line with the Mire's), 20 m more bare land is gone between Highcrown's
@@ -31,6 +48,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   the Tithelands (`enemy.gd`, `_finish_roar`). Known: a stutter of up to about half a second when Highcrown's castle itself streams in (three big
   pieces: Castle, Dressing, Yards); it was there before. 🧪 Not playtested by hand.
 - **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
+- **Highcrown flicker fixes (2026-12-27, owner: "fix flickering"):** surfaces laid at exactly the same depth no longer fight: the undersides of
+  lintels, the sills under doorways, the Great Hall's stair landing rail, the floor's edge at the Chapel's crypt stair. The hollow towers' dark
+  footing is now open where a door goes through (`_open_plinth` in `castle_works.gd`); it used to be drawn across the doorway, and flickered
+  against the Herald's secret wall in the Noble Wing. Arrow slits no longer hang in front of tower doors.
 - **Highcrown's Commandery is a 12th-century war room (2026-12-27, owner: "Commandery"):** limewashed walls with a painted row of hung
   shields over red and ochre zigzags, flagstones, an oak ceiling with the roof hatch framed in it, leaded windows (seen outside too), a woven rug,
   a drawn campaign map on the table with counters, pennons, candles and a dagger, spears and axes in the racks, a press of books, a scribe's table

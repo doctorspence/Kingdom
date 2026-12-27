@@ -79,8 +79,13 @@ func _run() -> void:
 			worst_x = x
 		x += 5.0
 	_ok(worst < 0.5, "the ground meets at the border without a step (worst %.2f m at x %.0f)" % [worst, worst_x])
-	await _secs(1.0)
-	var hc_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return hc.is_ancestor_of(e))
+	# They come one spawn point a frame, so a busy PC needs longer.
+	var hc_enemies := []
+	for i in 40:
+		await _secs(0.5)
+		hc_enemies = get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return hc.is_ancestor_of(e))
+		if hc_enemies.size() > 20:
+			break
 	_ok(hc_enemies.size() > 20, "Highcrown's enemies are there (%d)" % hc_enemies.size())
 
 	# Walk north out of the gate, over the border, into the camp.

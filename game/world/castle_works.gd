@@ -78,6 +78,9 @@ const UG_GROUP := &"highcrown_underground"
 ## The camera counts as "near a stairwell" within this distance (m) of an open well.
 const WELL_SHOW := 90.0
 var _body: StaticBody3D
+## Set by the open world before this node is added: its saved pieces are then left for stream_steps, a few a frame.
+var streamed := false
+var _steps: Array[Callable] = []
 var _unseen := false
 var _indoor: Array = []
 ## Where a stair arrives beside a wall walk: [wall index, t from, t to, side (+1/-1)].
@@ -101,18 +104,18 @@ func _ready() -> void:
 	L = layout
 	_find_openings()
 	_find_wells()
-	# Built before with the same layout, ground and scripts: load that (BakeCache), not 13 s of building.
+	# Built before with the same layout, ground and scripts: load that (BakeScene), not 13 s of building.
 	var ck := _bake_key()
 	if ck != "" and _load_baked(ck):
-		_finish()
 		return
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
 	_build()
-	if ck != "":
-		_save_baked(ck)
-	_finish()
+	if ck != "" and BakeScene.save_pieces(self, scene_kind(), ck, {&"indoor": _indoor.duplicate(true), &"keep_fixtures": keep_fixtures.duplicate(true)}):
+		_load_baked(ck)
+	else:
+		_finish()
 
 
 func _build() -> void:
@@ -175,7 +178,18 @@ func _finish() -> void:
 			l.distance_fade_begin = 38.0
 			l.distance_fade_length = 12.0
 			l.shadow_enabled = false
+	_ug_nodes.clear()
+	for n in find_children("*", "MeshInstance3D", true, false):
+		if n.is_in_group(UG_GROUP):
+			_ug_nodes.append(n)
 	set_process(not _ug_nodes.is_empty())
+
+
+## Underground pieces that arrived after the castle (CastleDressing): shown or hidden as the castle's own are now.
+func match_underground(from: Node) -> void:
+	for n in get_tree().get_nodes_in_group(UG_GROUP):
+		if from.is_ancestor_of(n):
+			(n as Node3D).visible = _ug_shown
 
 
 ## Underground meshes are drawn only while the camera is below the ground, or within
@@ -235,30 +249,26 @@ func scene_key() -> String:
 
 
 func _load_baked(ck: String) -> bool:
-	var holder := BakeScene.load_holder(scene_kind(), ck)
-	if holder == null:
+	var saved := BakeScene.read_pieces(scene_kind(), ck)
+	if saved == null:
 		return false
-	_indoor = holder.get_meta(&"indoor", [])
-	keep_fixtures = holder.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
-	# Added in one go (about 0.1 s); moving its 700 nodes over one by one took seconds.
-	add_child(holder)
-	_body = holder.get_node_or_null(^"Collision") as StaticBody3D
-	for n in find_children("*", "MeshInstance3D", true, false):
-		if n.is_in_group(UG_GROUP):
-			_ug_nodes.append(n)
+	_indoor = (saved.get_meta(&"indoor", []) as Array).duplicate(true)   # _finish moves them into the world
+	keep_fixtures = saved.get_meta(&"keep_fixtures", [])   # the keep's outside fires, for the light pass in CastleDressing
+	set_process(false)   # until _finish
+	for piece: PackedScene in saved.get_meta(&"pieces"):
+		_steps.append(BakeScene.add_piece.bind(piece, self))
+	_steps.append(_finish)
+	if not streamed:
+		for step in stream_steps():
+			step.call()
 	return true
 
 
-func _save_baked(ck: String) -> void:
-	var holder := Node3D.new()
-	holder.name = "BakedCastle"
-	holder.set_meta(&"indoor", _indoor.duplicate(true))
-	holder.set_meta(&"keep_fixtures", keep_fixtures.duplicate(true))
-	for c in get_children():
-		remove_child(c)
-		holder.add_child(c)
-	BakeScene.save(holder, scene_kind(), ck)
-	add_child(holder)  # the fortress stays inside it, as it does when loaded from the copy
+## What is left to do to put the castle up (each a few milliseconds), when `streamed`.
+func stream_steps() -> Array[Callable]:
+	var out := _steps
+	_steps = []
+	return out
 
 
 func _exit_tree() -> void:
@@ -596,7 +606,10 @@ func _tower(t: Array, idx := -1) -> void:
 			_box(STONE, Transform3D(Basis(), Vector3(p.x, (base + top) * 0.5, p.y)), Vector3(s, top - base, s), true)
 		else:
 			_hollow_tower(p, r, top, base, spec)
-		_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, gr.x + 0.8, p.y)), Vector3(s + 1.0, 3.6, s + 1.0), false)
+		if spec.is_empty():
+			_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x, gr.x + 0.8, p.y)), Vector3(s + 1.0, 3.6, s + 1.0), false)
+		else:
+			_open_plinth(p, r, gr.x - 1.0, gr.x + 2.6, spec.get("doors", []))
 		_box(BAND, Transform3D(Basis(), Vector3(p.x, top - 0.3, p.y)), Vector3(s + 0.8, 0.6, s + 0.8), false)
 		_quoins(Basis(), Vector3(p.x, 0, p.y), Vector2(r, r), gr.x + 2.6, top - 0.6)
 		var nc := maxi(2, int(s / 1.3))
@@ -631,6 +644,9 @@ func _tower(t: Array, idx := -1) -> void:
 		if y > top - 2.0:
 			break
 		for d: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]:
+			var side: String = {Vector2(0, 1): "s", Vector2(1, 0): "e", Vector2(0, -1): "n", Vector2(-1, 0): "w"}[d]
+			if (spec.get("doors", []) as Array).any(func(dr: Array) -> bool: return dr[0] == side and absf(dr[1]) < 2.0 and y + 1.4 > float(dr[3]) and y - 1.4 < float(dr[3]) + DOOR_H + 0.4):
+				continue   # a door stands there
 			_slit(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(p.x + d.x * r, y, p.y + d.y * r), 1.7, k == 1)
 
 
@@ -675,6 +691,36 @@ func _tower_way_at(ways: Array, q: Vector2, margin: float) -> bool:
 		if q.dot(d) > 0.0 and absf(q.cross(d)) < float(w[1]) + margin:
 			return true
 	return false
+
+
+## A hollow tower's dark footing, half a metre proud of its walls, left open where a door goes through (a whole box
+## there drew stone across the doorway and flickered against a secret wall in it). `y0` and `y1`: its foot and top.
+func _open_plinth(p: Vector2, r: float, y0: float, y1: float, doors: Array) -> void:
+	for side: String in ["n", "s", "e", "w"]:
+		var along_x := side == "n" or side == "s"
+		var sgn := 1.0 if (side == "s" or side == "e") else -1.0
+		var half := r + (0.5 if along_x else 0.0)
+		var edges: Array = [-half, half]
+		var gaps: Array = []
+		for dr: Array in doors:
+			if dr[0] == side and float(dr[3]) < y1 and float(dr[3]) + DOOR_H > y0:
+				gaps.append(dr)
+				edges.append(float(dr[1]) - float(dr[2]) * 0.5)
+				edges.append(float(dr[1]) + float(dr[2]) * 0.5)
+		edges.sort()
+		for i in edges.size() - 1:
+			var a: float = edges[i]
+			var b: float = edges[i + 1]
+			var top := y1
+			for dr: Array in gaps:
+				if absf((a + b) * 0.5 - float(dr[1])) < float(dr[2]) * 0.5:
+					top = minf(top, float(dr[3]) - 0.012)
+			if b - a < 0.01 or top <= y0:
+				continue
+			var m := (a + b) * 0.5
+			var off := (r + 0.24) * sgn
+			_box(DARK_STONE, Transform3D(Basis(), Vector3(p.x + (m if along_x else off), (y0 + top) * 0.5, p.y + (off if along_x else m))),
+				Vector3(b - a if along_x else 0.52, top - y0, 0.52 if along_x else b - a), false)
 
 
 # ---- hollow towers and spiral stairs (K3, K4) --------------------------------------------
@@ -1072,7 +1118,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 					_box(WOOD, Transform3D(Basis(), Vector3(pc.x, (b.y + g) * 0.5 - 0.1, pc.z)), Vector3(0.2, b.y - g, 0.2), false)
 		var rail_mat2: Material = WOOD if wood else _stair_stone
 		for side: float in rails:
-			_box(rail_mat2, Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.3 if not wood else 0.12, 1.1, landing + 0.3), true)
+			_box(rail_mat2, Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.324 if not wood else 0.12, 1.112, landing + 0.3), true)
 			if wood:
 				_collision_box(Transform3D(lb, mid + lb.x * side * (width * 0.5 + 0.15) + Vector3.UP * 0.55), Vector3(0.3, 1.1, landing + 0.3))
 		if cap:
@@ -1254,7 +1300,7 @@ func _hall(h: Array) -> void:
 				slab = _rects_minus(slab, r)
 		for r: Rect2 in slab:
 			if r.size.x > 0.05 and r.size.y > 0.05:
-				_box(FLAG, Transform3D(basis, Vector3(r.get_center().x, floor_y - 0.05, r.get_center().y)), Vector3(r.size.x, 0.16, r.size.y), true)
+				_box(FLAG, Transform3D(basis, Vector3(r.get_center().x, floor_y - 0.05, r.get_center().y)), Vector3(r.size.x + 0.024, 0.16, r.size.y + 0.024), true)
 		_indoor.append([AABB(Vector3(c.x - w * 0.5 + 0.6, floor_y - 1.0, c.y - d * 0.5 + 0.6), Vector3(w - 1.2, hh + 0.8, d - 1.2)), 0.75])
 		for s: float in [-1.0, 1.0]:
 			for k in maxi(2, int(d / 6.0)):
@@ -1430,13 +1476,15 @@ func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floo
 			pieces.append(Vector2(cur, hh))
 		for pc: Vector2 in pieces:
 			var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + (pc.x + pc.y) * 0.5, line.y + (0.0 if along_x else mid))
+			var lip := 0.012 if pc.y < hh else 0.0   # under a doorway: just over the ground and floors that meet it, so they never flicker
 			if lining == null:
-				_box(mat, Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t), true)
+				_box(mat, Transform3D(basis, at + Vector3.UP * lip), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t), false)
+				_collision_box(Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t))
 				continue
 			# Bare stone outside, a coat of plaster on the inside.
 			var coat := 0.06
-			_box(mat, Transform3D(basis, at - inward * coat * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t - coat + 0.01), false)
-			_box(lining, Transform3D(basis, at + inward * (t - coat) * 0.5), Vector3(x1 - x0 + 0.02, pc.y - pc.x, coat), false)
+			_box(mat, Transform3D(basis, at - inward * coat * 0.5 + Vector3.UP * lip), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t - coat + 0.01), false)
+			_box(lining, Transform3D(basis, at + inward * (t - coat) * 0.5 + Vector3.UP * lip), Vector3(x1 - x0 + 0.02, pc.y - pc.x, coat), false)
 			if dado and pc.x < 2.0:   # its painted foot, 2 m high
 				_box(dado, Transform3D(basis, Vector3(at.x, floor_y + 0.5 * (maxf(pc.x, -0.1) + minf(pc.y, 2.0)), at.z) + inward * (t * 0.5 + 0.005)), Vector3(x1 - x0 + 0.02, minf(pc.y, 2.0) - maxf(pc.x, -0.1), 0.02), false)
 			_collision_box(Transform3D(basis, at), Vector3(x1 - x0 + 0.02, pc.y - pc.x, t))
@@ -1444,7 +1492,7 @@ func _wall_with_gaps(line: Vector2, along_x: bool, length: float, t: float, floo
 		if g[3] >= hh - 0.1:
 			continue
 		var mid: float = (g[0] + g[1]) * 0.5
-		var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + g[3] + 0.2, line.y + (0.0 if along_x else mid))
+		var at := Vector3(line.x + (mid if along_x else 0.0), floor_y + g[3] + 0.188, line.y + (0.0 if along_x else mid))
 		_box(BAND_DARK, Transform3D(basis, at), Vector3(g[1] - g[0] + 0.6, 0.4, t + 0.2), false)
 
 
