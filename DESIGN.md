@@ -507,7 +507,7 @@ Rest to heal, refill flasks, respawn enemies and set your respawn point. Also: *
 ### 11.4 Map, time & weather
 - **Fog-of-war map**: reveals as you explore (saved per character, per world). Shows found shrines and party members.
 - **Day/night cycle**: about 48 real minutes per day (32 day, 16 night) *(start, a server setting)*. Nights are very dark and more dangerous; you carry a belt lantern. *(2026-11-25)* Distance sinks into blue-black; the lantern, fires and lit windows show what is close, with just enough moonlight to make out shapes and fight.
-- **Weather**: mostly overcast and foggy, with rain showers on and off.
+- **Weather**: mostly overcast and foggy, with rain showers on and off. Fog rolls over the ground in layers you can see (owner, 2026-12-27).
 
 ### 11.5 The Camp and night raids *(my first design: tell me and I'll change any of it)*
 A place that is yours, that the Dark Ages and the White Knights' stragglers try to take at night.

@@ -102,6 +102,7 @@ func _ready() -> void:
 
 func _find() -> void:
 	if zone:
+		add_child(GroundFog.over(zone))  # the fog that rolls over the ground, as in the other zones
 		_join_world()
 		return
 	# The environment actually in use (the scene can hold extra, unused ones).

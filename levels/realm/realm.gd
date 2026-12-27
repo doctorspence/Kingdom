@@ -49,7 +49,7 @@ const SEAM_TO_LATER := {"sallow_mire": "witch_hunter"}
 ## Ground kept from the start, drawn only near its zone: making Blackthorn Vale's takes a third of a second, too long while you walk.
 const KEPT_GROUND := {"witch_hunter": "res://levels/witch_hunter/vale_ground.tscn"}
 ## Files read once while the game loads and kept, so that a zone's parts don't stop the game later.
-const KEEP_READ := ["res://levels/witch_hunter/vale_scenery.scn"]
+const KEEP_READ := ["res://levels/witch_hunter/vale_scenery.scn", "res://levels/witch_hunter/vale_turf.res"]
 ## How far the ground blends to the neighbour's along a shared edge (metres).
 const SEAM_BAND := 25.0
 ## A zone loads when anyone is within this of its square, and goes once everyone is past UNLOAD_DIST.

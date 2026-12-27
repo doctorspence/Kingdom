@@ -51,13 +51,14 @@ Siege Lines (arrival), Gate Yard (after Odo Vane), Outer Bailey (the stables), I
   - **Textures:** hand-painted textures made in code (`tools/paint_castle_textures.gd` → `assets/castle/`): pale cut-stone blocks for the walls, towers and keep; a darker, damp version for footings, tunnels and crypts; flagstone floors; slate roofs and tower cones.
   - **Walls:** corbels under every wall walk, arrow slits, and White Knight banners down the walls.
   - **Great Hall:** a stepped dais with a throne and the Order's banner, a red-and-gold carpet, three chandeliers, and banners between the windows. (Finished as a 12th-century English hall on 2026-12-26: inlaid tiles, limewashed and painted walls, round arches, an oak roof, a woven runner.)
-  - **Chapel:** pews and candles on the altar.
+  - **Commandery:** (rebuilt 2026-12-27) the Order's war room: painted shields round the walls, a campaign map with counters, arms and armour, a scribe's table, an oak ceiling.
+  - **Chapel:** (rebuilt 2026-12-27) a Norman chapel: carved pews, a zigzag arch, a star-painted vault over the altar and the crypt stair, coloured glass.
   - **Crypt:** stone tombs with shrouds.
   - **Vault:** shelves of confiscated black stone.
   - **Experiment hall:** iron cages, chains and a table.
   - **Reliquary:** glowing black-stone caskets.
   - **Lights:** they now fade out past about 40 m, which roughly doubled the frame rate in the fortress pictures (77 to 127 at 1280x720). The halls are brighter inside.
-  - **Still plain:** the siege engines, the gatehouse shapes, house-sized details and the noble wing.
+  - **Still plain:** the siege engines, the gatehouse shapes, house-sized details. (The noble wing was finished as a lord's 12th-century hall and bedchamber on 2026-12-26.)
 
 ## Open questions for the owner
 - Boss names (Sir Odo Vane, High Commander Aldous Grey, Lord Censor Aubrecht) are suggestions.
