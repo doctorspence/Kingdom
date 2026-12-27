@@ -941,8 +941,9 @@ func _net_status_fx(label: String, burst: float) -> void:
 	_status_fx(label, burst)
 
 
-## Build the hit for one of our attacks (used by players' machines too).
-func make_hit(attack_index: int) -> HitInfo:
+## Build the hit for one of our attacks (used by players' machines too). However boosted, it stops
+## at HitInfo.MAX_ENEMY_BLOW; only blows between rival enemies (enemy_rivals.gd) ask for the full number.
+func make_hit(attack_index: int, against_player := true) -> HitInfo:
 	var a: AttackData = _attacks()[clampi(attack_index, 0, _attacks().size() - 1)]
 	var hit := HitInfo.new()
 	hit.attacker = self
@@ -952,6 +953,8 @@ func make_hit(attack_index: int) -> HitInfo:
 			* lerpf(1.0, data.night_damage_mult, DayNight.night)
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
+	if against_player:
+		hit.damage = minf(hit.damage, HitInfo.MAX_ENEMY_BLOW)
 	hit.status = a.status
 	hit.status_amount = a.status_amount
 	hit.poise_damage = a.base_poise_damage

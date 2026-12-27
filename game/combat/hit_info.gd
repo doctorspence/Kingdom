@@ -3,6 +3,10 @@ extends RefCounted
 ## Everything about one hit, passed from the attacker to whoever gets hit.
 ## The one being hit decides what happened and returns a Result.
 
+## No enemy blow on a player is worth more than this before the player's armor and guard, with
+## every boost counted: fury, night, grip (owner, 2026-12-27, for the current enemies and bosses).
+const MAX_ENEMY_BLOW := 75.0
+
 enum Result { IGNORED, HIT, BLOCKED, PARRIED, DODGED, KILLED }
 
 const BladeTrace := preload("res://game/combat/gore/blade_trace.gd")
