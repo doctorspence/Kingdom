@@ -107,6 +107,23 @@ func _ground_weights(v: Vector3, slope: float) -> Color:
 	return Color(1, 0, 0, 0)
 
 
+## The ground's own grid for the filler grass (game/world/turf_field.gd): what is painted where, and in which colour.
+## Read off the finished ground by tools/build_vale.gd ("-- turf"), so nothing has to be worked out while you walk.
+const TURF := "res://levels/witch_hunter/vale_turf.res"
+
+
+func turf_ground() -> Dictionary:
+	if not ResourceLoader.exists(TURF):
+		return {}
+	var made: Resource = load(TURF)
+	return {
+		"n": RES, "cell": size / (RES - 1), "heights": Image.create_from_data(RES, RES, false, Image.FORMAT_RF, _heights.to_byte_array()),
+		"ground": made.get_meta(&"ground"), "litter": made.get_meta(&"litter"),
+		"look": {&"soil_tex": ImageTexture.create_from_image(made.get_meta(&"soil")), &"soil_known": 1.0,
+				&"noise_tex": (load("res://levels/common/materials/terrain_pbr.tres") as ShaderMaterial).get_shader_parameter(&"noise_tex")},
+	}
+
+
 func map_image(_px := 256) -> Image:
 	var img := Image.create(MAP_PIXELS, MAP_PIXELS, false, Image.FORMAT_RGB8)
 	var step := size / MAP_PIXELS

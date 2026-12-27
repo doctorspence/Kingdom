@@ -16,9 +16,12 @@ uniform sampler2D moss_c : source_color, repeat_enable, filter_linear_mipmap;
 uniform float grass_scale = 0.22;
 uniform vec3 grass_tint : source_color = vec3(0.42, 0.45, 0.39);
 
+uniform sampler2D soil_tex : source_color, filter_linear, repeat_disable;   // the ground's colour, where it isn't the two above ...
+uniform float soil_known = 0.0;    // ... 1 = use it (Blackthorn Vale)
 uniform float tall = 0.125;        // metres, an average blade
 uniform float wide = 0.0085;       // metres, half the width at the root
 uniform vec3 tip_tint : source_color = vec3(0.19, 0.215, 0.15);   // the tall grass's tips, so the two belong together
+uniform vec3 dry_tint = vec3(1.5, 1.22, 0.7);   // what the tips of dry, thin patches are multiplied by
 uniform float sway = 0.03;
 uniform vec4 feet[8];              // xyz = a body standing in the grass, w = how wide it presses the blades down
 uniform int feet_count = 0;
@@ -98,10 +101,11 @@ void vertex() {
 	// Colour: the ground's own green here, a soft shadow at the root, the tall grass's grey-green toward the tip.
 	vec3 grass = textureLod(grass_c, root * grass_scale, 3.5).rgb;
 	vec3 moss = textureLod(moss_c, root * grass_scale * 1.3, 3.5).rgb;
-	vec3 ground = mix(grass, moss, smoothstep(0.52, 0.72, n1) * 0.85) * grass_tint * (0.8 + 0.4 * n1);
+	vec3 ground = mix(grass, moss, smoothstep(0.52, 0.72, n1) * 0.85) * grass_tint;
+	ground = mix(ground, textureLod(soil_tex, guv, 0.0).rgb, soil_known) * (0.8 + 0.4 * n1);
 	float hue = COLOR.b - 0.5;
 	vec3 tip = mix(ground * 2.2, tip_tint, 0.38) * (1.0 + 0.6 * hue);
-	tip = mix(tip, tip * vec3(1.5, 1.22, 0.7), clamp((0.45 - lush) * 1.4 + hue * 0.7 + worn, 0.0, 0.7));   // thin patches are drier
+	tip = mix(tip, tip * dry_tint, clamp((0.45 - lush) * 1.4 + hue * 0.7 + worn, 0.0, 0.7));   // thin patches are drier
 	vec3 blade = mix(ground * mix(0.85, 0.4, smoothstep(0.35, 0.9, keep)), tip, t * t * 0.55 + t * 0.45);
 	blade = mix(blade, ground * mix(0.9, 1.25, t), 0.75 * far);   // and melts into the ground far off
 	v_col = blade * (1.0 - 0.52 * wetness);

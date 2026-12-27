@@ -213,7 +213,16 @@ func _add_grass() -> void:
 	grass.view_chunks = 3
 	grass.per_update = 1
 	grass.patchiness = 0.6
+	grass.fine_blades = true
 	add_child(grass)
+	# The filler grass between the tufts, as in the Tithelands (owner, 2026-12-27), in the same moonlit colours.
+	var turf := TurfField.new()
+	turf.name = "Turf"
+	turf.terrain = _terrain
+	turf.leaves = 0
+	turf.stones = 0
+	turf.grass_look = {&"tip_tint": Color(0.25, 0.35, 0.37), &"dry_tint": Vector3(1.25, 0.95, 1.2)}
+	add_child(turf)
 
 
 ## The spawn points, and the director that fills them (on the host, and again when someone rests).
