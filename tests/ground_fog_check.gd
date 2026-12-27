@@ -27,6 +27,7 @@ func _run() -> void:
 		elif fog._row >= fog._map.get_height() and fog._boxes > 0 and fog._boxes == DayNight.indoor_boxes.size():
 			break
 	_ok(fog != null and fog._texture != null, "Highcrown has ground fog")
+	_ok("skip_vertex_transform" in GroundFog.SHADER.code, "its shader places it once, so it doesn't jump as the camera moves on")
 	if fog and fog._texture:
 		_ok(fog._boxes > 0, "it knows the castle's halls (%d)" % fog._boxes)
 		var halls := 0
