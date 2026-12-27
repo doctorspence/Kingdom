@@ -239,7 +239,7 @@ func _update_eye() -> void:
 			open = maxf(open, e.awareness_of(player))
 		elif e.state in [Enemy.State.CHASE, Enemy.State.ATTACK, Enemy.State.STAGGER, Enemy.State.PARRIED, Enemy.State.RIPOSTED, Enemy.State.GUARD, Enemy.State.CALL]:
 			fighting = true
-		elif e.state == Enemy.State.SUSPICIOUS:
+		elif e.state == Enemy.State.SUSPICIOUS or e.state == Enemy.State.SEARCH:
 			open = maxf(open, 0.55)
 	_eye.set(&"openness", 1.0 if fighting else open)
 	_eye.set(&"alert", fighting)

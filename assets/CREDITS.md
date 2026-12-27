@@ -52,3 +52,6 @@ Every downloaded or generated asset goes here, so we always know where things ca
 
 ## White Knight character
 - `assets/characters/white_knight/textures/*`: cut from the owner's own White Knight character sheet (`docs/white_knight/`, owner's AI art) by `tools/white_knight_textures.py`. Owner's art.
+
+## Enemy voices
+- `assets/audio/voices/*`: spoken by the local Kokoro-82M voice model (Apache-2.0), our own words (`data/voice/enemy_lines.json`), made with `tools/voices/record_enemy_voices.py`. AI-generated speech.

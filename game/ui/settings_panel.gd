@@ -112,6 +112,9 @@ func _gameplay_tab() -> Control:
 	v.add_child(_check_box("Danger effects (heartbeat, muffled sound, colour drain, breathing)", Prefs.danger_effects, func(on: bool) -> void:
 		Prefs.danger_effects = on
 		Prefs.save()))
+	v.add_child(_check_box("Show the words when enemies speak", Prefs.enemy_words, func(on: bool) -> void:
+		Prefs.enemy_words = on
+		Prefs.save()))
 	var gore_row := HBoxContainer.new()
 	gore_row.add_theme_constant_override("separation", 10)
 	var gl := Label.new()

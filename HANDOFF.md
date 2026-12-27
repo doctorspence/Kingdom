@@ -12,11 +12,16 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`):** bandits and
+  Knights have names and spoken voices. Calm ones talk, visit and find their dead; in a fight they call moves and then do them, cover the hurt,
+  lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
+  **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
+  The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.
 - **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
   ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
   the HUD, your own screen only); faint when badly hurt with nobody after you; ragged breathing when out of stamina; the heartbeat pulses
   a gamepad. Attack warnings are never muffled (new `Senses` sound group) and strong reds keep their colour. Off switch: Settings >
-  Gameplay. No rules or damage changed. Contact rumble, camera and swing weight are on `experimental/gameplay-overhaul`, not here.
+  Gameplay. No rules or damage changed. 
   Checks: `danger_check` (add `shots` for pictures), `net_stealth_check` (guest). Not playtested by hand; the sounds are made in code and nobody has listened to them.
 - **One world, no loading screens (2026-12-26, owner: "they need to be touching and no lame loading screen thing either"):** the
   Tithelands, Highcrown, the Sallow Mire **and Blackthorn Vale** are walked without loading (`Net.REALM_ZONES`, `levels/realm/realm.gd`).

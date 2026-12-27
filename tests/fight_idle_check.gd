@@ -69,7 +69,10 @@ func _run() -> void:
 	var backed := false
 	var hunched := false
 	var slow := false
-	for i in 60 * 12:
+	for i in 60 * 60:
+		# 12 seconds, longer only if nobody has stepped back yet (when they do is random)
+		if i >= 60 * 12 and backed:
+			break
 		await get_tree().physics_frame
 		player._iframe_timer = 1.0
 		player.health = player.max_health()
@@ -107,7 +110,10 @@ func _run() -> void:
 	var taunted := false
 	var shield_stance := false
 	var guard_pose := false
-	for i in 60 * 12:
+	for i in 60 * 40:
+		# 12 seconds, longer only if nobody has struck a pose yet (when they do is random)
+		if i >= 60 * 12 and guard_pose:
+			break
 		await get_tree().physics_frame
 		player._iframe_timer = 1.0
 		player.health = player.max_health()
@@ -139,7 +145,7 @@ func _run() -> void:
 	await _seconds(1.5)
 	# Not in mid-swing: it would finish the blow first and only then hesitate.
 	for i in 600:
-		if trio[2].state == Enemy.State.CHASE:
+		if trio[2].state == Enemy.State.CHASE and trio[2].velocity.length() < 2.0:  # nor charging in on a call
 			break
 		player._iframe_timer = 1.0
 		await get_tree().physics_frame
@@ -148,14 +154,17 @@ func _run() -> void:
 	trio[1].health = 0.0
 	trio[1]._die()
 	var last := trio[2]
+	last.mind.can_break = false  # (its nerve may go instead: mind_check covers that)
 	for i in 30:  # it is a 70% chance each time a friend falls
 		if last.fight.is_hesitating():
 			break
 		EnemyFight.friend_fell(trio[1])
 	_check("the last one standing hesitates", last.fight.is_hesitating())
 	var start_dist := last.global_position.distance_to(player.global_position)
+	var start_speed := last.velocity.length()
 	await _seconds(0.6)
 	player._iframe_timer = 1.0
+	print("      from %.2f m at %.1f m/s to %.2f m, %s" % [start_dist, start_speed, last.global_position.distance_to(player.global_position), Enemy.State.keys()[last.state]])
 	_check("...stepping back first", last.global_position.distance_to(player.global_position) > start_dist + 0.2 or last.state != Enemy.State.CHASE)
 	await _seconds(1.5)
 	_check("...then fights on", not last.fight.is_hesitating() and last.is_fighting())

@@ -205,13 +205,19 @@ func watch_opening(delta: float, dist: float) -> void:
 	if open and not _opening_was and dist <= PRESS_RANGE and enemy._can_see_cached(p) \
 			and randf() < lerpf(PRESS_CHANCE.x, PRESS_CHANCE.y, enemy._skill()):
 		_react = lerpf(REACT_TIME.x, REACT_TIME.y, enemy._skill())
+		enemy.mind.calls_opening(p.state == Player.State.DRINK)
 	_opening_was = open
 	_press_left -= delta
 	if _react >= 0.0:
 		_react -= delta
 		if _react < 0.0:
-			_press_left = PRESS_TIME
-			enemy._cooldown = minf(enemy._cooldown, 0.0)
+			press()
+
+
+## Go for them now (an opening, or a friend called it).
+func press() -> void:
+	_press_left = PRESS_TIME
+	enemy._cooldown = minf(enemy._cooldown, 0.0)
 
 
 func is_pressing() -> bool:
@@ -233,7 +239,7 @@ func rally(delta: float) -> void:
 		return
 	for n in enemy.get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e == null or e == enemy or e.state != Enemy.State.IDLE or e.target != null or e._alarm_time >= 0.0:
+		if e == null or e == enemy or e.state not in [Enemy.State.IDLE, Enemy.State.SEARCH] or e.target != null or e._alarm_time >= 0.0:
 			continue
 		if e.data.boss or e.data.ambush_range > 0.0 or EnemyRivals.hostile(enemy, e):
 			continue
@@ -254,6 +260,8 @@ func rally(delta: float) -> void:
 ## With a group on you, is this the one that goes for your back? (The waiting one
 ## already furthest round.)
 func is_flanker() -> bool:
+	if enemy.mind.sent_round():
+		return true  # a friend told it to
 	var p := enemy.target
 	var frame := Engine.get_physics_frames()
 	if frame != _flank_frame:
@@ -281,7 +289,7 @@ func is_flanker() -> bool:
 
 
 ## Edge round the player toward their back, at a little under swinging distance.
-func circle_behind(delta: float) -> void:
+func circle_behind(delta: float, pace := 1.3) -> void:
 	var p := enemy.target
 	var from := enemy.global_position - p.global_position
 	from.y = 0.0
@@ -303,7 +311,7 @@ func circle_behind(delta: float) -> void:
 		_side = -_side  # a wall that way
 		enemy._move(Vector3.ZERO, delta)
 		return
-	enemy._move(step.normalized() * enemy.data.walk_speed * 1.3, delta)
+	enemy._move(step.normalized() * enemy.data.walk_speed * pace, delta)
 
 
 # --- Archers --------------------------------------------------------------------------

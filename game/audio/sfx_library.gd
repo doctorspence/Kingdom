@@ -64,6 +64,8 @@ static func _build() -> void:
 	_add(&"swing_dash", swish_heavy, &"Effects", -4.0, 1.0, 1.2)
 	_add(&"hit_flesh", flesh + blades, &"Effects", -4.0)
 	_add(&"hit_crit", _nums("swords", "sword.", 1, 10, ".ogg", 1) + flesh, &"Effects", 0.0, 0.85, 0.95)
+	## The weight under a heavy blow, yours or theirs: a low, dull thud.
+	_add(&"hit_thud", _nums("hits", "bfh1_rock_hit_", 1, 1) + flesh.slice(0, 4), &"Effects", 1.0, 0.45, 0.55)
 	## A limb comes off: a deep wet chop with bone in it; then it lands.
 	_add(&"sever", _nums("swords", "sword.", 1, 10, ".ogg", 1), &"Effects", 2.0, 0.62, 0.72, [&"sever_flesh", &"sever_bone"])
 	_add(&"sever_flesh", flesh, &"Effects", 2.0, 0.55, 0.68)

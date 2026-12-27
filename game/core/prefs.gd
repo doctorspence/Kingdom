@@ -24,7 +24,9 @@ const REBINDABLE := [
 signal changed
 
 ## Heartbeat, dulled sound and draining colour when a blow could kill you (danger_sense.gd).
-var danger_effects := true
+var danger_effects := false
+## The words of what enemies say, over their heads.
+var enemy_words := true
 
 ## Camera: multiplies the mouse and stick look speed.
 var look_sensitivity := 1.0
@@ -54,6 +56,7 @@ func save() -> void:
 	cfg.set_value("gameplay", "enemy_health_bars", CombatFx.show_enemy_health_bars)
 	cfg.set_value("gameplay", "gore", CombatFx.gore)
 	cfg.set_value("gameplay", "danger_effects", danger_effects)
+	cfg.set_value("gameplay", "enemy_words", enemy_words)
 	cfg.set_value("camera", "look_sensitivity", look_sensitivity)
 	cfg.set_value("camera", "invert_y", invert_y)
 	cfg.set_value("display", "fullscreen", fullscreen)
@@ -74,7 +77,8 @@ func _load() -> void:
 	CombatFx.show_damage_numbers = bool(cfg.get_value("gameplay", "damage_numbers", true))
 	CombatFx.show_enemy_health_bars = bool(cfg.get_value("gameplay", "enemy_health_bars", true))
 	CombatFx.gore = clampi(int(cfg.get_value("gameplay", "gore", 2)), 0, 2)
-	danger_effects = bool(cfg.get_value("gameplay", "danger_effects", true))
+	danger_effects = bool(cfg.get_value("gameplay", "danger_effects", false))
+	enemy_words = bool(cfg.get_value("gameplay", "enemy_words", true))
 	look_sensitivity = clampf(float(cfg.get_value("camera", "look_sensitivity", 1.0)), 0.3, 3.0)
 	invert_y = bool(cfg.get_value("camera", "invert_y", false))
 	fullscreen = bool(cfg.get_value("display", "fullscreen", false))

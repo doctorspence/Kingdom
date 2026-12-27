@@ -676,6 +676,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	_share_fx(0, wound, spurt)
 	camera_rig.add_shake(0.45 if damage >= 30.0 else 0.3)
 	freeze(hit.hit_stop)
+	_knock_back(-to_attacker, damage)
 	caster.on_hit_taken()
 	_apply_damage(damage)
 	_hurt_number(damage)
@@ -694,8 +695,6 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if _poise <= 0.0:
 		_poise = max_poise()
 		_stagger(tuning.stagger_time)
-		if tuning.deliberate_combat:
-			velocity += spurt * tuning.impact_push * clampf(damage / 18.0, 0.5, 2.0)
 	elif _caught_winding_up():
 		# Swung into their blade: a light attack still winding up is knocked away.
 		_stagger(tuning.flinch_time)
@@ -778,6 +777,37 @@ func take_damage(amount: float, ignore_iframes := false) -> void:
 ## Hit-stop: freeze in place for a moment on impact.
 func freeze(duration: float) -> void:
 	_hitstop = maxf(_hitstop, duration * (tuning.hitstop_scale if tuning.contact_feedback else 1.0))
+
+
+## A blow that gets through moves you: a short step for a light one, well over half a metre for a
+## heavy one (tuning.impact_push), whatever you were doing. Fades quickly; walls stop it.
+const KNOCK_FADE := 16.0
+var _knock := Vector3.ZERO
+
+
+func _knock_back(away: Vector3, damage: float) -> void:
+	away.y = 0.0
+	if not tuning.deliberate_combat or away.length() < 0.05 or state == State.CLIMB:
+		return
+	_knock = away.normalized() * tuning.impact_push * clampf(damage / 25.0, 0.5, 1.9)
+	# Not off a wall or a bridge: only where there is ground to land on.
+	var at := global_position + away.normalized() * (_knock.length_squared() / (2.0 * KNOCK_FADE) + 0.4) + Vector3.UP * 1.6
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 3.0, 1)
+	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		_knock *= 0.15
+	if damage >= 30.0:
+		Audio.sfx(&"hit_thud", global_position + Vector3.UP, 0.0, 0.9)
+
+
+func _update_knock(delta: float) -> void:
+	if _knock == Vector3.ZERO:
+		return
+	if state == State.ROLL or state == State.CLIMB or state == State.DEAD:
+		_knock = Vector3.ZERO
+		return
+	if move_and_collide(_knock * delta) != null:
+		_knock *= 0.5
+	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_FADE * delta)
 
 
 func _impact(direction: Vector3, power: float) -> void:
@@ -1818,6 +1848,7 @@ func _authority_update(delta: float) -> void:
 		State.DEAD:
 			_state_dead(delta)
 
+	_update_knock(delta)
 	if state != State.MOVE and state != State.CAST and is_blocking:
 		_stop_blocking()
 	if global_position.y < KILL_HEIGHT and state != State.DEAD:
@@ -2605,6 +2636,8 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		last_damage_dealt = hit.damage
 		_impact(global_position - target.global_position, weapon.impact * (1.4 if hit.is_crit else 0.85))
 		freeze(hit.hit_stop)
+		if hit.is_crit or weapon.is_heavy(a):
+			Audio.sfx(&"hit_thud", target.global_position + Vector3.UP * 1.2, (weapon.impact - 1.0) * 8.0, 1.0 / weapon.impact)
 		camera_rig.add_shake(0.35 if hit.is_crit else (0.25 if weapon.is_heavy(a) else 0.15))
 		caster.on_hit_landed(hit, weapon.is_heavy(a))
 		if _ability_strike and a == _ability_strike.attack:

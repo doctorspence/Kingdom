@@ -14,6 +14,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	Prefs.danger_effects = true  # (off unless the player turns them on)
 	var scene: Node = load("res://levels/sandbox/combat_test.tscn").instantiate()
 	get_tree().root.add_child(scene)
 	await _seconds(0.5)
