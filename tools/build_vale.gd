@@ -13,6 +13,7 @@ const RES := 505
 const STEP := 360.0 / (RES - 1)
 const REGION := 256
 const GREEN := [0, 2, 5]  # what grass grows on, in terrain_assets.tres: moor grass, forest litter, heather
+const OTHERS_X := -100.0  # south of the valley, Highcrown and the Tithelands lie west of this (the valley's own metres)
 const SHAPES := 60  # collision shapes per body, so no single part is slow to add
 
 var origin: Vector3
@@ -229,6 +230,8 @@ func _scenery() -> void:
 			_open_west(n as MeshInstance3D)
 			n.remove_from_group(&"far_hills")
 			n.add_to_group(&"far_hills", true)
+		if n.name == &"FarMoor":
+			_moor_outside(n as MeshInstance3D)
 		whole.add_child(n)
 	var nodes := whole.find_children("*", "", true, false)
 	var scripts := {}
@@ -246,13 +249,31 @@ func _scenery() -> void:
 	print("scenery scene: ", error_string(ResourceSaver.save(ps, DIR + "/vale_scenery.scn", ResourceSaver.FLAG_COMPRESS)))
 
 
-## The painted mountains stood all round the valley: leave out the western ones, the Sallow Mire is there now.
+## The painted mountains stood all round the valley: leave out those standing where the other zones are.
 func _open_west(hill: MeshInstance3D) -> void:
 	var old: PackedVector3Array = hill.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0, old.size(), 3):
-		if (old[i].x + old[i + 1].x + old[i + 2].x) / 3.0 > -175.0:
+		var mid := (old[i] + old[i + 1] + old[i + 2]) / 3.0
+		if mid.x > -175.0 and (mid.z < 0.0 or mid.x > OTHERS_X):
 			for k in 3:
 				st.add_vertex(old[i + k])
 	hill.mesh = st.commit()
+
+
+## The dark moor under those mountains was one sheet all round, and lay over the low ground of the other zones
+## (the Tithelands' river, Highcrown's gorge): only the parts north and east of them are kept.
+func _moor_outside(moor: MeshInstance3D) -> void:
+	var size := (moor.mesh as PlaneMesh).size * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for r: Rect2 in [Rect2(-180.0, -size.y, 180.0 + size.x, size.y + 180.0), Rect2(OTHERS_X, 180.0, size.x - OTHERS_X, size.y - 180.0)]:
+		var a := Vector3(r.position.x, 0, r.position.y)
+		var b := Vector3(r.end.x, 0, r.position.y)
+		var c := Vector3(r.end.x, 0, r.end.y)
+		var d := Vector3(r.position.x, 0, r.end.y)
+		for v: Vector3 in [a, b, c, a, c, d]:
+			st.add_vertex(v)
+	moor.mesh = st.commit()

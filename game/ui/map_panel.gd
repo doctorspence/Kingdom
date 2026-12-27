@@ -31,15 +31,15 @@ const ZONE_NAMES := {
 ## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's
 ## war camp; the Mire lies north beyond the North Postern).
 const REALM := {
-	"sallow_mire": [36.0, -650.0, 400.0],
-	"witch_hunter": [360.0, -690.0, 360.0],
+	"sallow_mire": [38.0, -650.0, 400.0],
+	"witch_hunter": [350.0, -690.0, 360.0],
 	"highcrown": [0.0, -376.0, 460.0],
 	"tithelands": [0.0, 0.0, 364.0],
 }
 ## What the realm view leaves off each picture, in metres [west, north, east, south]: the sides the zones
 ## trim so that they touch (ZoneTerrain.trim_*; the zone next door is there instead).
 const REALM_TRIM := {
-	"sallow_mire": [0.0, 0.0, 56.0, 60.0],
+	"sallow_mire": [0.0, 0.0, 68.0, 60.0],
 	"highcrown": [0.0, 96.0, 0.0, 36.0],
 }
 const REALM_VIEW := ""

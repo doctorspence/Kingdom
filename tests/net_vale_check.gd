@@ -60,7 +60,7 @@ func _host() -> void:
 	var scene := get_tree().current_scene
 	await get_tree().create_timer(3.0).timeout
 	_result(get_tree().current_scene == scene, "the party went to the Mire without loading")
-	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(136, 0, 7)
+	var east := Net.ZONE_ORIGINS["sallow_mire"] + Vector3(124, 0, 7)
 	_result(Vector2(p.global_position.x, p.global_position.z).distance_to(Vector2(east.x, east.z)) < 10.0, "the host is at the Mire's east edge")
 	friend = _other()
 	if friend:

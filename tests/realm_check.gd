@@ -190,8 +190,8 @@ func _run() -> void:
 	var ground_off := 0.0
 	var zv := -90.0
 	while zv <= 130.0:   # the Mire's metres; farther north the Vale's ridge stands over it as cliffs
-		var a3 := mt.ground_y(mire.to_global(Vector3(143.9, 0, zv)))
-		var b3 := vt.ground_y(mire.to_global(Vector3(144.1, 0, zv)))
+		var a3 := mt.ground_y(mire.to_global(Vector3(131.9, 0, zv)))
+		var b3 := vt.ground_y(mire.to_global(Vector3(132.1, 0, zv)))
 		if absf(a3 - b3) > worst_v:
 			worst_v = absf(a3 - b3)
 			worst_vz = zv
@@ -201,19 +201,19 @@ func _run() -> void:
 		ground_off = maxf(ground_off, absf(_terrain_hit(space, w3) - vt.ground_y(w3)))
 	_ok(worst_v < 0.6, "the Mire's ground meets the Vale's without a step (worst %.2f m at z %.0f)" % [worst_v, worst_vz])
 	_ok(ground_off < 0.3, "the Vale's ground stands where the game thinks it does (%.2f m off)" % ground_off)
-	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(135, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(155, 0, 80)) + Vector3.UP * 45.0, 1)
+	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(123, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(143, 0, 80)) + Vector3.UP * 45.0, 1)
 	_ok(not space.intersect_ray(wq).is_empty(), "south of the track the border stays walled")
 	(vale.get_node(^"SpawnDirector") as SpawnDirector).populate(true)  # (cleared above, on the way down into the Mire)
 	var vale_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return vale.is_ancestor_of(e))
 	_ok(vale_enemies.size() > 55, "the Vale's enemies are there (%d)" % vale_enemies.size())
 	_clear_enemies()
-	var from := mire.to_global(Vector3(118, 0, 9))
+	var from := mire.to_global(Vector3(113, 0, 13))
 	p.global_position = Vector3(from.x, mt.ground_y(from) + 0.3, from.z)
 	p.velocity = Vector3.ZERO
 	var night_out := DayNight.away
 	var zones_v := []
 	fell = false
-	var goals := [mire.to_global(Vector3(128, 0, 6.4)), mire.to_global(Vector3(144, 0, 7)), vale.to_global(Vector3(-150, 0, 58))]
+	var goals := [mire.to_global(Vector3(122, 0, 9)), mire.to_global(Vector3(132, 0, 7)), vale.to_global(Vector3(-150, 0, 58))]
 	Input.action_press("move_forward")
 	for i in 1800:  # up to 30 s
 		await get_tree().physics_frame

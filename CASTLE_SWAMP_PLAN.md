@@ -70,5 +70,12 @@ The owner found the walk from the North Postern to the Mire too long and the bac
 - Death piles are saved by their place in the zone (`game_session.gd`, `_placed_pile`); old saves are converted.
 - Checks: `realm_check` (walks the whole way), `zone_travel_check`, `vale_travel_check`, `vale_hunters_check`, `net_vale_check` (two copies).
 
+**No dead space (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"):** origins now: Mire (38, 30, -650), the Vale (350, 28, -690); the Mire loses 68 m in the east (its east edge is x 132).
+- Highcrown to the Mire: the swamp stands 7 m higher, level with the foot of Highcrown's back slope, so its pools start at the border instead of after another bank. The castle's own ground is unchanged.
+- The Mire to the Vale: 12 m less, about 20 m from the cutters' track to the border. The second lantern post is gone; the warning post and the two stones moved with the border.
+- Tithelands to Highcrown: unchanged (the outpost stands at the border and the siege lines begin at once).
+- The Vale's `FarMoor` sheet and its painted mountains no longer reach over Highcrown and the Tithelands (`tools/build_vale.gd`, `OTHERS_X`).
+- A picture of the whole realm from above: `tests/visual_realm_photo.gd` (windowed); before and after in `docs/realm/`.
+
 ## East track to Blackthorn Vale (2026-12-20)
 Owner: zone 4, the witch hunters' valley, lies east of the Mire. A new east track leaves the cutters' track at (112, 14), passes south of the raiders' war camp and climbs out through a cut in the east rim to the exit `Exits/ToBlackthornVale` at (188, 2) (own map, loading screen); the way back arrives at `Arrivals/from_witch_hunter`. See `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` and its `WORK_LOG.md`.

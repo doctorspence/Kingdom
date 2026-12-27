@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"):** the
+  Mire stands 7 m higher, so its pools start where Highcrown's back slope ends, and the Vale is 12 m closer. Origins: Mire (38, 30, -650), Vale
+  (350, 28, -690). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
+  `docs/realm/`; made by `tests/visual_realm_photo.gd`. Details: `CASTLE_SWAMP_PLAN.md`, "No dead space". Not playtested by hand.
 - **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
   about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
   zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
