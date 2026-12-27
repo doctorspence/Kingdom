@@ -4,3 +4,11 @@
 
 [resource]
 script = ExtResource("1_tuning")
+acceleration = 32.0
+deceleration = 40.0
+turn_sharpness = 13.0
+sprint_turn_speed = 810.0
+air_control = 0.24
+gravity = 25.5
+dodge_hold_time = 0.165
+reach_assist = 0.8

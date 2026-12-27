@@ -130,6 +130,10 @@ lunge_end = 0.0
 
 [resource]
 script = ExtResource("1_weapon")
+tempo = 0.97
+drive = 0.86
+impact = 1.17
+tracking = 0.8
 id = &"weapon_woodcutters_axe"
 display_name = "Woodcutter's Axe"
 visual_scene = ExtResource("3_visual")
