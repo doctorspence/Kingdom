@@ -33,6 +33,7 @@ const FLAG := preload("res://assets/castle/stone/flags.tres")
 const LIMEWASH: Material = preload("res://assets/castle/hall/limewash.tres")
 const DADO: Material = preload("res://assets/castle/hall/dado.tres")
 const DADO_NOBLE: Material = preload("res://assets/castle/noble/dado.tres")
+const DADO_COMMANDERY: Material = preload("res://assets/castle/commandery/dado.tres")
 const CHAPEL_FIELD: Material = preload("res://assets/castle/chapel/field.tres")
 const CHAPEL_GABLE := [-3.4, 0.0, 3.4]   # the tall windows in both its end walls
 const GLASS_IN: Material = preload("res://assets/castle/hall/glass.tres")
@@ -1114,6 +1115,9 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 	var along := slope.z
 	var center := (a0 + b0) * 0.5 - along * (ext * 0.5) - slope.y * 0.15
 	_collision_box(Transform3D(slope, center), Vector3(width, 0.3, hyp + ext))
+	if wood:   # a side board under the steps' ends, both sides: it closes the open gaps the solid slope showed through
+		for sx: float in [-1.0, 1.0]:
+			_box(WOOD, Transform3D(slope, center + basis.x * sx * (width * 0.5 + 0.005)), Vector3(0.05, 0.32, hyp + ext), false)
 	_collision_box(Transform3D(basis, (b0 + b) * 0.5 + Vector3(dir.x, 0, dir.y) * 0.05 - Vector3.UP * 0.15), Vector3(width, 0.3, tread + 0.12))
 	# Balustrades on the open sides, a rail across past the top.
 	var rail_mat: Material = WOOD if wood else _stair_stone
@@ -1190,7 +1194,8 @@ func _hall(h: Array) -> void:
 	var open := extras.has("open")
 	var great := name_ == "GreatHall"
 	var noble := name_ == "NobleWing"
-	var chapel := name_ == "Chapel"   # all three are finished in CastleDressing
+	var chapel := name_ == "Chapel"
+	var war := name_ == "Commandery"   # all four are finished in CastleDressing
 	var door_pts := _door_points(c, w, d, doors)
 	if open:
 		# A shed: posts every few meters and a roof.
@@ -1216,8 +1221,8 @@ func _hall(h: Array) -> void:
 				if ud[0] == side:
 					var sill: float = float(ud[3]) - floor_y
 					gaps.append([ud[1] - ud[2] * 0.5, ud[1] + ud[2] * 0.5, sill, sill + DOOR_H])
-			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, LIMEWASH if great or noble or chapel else PLASTER,
-					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else (DADO_NOBLE if noble else (CHAPEL_FIELD if chapel else null)))
+			_wall_with_gaps(line, along_x, length, t, floor_y, hh, gaps, STONE, LIMEWASH if great or noble or chapel or war else PLASTER,
+					{"n": Vector3.BACK, "s": Vector3.FORWARD, "e": Vector3.LEFT, "w": Vector3.RIGHT}[side], DADO if great else (DADO_NOBLE if noble else (CHAPEL_FIELD if chapel else (DADO_COMMANDERY if war else null))))
 		_quoins(basis, Vector3(c.x, 0, c.y), Vector2(w + t, d + t) * 0.5, floor_y, floor_y + hh)
 		# A ceiling you see from inside, a pitched roof outside (or a flat roof you can walk on).
 		# A hatch (K6) is a hole in it: [Rect2] in the option "hatch".
@@ -1262,7 +1267,7 @@ func _hall(h: Array) -> void:
 					if dr[0] == ("e" if s > 0.0 else "w") and absf(z - float(dr[1])) < room and sill < low + DOOR_H + 0.8 and sill + 2.6 > low:
 						z = float(dr[1]) + (room if z >= float(dr[1]) else -room)
 				_window(_kface("e" if s > 0.0 else "w", c, Vector3(w + 1.0, 0, d + 1.0)), c.y + z, floor_y + sill, 0.8, 2.3)
-				if great or noble or chapel:   # and the same window from inside
+				if great or noble or chapel or war:   # and the same window from inside
 					_window(_kface("w" if s > 0.0 else "e", c, Vector3(1.0 - w, 0, 1.0 - d)), c.y + z, floor_y + sill, 0.8, 2.3, GLASS_IN)
 		if chapel:
 			for wx: float in CHAPEL_GABLE:

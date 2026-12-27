@@ -50,6 +50,7 @@ const CH_VAULT: Material = preload("res://assets/castle/chapel/vault.tres")
 const CH_FRIEZE: Material = preload("res://assets/castle/chapel/frieze.tres")
 const CH_ROUNDEL: Material = preload("res://assets/castle/chapel/roundel.tres")
 const CH_STAINED: Material = preload("res://assets/castle/chapel/stained.tres")
+const CM_MAP: Material = preload("res://assets/castle/commandery/map.tres")   # tools/paint_commandery.gd
 const BANNER: Material = preload("res://assets/castle/hall/linen.tres")   # every hung banner in the castle
 const TRIM: Material = preload("res://assets/castle/stone/dressed.tres")
 const TRIM_BAND: Material = preload("res://assets/castle/stone/band.tres")
@@ -109,7 +110,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -256,7 +257,7 @@ func _hall_dressing(h: Array) -> void:
 						_box(PLANK, Transform3D(Basis(Vector3.UP, k * 0.3), Vector3(sp.x, floor_y + hgt * 0.5, sp.y)), Vector3(1.3, hgt, 1.3), true)
 						_box(CANVAS, Transform3D(Basis(), Vector3(sp.x, floor_y + hgt + 0.2, sp.y + 0.2)), Vector3(0.8, 0.4, 0.6), false)
 	# Warm light inside.
-	if not open and not h[0] in ["NobleWing", "Chapel"]:
+	if not open and not h[0] in ["NobleWing", "Chapel", "Commandery"]:
 		for k in maxi(2, int(d / 9.0)):
 			var l := OmniLight3D.new()
 			l.light_color = GH_FIRE if h[0] == "GreatHall" else D.HALL_LIGHT_COLOR
@@ -1280,10 +1281,34 @@ func _standard(top: Vector3, n: Vector2, w: float, h: float) -> void:
 ## A heater shield with the cross pattee, on a wall: `at` is its centre, `n` the way it faces.
 func _shield(at: Vector3, n: Vector2) -> void:
 	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(IRON, Transform3D(b, at - b.z * 0.01), Vector3(0.84, 1.08, 0.05), false)
-	_box(CLOTH, Transform3D(b, at + b.z * 0.02), Vector3(0.72, 0.94, 0.05), false)
-	_box(CLOTH, Transform3D(b, at - Vector3.UP * 0.55 + b.z * 0.02), Vector3(0.4, 0.2, 0.05), false)
-	_pattee(Transform3D(b, at + Vector3(0, 0.04, 0) + b.z * 0.05), 0.55, RED)
+	var half := func(y: float) -> float:
+		return 0.40 if y > 0.12 else 0.40 * sqrt(maxf(0.0, 1.0 - pow((0.12 - y) / 0.72, 2.0)))
+	var put := func(i: int, j: int) -> Vector3:   # bowed from side to side, as if bent over a barrel
+		var y := lerpf(-0.60, 0.44, j / 12.0)
+		var x: float = (i / 3.0 - 1.0) * float(half.call(y))
+		return at + b * Vector3(x, y + (0.05 - 0.3 * x * x if j == 12 else 0.0), 0.11 - 0.55 * x * x)
+	var st := _st(CLOTH, at)
+	for j in 12:
+		for i in 6:
+			_face(st, b.z, put.call(i, j), put.call(i + 1, j), put.call(i + 1, j + 1), put.call(i, j + 1))
+	for j in 12:
+		for i: int in [0, 6]:
+			_k_beam(IRON, put.call(i, j), put.call(i, j + 1), 0.035)
+	for i in 6:
+		_k_beam(IRON, put.call(i, 12), put.call(i + 1, 12), 0.035)
+	# The cross follows the bow: each arm is laid on it in strips.
+	var red := _st(RED, at)
+	for arm in 2:
+		for k in 8:
+			var e0 := lerpf(-0.30, 0.30, k / 8.0)
+			var e1 := lerpf(-0.30, 0.30, (k + 1) / 8.0)
+			var w0 := 0.055 + 0.27 * absf(e0)
+			var w1 := 0.055 + 0.27 * absf(e1)
+			var q: Array = []
+			for p: Vector2 in [Vector2(e0, -w0), Vector2(e1, -w1), Vector2(e1, w1), Vector2(e0, w0)]:
+				var u := p if arm == 0 else Vector2(p.y, p.x)
+				q.append(at + b * Vector3(u.x, u.y + 0.04, 0.122 - 0.55 * u.x * u.x))
+			_face(red, b.z, q[0], q[1], q[2], q[3])
 
 
 ## A wall torch: an iron arm and cup, a wooden brand, a flame you see; `lit` adds the light.
@@ -1506,24 +1531,64 @@ func _weapon_rack(c: Vector2, fy: float, along_z: bool) -> void:
 	_craft("rack", CRAFT.rack, [1.9], Vector3(c.x, fy, c.y), CRAFT.turn(along_z))
 	for k in 6:   # three weapons a side, standing in the rails' notches
 		var o := long_v * lerpf(-0.7, 0.7, k / 5.0) + Vector3(long_v.z, 0, long_v.x) * (0.1 if k % 2 else -0.1)
-		_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 1.1, c.y) + o), Vector3(0.05, 2.2, 0.05), false)
-		_box(IRON, Transform3D(Basis(), Vector3(c.x, fy + 2.3, c.y) + o), Vector3(0.07, 0.25, 0.07), false)
+		var top := 2.05 + 0.06 * ((k * 5) % 3)
+		_lathe(WOOD, Vector3(c.x, fy, c.y) + o, [Vector2(0.018, 0.0), Vector2(0.022, 0.3), Vector2(0.022, top - 0.3), Vector2(0.018, top)], 8)
+		var steel := _plain_mat("steel", Color(0.36, 0.365, 0.37), 0.42, 0.85)
+		var head := Transform3D(Basis(long_v, Vector3.UP, long_v.cross(Vector3.UP)), Vector3(c.x, fy + top, c.y) + o)
+		_lathe(steel, head.origin - Vector3(0, 0.12, 0), [Vector2(0.027, 0.0), Vector2(0.024, 0.14), Vector2(0.012, 0.24)], 8)
+		if k % 3 == 2:   # an axe among the spears
+			var side := 1.0 if k < 3 else -1.0
+			_blade(steel, head * Transform3D(Basis(), Vector3(0, -0.05, 0)), [Vector2(0, 0.07), Vector2(side * 0.10, 0.09), Vector2(side * 0.21, 0.17), Vector2(side * 0.245, 0.04), Vector2(side * 0.235, -0.09), Vector2(side * 0.18, -0.20), Vector2(side * 0.09, -0.07), Vector2(0, -0.05)], 0.035)
+		else:
+			_blade(steel, head, [Vector2(0.012, 0.0), Vector2(0.050, 0.13), Vector2(0.036, 0.25), Vector2(0.0, 0.42), Vector2(-0.036, 0.25), Vector2(-0.050, 0.13), Vector2(-0.012, 0.0)], 0.026)
 	# The backboard is the solid part.
 	_collision_box(Transform3D(Basis(), Vector3(c.x, fy + 0.9, c.y)), Vector3(0.12, 1.8, 1.9) if along_z else Vector3(1.9, 1.8, 0.12))
+
+
+## Riveted mail: the White Knights' own links, laid on by position so any shape can wear it.
+func _mail_mat() -> Material:
+	var m: StandardMaterial3D = _plain_mat("mail", Color(1.0, 1.0, 1.0), 0.6, 0.35)
+	if m.albedo_texture == null:
+		m.albedo_texture = load("res://assets/characters/white_knight/textures/wkv_mail.png")
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * 4.5
+	return m
 
 
 func _armour_stand(c: Vector2, fy: float, n: Vector2) -> void:
 	if not _prop_ok(c, Vector2(0.4, 0.4)):
 		return
 	var b := Basis(Vector3.UP, atan2(n.x, n.y))
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.04, c.y)), Vector3(0.7, 0.08, 0.7), false)
-	_box(WOOD, Transform3D(Basis(), Vector3(c.x, fy + 0.6, c.y)), Vector3(0.08, 1.2, 0.08), false)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 1.45, c.y)), Vector3(0.5, 0.62, 0.3), false)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 1.82, c.y)), Vector3(0.76, 0.14, 0.32), false)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 2.1, c.y)), Vector3(0.28, 0.3, 0.3), false)
-	_box(IRON, Transform3D(b, Vector3(c.x, fy + 1.0, c.y)), Vector3(0.5, 0.32, 0.32), false)
-	_box(CLOTH, Transform3D(b, Vector3(c.x, fy + 1.15, c.y) + b.z * 0.17), Vector3(0.4, 0.8, 0.03), false)
-	_pattee(Transform3D(b, Vector3(c.x, fy + 1.3, c.y) + b.z * 0.2), 0.3, RED)
+	var foot := Vector3(c.x, fy, c.y)
+	var steel := _plain_mat("steel", Color(0.36, 0.365, 0.37), 0.42, 0.85)
+	var mail := _mail_mat()
+	for k in 2:
+		_box(WOOD, Transform3D(b * Basis(Vector3.UP, PI * 0.25 + PI * 0.5 * k), foot + Vector3(0, 0.05, 0)), Vector3(0.78, 0.1, 0.12), false)
+	_lathe(WOOD, foot, [Vector2(0.05, 0.08), Vector2(0.04, 0.5), Vector2(0.04, 1.75)], 8)
+	# A mail shirt with a linen surcoat over it, belted, falling in folds.
+	var flat := Transform3D(b.scaled_local(Vector3(1.0, 1.0, 0.62)), foot)
+	_form(mail, flat, [Vector2(0.27, 0.62), Vector2(0.265, 0.72), Vector2(0.25, 0.9)], 18)
+	_form(BANNER, flat, [Vector2(0.315, 0.72), Vector2(0.285, 0.95), Vector2(0.235, 1.08), Vector2(0.27, 1.22), Vector2(0.29, 1.42), Vector2(0.27, 1.55), Vector2(0.12, 1.64), Vector2(0.07, 1.66)], 18)
+	for k in 9:
+		var a := TAU * k / 9.0 + 0.2
+		var dir := flat.basis * Vector3(cos(a), 0, sin(a))
+		_k_beam(BANNER, foot + dir * 0.315 + Vector3(0, 0.72, 0), foot + dir * 0.24 + Vector3(0, 1.06, 0), 0.045)
+	_form(_plain_mat("calf", Color(0.24, 0.11, 0.06), 0.8), flat, [Vector2(0.24, 1.05), Vector2(0.255, 1.06), Vector2(0.255, 1.10), Vector2(0.24, 1.11)], 18)
+	_box(steel, Transform3D(b, foot + b.z * 0.165 + Vector3(0, 1.08, 0)), Vector3(0.07, 0.065, 0.02), false)
+	_pattee(Transform3D(b * Basis(Vector3.RIGHT, 0.04), foot + b.z * 0.182 + Vector3(0, 1.36, 0)), 0.22, RED)
+	for s: float in [-1.0, 1.0]:   # its sleeves hang from the cross-piece
+		_form(mail, Transform3D(b * Basis(Vector3.BACK, s * 0.17), foot + b.x * s * 0.335 + Vector3(0, 0.98, 0)), [Vector2(0.07, 0.0), Vector2(0.085, 0.3), Vector2(0.10, 0.55), Vector2(0.05, 0.62)], 12)
+	# The great helm on top: a flat crown, a ridge down its front, the slits and breaths.
+	_form(mail, flat, [Vector2(0.17, 1.60), Vector2(0.12, 1.72), Vector2(0.10, 1.78)], 14)
+	_form(steel, Transform3D(b.scaled_local(Vector3(0.92, 1, 1.08)), foot + Vector3(0, 1.72, 0)), [Vector2(0.135, 0.0), Vector2(0.145, 0.02), Vector2(0.142, 0.18), Vector2(0.148, 0.19), Vector2(0.148, 0.22), Vector2(0.138, 0.23), Vector2(0.122, 0.33), Vector2(0.0, 0.345)], 18)
+	var black := _plain_mat("black", Color(0.01, 0.01, 0.01))
+	for s: float in [-1.0, 1.0]:
+		_box(black, Transform3D(b * Basis(Vector3.UP, s * 0.36), foot + Vector3(0, 1.925, 0) + b * Vector3(s * 0.058, 0, 0.142)), Vector3(0.085, 0.014, 0.02), false)
+		for k in 6:
+			_box(black, Transform3D(b * Basis(Vector3.UP, s * 0.4), foot + Vector3(0, 1.79 + 0.035 * (k % 3), 0) + b * Vector3(s * (0.045 + 0.03 * (k / 3)), 0, 0.146 - 0.01 * (k / 3))), Vector3(0.010, 0.010, 0.012), false)
+	_box(_gold(), Transform3D(b, foot + b.z * 0.155 + Vector3(0, 1.88, 0)), Vector3(0.022, 0.28, 0.012), false)
+	_box(_gold(), Transform3D(b, foot + b.z * 0.152 + Vector3(0, 1.955, 0)), Vector3(0.15, 0.022, 0.012), false)
 	_collision_cylinder(Vector3(c.x, fy, c.y), 0.35, 2.2)
 
 
@@ -2178,15 +2243,55 @@ func _ch_altar(at: Vector3) -> void:
 		_lathe(gilt, foot, [Vector2(0.11, 0.0), Vector2(0.09, 0.03), Vector2(0.025, 0.07), Vector2(0.022, 0.13), Vector2(0.045, 0.16), Vector2(0.022, 0.19), Vector2(0.022, 0.30), Vector2(0.075, 0.33), Vector2(0.0, 0.34)], 12)
 		_candle(foot + Vector3(0, 0.33, 0), 0.30 if absf(x) > 1.0 else 0.22)
 	_lathe(gilt, top + Vector3(0.36, 0, 0.12), [Vector2(0.07, 0.0), Vector2(0.06, 0.015), Vector2(0.015, 0.05), Vector2(0.03, 0.08), Vector2(0.015, 0.10), Vector2(0.06, 0.14), Vector2(0.075, 0.20), Vector2(0.068, 0.20), Vector2(0.0, 0.13)], 14)
-	# An open book, its leaves bowed.
+	_open_book(top + Vector3(-0.2, 0.02, 0.22), Basis())
+
+
+## An open book, its leaves bowed, lines of writing down both.
+func _open_book(at: Vector3, b: Basis) -> void:
 	var page := _plain_mat("page", Color(0.66, 0.58, 0.42), 0.95)
 	var ink := _plain_mat("ink", Color(0.16, 0.11, 0.08), 0.95)
-	var bk := top + Vector3(-0.2, 0.02, 0.22)
-	_box(_plain_mat("calf", Color(0.24, 0.11, 0.06), 0.8), Transform3D(Basis(), bk), Vector3(0.62, 0.025, 0.42), false)
+	_box(_plain_mat("calf", Color(0.24, 0.11, 0.06), 0.8), Transform3D(b, at), Vector3(0.62, 0.025, 0.42), false)
 	for s: float in [-1.0, 1.0]:
-		_box(page, Transform3D(Basis(Vector3.BACK, -s * 0.10), bk + Vector3(s * 0.145, 0.04, 0)), Vector3(0.28, 0.035, 0.38), false)
+		var leaf := b * Basis(Vector3.BACK, -s * 0.10)
+		_box(page, Transform3D(leaf, at + b * Vector3(s * 0.145, 0.04, 0)), Vector3(0.28, 0.035, 0.38), false)
 		for k in 9:
-			_box(ink, Transform3D(Basis(Vector3.BACK, -s * 0.10), bk + Vector3(s * 0.145, 0.0585, -0.14 + 0.035 * k)), Vector3(0.21 if k % 4 else 0.14, 0.001, 0.010), false)
+			_box(ink, Transform3D(leaf, at + b * Vector3(s * 0.145, 0.0585, -0.14 + 0.035 * k)), Vector3(0.21 if k % 4 else 0.14, 0.001, 0.010), false)
+
+
+## A turned form like _lathe's, but laid out by `xf`: squashed, leaning, however it is needed.
+func _form(mat: Material, xf: Transform3D, prof: Array, segs := 16) -> void:
+	var st := _st(mat, xf.origin)
+	var nb := xf.basis.inverse().transposed()
+	for j in prof.size() - 1:
+		var p0: Vector2 = prof[j]
+		var p1: Vector2 = prof[j + 1]
+		var out := Vector2(p1.y - p0.y, p0.x - p1.x).normalized()
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			for v: Array in [[a1, p0], [a0, p1], [a0, p0], [a1, p0], [a1, p1], [a0, p1]]:
+				var dir := Vector3(cos(v[0]), 0, sin(v[0]))
+				st.set_normal((nb * (dir * out.x + Vector3.UP * out.y)).normalized())
+				st.add_vertex(xf * (dir * (v[1] as Vector2).x + Vector3.UP * (v[1] as Vector2).y))
+
+
+## A flat blade: the outline `pts` (convex, in xf's xy plane) `th` thick, thinning to nothing at its rim.
+func _blade(mat: Material, xf: Transform3D, pts: Array, th: float) -> void:
+	var st := _st(mat, xf.origin)
+	var mid := Vector2.ZERO
+	for p: Vector2 in pts:
+		mid += p / pts.size()
+	for k in pts.size():
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[(k + 1) % pts.size()]
+		for s: float in [-1.0, 1.0]:
+			var m := xf * Vector3(mid.x, mid.y, s * th * 0.5)
+			var pa := xf * Vector3(a.x, a.y, 0)
+			var pb := xf * Vector3(b.x, b.y, 0)
+			if (pa - m).cross(pb - m).dot(xf.basis.z * s) > 0.0:
+				_tri(st, m, pa, pb)
+			else:
+				_tri(st, m, pb, pa)
 
 
 ## A standing iron candle holder: a turned stem on three curled feet, a tray, seven tapers.
@@ -2222,29 +2327,119 @@ func _ch_font(at: Vector3) -> void:
 	_collision_cylinder(at, 0.55, 1.12)
 
 
-## Commandery: a map table, weapon racks, chests, banners. The doors (west and south) keep their lines clear.
+## The Commandery's oak ceiling under its flat roof, open at the hatch: boards on joists, a stout frame round the hole, two
+## braced beams. `top` is the ceiling's height, `r` the room, `hole` the hatch.
+func _cm_ceiling(r: Rect2, top: float, hole: Rect2) -> void:
+	for p: Rect2 in works._rects_minus([r], hole):
+		_box(PLANK, Transform3D(Basis(), Vector3(p.get_center().x, top - 0.02, p.get_center().y)), Vector3(p.size.x, 0.04, p.size.y), false)
+	var n := roundi(r.size.x / 0.85)
+	for k in n:
+		var x := r.position.x + r.size.x * (k + 0.5) / n
+		var runs := [Vector2(r.position.y, r.end.y)]
+		if x > hole.position.x - 0.2 and x < hole.end.x + 0.2:
+			runs = [Vector2(r.position.y, hole.position.y - 0.1), Vector2(hole.end.y + 0.1, r.end.y)]
+		for q: Vector2 in runs:
+			_box(WOOD, Transform3D(Basis(), Vector3(x, top - 0.14, (q.x + q.y) * 0.5)), Vector3(0.16, 0.2, q.y - q.x), false)
+	for s: float in [-1.0, 1.0]:
+		_box(WOOD, Transform3D(Basis(), Vector3(hole.get_center().x, top - 0.17, hole.get_center().y + s * (hole.size.y * 0.5 + 0.1))), Vector3(hole.size.x + 0.4, 0.34, 0.2), false)
+		_box(WOOD, Transform3D(Basis(), Vector3(hole.get_center().x + s * (hole.size.x * 0.5 + 0.1), top - 0.17, hole.get_center().y)), Vector3(0.2, 0.34, hole.size.y), false)
+	for z: float in [-23.3, -20.2]:
+		_craft("beam", CRAFT.beam, [r.size.x, 0.38, 0.36], Vector3(r.get_center().x, top - 0.43, z))
+		for s: float in [-1.0, 1.0]:
+			var wx := r.get_center().x + s * r.size.x * 0.5
+			_box(WOOD, Transform3D(Basis(), Vector3(wx - s * 0.13, top - 1.2, z)), Vector3(0.26, 1.16, 0.28), false)
+			_box(TRIM, Transform3D(Basis(), Vector3(wx - s * 0.2, top - 1.89, z)), Vector3(0.4, 0.22, 0.44), false)
+			_box(TRIM, Transform3D(Basis(), Vector3(wx - s * 0.13, top - 2.1, z)), Vector3(0.26, 0.2, 0.36), false)
+			_k_beam(WOOD, Vector3(wx - s * 0.2, top - 1.6, z), Vector3(wx - s * 0.55, top - 0.95, z), 0.2)
+			_k_beam(WOOD, Vector3(wx - s * 0.52, top - 1.0, z), Vector3(wx - s * 1.15, top - 0.6, z), 0.2)
+
+
+## The war table: the campaign map on joined skins, turned oak counters, small pennons, a dagger holding a corner down.
+func _cm_map_table(c: Vector2, fy: float) -> void:
+	_table(c, fy, Vector2(2.2, 3.4), 0.95)
+	var y := fy + 0.953
+	var st := _st(CM_MAP, Vector3(c.x, y, c.y))
+	var n := 12
+	var at := func(i: int, j: int) -> Array:   # one corner curls up
+		var u := i / float(n)
+		var v := j / float(n)
+		var curl := maxf(0.0, u + v - 1.72)
+		return [Vector3(c.x + (u - 0.5) * 2.0, y + 0.004 + 0.003 * sin(u * 9.0) * sin(v * 13.0) + curl * curl * 1.6, c.y + (v - 0.5) * 3.2), Vector2(u, v)]
+	for i in n:
+		for j in n:
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var a: Array = at.call(i + q.x, j + q.y)
+				st.set_normal(Vector3.UP)
+				st.set_uv(a[1])
+				st.add_vertex(a[0])
+	var red := _plain_mat("counter_red", Color(0.36, 0.06, 0.045), 0.5)
+	var pale := _plain_mat("counter_bone", Color(0.62, 0.56, 0.43), 0.45)
+	var pawn := [Vector2(0.040, 0.0), Vector2(0.042, 0.012), Vector2(0.028, 0.022), Vector2(0.018, 0.06), Vector2(0.026, 0.068), Vector2(0.024, 0.09), Vector2(0.0, 0.105)]
+	for p: Array in [[-0.10, -1.02, 0], [0.05, -1.10, 0], [0.16, -0.98, 0], [-0.50, -0.14, 0], [-0.62, -0.24, 0], [0.66, -0.20, 1], [0.74, -0.32, 1], [0.10, 0.34, 1], [0.22, 0.42, 1], [0.02, 0.48, 1], [-0.34, 0.88, 0]]:
+		_lathe(red if p[2] == 0 else pale, Vector3(c.x + p[0], y + 0.006, c.y + p[1]), pawn, 10)
+	for p: Array in [[-0.04, -1.24, 0], [0.62, 1.10, 1], [-0.62, 0.78, 0]]:   # pennons on pins
+		var foot := Vector3(c.x + p[0], y + 0.006, c.y + p[1])
+		_lathe(IRON, foot, [Vector2(0.03, 0.0), Vector2(0.028, 0.012), Vector2(0.005, 0.016), Vector2(0.005, 0.26)], 6)
+		_blade(RED if p[2] == 0 else BANNER, Transform3D(Basis(Vector3.UP, 0.5 + p[0]), foot + Vector3(0, 0.20, 0)), [Vector2(0.0, 0.05), Vector2(0.17, 0.0), Vector2(0.0, -0.05)], 0.004)
+	# Weights on the corners: a dagger, a stone, a cup; two candles to read by.
+	var steel := _plain_mat("steel", Color(0.36, 0.365, 0.37), 0.42, 0.85)
+	var dg := Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x - 0.72, y + 0.022, c.y + 1.38))
+	_blade(steel, dg, [Vector2(-0.022, 0.0), Vector2(-0.018, 0.2), Vector2(0.0, 0.31), Vector2(0.018, 0.2), Vector2(0.022, 0.0)], 0.012)
+	_box(steel, dg * Transform3D(Basis(), Vector3(0, -0.008, 0)), Vector3(0.14, 0.02, 0.022), false)
+	_box(WOOD, dg * Transform3D(Basis(), Vector3(0, -0.07, 0)), Vector3(0.026, 0.11, 0.026), false)
+	_ellipsoid(steel, dg * Vector3(0, -0.14, 0), Vector3(0.024, 0.02, 0.024))
+	_ellipsoid(STONE, Vector3(c.x - 0.8, y + 0.03, c.y - 1.4), Vector3(0.09, 0.045, 0.065), 10, 6)
+	_lathe(_plain_mat("pewter", Color(0.36, 0.355, 0.33), 0.5, 0.75), Vector3(c.x + 0.82, y + 0.004, c.y - 1.36), [Vector2(0.034, 0.0), Vector2(0.044, 0.05), Vector2(0.04, 0.115), Vector2(0.034, 0.115), Vector2(0.034, 0.03), Vector2(0.0, 0.025)], 12)
+	for p: Vector2 in [Vector2(-0.96, -0.5), Vector2(0.96, 0.45)]:
+		var foot := Vector3(c.x + p.x, y, c.y + p.y)
+		_lathe(IRON, foot, [Vector2(0.075, 0.0), Vector2(0.07, 0.015), Vector2(0.014, 0.03), Vector2(0.014, 0.12), Vector2(0.06, 0.135), Vector2(0.0, 0.14)], 12)
+		_candle(foot + Vector3(0, 0.135, 0), 0.2)
+
+
+## The Commandery, the Order's war room: painted shields round the walls, the map table on its rug, arms along the north
+## wall, the scribe's corner. The doors (west and south) keep their lines clear.
 func _commandery(h: Array) -> void:
 	var c := Vector2(h[1], h[2])
 	var w: float = h[4]
 	var d: float = h[5]
+	var hh: float = h[6]
 	var fy := _h(c.x, c.y)
+	var x0 := c.x - w * 0.5 + 0.5
 	var x1 := c.x + w * 0.5 - 0.5
 	var z0 := c.y - d * 0.5 + 0.5
+	var z1 := c.y + d * 0.5 - 0.5
 	_lanes = D.COMMANDERY_LANES
-	_overlay(TILE, Rect2(c.x - w * 0.5 + 0.5, z0, w - 1.0, d - 1.0), fy + 0.03, 0.0)
-	_overlay(RUG_BLUE, Rect2(34.6, -23.4, 3.2, 4.8), fy + 0.03, 0.02)
-	_table(Vector2(36.2, -21.7), fy, Vector2(2.2, 3.4), 0.95)
-	_box(CANVAS, Transform3D(Basis(), Vector3(36.2, fy + 1.0, -21.7)), Vector3(2.0, 0.04, 3.2), false)
-	for k in 6:
-		_box([RED, IRON, CLOTH][k % 3], Transform3D(Basis(Vector3.UP, k), Vector3(36.2 + sin(k * 2.1) * 0.7, fy + 1.07, -21.7 + cos(k * 1.3) * 1.2)), Vector3(0.14, 0.12, 0.14), false)
-	_candle(Vector3(35.4, fy + 0.97, -22.2), 0.28)
+	_cm_ceiling(Rect2(x0, z0, w - 1.0, d - 1.0), fy + hh, (h[9] as Dictionary).hatch[0])
+	_rug(Rect2(34.2, -24.3, 4.0, 5.2), fy + 0.08)
+	_cm_map_table(Vector2(36.2, -21.7), fy)
 	for rx: float in [29.0, 31.0, 34.0]:
 		_weapon_rack(Vector2(rx, z0 + 0.3), fy, false)
+		_shield(Vector3(rx, fy + 3.3, z0 + 0.03), Vector2(0, 1))
+	_bookcase(Vector2(36.4, z0 + 0.3), fy, Vector2(0, 1), 1.7)
 	_chest(Vector2(x1 - 0.5, -18.0), fy, true)
 	_chest(Vector2(x1 - 0.5, -24.0), fy, true)
-	_standard(Vector3(c.x + 3.0, fy + 6.2, z0 + 0.06), Vector2(0, 1), 1.8, 3.2)
-	_shield(Vector3(x1 - 0.05, fy + 3.6, -21.0), Vector2(-1, 0))
-	_lantern(Vector3(c.x, fy + 4.3, -21.0), 1.6)
+	# The scribe's corner: a table with the muster book, a candle, an inkhorn; two suits of armour by the south wall.
+	_table(Vector2(29.75, z1 - 0.5), fy, Vector2(1.7, 0.8), 0.82)
+	_craft("stool", CRAFT.early_stool, [], Vector3(29.75, fy, z1 - 1.35))
+	_open_book(Vector3(29.65, fy + 0.845, z1 - 0.5), Basis(Vector3.UP, PI + 0.1))
+	_lathe(_plain_mat("horn", Color(0.10, 0.075, 0.05), 0.4), Vector3(30.2, fy + 0.825, z1 - 0.35), [Vector2(0.03, 0.0), Vector2(0.035, 0.03), Vector2(0.028, 0.09), Vector2(0.018, 0.09), Vector2(0.0, 0.05)], 10)
+	_k_beam(BANNER, Vector3(30.2, fy + 0.88, z1 - 0.35), Vector3(30.29, fy + 1.12, z1 - 0.30), 0.012)
+	for k in 3:
+		_form(BANNER, Transform3D(Basis(Vector3.UP, 0.3 * k) * Basis(Vector3.BACK, PI * 0.5), Vector3(29.35, fy + 0.86 + 0.045 * (k / 2), z1 - 0.2 - 0.06 * (k % 2))), [Vector2(0.0, -0.01), Vector2(0.028, 0.0), Vector2(0.028, 0.34), Vector2(0.0, 0.35)], 10)
+	_candle(Vector3(29.1, fy + 0.825, z1 - 0.62), 0.2)
+	_armour_stand(Vector2(28.1, z1 - 0.55), fy, Vector2(0, -1))
+	_armour_stand(Vector2(31.18, z1 - 0.5), fy, Vector2(0, -1))
+	_ch_candles(Vector3(x1 - 0.45, fy, -19.7), 1.5)
+	# The Order's colours over the table, shields either side.
+	_standard(Vector3(x1 - 0.06, fy + 5.8, -21.4), Vector2(-1, 0), 2.0, 3.3)
+	for z: float in [-23.3, -19.5]:
+		_shield(Vector3(x1 - 0.03, fy + 3.3, z), Vector2(-1, 0))
+	_standard(Vector3(30.0, fy + 5.6, z1 - 0.06), Vector2(0, -1), 1.7, 3.0)
+	_wall_torch(Vector3(x0 + 0.05, fy + 2.75, -23.5), Vector2(1, 0), true, GH_FIRE, 1.8, 8.0)
+	_wall_torch(Vector3(x0 + 0.05, fy + 2.75, -18.5), Vector2(1, 0), true, GH_FIRE, 1.8, 8.0)
+	_chandelier(Vector3(32.0, fy + 4.7, -21.7), 1.1, 10, fy + hh - 0.6)
+	_light(Vector3(32.0, fy + 4.0, -21.4), GH_FIRE, 2.0, 12.0)
+	_light(Vector3(35.6, fy + 2.9, -21.4), GH_FIRE, 2.0, 7.0)
 	# The roof hatch (34.7 to 36.3, -19.3 to -17.7) drops onto the floor here: the table stands clear of it.
 	_lanes = D.COMMANDERY_ROOF_LANES
 	var ry := fy + float(h[6]) + 0.4
@@ -2352,11 +2547,12 @@ func _hanging(top: Vector3, n: Vector2, w: float, h: float) -> void:
 func _rug(r: Rect2, y: float) -> void:
 	const EDGE := 192.0 / 1024.0
 	const CELL := 320.0 / 1024.0
+	const IN := 6.0 / 1024.0   # keeps the border's colour from bleeding in where the middle repeats
 	var cuts := func(a: float, len_: float) -> Array:   # [where, picture from, picture to] along one side
 		var n := maxi(2, roundi((len_ - 1.2) / 2.4) * 2)
 		var out: Array = [[a, a + 0.6, 0.0, EDGE]]
 		for k in n:
-			out.append([a + 0.6 + (len_ - 1.2) * k / n, a + 0.6 + (len_ - 1.2) * (k + 1) / n, EDGE + CELL * (k % 2), EDGE + CELL * (k % 2 + 1)])
+			out.append([a + 0.6 + (len_ - 1.2) * k / n, a + 0.6 + (len_ - 1.2) * (k + 1) / n, EDGE + (CELL if k % 2 else IN), EDGE + (CELL * 2.0 - IN if k % 2 else CELL)])
 		out.append([a + len_ - 0.6, a + len_, 1.0 - EDGE, 1.0])
 		return out
 	var st := _st(NW_RUG, Vector3(r.get_center().x, y, r.get_center().y))
