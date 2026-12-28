@@ -8,7 +8,7 @@
   python tools/keep/keep.py piece <out.jpg> <mesh res://...obj> [more meshes] [paint_a=#A52F35] ...   carved pieces on a turntable, four sides each
   python tools/keep/keep.py run <any arguments for Godot>                 anything else, queued
 """
-import sys, os, glob, time, subprocess, ctypes, msvcrt, re
+import sys, os, glob, time, threading, subprocess, ctypes, msvcrt, re
 R = "F:/Kingdom-Keep"; Q = "F:/kingdom_keep_queue"
 os.makedirs(Q, exist_ok=True)
 os.environ["APPDATA"] = "F:\\Kingdom-Keep-user"
@@ -31,10 +31,16 @@ def lock(name, mb):
         except OSError:
             time.sleep(0.7)
             if time.time() - t > 540: sys.exit("the queue is long (9 minutes): run this again")
+    gate = open(Q + "/gate.lock", "a+")   # one start at a time, so two do not count on the same free memory
+    while True:
+        try:
+            gate.seek(0); msvcrt.locking(gate.fileno(), msvcrt.LK_NBLCK, 1); break
+        except OSError: time.sleep(0.5)
     while os.path.exists(Q + "/PAUSE") or free() < mb:
         if not told: print(f"waiting: paused, or only {free()} MB free of the {mb} needed", flush=True); told = True
         time.sleep(3)
         if time.time() - t > 560: sys.exit("still no room after 9 minutes: run this again")
+    g = threading.Timer(7, gate.close); g.daemon = True; g.start()
     return f
 
 def godot(args, lim, keep):
