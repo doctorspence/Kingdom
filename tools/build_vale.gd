@@ -12,6 +12,7 @@ const DIR := "res://levels/witch_hunter"
 const RES := 505
 const STEP := 360.0 / (RES - 1)
 const REGION := 256
+const GREEN := [0, 2, 5]  # what grass grows on, in terrain_assets.tres: moor grass, forest litter, heather
 const SHAPES := 60  # collision shapes per body, so no single part is slow to add
 
 var origin: Vector3
@@ -34,7 +35,7 @@ func _run() -> void:
 
 ## What the filler grass needs to know at every point of the ground's grid (witch_hunter_zone.gd, turf_ground):
 ##   ground: red = grass and heather, green = mud, blue = nothing grows (roads, water, floors, shrines, the very edge), alpha = rock
-##   litter: fallen leaves, where the grass is thin;  soil: the colour the ground is drawn in
+##   litter: fallen leaves, where the grass is thin;  soil: the colour of the grassy ground there
 func _turf() -> void:
 	var zone: ZoneTerrain = load(DIR + "/witch_hunter_zone.gd").new()
 	var kinds: Array[Color] = [Color(1, 0, 0, 0), Color(0, 1, 0, 0), Color(1, 0, 0, 0), Color(0, 0, 0, 1),
@@ -71,7 +72,13 @@ func _turf() -> void:
 			var a := int(id.x)
 			var b := int(id.y)
 			ground.set_pixel(x, y, kinds[a].lerp(kinds[b], id.z))
-			soil.set_pixel(x, y, tones[a].lerp(tones[b], id.z).linear_to_srgb())
+			# (Only what is green gives the blades their colour: at a road's edge they would turn as pale as its cobbles.)
+			var of_a := (1.0 - id.z) * float(a in GREEN)
+			var of_b := id.z * float(b in GREEN)
+			if of_a + of_b > 0.0:
+				soil.set_pixel(x, y, tones[a].lerp(tones[b], of_b / (of_a + of_b)).linear_to_srgb())
+			else:
+				soil.set_pixel(x, y, tones[2 if a == 2 or b == 2 else 0].linear_to_srgb())
 			litter.set_pixel(x, y, Color((1.0 - id.z) * float(a == 2) + id.z * float(b == 2), 0, 0))
 			if x == 0 or y == 0 or x == RES - 1 or y == RES - 1 or zone.height_at(p.x, p.z) < zone.water_level() + 0.08:
 				ground.set_pixel(x, y, bare)
@@ -82,12 +89,12 @@ func _turf() -> void:
 		var out := (k[0] as Transform3D).affine_inverse()
 		var mid := out * Vector3.ZERO
 		var reach := Vector2(k[1], k[2]).length() * maxf(out.basis.x.length(), out.basis.z.length())
-		_dab(ground, mid, reach, func(p: Vector3) -> bool:
+		_dab(ground, mid, reach, func(p: Vector3) -> float:
 			var l: Vector3 = (k[0] as Transform3D) * p
-			return absf(l.x) < k[1] and absf(l.z) < k[2])
+			return float(absf(l.x) < k[1] and absf(l.z) < k[2]))
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/source/layout.json")).shrines:
 		var mid := Vector3(s.x - 180.0, 0.0, 180.0 - s.y)
-		_dab(ground, mid, 2.6, func(p: Vector3) -> bool: return p.distance_to(mid) < 2.6)
+		_dab(ground, mid, 2.8, func(p: Vector3) -> float: return smoothstep(2.8, 1.1, p.distance_to(mid)))
 	var made := Resource.new()
 	made.set_meta(&"ground", ground)
 	made.set_meta(&"soil", soil)
@@ -98,14 +105,15 @@ func _turf() -> void:
 	land.free()
 
 
-## Nothing grows at the grid points within `reach` of `mid` (zone metres) that `inside` says yes to.
-func _dab(ground: Image, mid: Vector3, reach: float, inside: Callable) -> void:
+## Clears the grid points within `reach` of `mid` (zone metres) as far as `bare` says: 0 = as it is, 1 = nothing grows.
+func _dab(ground: Image, mid: Vector3, reach: float, bare: Callable) -> void:
 	var from := Vector2i(((Vector2(mid.x, mid.z) + Vector2.ONE * (180.0 - reach)) / STEP).floor()).clampi(0, RES - 1)
 	var to := Vector2i(((Vector2(mid.x, mid.z) + Vector2.ONE * (180.0 + reach)) / STEP).ceil()).clampi(0, RES - 1)
 	for y in range(from.y, to.y + 1):
 		for x in range(from.x, to.x + 1):
-			if inside.call(Vector3(x * STEP - 180.0, 0.0, y * STEP - 180.0)):
-				ground.set_pixel(x, y, Color(0, 0, 1, 0))
+			var by: float = bare.call(Vector3(x * STEP - 180.0, 0.0, y * STEP - 180.0))
+			if by > 0.0:
+				ground.set_pixel(x, y, ground.get_pixel(x, y).lerp(Color(0, 0, 1, 0), by))
 
 
 func _ground() -> void:

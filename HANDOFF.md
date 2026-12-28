@@ -27,10 +27,23 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
 
+- **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
+  `claude/siege-approach`, merged into `codex/witch-atlas` 2026-12-27):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
+  watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
+  timber gatehouse. Routes and enemy packs are unchanged; the new tents, watchtowers, notice boards, benches and hearths are solid too, plank bridges cross the trenches at x ±44 and ±60, and a striped pole closes the left half of the road at z 164 (the right half is open). How it is built:
+  `HIGHCROWN_FORTRESS_PLAN.md`, last section. PASS: `fortress_walk_check`, `highcrown_routes`, `highcrown_outside_loop_check`, `highcrown_map_check`, `realm_check`, `outpost_check`. FAIL: `outpost_breach_check` (3), `zone_travel_check` (1), `yards_chase_check` (9 stuck); all three fail the same way on the version before this work, and `claude/four-checks-fix` has fixes for them. `zone_check` fails only its 15 s load limit: 18.7 s both before and after, side by side on a busy PC; not timed on a quiet one. Speed, old and new by turns on a busy PC, second round: siege_lines 69 -> 76 FPS, gate_approach 57 -> 59 FPS (graphics card 3.3 -> 5.0 and 5.6 -> 4.9 ms a frame). No camp guard starts inside a solid object (22 checked). 🧪 Not playtested by hand.
+- **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
+  and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Posted on YouTube 2026-12-27 (https://youtube.com/shorts/RXvrcblsmuE, https://youtube.com/shorts/EHqvEd_wR64), not on TikTok or Instagram; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
+  `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
+- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
+  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
+  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
+  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
+  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
 - **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
   ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
   `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk
-  no longer stops for it. About 2 ms a frame. Not playtested by hand. `levels/witch_hunter/WORK_LOG.md`.
+  no longer stops for it. About 2 to 3 ms a frame. Not playtested by hand. `levels/witch_hunter/WORK_LOG.md`.
 - **Highcrown comes in without a freeze (2026-12-26, owner: "Fix the stutter"):** the Castle, Dressing and Yards are saved in many small
   pieces (`BakeScene.save_pieces` / `add_piece`, 40 nodes each, `pieces_*.res` in the bake cache) and the open world adds them a few a frame
   (`stream_steps`). What a zone needs is read at the loading screen (`realm.gd` `_read_ahead`, about 2.7 s): grounds, plants, castle pieces, gate

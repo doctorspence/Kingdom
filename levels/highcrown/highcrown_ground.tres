@@ -24,6 +24,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures_painted/cobble/normal.png" id="cobble_n"]
 [ext_resource type="Texture2D" path="res://assets/castle/stone/castle_flags.png" id="flag_c"]
 [ext_resource type="Texture2D" path="res://assets/castle/stone/castle_flags_n.png" id="flag_n"]
+[ext_resource type="Texture2D" path="res://levels/highcrown/ground/siege_ground.png" id="siege_g"]
 
 [sub_resource type="FastNoiseLite" id="Noise_ground"]
 noise_type = 3
@@ -79,6 +80,8 @@ shader_parameter/yard_rect = Vector4(-136, -106, 272, 194)
 shader_parameter/yard_a = ExtResource("yard_a")
 shader_parameter/yard_b = ExtResource("yard_b")
 shader_parameter/yard_c = ExtResource("yard_c")
+shader_parameter/siege_rect = Vector4(-152, 88, 304, 108)
+shader_parameter/siege_g = ExtResource("siege_g")
 shader_parameter/cobble_c = ExtResource("cobble_c")
 shader_parameter/cobble_n = ExtResource("cobble_n")
 shader_parameter/flag_c = ExtResource("flag_c")

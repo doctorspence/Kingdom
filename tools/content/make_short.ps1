@@ -9,17 +9,22 @@
 #   powershell -ExecutionPolicy Bypass -File tools/content/make_short.ps1 -Mode intro
 #   powershell -ExecutionPolicy Bypass -File tools/content/make_short.ps1 -Mode brawl [-GameArgs "time=0.75 rain=1"]
 #       each shot the game marks (SHOT_START/SHOT_END) becomes <WorkDir>\<Mode>_<shot>.mp4, sound included.
+#   powershell -ExecutionPolicy Bypass -File tools/content/make_short.ps1 -Mode sweep -Label before -Project <old checkout> -GameArgs "shots=C:/.../list.txt"
+#       matched camera moves for a before/after Short (the old checkout needs this version of tests/content_short.gd).
 # tools/content/edit_short.ps1 then cuts those shots into the finished Short.
 param(
-    [ValidateSet("scout", "intro", "brawl")][string]$Mode = "scout",
+    [ValidateSet("scout", "intro", "brawl", "sweep")][string]$Mode = "scout",
     [string]$GameArgs = "",  # passed on to the game, separated by spaces
     [int]$Fps = 30,
     [string]$WorkDir = $(if (Test-Path "F:\") { "F:\KingdomCapture\short_work" } else { Join-Path $env:TEMP "kingdom_short_work" }),
+    [string]$Label = "",  # put in front of the file names (before / after)
+    [string]$Project = "",  # another checkout of the game to film (an older version, for a before/after)
     [switch]$KeepRaw
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if ($Project) { $root = $Project }
 Set-Location $root
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $ffmpeg = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages") -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
@@ -40,7 +45,8 @@ window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 "@
 
-$raw = Join-Path $WorkDir "raw_$Mode.avi"
+$Tag = if ($Label) { "${Label}_$Mode" } else { $Mode }
+$raw = Join-Path $WorkDir "raw_$Tag.avi"
 $log = "$raw.log"
 $runArgs = @("content_short", $Mode) + @($GameArgs -split "\s+" | Where-Object { $_ -ne "" })
 $old = $ErrorActionPreference
@@ -79,7 +85,7 @@ foreach ($shot in $starts.Keys) {
     if (-not $ends.ContainsKey($shot)) { Write-Host "  $shot never ended; skipped"; continue }
     $from = $starts[$shot] / $Fps
     $len = $ends[$shot] / $Fps - $from
-    $out = Join-Path $WorkDir "${Mode}_$shot.mp4"
+    $out = Join-Path $WorkDir "${Tag}_$shot.mp4"
     & $ffmpeg -y -loglevel error -ss $from.ToString($inv) -t $len.ToString($inv) -i $raw -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 192k $out
     Write-Host ("  {0}  ({1:N1} s)" -f $out, $len)
 }
