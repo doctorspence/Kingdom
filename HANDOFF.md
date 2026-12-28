@@ -16,6 +16,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
   lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
   **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
+  That walking made you stick to tree trunks; you slide round them again (`GroundMotor.glide`, checked in `movement_check`).
   The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.
 - **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
   ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
