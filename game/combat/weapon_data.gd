@@ -131,6 +131,11 @@ func move(kind: StringName) -> AttackData:
 	return made
 
 
+## A bow or crossbow: its basic attack is a shot.
+func is_bow() -> bool:
+	return not light_combo.is_empty() and light_combo[0].projectile_speed > 0.0 and scaling_intellect <= 0.0
+
+
 func is_heavy(a: AttackData) -> bool:
 	return a != null and (a == heavy or kind_is_heavy(a))
 

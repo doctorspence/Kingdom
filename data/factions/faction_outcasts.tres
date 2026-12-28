@@ -11,5 +11,5 @@ description = "Mercenaries, wanderers, exiles and survivors who refuse both powe
 claim = "They answer to nobody."
 truth = "They answer to whoever pays, and to their own hunger. It is a freedom of sorts. You begin here."
 look = "Patched leather, mismatched mail, borrowed weapons, whatever kept out the rain."
-associated_subclasses = [&"subclass_warrior", &"subclass_rogue", &"subclass_ranger"]
+associated_subclasses = [&"subclass_knight", &"subclass_warrior", &"subclass_rogue", &"subclass_ranger"]
 color = Color(0.6, 0.55, 0.45, 1)

@@ -49,17 +49,32 @@ foreach ($role in 'host', 'a') {
     Get-Content "$outDir\g_$role.err" | Where-Object { $_ -match 'ERROR|SCRIPT' } | Select-Object -First 10 | ForEach-Object { "[surge $role] $_" }
 }
 
+# Last part: the Martial paths (Vanish, Fan of Knives, Hunter's Snare, War Cry) used by a joining player on the host's enemy.
+$procs = @()
+foreach ($role in 'host', 'a') {
+    $args = @('--headless', '--path', "`"$project`"", '--script', 'res://tests/run.gd', '--', 'net_paths_check', $role)
+    $procs += Start-Process -FilePath $godot -ArgumentList $args -RedirectStandardOutput "$outDir\m_$role.txt" -RedirectStandardError "$outDir\m_$role.err" -PassThru -NoNewWindow
+    Start-Sleep -Seconds 2
+}
+foreach ($p in $procs) {
+    if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Output "A paths test copy timed out and was stopped." }
+}
+foreach ($role in 'host', 'a') {
+    Get-Content "$outDir\m_$role.txt" | Where-Object { $_ -like 'RESULT*' }
+    Get-Content "$outDir\m_$role.err" | Where-Object { $_ -match 'ERROR|SCRIPT' } | Select-Object -First 10 | ForEach-Object { "[paths $role] $_" }
+}
+
 # Part 4: enemy voices and nerve over the network, a host and one joining player.
 $procs = @()
 foreach ($role in 'host', 'a') {
     $args = @('--headless', '--path', "`"$project`"", '--script', 'res://tests/run.gd', '--', 'net_mind_check', $role)
-    $procs += Start-Process -FilePath $godot -ArgumentList $args -RedirectStandardOutput "$outDir\m_$role.txt" -RedirectStandardError "$outDir\m_$role.err" -PassThru -NoNewWindow
+    $procs += Start-Process -FilePath $godot -ArgumentList $args -RedirectStandardOutput "$outDir\v_$role.txt" -RedirectStandardError "$outDir\v_$role.err" -PassThru -NoNewWindow
     Start-Sleep -Seconds 2
 }
 foreach ($p in $procs) {
     if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Output "A voices test copy timed out and was stopped." }
 }
 foreach ($role in 'host', 'a') {
-    Get-Content "$outDir\m_$role.txt" | Where-Object { $_ -like 'RESULT*' }
-    Get-Content "$outDir\m_$role.err" | Where-Object { $_ -match 'ERROR|SCRIPT' } | Select-Object -First 10 | ForEach-Object { "[voices $role] $_" }
+    Get-Content "$outDir\v_$role.txt" | Where-Object { $_ -like 'RESULT*' }
+    Get-Content "$outDir\v_$role.err" | Where-Object { $_ -match 'ERROR|SCRIPT' } | Select-Object -First 10 | ForEach-Object { "[voices $role] $_" }
 }
