@@ -14,6 +14,7 @@ const OWN := {
 	"outcast": {"neck": "skin", "torso": "shirt", "hands": "hands", "legs": "trousers"},
 	"vanguard": {"neck": "skin", "torso": "surcoat", "hands": "hands", "legs": "trousers"},
 	"mystic": {"neck": "skin", "torso": "robe", "hands": "hands", "legs": "robe"},
+	"martial": {"neck": "", "torso": "shirt", "hands": "", "legs": "trousers"},   # its neck and hands are the bare body's own
 }
 
 var _failures := 0
@@ -51,7 +52,8 @@ func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, han
 	var tag := "%s [%s %s %s %s]" % [look, chest, legs, hands, head]
 	_one(tag + " neck", [_shows(cm, own.neck), _shows(cm, "bare_neck")])
 	_one(tag + " torso", [_shows(cm, own.torso), _shows(cm, "bare_chest"), chest != ""])
-	_one(tag + " upper arms", [_shows(cm, own.torso), _shows(cm, "bare_upper_arms"), chest != ""])
+	if look != "martial":   # its short sleeves show the arm on purpose
+		_one(tag + " upper arms", [_shows(cm, own.torso), _shows(cm, "bare_upper_arms"), chest != ""])
 	_one(tag + " hands", [_shows(cm, own.hands), _shows(cm, "bare_hands"), hands != ""])
 	_one(tag + " legs", [_shows(cm, own.legs), _shows(cm, "bare_legs"), legs != ""])
 	_one(tag + " hips", [_shows(cm, own.legs), _shows(cm, "bare_hips"), legs != ""])

@@ -58,7 +58,7 @@ func _run() -> void:
 	loud.merge({"shape": 8, "hair": 9, "ears": 1}, true)
 	var code := Kit.encode(loud)
 	for female in [false, true]:
-		for look in ["outcast", "vanguard", "mystic"]:
+		for look in ["outcast", "vanguard", "mystic", "martial"]:
 			var cm: CharacterModel = CharacterModel.new()
 			cm.add_child((load("res://assets/characters/mannequin/UAL1_Standard.glb") as PackedScene).instantiate())
 			add_child(cm)
@@ -79,7 +79,10 @@ func _run() -> void:
 			cm.set_face("")
 			cm.set_outfit(true, female, look)
 			await get_tree().process_frame
-			_check(not _shown(cm, "kit_head"), tag + ": a character without a kit face keeps the old head")
+			if look == "martial" and not female:
+				_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair"), tag + ": a character without a kit face gets the Martial's own")
+			else:
+				_check(not _shown(cm, "kit_head"), tag + ": a character without a kit face keeps the old head")
 			cm.queue_free()
 	# Bandits
 	for kind: String in Bandits.KINDS:

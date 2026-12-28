@@ -111,6 +111,7 @@ const PARTS := {
 		["Long braids", {"hair": [8.8, 6.6, 1.4, -5.0, -9.0, -10.0], "vol": 1.1, "jag": 0.0, "braid": 1.0}, false],
 		["Linen coif", {"hair": [7.2, 6.8, 3.6, -9.0, -10.0, -10.0], "vol": 0.6, "cloth": Color("b8ad94"), "jag": 0.0}, false],
 		["Headscarf", {"hair": [7.4, 6.4, 1.0, -13.0, -17.0, -19.0], "vol": 1.2, "cloth": Color("6b4a45"), "flare": 0.9, "jag": 0.0}, false],
+		["Swept back", {"hair": [8.4, 7.9, 4.6, 0.6, -5.5, -8.6], "vol": 1.3, "jag": 0.6}, false],
 	],
 	"beard": [
 		["Clean", {}, false],
@@ -123,6 +124,7 @@ const PARTS := {
 		["Mutton chops", {"beard": [[null, -7.5, -4.4, -0.3], [null, -10.6, -11.6, -7.5]], "bdM": 1.7, "mous": 1.2, "mLen": 3.8, "mDrop": 0.8}, true],
 		["Goatee", {"beard": [[-10.2, -9.6, null, null], [-17.0, -14.0, null, null]], "bdM": 0.9, "taper": 0.35, "mous": 0.9, "mDrop": 0.9}, false],
 		["Chin curtain", {"beard": [[-11.4, -10.8, -8.0, -1.0], [-15.5, -15.0, -13.0, -7.0]], "bdM": 1.4}, false],
+		["Trimmed beard", {"beard": [[-10.3, -6.8, -5.0, -0.5], [-14.0, -13.0, -10.8, -6.6]], "mous": 1.2, "bdM": 1.0, "mLen": 3.4, "mDrop": 0.5}, false],
 	],
 	"marks": [
 		["None", {}, false],

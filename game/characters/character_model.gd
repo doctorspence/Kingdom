@@ -219,6 +219,7 @@ func _ready() -> void:
 	grip.name = "GripPose"
 	if grip.setup(_skeleton, self):
 		_skeleton.add_child(grip)
+		_grip_pose = grip
 	else:
 		grip.free()
 	_last_pos = global_position
@@ -956,7 +957,10 @@ const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 var _outfit := {}  # piece ("shirt", "cloak", "hair", ...) -> Array[MeshInstance3D]
 var _outfit_female := false
 var _outfit_look := "outcast"
+var _grip_pose: GripPose
 const FaceKit := preload("res://game/characters/faces/face_kit.gd")
+const HdFace := preload("res://game/characters/faces/hd_face.gd")
+const CapeSim := preload("res://game/characters/cape_sim.gd")
 ## The face-kit code (face_kit.gd), "" = the outfit's own painted head.
 var _face := ""
 var _face_worn := ""
@@ -1009,7 +1013,8 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 	for piece in _outfit:
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
-				n.queue_free()
+				var hung: Node = n.get_parent()
+				(hung if hung is CapeSim else n).queue_free()
 	_outfit.clear()
 	if not on or _skeleton == null:
 		_show_body()
@@ -1019,15 +1024,30 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 	_face_worn = _face
 	_fit_slender_head()
 	var parts: Dictionary = Outcast.parts(female, look)
-	if _face != "":
+	var hd := Outcast.has_hd_face(look, female)
+	if _grip_pose:
+		_grip_pose.thumb_path = Outcast.thumb_path(look, female)
+	if hd:
+		parts = HdFace.with_face(parts, _face)
+	elif _face != "":
 		parts = _with_face(parts)
 	for piece in parts:
 		var made: Array = []
 		for pair in parts[piece]:
+			if (pair[0] as Mesh).has_meta(&"cape"):
+				var cape := CapeSim.new()
+				_skeleton.add_child(cape)
+				var cloth := cape.hang(_skeleton, pair[0], "Outfit_" + piece)
+				cloth.material_overlay = _overlay if _overlay_kind != "" else null
+				made.append(cloth)
+				continue
 			var n := MeshInstance3D.new()
 			n.name = "Outfit_" + piece
 			n.mesh = pair[0]
-			if _face != "" and piece in SKIN_PIECES and not (piece == "hands" and look == "vanguard"):
+			var bare: bool = String(piece).begins_with("bare_") and piece != "bare_hips" if hd else _face != "" and piece in SKIN_PIECES and not (piece == "hands" and look == "vanguard")
+			if bare and hd:
+				n.material_override = HdFace.body_skin(piece, pair[0].surface_get_material(0), _face, look)
+			elif bare:
 				n.material_override = FaceKit.skin_material(pair[0].surface_get_material(0), _face)
 			n.skin = pair[1]
 			_skeleton.add_child(n)
@@ -1053,9 +1073,16 @@ func _refresh_outfit() -> void:
 			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
 			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
 			hidden = helm != (piece == "kit_helm")
+			if helm and piece == "kit_helm":
+				for n: MeshInstance3D in _outfit[piece]:
+					HdFace.make_helm(n.mesh)
+		var tuck: Material = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look)
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
+				if tuck or n.has_meta(&"tucked"):
+					n.material_override = tuck
+					n.set_meta(&"tucked", true)
 
 
 # --- Tints --------------------------------------------------------------------

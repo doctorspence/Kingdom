@@ -7,6 +7,7 @@ extends RefCounted
 const Kit := preload("res://game/characters/faces/face_kit.gd")
 
 const ALL := [
+	["Wandering fighter", 1, 1, {"hair": 13, "beard": 10}],
 	["Tax collector", 0, 0, {"nose": 1, "shape": 6, "brow": 7, "hair": 8, "mouth": 1}],
 	["Miller's wife", 1, 2, {"shape": 2, "hair": 11, "marks": 9, "nose": 9}],
 	["Old soldier", 2, 5, {"brow": 1, "shape": 3, "nose": 3, "beard": 1, "marks": 1, "mood": 7}],

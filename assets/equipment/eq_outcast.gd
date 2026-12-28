@@ -75,14 +75,21 @@ static func has_hero(female: bool) -> bool:
 ## Class base looks other than the Outcast (owner 2026-12-10): look -> [scene, piece map]. The broad
 ## body wears them; the slender body keeps the Outcast clothes until she has her own.
 const LOOKS := {"mystic": ["res://assets/characters/hero/hero_mystic.scn", "res://assets/characters/hero/hero_mystic.gd"],
-		"vanguard": ["res://assets/characters/hero/hero_vanguard.scn", "res://assets/characters/hero/hero_vanguard.gd"]}
+		"vanguard": ["res://assets/characters/hero/hero_vanguard.scn", "res://assets/characters/hero/hero_vanguard.gd"],
+		"martial": ["res://assets/characters/hero/martial/hero_martial.scn", "res://assets/characters/hero/hero_martial.gd"]}
 ## Which classes start in which look (anything else: the Outcast).
-const CLASS_LOOK := {&"class_lamplighter": "mystic", &"class_bulwark": "vanguard"}
+const CLASS_LOOK := {&"class_lamplighter": "mystic", &"class_bulwark": "vanguard", &"class_headsman": "martial"}
 
 
 ## The base look for a class id ("outcast" when it has none of its own).
 static func look_for(class_id: StringName) -> String:
 	return CLASS_LOOK.get(class_id, "outcast")
+
+
+## True for a look with the sculpted head (hd_face.gd) instead of the face kit's simple one.
+static func has_hd_face(look: String, female: bool) -> bool:
+	look = _worn_look(look, female)
+	return look != "outcast" and (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("HD_FACE", false)
 
 
 ## The look actually worn: a class look only when it is built and the body is the broad one.
@@ -126,6 +133,8 @@ static func _bare_hidden(section: String, worn: Dictionary, builder: GDScript) -
 		for n in worn[slot]:
 			if is_instance_valid(n) and section in n.get_meta("covers", []):
 				return true
+	if section in builder.get_script_constant_map().get("ALWAYS", []):
+		return false
 	for slot: String in builder.BARE.get(Bare.PIECES[section], []):
 		if worn.has(slot):
 			return false
@@ -153,12 +162,38 @@ static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "ou
 	return (by != "" and worn.has(by)) or (piece == "cloak" and not worn.is_empty())
 
 
+## Where the thumb goes round a handle (grip_pose.gd): a look with its own hands brings its own.
+static func thumb_path(look: String, female: bool) -> Array:
+	look = _worn_look(look, female)
+	if look == "outcast":
+		return GripPose.THUMB_PATH
+	return (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("THUMB", GripPose.THUMB_PATH)
+
+
+## The material for a piece lying under another one of the same look (hero_martial.gd TUCKED), null = its own.
+static func tucked(piece: String, female: bool, worn: Dictionary, look := "outcast") -> Material:
+	look = _worn_look(look, female)
+	if look == "outcast":
+		return null
+	var said: Dictionary = (load(LOOKS[look][1]) as GDScript).get_script_constant_map()
+	for over: String in said.get("TUCKED", {}).get(piece, []):
+		if worn.has(over) or (said.PIECES.has(over) and not is_hidden(over, female, worn, look)):
+			return load(said.TUCK)
+	return null
+
+
 ## piece name -> Array of [ArrayMesh, Skin], built once per body type.
 static func parts(female: bool, look := "outcast") -> Dictionary:
 	look = _worn_look(look, female)
 	if look != "outcast":
 		if not _cache.has(look):
-			_cache[look] = _with_bare(_scene_parts(LOOKS[look][0]))
+			var made := _scene_parts(LOOKS[look][0])
+			if not made.has("bare_chest"):   # a look can bring its own body
+				made = _with_bare(made)
+			var cape: String = (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("CAPE", "")
+			if cape != "":
+				made["cape"] = [[load(cape), null]]
+			_cache[look] = made
 		return _cache[look]
 	if _cache.has(female):
 		return _cache[female]

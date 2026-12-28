@@ -19,7 +19,7 @@ func _run() -> void:
 	await _frames(20)
 	menu._select(-1)
 	menu._name_edit.text = "Aeldric"
-	var preset: String = load("res://game/characters/faces/face_presets.gd").code(28)
+	var preset: String = load("res://game/characters/faces/face_presets.gd").code(29)
 	var looks := {
 		"outcast": [2, 0, {"nose": 2, "beard": 6, "brow": 2, "hair": 6, "hair_color": 3}],
 		"vanguard": [0, 0, {"chin": 1, "hair": 9, "marks": 3, "skin": 3, "hair_color": 0}],
@@ -52,6 +52,16 @@ func _run() -> void:
 	menu._shape_face(false)
 	await _frames(70)
 	await _shot(out + "/face_menu_whole.png")
+	# the Martial (sculpted head) with his own hair and beard, whole and close
+	menu._class_id = &"class_headsman"
+	menu._face = load("res://game/characters/faces/face_presets.gd").code(0)
+	menu._show_hero()
+	menu._refresh()
+	await _frames(60)
+	await _shot(out + "/face_menu_martial_whole.png")
+	menu._shape_face(true)
+	await _frames(70)
+	await _shot(out + "/face_menu_martial.png")
 	get_tree().quit()
 
 

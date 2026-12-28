@@ -1,0 +1,118 @@
+"""Paints the textures: colour, roughness, metal and fine relief for every texel, from its place on the character. -> tex/martial_<set>_*.png"""
+import numpy as np,pickle,sys,os
+from PIL import Image
+from scipy.ndimage import map_coordinates,gaussian_filter,uniform_filter,distance_transform_edt
+R=2048; rs=np.random.RandomState(11); LAT=[rs.rand(32,32,32).astype(np.float32) for _ in range(6)]
+def noise(p,f,k=0): return map_coordinates(LAT[k%6],((p*f+k*7.31)%32).T,order=1,mode='grid-wrap')*2-1
+def fbm(p,f,o=4,k=0): return sum(noise(p,f*2.03**i,k+i)*.55**i for i in range(o))/1.9
+def sst(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+def lerp(a,b,t): return a+(b-a)*np.asarray(t)[...,None]
+C=lambda *c: np.array(c,np.float32)
+def raster(fs,attrs):
+    """texel -> triangle attributes. attrs: name -> list of per-vertex arrays"""
+    out={k:np.zeros((R,R,a[0].shape[1]),np.float32) for k,a in attrs.items()}; pid=np.full((R,R),-1,np.int16)
+    for n,f in enumerate(fs):
+        uv=f['uv']*[R,-R]+[0,R]; T=f['t']; A={k:a[n] for k,a in attrs.items()}
+        for t in T:
+            a,b,c=uv[t]; x0=max(int(np.floor(min(a[0],b[0],c[0])))-1,0); x1=min(int(np.ceil(max(a[0],b[0],c[0])))+1,R-1); y0=max(int(np.floor(min(a[1],b[1],c[1])))-1,0); y1=min(int(np.ceil(max(a[1],b[1],c[1])))+1,R-1); d=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+            if abs(d)<1e-9 or x1<=x0 or y1<=y0: continue
+            X=np.arange(x0,x1+1)+.5; Y=(np.arange(y0,y1+1)+.5)[:,None]; w1=((X-a[0])*(c[1]-a[1])-(Y-a[1])*(c[0]-a[0]))/d; w2=((b[0]-a[0])*(Y-a[1])-(b[1]-a[1])*(X-a[0]))/d; w0=1-w1-w2; e=-.02; m=(w0>=e)&(w1>=e)&(w2>=e)
+            if not m.any(): continue
+            pid[y0:y1+1,x0:x1+1][m]=n
+            for k in A: out[k][y0:y1+1,x0:x1+1][m]=(w0[...,None]*A[k][t[0]]+w1[...,None]*A[k][t[1]]+w2[...,None]*A[k][t[2]])[m]
+    return out,pid
+def fill(img,mask,it=1):
+    """colours run on past the seams"""
+    i=distance_transform_edt(~mask,return_distances=False,return_indices=True); return img[i[0],i[1]]
+def kuwahara(im,r):
+    k=r+1; best=None
+    def box(a,dy,dx): return uniform_filter(np.roll(a,(dy,dx),(0,1)),(k,k))
+    L=im.mean(2); out=np.zeros_like(im); bv=np.full(L.shape,9e9,np.float32); h=r//2+r%2
+    for dy in(-h,h):
+        for dx in(-h,h):
+            m=uniform_filter(np.roll(L,(dy,dx),(0,1)),(k,k)); s=uniform_filter(np.roll(L*L,(dy,dx),(0,1)),(k,k))-m*m; q=s<bv; bv=np.where(q,s,bv)
+            for c in range(im.shape[2]): out[...,c]=np.where(q,uniform_filter(np.roll(im[...,c],(dy,dx),(0,1)),(k,k)),out[...,c])
+    return out
+def dash(u,period,duty): return ((u/period)%1.0)<duty
+def main(ST):
+    F=[f for f in pickle.load(open('final.pkl','rb')) if f['set']==ST and not f['mirror'] and f['mat']!='braies']; b0=np.load('body0.npz')
+    at=dict(p=[f['vr'] for f in F],s=[f['vs'] for f in F],g=[f['g'] for f in F],n=[f['n'] for f in F],w=[f['uv'] for f in F])
+    if ST=='skin': at['o']=[b0['vs'][f['src']] for f in F]
+    O,pid=raster(F,at); M=pid>=0; nm=np.load(f'bk_{ST}_n.npy').astype(np.float32)*2-1; ao=np.load(f'bk_{ST}_a.npy').astype(np.float32)[...,0]; ao=np.clip(gaussian_filter(ao,.8),0,1)
+    bad=nm[...,2]<.30; nm[bad]=np.stack([nm[bad][:,0]*.45,nm[bad][:,1]*.45,np.full(bad.sum(),.85,np.float32)],-1)
+    flat=np.abs(nm).sum(2)<.02; hole=M&(flat|bad)      # the bake missed: take the nearest good spot
+    if ST!='gear': nm=np.where(hole[...,None],fill(nm,M&~hole),nm); ao=np.where(hole,fill(ao,M&~hole),ao)
+    flat=np.abs(nm).sum(2)<.02; nm[flat]=[0,0,1]; nm/=np.maximum(np.linalg.norm(nm,axis=2,keepdims=True),1e-6)
+    def curv(s): x=gaussian_filter(nm[...,0],s); y=gaussian_filter(nm[...,1],s); return (np.gradient(x,axis=1)-np.gradient(y,axis=0))*s
+    c1=np.clip(curv(1.6)*3.2,-1,1); c2=np.clip(curv(5)*3.0,-1,1); col=np.zeros((R,R,3),np.float32); ro=np.full((R,R),.9,np.float32); me=np.zeros((R,R),np.float32); hh=np.zeros((R,R),np.float32); scale=np.full((R,R),.0008,np.float32); masks=None; mats=np.array([f['mat'] for f in F]); 
+    for n,f in enumerate(F):
+        m=pid==n
+        if not m.any(): continue
+        # metres per texel here
+        t=f['t']; a3=np.linalg.norm(np.cross(f['vs'][t[:,1]]-f['vs'][t[:,0]],f['vs'][t[:,2]]-f['vs'][t[:,0]]),axis=1).sum(); q=f['uv'][t]*R; a2=np.abs((q[:,1,0]-q[:,0,0])*(q[:,2,1]-q[:,0,1])-(q[:,1,1]-q[:,0,1])*(q[:,2,0]-q[:,0,0])).sum(); scale[m]=np.sqrt(a3/max(a2,1e-9))
+        p=O['p'][m]; s=O['s'][m]; g=O['g'][m]; k1=c1[m]; k2=c2[m]; A=ao[m]; mt=f['mat']; y=p[:,1]; N=len(p); part=n*3.7
+        L=fbm(p+part,9,4,1); Mm=fbm(p+part,34,4,2); S=fbm(p,140,3,3); grime=np.clip(.5+.9*fbm(p,5,3,4),0,1)
+        if mt in('shirt','linen'):
+            c=lerp(C(.640,.580,.455),C(.700,.645,.525),.5+.6*L); c=lerp(c,C(.560,.480,.350),.22*grime); low=sst(.92,.72,s[:,1])*(1 if mt=='shirt' else 0); c=lerp(c,C(.400,.325,.225),np.clip(low*(.40+.22*Mm),0,.60)); c*=(1+.07*S+.05*Mm)[:,None]; weave=np.sin(s[:,0]*5200+s[:,2]*5200)*np.sin(s[:,1]*5200); hh[m]=.00010*S+.00003*weave; r_=.93
+            if mt=='shirt': sweat=np.exp(-((s[:,1]-1.30)/.06)**2)*np.exp(-((np.abs(s[:,0])-.17)/.05)**2); c=lerp(c,C(.55,.47,.33),.35*sweat)
+            if mt=='linen': rl=np.abs(((g[:,1]/.013+.35*np.sin(g[:,0]*26+n))%1)-.5)*2; ln=np.exp(-(rl/.16)**2); pk=np.sin(g[:,0]*210+3*L)*.5+.5*np.sin(g[:,0]*97+g[:,1]*160+n); c*=(.90-.34*ln+.07*pk)[:,None]; hh[m]+=-.0011*ln+.00042*pk
+        elif mt in('cowl','cloak'):
+            base=C(.262,.288,.150) if mt=='cowl' else C(.238,.262,.138); c=lerp(base*.86,base*1.20,.5+.8*L); c=lerp(c,C(.355,.345,.205),np.clip(.30*grime+.22*Mm,0,.5)); u,v=O['w'][m].T; 
+            gu=f['uv']; e=(gu[:,1].min(),gu[:,1].max()); 
+            # garment coordinates: which way is down is found from height
+            hem=sst(.62,.47,s[:,1]) if mt=='cloak' else 0; c=lerp(c,C(.215,.170,.110),np.clip(hem*(.75+.8*Mm),0,.85)); fz=fbm(p,420,2,5); c*=(1+.08*S+.06*fz)[:,None]; hh[m]=.00016*S+.00010*fz; r_=.96
+        elif mt=='trousers':
+            c=lerp(C(.205,.158,.118),C(.285,.225,.165),.5+.8*L); kn=np.exp(-((y-.53)/.06)**2)*(p[:,2]>0); c=lerp(c,C(.370,.300,.220),.45*kn*(.7+.6*Mm)); c=lerp(c,C(.300,.245,.170),.35*sst(.52,.40,y)); c*=(1+.10*S)[:,None]; hh[m]=.00018*S; r_=.95
+        elif mt=='red':
+            c=lerp(C(.400,.098,.070),C(.545,.165,.105),.5+.8*L); c=lerp(c,C(.500,.245,.165),.35*grime); c=lerp(c,C(.300,.110,.075),sst(.74,.63,s[:,1])*.6); c*=(1+.09*S)[:,None]; hh[m]=.00012*S; r_=.93
+        elif mt=='wrap':
+            c=lerp(C(.500,.425,.300),C(.610,.535,.395),.5+.8*L); c=lerp(c,C(.360,.285,.190),np.clip(sst(.30,.16,y)*(.6+.7*Mm),0,.8)); ph=(g[:,1]/.050)%1.0; edge=np.exp(-(np.minimum(ph,1-ph)/.055)**2); c*=(1-.42*edge)[:,None]; w=np.sin(g[:,0]*3900)*np.sin(g[:,1]*3900); c*=(1+.10*S+.035*w)[:,None]; hh[m]=.00016*S+.00008*w-.00055*edge; r_=.96
+        elif mt in('leather','leather2','leather3','boot','sole'):
+            base={'leather':C(.250,.142,.078),'leather2':C(.355,.205,.112),'leather3':C(.430,.265,.150),'boot':C(.300,.180,.105),'sole':C(.165,.115,.080)}[mt]; c=lerp(base*.80,base*1.22,.5+.75*L); crack=np.abs(fbm(p,75,3,2)); cr=np.exp(-(crack/.045)**2); c*=(1-.16*cr)[:,None]; c=lerp(c,base*1.55+.03,np.clip(k1*.55,0,.5)); hh[m]=.00013*S-.00010*cr+.00008*Mm; r_=.62+.16*Mm+.10*S
+            if f.get('top') is not None:
+                a_,b_=f['top']; v=g[:,1]; de=np.minimum(v-a_,b_-v); wd=b_-a_; on=(v>a_)&(v<b_); c=lerp(c,base*1.62+.035,np.where(on,np.exp(-(np.clip(de,0,1)/.0016)**2),.55)*(.55+.45*Mm))
+                if wd>.0125: st=on&(np.abs(de-.0036)<.00062)&dash(g[:,0],.0056,.62); gr=on&(np.abs(de-.0036)<.0011); c[gr]*=.72; c[st]=C(.520,.420,.270); hh[m]+=np.where(st,.0004,np.where(gr,-.0004,0))
+                if wd>.030: mid=on&(np.abs(v-(a_+b_)/2)<.0006); c[mid]*=.80
+            if mt=='boot':
+                z=p[:,2]; ax=np.abs(p[:,0]); mud=sst(.055,.012,y)*(.65+.8*Mm); c=lerp(c,C(.270,.215,.150),np.clip(mud,0,.8)); toe=sst(.135,.175,z); c=lerp(c,C(.430,.300,.190),.45*toe*np.clip(.6+Mm,0,1)); 
+                def seam(d,al): 
+                    q=np.abs(d)<.0011; c[q]*=.55; hh_[q]-=.0006
+                    for o_ in(-.0034,.0034): w=(np.abs(d-o_)<.00065)&dash(al,.0058,.6); c[w]=C(.500,.400,.255); hh_[w]+=.0004
+                hh_=np.zeros(N,np.float32); seam(z-(.052+.35*(y-.05)),y); seam(np.where(z<-.03,p[:,0]*np.sign(p[:,0])-.0895,9),y); hh[m]+=hh_; r_=r_+.12*np.clip(mud,0,1)
+        elif mt=='iron': c=lerp(C(.300,.298,.300),C(.445,.440,.435),.5+.8*Mm); ru=sst(.18,.55,fbm(p,46,3,4)); c=lerp(c,C(.340,.190,.105),.65*ru); c=lerp(c,C(.62,.61,.60),np.clip(k1,0,1)*.5); me[m]=.75*(1-ru); r_=.48+.3*ru+.1*S
+        elif mt=='bronze': c=lerp(C(.455,.305,.130),C(.690,.500,.235),.5+.8*Mm); ve=sst(.25,.6,fbm(p,60,3,5)); c=lerp(c,C(.270,.330,.230),.5*ve); me[m]=.80*(1-.6*ve); r_=.42+.25*ve
+        elif mt=='wood': gr=fbm(p*[9,1,9],26,4,1); c=lerp(C(.215,.128,.070),C(.375,.235,.130),.5+.9*gr); hh[m]=.00012*gr; r_=.70
+        elif mt=='rope': tw=np.sin(g[:,0]*1100+g[:,1]*620); c=lerp(C(.400,.300,.180),C(.625,.505,.325),.5+.38*tw+.3*S); hh[m]=.0007*tw; r_=.95
+        elif mt=='skin':
+            o=O['o'][m]; x,yy,z=o.T; ax=np.abs(x); base=C(.625,.450,.320); c=np.repeat(base[None],N,0)*(1+.05*L+.045*Mm+.03*S)[:,None]; G=lambda cx,cy,cz,sx,sy,sz:np.exp(-((ax-cx)/sx)**2-((yy-cy)/sy)**2-((z-cz)/sz)**2); red=C(.640,.345,.250)
+            hd=yy>1.50; c=lerp(c,red,np.clip(.60*G(.045,1.660,.08,.024,.020,.04)+.62*G(0,1.655,.118,.018,.013,.03)+.22*G(.030,1.700,.09,.03,.02,.04)+.45*sst(.074,.086,ax)*(yy>1.63)*hd+.25*G(0,1.588,.1,.022,.012,.03),0,.7)); c=lerp(c,C(.660,.500,.350),.35*G(0,1.745,.08,.05,.03,.06)); c=lerp(c,C(.430,.285,.225),np.clip(.60*G(.034,1.6905,.09,.017,.0095,.03)+.30*G(.033,1.672,.092,.015,.0055,.03),0,.75))
+            from headshape import yline; dl=yy-yline(x); wl=1-np.clip(ax/.0275,0,1)**2; up=(dl>0)&(dl<.0078*wl**.6)&(z>.088); lo=(dl<=0)&(dl>-.0098*wl**.6)&(z>.088); lip=gaussian_filter(np.where(False,0,0.),1) if False else (up*.62+lo*.55); c=lerp(c,C(.520,.262,.205),lip*(ax<.0278)); c*=(1-.55*np.exp(-(dl/.0011)**2)*(ax<.0285)*(z>.085))[:,None]
+            de=np.linalg.norm(np.c_[ax,yy,z]-[.0339,1.690,.0804],axis=1)-.01235; near=np.exp(-(np.clip(np.abs(de),0,1)/.0016)**2)*(z>.078); c=lerp(c,C(.115,.070,.055),near*.80*sst(1.684,1.692,yy)); c=lerp(c,C(.42,.20,.17),near*.55*sst(1.692,1.684,yy)); fsv=np.isin(b0['fs'],[7,8])
+            # hands: redder knuckles, pale nails, dirt in the creases
+            hx=np.abs(p[:,0]); hand=hx>.735; c=lerp(c,red,np.where(hand,.22+.25*np.clip(k2,0,1)+.2*Mm,0)*.8); c=lerp(c,red,.35*np.exp(-((hx-.466)/.035)**2)*(p[:,1]>1.3)); c=lerp(c,C(.300,.205,.150),np.where(hand,np.clip(-k1*.9,0,.55),np.clip(-k1*.35,0,.3)))
+            inner=(o[:,2]<.100)&(np.abs(dl)<.03)&(ax<.040)&(z>.012)&hd&inside(o,b0); c[inner]=C(.300,.110,.095); vein=np.exp(-(np.abs(fbm(p*[.5,1.6,1.6],24,2,3))/.05)**2)*((hx>.50)&(p[:,1]>1.3)); c=lerp(c,C(.520,.430,.350),.16*vein); hh[m]=.00006*S-.00004*np.abs(fbm(p,700,2,5))+.00025*vein*(hx<.75); r_=.58+.10*Mm-.14*lip-.10*G(0,1.655,.118,.02,.02,.03)-.06*G(0,1.74,.08,.05,.03,.06)
+        col[m]=c; ro[m]=r_
+    # relief of the fine pattern into the normal map
+    gx=np.gradient(hh,axis=1)/scale; gy=np.gradient(hh,axis=0)/scale; er=~M; er=gaussian_filter(er.astype(np.float32),1)>.02; gx[er]=0; gy[er]=0; diff=np.zeros((R,R),bool); diff[:,1:]|=pid[:,1:]!=pid[:,:-1]; diff[1:]|=pid[1:]!=pid[:-1]; diff=gaussian_filter(diff.astype(np.float32),.8)>.05; gx[diff]=0; gy[diff]=0
+    n2=np.stack([nm[...,0]-np.clip(gx,-1,1)*1.1,nm[...,1]+np.clip(gy,-1,1)*1.1,nm[...,2]],-1); n2/=np.linalg.norm(n2,axis=2,keepdims=True)
+    # painter's light: dark in the folds, light on the ridges, soft shadow under things
+    k=1+.34*np.clip(c1,-.8,.8)+.26*np.clip(c2,-.8,.8); k_={'skin':.50,'cloth':.52,'gear':.72}[ST]; shade=(1-k_)+k_*np.clip(ao,0,1)**(.85 if ST!='cloth' else .75); warm=np.stack([shade**.86,shade**1.0,shade**1.06],-1); amp={'skin':.35,'cloth':.50,'gear':.75}[ST]; col=col*(1+(k-1)*amp)[...,None]*warm; col=np.clip(fill(col,M),0,1); 
+    pt=kuwahara(col.astype(np.float32),{'skin':3,'cloth':5,'gear':3}[ST]); col=np.clip(pt*.72+col*.28,0,1); blur=np.stack([gaussian_filter(col[...,i],2.2) for i in range(3)],-1); col=np.clip(col+.35*(col-blur),0,1)
+    n2=fill(n2,M); ro=fill(np.clip(ro-.05*np.clip(c1,0,1),.25,1),M); me=fill(me,M); aof=fill(np.clip(ao,0,1),M); os.makedirs('tex',exist_ok=True)
+    sv=lambda a,n:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'tex/martial_{ST}_{n}.png'); sv(col,'albedo'); sv(n2*.5+.5,'normal'); sv(np.dstack([.35+.65*aof,ro,me]),'orm')
+    if ST=='skin':
+        o=O['o']; x,yy,z=np.moveaxis(o,2,0); ax=np.abs(x); H=2048-1024; G=lambda cx,cy,cz,sx,sy,sz,s=0:np.exp(-(((x if s else ax)-cx)/sx)**2-((yy-cy)/sy)**2-((z-cz)/sz)**2); q=o.reshape(-1,3); nz=(.5+.5*fbm(q,260,3,2)).reshape(R,R); nb=(.5+.6*fbm(q,30,3,1)).reshape(R,R); th=np.degrees(np.arctan2(ax,z+.004)); head=(yy>1.545)&M
+        rud=np.clip(G(.045,1.662,.08,.028,.022,.05)+.8*G(0,1.655,.118,.02,.014,.03)+.6*G(0,1.59,.1,.03,.014,.04)+.35*G(0,1.735,.09,.05,.02,.05),0,1); nr=np.clip(G(0,1.655,.118,.018,.016,.03)*1.3,0,1)
+        from headshape import yline; dl=yy-yline(x); lipz=(ax<.029)&(np.abs(dl)<.0085*(1-np.clip(ax/.029,0,1)**2)**.5+.0005); up=np.interp(th,[0,25,50,75,95],[1.6395,1.632,1.640,1.668,1.700]); stub=np.clip((up-yy)/.008,0,1)*np.clip((yy-1.545)/.02,0,1)*sst(-.012,.008,z)*(~lipz)*(z>-.01); stub=stub*(.55+.45*(nz>.5))
+        d=lambda y0,a: np.exp(-((yy-y0-.0022*np.cos(ax*95))/.0014)**2)*sst(.050,.030,ax)*(z>.05)*a; t=np.clip((1.650-yy)/.034,0,1); nl=np.exp(-((ax-.0205-.0125*t)/.0014)**2)*sst(1.612,1.620,yy)*sst(1.655,1.648,yy)*(z>.07); cf=sum(np.exp(-((yy-1.6905-(i-1)*(.003+.22*np.clip(ax-.05,0,1)))/.0008)**2) for i in range(3))*sst(.048,.0505,ax)*sst(.064,.056,ax)*(z>.045); wr=np.clip(d(1.7285,1)+d(1.7385,1)+d(1.7485,.8)+nl+cf,0,1)
+        def seg(a,b_,w): a=np.array(a);b_=np.array(b_); ab=b_-a; pp=np.stack([x,yy],-1)-a; tt=np.clip((pp@ab)/(ab@ab),0,1); return np.exp(-((np.linalg.norm(pp-tt[...,None]*ab,axis=2)+.0006*(nz-.5))/w)**2)*(z>.03)
+        s1=np.clip(seg((-.0370,1.7340),(-.0325,1.7045),.0017)+seg((-.0300,1.6765),(-.0255,1.6460),.0017),0,1); s2=np.clip(seg((.0225,1.6330),(.0420,1.6590),.0016)+seg((.0245,1.6440),(.0330,1.6350),.0008)+seg((.0315,1.6530),(.0400,1.6440),.0008),0,1)
+        fr=sum(np.exp(-(((np.abs(x)-a)**2+(yy-b_)**2)/.0011**2)) for a,b_ in zip(np.random.RandomState(3).uniform(.006,.055,60),np.random.RandomState(4).normal(1.664,.011,60)))*(z>.04)+sst(.62,.75,nz)*G(.03,1.665,.1,.03,.016,.05)*.5; so=np.clip(sst(.45,.8,nb)*1.0+.2*nz,0,1)
+        half=lambda a:np.asarray(Image.fromarray((np.clip(fill(a.astype(np.float32),M),0,1)*255).astype(np.uint8)[1024:]).resize((1024,512),Image.LANCZOS))
+        Image.fromarray(np.dstack([half(rud),half(nr),half(stub),half(wr)]),'RGBA').save('tex/martial_face_marks_a.png'); Image.fromarray(np.dstack([half(s1),half(s2),half(np.clip(fr,0,1)),half(so)]),'RGBA').save('tex/martial_face_marks_b.png')
+    print(ST,'ok',col[M].mean(0).round(3))
+def inside(o,b0):
+    from scipy.spatial import cKDTree
+    u=np.unique(b0['li'][np.isin(b0['fs'][np.repeat(np.arange(len(b0['lt'])),b0['lt'])],[7,8])]); allk=cKDTree(b0['vs']); i=allk.query(o)[1]; f=np.zeros(len(b0['vs']),bool); f[u]=1; ed=np.unique(b0['li'][~np.isin(b0['fs'][np.repeat(np.arange(len(b0['lt'])),b0['lt'])],[7,8])]); f[ed]=0; return f[i]
+if __name__=='__main__':
+    for s in sys.argv[1:]: main(s)

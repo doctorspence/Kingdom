@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_skin_albedo.png" id="1_yrcti"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_skin_orm.png" id="2_om7bc"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_skin_normal.png" id="3_57cdp"]
+
+[resource]
+resource_name = "martial_skin"
+albedo_texture = ExtResource("1_yrcti")
+metallic_specular = 0.32
+roughness_texture = ExtResource("2_om7bc")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_57cdp")
+ao_enabled = true
+ao_light_affect = 0.15
+ao_texture = ExtResource("2_om7bc")
+texture_filter = 5
