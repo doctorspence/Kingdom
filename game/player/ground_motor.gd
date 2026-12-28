@@ -14,6 +14,23 @@ static func steer(current: Vector3, goal: Vector3, tuning: PlayerTuning, dt: flo
 	return (heading * drive + lateral).limit_length(maxf(current.length(), goal.length()))
 
 
+## Leaning on a tree or a wall you are not square to: go along it instead of
+## stopping dead (steer brakes sideways speed, so the slide round a trunk died away).
+static func glide(goal: Vector3, wall: Vector3) -> Vector3:
+	wall.y = 0.0
+	if goal.is_zero_approx() or wall.length() < 0.1:
+		return goal
+	wall = wall.normalized()
+	var into := goal.dot(wall)
+	if into >= 0.0:
+		return goal
+	var along := goal - wall * into
+	var share := along.length() / goal.length()
+	if share < 0.1:
+		return goal  # square on: it stops you
+	return along.normalized() * goal.length() * minf(1.0, share * 1.6)
+
+
 static func strength(amount: float, walking: bool, t: PlayerTuning) -> float:
 	if amount >= 0.999:
 		return 1.0

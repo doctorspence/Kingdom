@@ -113,6 +113,7 @@ var _last_block_at := -99.0
 var _sprint_locked := false
 const GroundMotor := preload("res://game/player/ground_motor.gd")
 var _jump_left := 0.0
+var _leaning_on := Vector3.ZERO  # the wall or trunk touched last tick (GroundMotor.glide)
 var _off_floor_time := 0.0
 var _fall_peak_y := 0.0
 var _jumped := false
@@ -2058,6 +2059,8 @@ func _state_move(delta: float) -> void:
 			target_velocity = dir.normalized() * speed
 			model.turn_smooth(dir, tuning.turn_sharpness, 180.0, delta)
 
+	if tuning.responsive_motion and is_on_floor():
+		target_velocity = GroundMotor.glide(target_velocity, _leaning_on)
 	# In stance, changing direction slows through a stop instead of swinging round.
 	horizontal = _steer(horizontal, target_velocity, target_velocity.length() if stance else speed,
 			amount > 0.0 and not is_sprinting and not stance, delta)
@@ -2068,10 +2071,14 @@ func _state_move(delta: float) -> void:
 	var before := global_position
 	var grounded := is_on_floor()
 	move_and_slide()
+	_leaning_on = get_wall_normal() if is_on_wall() else Vector3.ZERO
 	if grounded and tuning.responsive_motion and is_on_wall() and is_on_floor():
 		var travel := global_position - before
 		var remaining := maxf(0.0, horizontal.length() * delta - travel.dot(horizontal.normalized()))
+		var height := global_position.y
 		GroundMotor.step_up(self, horizontal.normalized() * remaining, tuning.step_height, horizontal)
+		if global_position.y > height + 0.001:
+			_leaning_on = Vector3.ZERO  # up the step, not along it
 
 	if is_sprinting and horizontal.length() > 1.0:
 		_spend_stamina(tuning.sprint_stamina_per_second * delta)
