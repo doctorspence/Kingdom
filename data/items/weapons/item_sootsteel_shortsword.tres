@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_sootsteel_shortsword.png" id="1_1obgk"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_uct25"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_sootsteel_shortsword.tres" id="2_1obgk"]
+
+[resource]
+script = ExtResource("1_uct25")
+id = &"item_sootsteel_shortsword"
+display_name = "Blackened Seax"
+flavor = "Long enough for a fight. Short enough to avoid one."
+slot = 10
+grid_size = Vector2i(1, 3)
+weight = 2.4
+value = 190
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_1obgk")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_rogue"
+weapon = ExtResource("2_1obgk")

@@ -410,7 +410,7 @@ func _guard_style() -> StringName:
 		return &"bow"
 	if id.ends_with("staff") or id.ends_with("spear"):
 		return &"staff"
-	if id.ends_with("dagger"):
+	if id.ends_with("dagger") or id.ends_with("knife"):
 		return &"dagger"
 	return &"two_hand" if weapon.two_handed else &"one_hand"
 

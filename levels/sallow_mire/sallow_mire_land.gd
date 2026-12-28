@@ -17,7 +17,7 @@ var noise: FastNoiseLite
 ## The causeway and the side paths (raised a little above the pools).
 static var ROADS := [
 	{  # The Old Causeway: from the stair foot north through the mire to the sunken chapel.
-		"points": PackedVector2Array([Vector2(0, 199), Vector2(0, 176), Vector2(0, 150), Vector2(1, 122), Vector2(3, 104), Vector2(-8, 90), Vector2(-36, 56),
+		"points": PackedVector2Array([Vector2(-2, 199), Vector2(-2, 176), Vector2(-2, 144), Vector2(0, 122), Vector2(3, 104), Vector2(-8, 90), Vector2(-36, 56),
 			Vector2(-58, 22), Vector2(-52, -22), Vector2(-34, -70), Vector2(-24, -100)]),
 		"width": 4.0, "shoulder": 2.5, "ditch": 0.0, "smooth": 5,
 	},
@@ -27,9 +27,9 @@ static var ROADS := [
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
 	{  # The east track: off the cutters' track, past the raiders' war camp and up through a cut in the
-		# rim, straight onto Blackthorn Vale's west track (zone 4 joins the Mire at x 144, z 7).
-		"points": PackedVector2Array([Vector2(112, 14), Vector2(128, 10), Vector2(144, 7), Vector2(164, 7), Vector2(180, 7),
-			Vector2(199, 7)]),
+		# rim, straight onto Blackthorn Vale's west track (zone 4 joins the Mire at x 132, z 6).
+		"points": PackedVector2Array([Vector2(112, 14), Vector2(122, 8.5), Vector2(132, 6), Vector2(152, 6), Vector2(176, 6),
+			Vector2(199, 6)]),
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
 	{  # To the drowned hamlet.
@@ -59,7 +59,7 @@ static var CLEARINGS := PackedVector3Array([
 static var KEEP_CLEAR := PackedVector3Array([
 	Vector3(0, 124, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
 	Vector3(8, 96, 4),
-	Vector3(115.5, 9.4, 3), Vector3(128, 6.4, 3), Vector3(134, 8, 7), Vector3(142, 7, 9),  # the lanterns and stones on the way to Blackthorn Vale
+	Vector3(115.5, 9.4, 3), Vector3(124, 8, 7), Vector3(130, 7, 9),  # the lanterns and stones on the way to Blackthorn Vale
 	# The Postern Stair's ramp, kept clear of trees all the way up.
 	Vector3(0, 122, 6), Vector3(0, 140, 6), Vector3(0, 158, 6), Vector3(0, 176, 6), Vector3(0, 194, 6), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
 ])
@@ -134,7 +134,7 @@ func natural(x: float, z: float) -> float:
 	if x > 140.0:
 		rim *= lerpf(0.4, 1.0, smoothstep(5.0, 14.0, absf(z - 2.0)))
 	h += 10.0 * smoothstep(0.0, 26.0, rim) + noise.get_noise_2d(x * 0.8, z * 0.8) * 4.0 * smoothstep(0.0, 20.0, rim)
-	# The south edge is open: the castle's back slope comes down onto the causeway here and the
+	# The south edge is open: the causeway starts right behind the castle's back wall and the
 	# edge's ground is blended to it (Highcrown's NORTH_EDGE_Y), so the mire starts at once.
 	return h
 

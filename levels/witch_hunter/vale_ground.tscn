@@ -3,7 +3,7 @@
 [ext_resource type="Terrain3DMaterial" path="res://levels/witch_hunter/terrain_material.tres" id="1_dfdhd"]
 [ext_resource type="Terrain3DAssets" path="res://levels/witch_hunter/terrain_assets.tres" id="2_vlshx"]
 
-[node name="ValeGround" type="Terrain3D" unique_id=1653972184]
+[node name="ValeGround" type="Terrain3D" unique_id=1364849421]
 data_directory = "res://levels/witch_hunter/terrain3d_realm"
 material = ExtResource("1_dfdhd")
 assets = ExtResource("2_vlshx")

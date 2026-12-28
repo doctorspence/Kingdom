@@ -113,6 +113,8 @@ func describe() -> PackedStringArray:
 	lines.append("%s  ·  %s  ·  item level %d" % [RARITY_NAMES[rarity], ItemData.slot_name(base.slot), ilvl])
 	if base.required_level > 1 or base.tier != &"":
 		lines.append("%s%s" % [String(base.tier).capitalize() + ("  ·  " if base.tier != &"" else ""), "Level %d" % base.required_level])
+	if base.made_for_text() != "":
+		lines.append(base.made_for_text())
 	if base.weapon:
 		var w := base.weapon
 		lines.append("Damage %d   Poise %d%s" % [roundi(w.damage * scale()), roundi(w.poise_damage),

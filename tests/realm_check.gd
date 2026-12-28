@@ -121,7 +121,7 @@ func _run() -> void:
 	# Out of the North Postern: the Mire loads; down the Postern Stair into it.
 	var ht := hc.get_node(^"Terrain") as ZoneTerrain
 	_clear_enemies()
-	var start := hc.to_global(Vector3(36, 0, -118))
+	var start := hc.to_global(Vector3(36, 0, -108))
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
 	waited = await _until_loaded(realm, "sallow_mire", 60.0)
@@ -135,7 +135,7 @@ func _run() -> void:
 	var worst_mx := 0.0
 	var xm := -150.0
 	while xm <= 90.0:   # Highcrown's metres; east of 95 the gorge stretch stays walled
-		var w := hc.to_global(Vector3(xm, 0, -133.9))
+		var w := hc.to_global(Vector3(xm, 0, -117.9))
 		var a2 := ht.ground_y(w)
 		var b2 := mt.ground_y(w + Vector3(0, 0, -0.2))
 		if absf(a2 - b2) > worst_m:
@@ -143,7 +143,7 @@ func _run() -> void:
 			worst_mx = xm
 		xm += 5.0
 	_ok(worst_m < 0.5, "Highcrown's north side meets the Mire's cliff top without a step (worst %.2f m at x %.0f)" % [worst_m, worst_mx])
-	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 15, -120)), hc.to_global(Vector3(130, 15, -150)), 1)
+	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 26, -108)), hc.to_global(Vector3(130, 26, -128)), 1)
 	gq.exclude = [p.get_rid()]
 	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
 	_clear_enemies()
@@ -190,8 +190,8 @@ func _run() -> void:
 	var ground_off := 0.0
 	var zv := -90.0
 	while zv <= 130.0:   # the Mire's metres; farther north the Vale's ridge stands over it as cliffs
-		var a3 := mt.ground_y(mire.to_global(Vector3(143.9, 0, zv)))
-		var b3 := vt.ground_y(mire.to_global(Vector3(144.1, 0, zv)))
+		var a3 := mt.ground_y(mire.to_global(Vector3(131.9, 0, zv)))
+		var b3 := vt.ground_y(mire.to_global(Vector3(132.1, 0, zv)))
 		if absf(a3 - b3) > worst_v:
 			worst_v = absf(a3 - b3)
 			worst_vz = zv
@@ -201,19 +201,19 @@ func _run() -> void:
 		ground_off = maxf(ground_off, absf(_terrain_hit(space, w3) - vt.ground_y(w3)))
 	_ok(worst_v < 0.6, "the Mire's ground meets the Vale's without a step (worst %.2f m at z %.0f)" % [worst_v, worst_vz])
 	_ok(ground_off < 0.3, "the Vale's ground stands where the game thinks it does (%.2f m off)" % ground_off)
-	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(135, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(155, 0, 80)) + Vector3.UP * 45.0, 1)
+	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(123, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(143, 0, 80)) + Vector3.UP * 45.0, 1)
 	_ok(not space.intersect_ray(wq).is_empty(), "south of the track the border stays walled")
 	(vale.get_node(^"SpawnDirector") as SpawnDirector).populate(true)  # (cleared above, on the way down into the Mire)
 	var vale_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return vale.is_ancestor_of(e))
 	_ok(vale_enemies.size() > 55, "the Vale's enemies are there (%d)" % vale_enemies.size())
 	_clear_enemies()
-	var from := mire.to_global(Vector3(118, 0, 9))
+	var from := mire.to_global(Vector3(113, 0, 13))
 	p.global_position = Vector3(from.x, mt.ground_y(from) + 0.3, from.z)
 	p.velocity = Vector3.ZERO
 	var night_out := DayNight.away
 	var zones_v := []
 	fell = false
-	var goals := [mire.to_global(Vector3(128, 0, 6.4)), mire.to_global(Vector3(144, 0, 7)), vale.to_global(Vector3(-150, 0, 58))]
+	var goals := [mire.to_global(Vector3(122, 0, 9)), mire.to_global(Vector3(132, 0, 6)), vale.to_global(Vector3(-150, 0, 58))]
 	Input.action_press("move_forward")
 	for i in 1800:  # up to 30 s
 		await get_tree().physics_frame

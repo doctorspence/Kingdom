@@ -34,13 +34,13 @@ const JOINED_OUT := [
 ## Skyline stand-ins: [zone it stands in, node, zone it stands for] (shown while that zone isn't loaded).
 const STAND_INS := [["tithelands", "Highcrown", "highcrown"]]
 ## Stretches of a shared edge that stay walled: "earlier zone|later zone" -> x ranges in the
-## earlier zone's metres. Highcrown's river gorge (x 95 and east) meets the Mire low: open, you
-## could walk round the castle into the Mire and up the Postern Stair to the North Postern
+## earlier zone's metres. Highcrown's river gorge (x 95 and east) and its North Ravine (x -88 and west)
+## end in steep banks under the Mire: open, you could walk round the castle to the North Postern
 ## without facing Aubrecht. The ground still meets there (no gap); only the walking is stopped.
 ## The Mire opens onto Blackthorn Vale (z along its east edge) round the east track; north of that the valley's
 ## ridge stands over the swamp as cliffs. The Vale's corner behind Highcrown is cliff and gorge: all closed.
 const KEEP_CLOSED := {
-	"highcrown|sallow_mire": [Vector2(95.0, 1000.0)],
+	"highcrown|sallow_mire": [Vector2(-1000.0, -88.0), Vector2(95.0, 1000.0)],
 	"sallow_mire|witch_hunter": [Vector2(-1000.0, -92.0), Vector2(26.0, 1000.0)],
 	"highcrown|witch_hunter": [Vector2(-1000.0, 1000.0)],
 }

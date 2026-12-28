@@ -110,15 +110,15 @@ const ZONES := {
 }
 ## Where each zone sits in the one world (realm metres: x east, y up, z south), so the zones
 ## join up: the Tithelands' village road runs straight on into Highcrown's war camp, and
-## Highcrown's North Postern leads down the castle's back slope straight into
-## the Mire's edge: the Mire sits at y 23, the foot of a short bank under the Postern.
+## Highcrown's North Postern opens straight onto
+## the Mire's edge: the Mire sits at y 37, level with the ground under the castle's back wall.
 ## The zones touch: bare land is trimmed off their sides (ZoneTerrain.trim_*), so change an origin and a trim together.
 ## A point in a zone is at ZONE_ORIGINS[zone] + its local position.
 const ZONE_ORIGINS := {
 	"tithelands": Vector3(0, 0, 0),
 	"highcrown": Vector3(0, 15, -376),
-	"sallow_mire": Vector3(36, 23, -650),
-	"witch_hunter": Vector3(360, 21, -690),  # its ground is made for this spot: tools/build_vale.gd
+	"sallow_mire": Vector3(38, 37, -634),
+	"witch_hunter": Vector3(350, 35, -675),  # its ground is made for this spot: tools/build_vale.gd
 }
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.

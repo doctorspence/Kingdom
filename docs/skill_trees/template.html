@@ -1,39 +1,47 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kingdom skill tree tester</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0907;color:#d9cfb8;font:15px/1.45 "Palatino Linotype",Palatino,Georgia,serif;padding:14px}
-.frame{max-width:1060px;margin:auto;border:1px solid #b98a45;background:#100e0b;padding:14px}
-button{font:inherit;color:#e8dcc0;background:#221d15;border:1px solid #5a4930;border-radius:3px;padding:7px 13px;cursor:pointer}
-button:hover:not(:disabled),button:focus-visible{border-color:#e0b264;outline:none}button:disabled{opacity:.4;cursor:default}
-button.on{background:#4b3a1c;border-color:#e0b264;color:#f5deA5}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.sp{flex:1}
-.pts{display:flex;align-items:center;gap:9px;color:#f0d080;font-size:17px}.pts b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid #d4a85a;background:#000;color:#fff}
-.main{display:flex;flex-wrap:wrap;gap:14px}.tree{position:relative;flex:1 1 560px;min-width:320px;background:#11161a;border:1px solid #2d3338}
+*{box-sizing:border-box}body{margin:0;background:#080706;color:#d9cfb8;font:15px/1.4 "Palatino Linotype",Palatino,Georgia,serif}
+button{font:inherit;color:#e8dcc0;background:#1a1713;border:1px solid #5a4930;border-radius:3px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled),button:focus-visible{border-color:#e0b264;outline:none}button:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;justify-content:center;background:#050505;border-bottom:2px solid #000}
+.tabs button{flex:0 1 230px;border:2px solid;border-color:#777770 #1f1f1d #1f1f1d #777770;border-radius:0;background:linear-gradient(#3b3b38,#2a2a28);color:#b5ab96;font-size:19px;padding:10px 6px}
+.tabs button.on{background:linear-gradient(#6b6b66,#4c4c48);color:#f7efdc;box-shadow:inset 0 -3px #f0d080}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:9px 12px;background:#0d0b09}.meta{color:#c79a4e;font-size:14px}#lv{color:#f0d080;font-size:18px;margin-right:6px}
+.stage{position:relative;overflow:hidden;background:#1a130c url(/*HALL*/) left top/auto 100% no-repeat}
+.stage.wide{max-width:1920px;margin:auto;aspect-ratio:1920/1009;background-size:100% 100%}
+.shade{position:absolute;left:4%;top:-4%;width:58%;height:102%;background:radial-gradient(closest-side,#0008 45%,#0000);pointer-events:none}
+.tree{position:relative}.wide .tree{position:absolute;left:11.67%;top:0;width:46.9%;height:100%}
 .tree svg.lines{position:absolute;inset:0;width:100%;height:100%}
-.side{flex:1 1 300px;max-width:100%}.side img{width:100%;max-height:260px;object-fit:cover;object-position:50% 40%;display:block;border:1px solid #5a4930}
-.sk{position:absolute;width:19%;transform:translateX(-50%);padding:0;border:0;background:none;text-align:center;border-radius:6px;touch-action:manipulation}
-.md{position:relative;display:grid;place-items:center;width:58px;height:58px;margin:auto;border-radius:50%;border:3px solid #c79a4e;background:var(--c)}
-.md svg{width:34px;height:34px}.md i{position:absolute;right:-13px;top:-8px;min-width:25px;height:25px;padding:0 4px;border-radius:13px;border:2px solid #c79a4e;background:#000;color:#fff;font:14px/21px inherit;font-style:normal}
-.sk span{display:block;font-size:13px;line-height:1.15;margin-top:4px;color:#e8dcc0}
-.sk span{position:relative;background:#11161a}@media(max-width:560px){.md{width:48px;height:48px;margin-top:5px}.md svg{width:28px;height:28px}.md i{right:-8px}.sk span{font-size:12px}}
-.sk.lock .md{border-color:#4b4030;background:#1b1a18}.sk.lock .md svg{opacity:.28}.sk.lock .md i{border-color:#4b4030;color:#8a8170}.sk.lock span{color:#8f8672}
-.sk.can .md{box-shadow:0 0 0 3px #59c98a99}.sk.sel .md{box-shadow:0 0 0 4px #f0d080}
-.sk:focus-visible .md{outline:2px solid #fff;outline-offset:4px}
-h2{margin:10px 0 0;color:#f0d080;font-size:21px;font-weight:400}.meta{color:#c79a4e;font-size:14px}.bad{color:#f08a70}.good{color:#7ed6a2}
-p{margin:7px 0}.next{color:#a89e88}.up{border-left:3px solid #5a4930;padding-left:9px;color:#8f8672;font-size:14px}.up.got{border-color:#7ed6a2;color:#d9cfb8}
-.row{display:flex;gap:8px;margin-top:10px}.key{font-size:13px;color:#a89e88;margin-top:12px}#build{overflow-wrap:anywhere}
-</style></head><body><div class="frame">
-<div class="bar" id="tabs"></div>
-<div class="bar"><div class="pts"><b id="pts"></b>Points remaining</div><div class="sp"></div><span id="lv"></span><button id="up">Level up</button><button id="max">Go to level 30</button><button id="reset">Start over</button></div>
-<div class="main"><div class="tree" id="tree"></div><div class="side"><img id="hero" alt=""><div id="info" aria-live="polite"></div><div class="row"><button id="add">Add a point</button><button id="sub">Take one back</button></div></div></div>
-<div class="key">Green ring: you can put a point in now. Click a skill to read it, click it again to add a point. Your build: <span id="build"></span></div>
-</div><script>
-const ICONS=/*ICONS*/,HERO=/*HERO*/;
+.plate{display:none}.wide .plate{display:block;position:absolute;left:60.5%;top:6.8%;width:27.8%;padding:.5% 0;text-align:center;background:#2b2b29;border:3px solid;border-color:#9b9b94 #1c1c1a #1c1c1a #9b9b94;color:#f5d98a;font-weight:700;font-size:clamp(14px,1.3vw,25px)}
+.pts{display:grid;place-content:center;text-align:center;border-radius:50%;background:url(/*RIM*/) center/100% 100%,radial-gradient(#12110d 60%,#0000 71%);color:#c9bda3;width:104px;height:104px;margin:0 auto 14px;font-size:12px;line-height:1.05;position:relative}
+.pts b{font-size:30px;color:#f5d98a;line-height:1}.wide .pts{position:absolute;left:50.2%;top:69.6%;width:7.5%;height:auto;aspect-ratio:1;margin:0;font-size:clamp(10px,.85vw,16px)}.wide .pts b{font-size:clamp(20px,2.4vw,46px)}
+.sk{position:absolute;width:0;padding:0;border:0;background:none;touch-action:manipulation}
+.md{--c:var(--k);position:absolute;left:calc(var(--d)/-2);top:0;width:var(--d);height:var(--d);border-radius:50%;filter:drop-shadow(2px 3px 2px #0009)}
+.md::before{content:"";position:absolute;inset:12%;border-radius:50%;background:url(/*FIELD*/) center/100% 100%,var(--c);background-blend-mode:multiply}
+.md::after{content:"";position:absolute;inset:0;background:url(/*RIM*/) center/100% 100%}
+.md img{position:absolute;inset:12.5%;width:75%;height:75%;z-index:1}
+.md i{position:absolute;z-index:2;right:-12%;top:-9%;width:36%;height:36%;min-width:23px;min-height:23px;display:grid;place-items:center;border-radius:50%;border:2px solid #6b5e38;background:#040403;color:#fff;font:700 calc(8px + var(--d)*.09)/1 inherit;font-style:normal}
+.sk span{position:absolute;top:calc(var(--d) + 3px);left:0;transform:translateX(-50%);white-space:nowrap;font-size:var(--f);line-height:1.2;padding:1px 7px;border-radius:5px;color:#efe6d0;background:#080808cc}
+.stage:not(.wide) .sk span{white-space:normal;width:19vw;max-width:96px;line-height:1.05;padding:1px 2px}.sk.lock .md{--c:#2c2a24}.sk.lock .md::after{filter:brightness(.5)}.sk.lock .md img{filter:brightness(.42)}.sk.lock .md i{border-color:#33301f;color:#8a8170}.sk.lock span{color:#9a907b}
+.sk.can .md{filter:drop-shadow(0 0 6px #f0d08066)}.sk:hover .md,.sk:focus-visible .md,.sk.sel .md{--c:#2fae7c;filter:drop-shadow(0 0 9px #38f29e)}.sk:hover .md::after,.sk:focus-visible .md::after,.sk.sel .md::after{filter:hue-rotate(35deg) brightness(1.15)}.sk:hover .md img,.sk.sel .md img{filter:none}.sk:focus-visible{outline:none}
+#info{background:#040404f7;border:2px solid #9e9e95;border-radius:14px;padding:12px 15px;color:#efe6d0;margin:10px;position:relative;z-index:3}
+.wide #info{position:absolute;margin:0;width:clamp(290px,24vw,462px);font-size:clamp(14px,1vw,19px);line-height:1.18;pointer-events:none}#info[hidden]{display:none}
+#info b{color:#f2cf4a;font-weight:400}#info .bad{color:#ef6a55}#info .good{color:#86d977}#info .dim{color:#a89e88}
+.act{display:flex;gap:8px;justify-content:center;padding:0 10px 14px;position:relative;z-index:2}.wide .act{position:absolute;left:60.5%;top:82.3%;width:27.8%;padding:0}
+.key{font-size:14px;color:#a89e88;padding:10px 14px;text-align:center}#build{overflow-wrap:anywhere;color:#d9cfb8}
+</style></head><body>
+<div class="tabs" id="tabs"></div>
+<div class="bar"><span id="lv"></span><button id="up">Level up</button><button id="max">Go to level 30</button><button id="reset">Start over</button><span class="meta" id="note"></span></div>
+<div class="stage" id="stage"><div class="shade"></div><div class="plate" id="plate"></div><div class="tree" id="tree"></div><div class="pts"><b id="pts"></b>points<br>left</div><div id="info" aria-live="polite"></div><div class="act"><button id="add">Add a point</button><button id="sub">Take one back</button></div></div>
+<div class="key">Point at a skill to read it. Click to add a point, right-click to take one back. On a phone: tap to read, tap again to add.<br>Your build: <span id="build"></span></div>
+<script>
+const ICONS=/*ICONS*/;
 // [id,name,icon,ability?,level,parents,x%,row,text with {start,perRank},rank 5 bonus,rank 10 bonus]
 const T={
-knight:{name:"Knight",sub:"shield on the left, sword on the right",s:[
+knight:{name:"Knight",tag:"The Sworn Blade",sub:"shield on the left, sword on the right",s:[
 ["plate","Plate Drill","armor",0,10,"",20,0,"+{3,3} armor."],
 ["sword","Sword Drill","sword",0,10,"",80,0,"+{1,1}% weapon damage."],
-["slam","Shield Slam","ability_shield_bash",1,11,"plate",20,1,"NEW. Drive your shield forward for {1,.05}x weapon damage. Needs a shield.","Stuns for a moment.","Hits up to three enemies."],
+["slam","Shield Slam","ability_shield_slam",1,11,"plate",20,1,"Drive your shield forward for {1,.05}x weapon damage. Needs a shield.","Stuns for a moment.","Hits up to three enemies."],
 ["answer","Answer in Kind","ability_answer_in_kind",1,13,"plate sword",50,1,"For 8 s you take 15% less damage, and each blow you block makes your next hit {50,5}% stronger.","Lasts 11 s.","Nearby friends also take 10% less damage."],
 ["valiant","Valiant Strike","ability_valiant_strike",1,10,"sword",80,1,"A two-handed blow from overhead for {1.7,.08}x weapon damage.","Knocks smaller enemies down.","The blow also hits everyone right around the target."],
 ["foot","Firm Footing","boot",0,13,"slam",10,2,"+{3,3}% balance: harder to stagger."],
@@ -44,7 +52,7 @@ knight:{name:"Knight",sub:"shield on the left, sword on the right",s:[
 ["stand","Stand Fast","heart",0,18,"arm",30,3,"+{1.2,1.2}% health."],
 ["unbowed","Unbowed","crown",0,25,"charge",50,3,"A blow that would kill you leaves you on 1 health. Once every 2 minutes.",0,0,1],
 ["reck","Reckoning","riposte",0,18,"eye",90,3,"Ripostes deal {4,4}% more damage."]]},
-warrior:{name:"Warrior",sub:"heavy blows on the left, blood and rage on the right",s:[
+warrior:{name:"Warrior",tag:"The Berserker",sub:"heavy blows on the left, blood and rage on the right",s:[
 ["brute","Brute Strength","fist",0,10,"",20,0,"Heavy attacks deal {1.5,1.5}% more damage."],
 ["savage","Savage Edge","claw",0,10,"",80,0,"Every blow adds {2,2} bleed buildup."],
 ["cleave","Cleave","ability_cleave",1,10,"brute",20,1,"A wide sweep for {1.1,.05}x weapon damage.","Swings all the way around you.","A second sweep follows for half the damage."],
@@ -55,11 +63,11 @@ warrior:{name:"Warrior",sub:"heavy blows on the left, blood and rage on the righ
 ["skin","Thick Skin","heart",0,15,"cry",50,2,"+{1.5,1.5}% health."],
 ["head","Headhunter","crit",0,13,"wounds",70,2,"Critical hits deal {3,3}% more of your weapon damage."],
 ["price","Blood Price","drop",0,15,"wounds",90,2,"Every kill heals {.8,.8}% of your health."],
-["breaker","Ground Breaker","ability_whirlwind",1,20,"unstop",10,3,"NEW. Smash the ground for {1.4,.07}x weapon damage all around you. Needs a two-handed weapon.","Wider circle.","Stuns everything it hits."],
-["rally","Rally","ability_rallying_bellow",0,18,"skin",50,3,"NEW. War Cry also gives nearby friends +{1.5,1.5}% damage."],
+["breaker","Ground Breaker","ability_ground_breaker",1,20,"unstop",10,3,"Smash the ground for {1.4,.07}x weapon damage all around you. Needs a two-handed weapon.","Wider circle.","Stuns everything it hits."],
+["rally","Rally","banner",0,18,"skin",50,3,"War Cry also gives you and nearby friends +{1.5,1.5}% damage."],
 ["mist","Red Mist","ability_red_mist",1,20,"price",90,3,"For {12,.7} s attacks cost half the stamina and heal you for 5% of the damage. You take 15% more damage.","You can't be staggered while it lasts.","You no longer take the extra damage."],
 ["endless","Endless Rage","skull",0,25,"rally",50,4,"Every kill during Battle Fury or Red Mist makes it last 2 s longer.",0,0,1]]},
-ranger:{name:"Ranger",sub:"sharp aim, special arrows, or traps",s:[
+ranger:{name:"Ranger",tag:"The Marksman",sub:"sharp aim, special arrows, or traps",s:[
 ["keen","Keen Eye","eye",0,10,"",14,0,"+{.8,.8}% critical chance."],
 ["fletch","Fletcher's Hand","bow",0,10,"",50,0,"Bows deal {1.5,1.5}% more damage."],
 ["fleet","Fleet of Foot","boot",0,10,"",86,0,"Rolling costs {2.5,2.5}% less stamina."],
@@ -67,14 +75,14 @@ ranger:{name:"Ranger",sub:"sharp aim, special arrows, or traps",s:[
 ["heart","Heartseeker","ability_heartseeker",1,10,"fletch",50,1,"A slow, full-drawn shot for {2.4,.12}x weapon damage. Needs a bow.","Goes through shields.","Goes through the first enemy and hits the next."],
 ["snare","Hunter's Snare","ability_hunters_snare",1,12,"fleet",86,1,"A trap that hurts, bleeds and holds the first enemy for {3,.25} s.","You can set two at once.","Catches everyone within 2 m."],
 ["barb","Barbed Heads","claw",0,15,"vital",14,2,"Every shot and blow adds {2,2} bleed buildup."],
-["pitch","Pitch Arrow","flame",1,13,"heart",38,2,"NEW. A burning arrow for {1.2,.07}x weapon damage, then more as it burns.","Leaves a patch of fire.","Bursts over 3 m."],
-["venom","Venom Arrow","poison",1,13,"heart",62,2,"NEW. An arrow that adds {25,4} poison buildup.","Leaves a poison cloud.","The cloud is twice as wide."],
+["pitch","Pitch Arrow","ability_pitch_arrow",1,13,"heart",38,2,"A burning arrow for {1.2,.07}x weapon damage, then more as it burns.","Leaves a patch of fire.","Bursts over 3 m."],
+["venom","Venom Arrow","ability_venom_arrow",1,13,"heart",62,2,"An arrow that adds {25,4} poison buildup.","Leaves a poison cloud.","The cloud is twice as wide."],
 ["breath","Deep Breath","wind",0,15,"snare",86,2,"Stamina refills {2,2}% faster."],
 ["bodkin","Bodkin Points","arrow",0,18,"barb",14,3,"Your hits ignore {2.4,2.4}% of armor."],
 ["storm","Arrow Storm","ability_arrow_storm",1,20,"pitch venom",50,3,"Arrows rain on a 4 m circle for 4 s: {.35,.018}x weapon damage every half second.","The circle grows to 6 m.","Lasts 6 s."],
 ["long","Long Shot","crit",0,18,"breath",86,3,"Arrows deal {2.5,2.5}% more damage beyond 15 m."],
 ["twin","Twin Nock","twin",0,25,"storm",50,4,"Every light bow shot looses a second arrow for half the damage.",0,0,1]]},
-assassin:{name:"Assassin",sub:"shadows on the left, blades and poison on the right",s:[
+assassin:{name:"Assassin",tag:"The Quiet Knife",sub:"shadows on the left, blades and poison on the right",s:[
 ["light","Light Step","boot",0,10,"",20,0,"Rolling costs {2.5,2.5}% less stamina."],
 ["edge","Keen Edge","dagger",0,10,"",80,0,"+{.8,.8}% critical chance."],
 ["vanish","Vanish","ability_vanish",1,12,"light",20,1,"For {5,.35} s enemies lose you (bosses do not). Your next hit is a sure critical.","You move faster while hidden.","Nearby friends are hidden too, for 3 s."],
@@ -82,14 +90,14 @@ assassin:{name:"Assassin",sub:"shadows on the left, blades and poison on the rig
 ["throat","Throat Cut","ability_throat_cut",1,10,"edge",80,1,"A quick cut for {1.3,.06}x weapon damage that bleeds. 60% more from behind.","Bleeds twice as fast.","A kill lets you use it again at once."],
 ["slip","Slip Away","hourglass",0,13,"vanish",10,2,"Vanish comes back {3,3}% sooner."],
 ["dark","From the Dark","mask",0,15,"vanish",30,2,"Sneak attacks deal another {7,7}% of your weapon damage."],
-["ghost","Ghost Lunge","ability_lunge",1,17,"back",50,2,"NEW. Dash 6 m to the back of an enemy and strike for {1.2,.06}x weapon damage.","Reaches 9 m.","Doesn't end Vanish."],
+["ghost","Ghost Lunge","ability_ghost_lunge",1,17,"back",50,2,"Dash 6 m to the back of an enemy and strike for {1.2,.06}x weapon damage.","Reaches 9 m.","Doesn't end Vanish."],
 ["venom","Envenom","poison",0,13,"throat",70,2,"Your blades and knives add {2.5,2.5} poison buildup."],
 ["cruel","Cruel Cuts","crit",0,15,"throat",90,2,"Critical hits deal {4,4}% more of your weapon damage."],
 ["spree","Killing Spree","skull",0,25,"ghost",50,3,"Every kill takes 10 s off Vanish's cooldown.",0,0,1],
 ["fan","Fan of Knives","ability_fan_of_knives",1,20,"venom",70,3,"Knives hit everything within 9 m ahead for {1.1,.06}x weapon damage, with poison.","Throws them all around you.","Knives go through enemies."],
 ["mercy","Mercy Stroke","sword",0,18,"cruel",90,3,"+{2.5,2.5}% damage to enemies under 35% health."]]}};
 for(const k in T)T[k].s=T[k].s.map(a=>({id:a[0],name:a[1],icon:a[2],ab:a[3],lv:a[4],par:a[5]?a[5].split(" "):[],x:a[6],row:a[7],d:a[8],u5:a[9],u10:a[10],max:a[11]||10}));
-const st={};for(const k in T)st[k]={level:10,r:{},sel:T[k].s[0].id};
+const st={};for(const k in T)st[k]={level:10,r:{}};
 let cur="knight";
 const total=l=>{let n=0;for(let i=10;i<=l;i++)n+=i<15?2:i<20?3:4;return n};
 const rk=(k,id)=>st[k].r[id]||0,sk=(k,id)=>T[k].s.find(s=>s.id==id);
@@ -101,20 +109,31 @@ const canSub=(k,id)=>{const r=rk(k,id);return r>1||(r==1&&!T[k].s.some(s=>s.par.
 function sub(k,id){if(!canSub(k,id))return false;st[k].r[id]--;return true}
 const txt=(s,r)=>s.d.replace(/\{([\d.]+),([\d.]+)\}/g,(_,a,b)=>+(+a+b*(r-1)).toFixed(2));
 if(typeof document!="undefined"){
-const $=i=>document.getElementById(i),H=118,Y=r=>18+r*H;
-for(const k in T){const b=document.createElement("button");b.textContent=T[k].name;b.onclick=()=>{cur=k;draw()};b.dataset.k=k;$("tabs").append(b)}
-const note=document.createElement("span");note.className="meta";note.style.flex="1 1 200px";$("tabs").append(note);
-function draw(focus){const k=cur,t=T[k],S=st[k];document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));note.textContent=t.sub;
-$("pts").textContent=free(k);$("lv").textContent="Level "+S.level;$("up").disabled=$("max").disabled=S.level>=30;$("hero").src=HERO[k];$("hero").alt="Your character on the pedestal";
-const rows=Math.max(...t.s.map(s=>s.row))+1,h=rows*H+14;let L="";
-for(const pass of[0,1])for(const s of t.s)for(const p of s.par){const q=sk(k,p),lit=rk(k,p)>0;if(lit!=!!pass)continue;const y1=Y(q.row)+84,y2=Y(s.row)-3,m=y2-9;const d=`M${q.x} ${y1}V${m}H${s.x}V${y2}`;L+=`<path d="${d}" fill="none" stroke="${lit?"#e0b264":"#3d372c"}" stroke-width="4" vector-effect="non-scaling-stroke"/>`}
-$("tree").style.height=h+"px";$("tree").innerHTML=`<svg class="lines" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${L}</svg>`;
-for(const s of t.s){const r=rk(k,s.id),w=why(k,s),b=document.createElement("button");b.className="sk"+(r||!w?"":" lock")+(w?"":" can")+(S.sel==s.id?" sel":"");b.dataset.id=s.id;b.style.left=s.x+"%";b.style.top=Y(s.row)+"px";b.style.setProperty("--c",s.max==1?"#6a5420":s.ab?"#7a2c22":"#1f4a55");b.setAttribute("aria-label",`${s.name}, rank ${r} of ${s.max}. ${w||"You can add a point"}`);b.innerHTML=`<div class="md">${ICONS[s.icon]}<i>${r}</i></div><span>${s.name}</span>`;
-b.onclick=()=>{if(S.sel==s.id)add(k,s.id);S.sel=s.id;draw(1)};b.oncontextmenu=e=>{e.preventDefault();S.sel=s.id;sub(k,s.id);draw(1)};$("tree").append(b);if(focus&&S.sel==s.id)b.focus({preventScroll:true})}
-const s=sk(k,S.sel),r=rk(k,s.id),w=why(k,s);const U=(n,x)=>x?`<p class="up${r>=n?" got":""}">Rank ${n}: ${x}</p>`:"";
-$("info").innerHTML=`<h2>${s.name}</h2><div class="meta">${s.ab?"Ability you use":"Always on"} · rank ${r} of ${s.max}</div>`+(r<s.max?`<div class="${S.level<need(k,s)?"bad":"meta"}">Required level: ${need(k,s)}</div>`:"")+(r?`<p>${txt(s,r)}</p>`:"")+(r<s.max?`<p class="next">Next rank: ${r?txt(s,r+1).replace("NEW. ",""):txt(s,1)}</p>`:"")+U(5,s.u5)+U(10,s.u10)+`<p class="${w?"bad":"good"}">${w||"You can add a point"}</p>`;
-$("add").disabled=!!w;$("sub").disabled=!canSub(k,s.id);
-$("build").textContent=t.name+" level "+S.level+": "+(t.s.filter(s=>rk(k,s.id)).map(s=>s.name+" "+rk(k,s.id)).join(", ")||"nothing yet")}
-$("add").onclick=()=>{add(cur,st[cur].sel);draw()};$("sub").onclick=()=>{sub(cur,st[cur].sel);draw()};
-$("up").onclick=()=>{st[cur].level++;draw()};$("max").onclick=()=>{st[cur].level=30;draw()};$("reset").onclick=()=>{st[cur]={level:10,r:{},sel:T[cur].s[0].id};draw()};draw()}
+const $=i=>document.getElementById(i),hover=matchMedia("(hover:hover)").matches;let shown=null;
+for(const k in T){const b=document.createElement("button");b.textContent=T[k].name;b.onclick=()=>{cur=k;shown=null;draw()};b.dataset.k=k;$("tabs").append(b)}
+// Sizes follow the game's 1920-wide page when there is room; on a phone the tree fills the width.
+function sizes(){const W=$("stage").clientWidth,wide=W>=900,u=W/1920;return wide?{wide,d:88*u,f:Math.max(11,17*u),top:96*u,step:150*u}:{wide,d:Math.min(58,W*.125),f:Math.max(10,Math.min(13,W*.029)),top:22,step:116}}
+function box(){const k=cur,z=sizes(),s=shown?sk(k,shown):null,I=$("info");I.hidden=!s;$("add").disabled=!s||!!why(k,s);$("sub").disabled=!s||!canSub(k,s.id);if(!s)return;
+const r=rk(k,s.id),w=why(k,s),L=(a,b,c="")=>`<div><b>${a}:</b> <span class="${c}">${b}</span></div>`;
+I.innerHTML=L("Name",s.name)+L("Rank",r+" of "+s.max)+(r<s.max?L("Req'd level",need(k,s),st[k].level<need(k,s)?"bad":""):"")+L("Details",txt(s,Math.max(r,1))+(s.ab?"":" Always on."))+(r&&r<s.max?L("Next rank",txt(s,r+1)):"")+(s.u5?L("At rank 5",s.u5,r>=5?"good":"dim"):"")+(s.u10?L("At rank 10",s.u10,r>=10?"good":"dim"):"")+`<div class="${w&&w!="Fully learned"?"bad":"good"}">${w||(hover?"Click to add a point":"Tap again to add a point")}</div>`;
+if(!z.wide){I.style.left=I.style.top="";return}
+const S=$("stage"),t=$("tree"),x=t.offsetLeft+t.clientWidth*s.x/100,y=z.top+s.row*z.step;let l=x+z.d*.86;if(l+I.offsetWidth>S.clientWidth-10)l=x-z.d*.86-I.offsetWidth;
+I.style.left=l+"px";I.style.top=Math.max(6,Math.min(y-20,S.clientHeight-I.offsetHeight-6))+"px"}
+function draw(focus){const k=cur,t=T[k],S=st[k],z=sizes(),stage=$("stage");stage.classList.toggle("wide",z.wide);stage.style.setProperty("--d",z.d+"px");stage.style.setProperty("--f",z.f+"px");
+document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));$("note").textContent=t.sub;$("plate").textContent=t.name+", "+t.tag;
+$("pts").textContent=free(k);$("lv").textContent="Level "+S.level;$("up").disabled=$("max").disabled=S.level>=30;
+const rows=Math.max(...t.s.map(s=>s.row))+1,Y=r=>z.top+r*z.step,h=z.wide?stage.clientWidth*1009/1920:rows*z.step+z.top,TW=$("tree").clientWidth;let L="";
+for(const pass of[0,1])for(const s of t.s)for(const p of s.par){const q=sk(k,p),lit=rk(k,p)>0;if(lit!=!!pass)continue;const g=Math.max(.6,z.d/88),X=v=>v*TW/100,a=X(q.x),b=X(s.x),y1=Y(q.row)+z.d,y2=Y(s.row)+1,m=y2-Math.max(9,z.d*.18),R=Math.min(16*g,Math.abs(b-a)/2,(m-y1)/2,y2-m),e=Math.sign(b-a);
+const d=a==b?`M${a} ${y1}V${y2}`:`M${a} ${y1}V${m-R}Q${a} ${m} ${a+e*R} ${m}H${b-e*R}Q${b} ${m} ${b} ${m+R}V${y2}`;
+for(const[w,c,o]of[[13,"#0008",2.5],[10.5,"#050402",0],[8,lit?"#332914":"#17160f",0],[5,lit?"#8c733d":"#363326",-.8],[1.6,lit?"#fade8c":"#66614a",-1.7]])L+=`<path d="${d}" transform="translate(${o*g} ${o*g})" fill="none" stroke="${c}" stroke-width="${w*g}"/>`;
+L+=`<g transform="translate(${b} ${y2-2*g}) scale(${g})"><path d="M-10-5H10V5H-10Z" fill="#050402"/><path d="M-8.5-3.5H8.5V3.5H-8.5Z" fill="${lit?"#8c733d":"#363326"}"/><path d="M-8.5-3.5H8.5V-1.5H-8.5Z" fill="${lit?"#fade8c":"#66614a"}"/></g>`}
+$("tree").style.height=z.wide?"":h+"px";$("tree").innerHTML=`<svg class="lines" viewBox="0 0 ${TW} ${h}" aria-hidden="true">${L}</svg>`;
+for(const s of t.s){const r=rk(k,s.id),w=why(k,s),b=document.createElement("button");b.className="sk"+(r||!w?"":" lock")+(w?"":" can")+(shown==s.id?" sel":"");b.dataset.id=s.id;b.style.left=s.x+"%";b.style.top=Y(s.row)+"px";b.style.setProperty("--k",s.max==1?"#a87a29":s.ab?"#ad2b1f":"#3d6b5c");b.setAttribute("aria-label",`${s.name}, rank ${r} of ${s.max}. ${w||"You can add a point"}`);b.innerHTML=`<div class="md"><img src="${ICONS[s.icon]}" alt=""><i>${r}</i></div><span>${s.name}</span>`;
+const show=()=>{if(shown==s.id)return;shown=s.id;document.querySelectorAll(".sk").forEach(e=>e.classList.toggle("sel",e.dataset.id==s.id));box()};
+if(hover)b.onmouseenter=show;b.onfocus=()=>{if(hover)show()};
+b.onclick=()=>{if(hover||shown==s.id)add(k,s.id);shown=s.id;draw(1)};b.oncontextmenu=e=>{e.preventDefault();if(!hover)return;shown=s.id;sub(k,s.id);draw(1)};$("tree").append(b);if(focus&&shown==s.id)b.focus({preventScroll:true})}
+box();$("build").textContent=t.name+" level "+S.level+": "+(t.s.filter(s=>rk(k,s.id)).map(s=>s.name+" "+rk(k,s.id)).join(", ")||"nothing yet")}
+$("add").onclick=()=>{add(cur,shown);draw()};$("sub").onclick=()=>{sub(cur,shown);draw()};
+$("up").onclick=()=>{st[cur].level++;draw()};$("max").onclick=()=>{st[cur].level=30;draw()};$("reset").onclick=()=>{st[cur]={level:10,r:{}};shown=null;draw()};
+addEventListener("resize",()=>draw());draw()}
 </script></body></html>

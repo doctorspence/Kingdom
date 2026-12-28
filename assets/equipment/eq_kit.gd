@@ -32,6 +32,22 @@ const DEFS := {
 	"leather_boot": ["Leather", "leather", Color(0.85, 0.68, 0.52), 0.0, 0.5],
 	"hair_brown": ["Cloth", "cloth", Color(0.2, 0.12, 0.07), 0.0, 0.12],
 	"hair_auburn": ["Cloth", "cloth", Color(0.36, 0.17, 0.08), 0.0, 0.12],
+	# tier 2 weapons (eq_spec_weapons.gd)
+	"cold_steel": ["Metals", "steel", Color(0.62, 0.63, 0.64), 0.6, 0.42],
+	"honed_edge": ["Metals", "steel", Color(0.82, 0.83, 0.83), 0.6, 0.6],
+	"reaver_iron": ["Metals", "iron", Color(0.8, 0.78, 0.75), 0.5, 0.34],
+	"soot_steel": ["Metals", "iron", Color(0.3, 0.31, 0.35), 0.35, 0.4],
+	"worn_edge": ["Metals", "steel", Color(0.5, 0.5, 0.5), 0.55, 0.5],
+	"ash_wood": ["Wood", "wood", Color(1.75, 1.5, 1.15), 0.0, 0.7],
+	"rawhide": ["Leather", "leather", Color(1.35, 1.2, 1.0), 0.0, 0.4],
+	"oak_block": ["Wood", "wood", Color(1.2, 0.95, 0.72), 0.0, 0.7],
+	"yew_heart": ["Wood", "wood", Color(0.82, 0.56, 0.4), 0.0, 0.7],
+	"yew_sap": ["Wood", "wood", Color(1.7, 1.45, 1.05), 0.0, 0.7],
+	"wood_scraped": ["Wood", "wood", Color(1.0, 0.98, 0.9), 0.0, 0.5],
+	"antler": ["Cloth", "cloth", Color(0.8, 0.72, 0.57), 0.0, 0.5],
+	"sinew": ["Cloth", "cloth", Color(0.74, 0.63, 0.45), 0.0, 0.15],
+	"shield_field": ["Wood", "wood", Color(0.62, 0.86, 1.1), 0.0, 0.6],
+	"venom_stain": ["Cloth", "cloth", Color(0.13, 0.13, 0.07), 0.0, 0.2],
 	"gem_purple":["Gemstones", "", Color(0.45, 0.2, 0.75), 0.0, 1.0],
 }
 

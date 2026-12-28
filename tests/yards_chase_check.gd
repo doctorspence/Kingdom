@@ -7,6 +7,7 @@ extends Node
 const SECONDS := 22.0
 const REACH := 3.0
 ## name, guard x, z, player x, z
+## (The armoury's player stands inside it, by its north wall: the ground behind that wall is solid rock.)
 const CHASES := [
 	["pells", -14, 15, -14, 7.5], ["tilt lane", -33, 18, -44, 18], ["muster platform", 9, -1, 20.5, -1], ["targets", 27, 9, 27, 1.2],
 	["bakehouse", -98, 15, -90.75, 2.8], ["brewhouse", -90.8, 15, -74.8, 6], ["garden through", -65, 32, -65, 5], ["garden inside", -52, 22, -70, 18],
@@ -19,7 +20,7 @@ const CHASES := [
 	["kitchen", 27, -32, 20.5, -46.5], ["wash-house", 46, -80, 62, -80], ["sheets", 53, -85.5, 53, -91], ["hens", 52, -66, 63, -71],
 	["kitchen garden", 75, -63, 70, -74], ["orchard", 76.5, -77, 88, -94], ["noble garden", 71, -39, 88, -44], ["canvas stores", 80, -12, 80, -25],
 	["herbs", -41, -50, -49, -42.3], ["infirmary", -76, -69.5, -86, -76.5], ["graves", -74, -30, -95.4, -33], ["ring", -72, -92, -88, -92],
-	["OLD armoury", 88, 16, 88, -4], ["OLD guard quarters", -57, -75, -57, -94], ["OLD mess hall", -100, 52, -73, 52],
+	["OLD armoury", 88, 16, 88, 0.5], ["OLD guard quarters", -57, -75, -57, -94], ["OLD mess hall", -100, 52, -73, 52],
 	["winter wood", -34, -87, -34, -98.6],
 ]
 

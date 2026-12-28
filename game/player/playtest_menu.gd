@@ -150,6 +150,14 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_action.bind(title))
 		actions.add_child(button)
+	var gear := HBoxContainer.new()
+	list.add_child(gear)
+	for id: StringName in [&"subclass_knight", &"subclass_warrior", &"subclass_ranger", &"subclass_rogue"]:
+		var give := Button.new()
+		give.text = Subclasses.by_id(id).display_name + " gear"
+		give.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		give.pressed.connect(_give.bind(id))
+		gear.add_child(give)
 	list.add_child(_status)
 	if _file.has_section(NAMES[1]):
 		select_profile(1)
@@ -216,6 +224,15 @@ func _action(title: String) -> void:
 		select_profile(profile)
 	var result := _file.save(PATH)
 	_status.text = ("Saved" if title == "Save slot" else "Defaults restored") if result == OK else error_string(result)
+
+
+## Put everything made for a path in the backpack, to try it out.
+func _give(path: StringName) -> void:
+	var got := PackedStringArray()
+	for item: ItemData in ItemDB.all_items():
+		if item.made_for == path and pawn.inventory.add_item(ItemInstance.make(item, item.required_level, ItemInstance.Rarity.COMMON)):
+			got.append(item.display_name)
+	_status.text = "In your backpack: " + ", ".join(got) if not got.is_empty() else "No room in your backpack."
 
 
 func _rows(group: int) -> void:

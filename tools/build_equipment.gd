@@ -140,8 +140,17 @@ func _make_definitions(e: Dictionary, scene: PackedScene) -> void:
 		item.value = int(e.value)
 		item.armor = e.get("armor", 0.0)
 		item.stats = e.get("stats", {})
+	if e.has("made_for"):  # the catalog keeps the words of these (numbers stay as they are in the data files)
+		item.display_name = e.name
+		item.flavor = e.flavor
+		item.weight = e.weight
+		if item.weapon:
+			item.weapon.display_name = e.name
+		if item.shield:
+			item.shield.display_name = e.name
 	item.required_level = e.level
 	item.tier = StringName(e.tier)
+	item.made_for = StringName(e.get("made_for", ""))
 	item.icon_color = _tier_color(e.tier)
 	var ipath := icon_path(e)
 	item.icon = load(ipath) if ResourceLoader.exists(ipath) else null
@@ -157,6 +166,8 @@ func _make_definitions(e: Dictionary, scene: PackedScene) -> void:
 				wd.damage = roundf(dmg)
 				if e.has("int_scaling"):
 					wd.scaling_intellect = e.int_scaling
+				for k: String in e.get("wd", {}):
+					wd.set(k, e.wd[k])
 				wd.visual_scene = scene
 				var wpath := "res://data/weapons/weapon_%s.tres" % wid
 				ResourceSaver.save(wd, wpath)
@@ -169,11 +180,14 @@ func _make_definitions(e: Dictionary, scene: PackedScene) -> void:
 			var sd: ShieldData = item.shield
 			if sd == null:
 				sd = (load("res://data/shields/%s.tres" % e.template) as ShieldData).duplicate(true)
-				sd.id = StringName("shield_" + e.tier)
+				var short: String = e.tier if not e.has("made_for") else wid.trim_suffix("_shield")
+				sd.id = StringName("shield_" + short)
 				sd.display_name = e.name
-				sd.stamina_per_damage = {"bronze": 0.62, "iron": 0.5, "steel": 0.42}[e.tier]
+				sd.stamina_per_damage = {"bronze": 0.62, "iron": 0.5, "steel": 0.42}.get(e.tier, 0.42)
+				for k: String in e.get("wd", {}):
+					sd.set(k, e.wd[k])
 				sd.visual_scene = scene
-				var spath := "res://data/shields/shield_%s.tres" % e.tier
+				var spath := "res://data/shields/shield_%s.tres" % short
 				ResourceSaver.save(sd, spath)
 				sd = load(spath)
 			else:
@@ -191,6 +205,7 @@ static func _tier_color(t: String) -> Color:
 		"bronze": return Color(0.62, 0.4, 0.22)
 		"iron": return Color(0.4, 0.4, 0.43)
 		"steel": return Color(0.68, 0.7, 0.75)
+		"tier_2": return Color(0.5, 0.5, 0.54)
 	return Color(0.45, 0.33, 0.22)
 
 

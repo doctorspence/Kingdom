@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_4sxi2"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_reaver_axe.png" id="1_al16l"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_reaver_axe.tres" id="2_al16l"]
+
+[resource]
+script = ExtResource("1_4sxi2")
+id = &"item_reaver_axe"
+display_name = "Reaver's Bearded Axe"
+flavor = "The beard is for pulling shields down. The rest is for what is behind them."
+slot = 10
+grid_size = Vector2i(1, 3)
+weight = 4.6
+value = 200
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_al16l")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_warrior"
+weapon = ExtResource("2_al16l")

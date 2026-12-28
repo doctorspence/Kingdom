@@ -120,9 +120,9 @@ func _run() -> void:
 	# --- Every item can be drawn in one cell plan, and a merchant who takes souls
 	var missing := PackedStringArray()
 	for item: ItemData in ItemDB.all_items():
-		if item.category() != ItemData.Category.OTHER and not ShopArt.has_picture(item):
+		if ShopArt.region(item.id).is_empty():
 			missing.append(item.id)
-	_check("all gear and consumables have a picture %s" % missing, missing.is_empty())
+	_check("every item has its own picture %s" % missing, missing.is_empty())
 	var souls := wenna.data.duplicate() as VendorData
 	souls.currency = VendorData.Currency.SOULS
 	souls.buys_items = false

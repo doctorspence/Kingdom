@@ -91,6 +91,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Loot tables (`data/loot/`): drop chance, item count, item level, rarity weights, coins, souls; named-unique and guaranteed-rarity support for Phase 8–9
 - [x] Grid backpack (10×6, items take shapes, consumables stack) and equipment: 10 armor/jewelry slots + two weapon sets (X / D-pad right swaps)
 - [x] Gear changes stats, armor, poise, speed, stamina regen, status resistance and equip load (roll speed); weapon bonuses add bleed/poison/frost on hit
+- [x] Tier 2 weapons, three for each Martial path (2026-12-28, `spec_weapons_check`, `CLASS_PLAN.md`) 🧪
+- [ ] Tier-two enemies who carry the tier 2 weapons and drop them (owner, 2026-12-28); until then the weapons only come from F12
 - [x] New weapons: Woodcutter's Axe (bleeds), Flanged Mace (ignores 30% armor), Boar Spear (long thrusts), Hunting Bow (arrows; hold to draw); Kite Shield, Iron Buckler
 - [x] Drops glow on the ground (beam by rarity); pick up with E; drop items for friends from the inventory
 - [x] Need / Greed / Pass rolls for Uncommon+ with 2+ players nearby (30 s); winner's drop is reserved; coins, souls and XP shared in full
