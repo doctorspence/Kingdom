@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_unsworn_greatsword.png" id="1_gfuw5"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_peba5"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_unsworn_greatsword.tres" id="2_gfuw5"]
+
+[resource]
+script = ExtResource("1_peba5")
+id = &"item_unsworn_greatsword"
+display_name = "Unsworn Greatsword"
+flavor = "Made to be carried behind a lord. It has not been behind anyone in years."
+slot = 12
+grid_size = Vector2i(1, 4)
+weight = 7.0
+value = 260
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_gfuw5")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_knight"
+weapon = ExtResource("2_gfuw5")

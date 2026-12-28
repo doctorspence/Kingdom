@@ -747,6 +747,8 @@ func _card_lines(it: ItemInstance, worn: ItemInstance) -> Array:
 		L.append([{"cure_poison": "Cures poison", "cure_frost": "Cures frost", "heal": "Heals %d" % roundi(it.base.use_amount),
 				"heal_percent": "Heals %d%% of your health" % roundi(it.base.use_amount * 100.0)}.get(String(it.base.use_effect), "Can be used"), 26, INK, false])
 	L.append(["Required Level: %d" % it.base.required_level, 26, INK if player.stats.level >= it.base.required_level else UiStyle.BAD, false])
+	if it.base.made_for_text() != "":
+		L.append([it.base.made_for_text(), 22, INK_DIM, false])
 	if it.base.flavor != "":
 		L.append(["\"%s\"" % it.base.flavor, 20, INK_DIM, true])
 	if worn and _mode != "sell":

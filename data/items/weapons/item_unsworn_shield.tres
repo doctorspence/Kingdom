@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_unsworn_shield.png" id="1_ag01m"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_ctyt7"]
+[ext_resource type="Resource" path="res://data/shields/shield_unsworn.tres" id="2_ag01m"]
+
+[resource]
+script = ExtResource("1_ctyt7")
+id = &"item_unsworn_shield"
+display_name = "Unsworn Shield"
+flavor = "Someone scraped the arms off with a knife, and took their time."
+slot = 11
+grid_size = Vector2i(2, 3)
+weight = 6.8
+value = 210
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_ag01m")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_knight"
+shield = ExtResource("2_ag01m")

@@ -12,6 +12,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Tier 2 weapons for the Martial's four paths (2026-12-28, owner asked in chat):** 12 new weapons, three per path, level 12: Knight "Unsworn" (longsword, shield,
+  greatsword), Warrior/Barbarian "Reaver's" (greataxe, axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin "Sootsteel" (dagger, hooked knife,
+  shortsword). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd` (`tools/build_equipment.gd`,
+  then `render_equipment_icons.gd`). Anyone can use them; the card says who each is made for. **They can't be found in the game yet** (kept out of random loot and shop
+  stock): where they come from is the owner's call. To try them: F12 in a solo debug game, the "gear" buttons. Check: `spec_weapons_check` (add a folder and a path id
+  for pictures). Numbers are first guesses. Not playtested by hand.
 - **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
   the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
   black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
