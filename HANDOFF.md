@@ -40,8 +40,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
   torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
   just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
-  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; the pictures in `assets/ui/skills/relief/` are made by
-  `tools/build_skill_medals.gd`: rerun it after adding or changing an icon). The tab strip is stone with icons.
+  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
+  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
+  of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
   The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
   abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
   are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`; its texts are its own copy); the game's
