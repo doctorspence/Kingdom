@@ -91,7 +91,7 @@ func _draw() -> void:
 		draw_rect(r, ShopArt.well(it) if ShopArt.has_picture(it.base) else it.base.icon_color.darkened(0.3))
 		if ShopArt.has_picture(it.base):
 			ShopArt.fitted(self, it.base, r.grow(-3))
-		draw_rect(r, it.color(), false, 2.0)
+		draw_rect(r, ShopArt.edge(it), false, 2.0)
 		if not ShopArt.has_picture(it.base):
 			var short := it.display_name().get_slice(" ", it.display_name().get_slice_count(" ") - 1).left(7)
 			draw_string(font, r.position + Vector2(4, 16), short, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 6, 12, Color(1, 1, 1, 0.95))
