@@ -46,6 +46,10 @@ func _run() -> void:
 	player.clear_subclass()
 	hud._show_book_page("skills")
 	await _shot("tree_none")
+	# The empty hall, for the tester page (docs/skill_trees/build_tester.py).
+	for part: Control in [hud._talents._canvas, hud._talents._front, hud._talents._reset, hud._talents._close, hud._talents._box]:
+		part.visible = false
+	await _shot("tree_hall")
 	get_tree().quit()
 
 

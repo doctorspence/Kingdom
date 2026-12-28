@@ -1,7 +1,7 @@
 class_name TalentPanel
 extends PanelContainer
-## Two pages of the menu book, carved into a stone wall: medallions joined by bars,
-## with your character on a pedestal under an arch beside them.
+## Two pages of the menu book: medallions joined by bars, hung on the stone wall of a
+## torchlit hall, with your character on a pedestal under an arch in the same room.
 ##   - Talents ("class"): your class's 12 talents, one point each, in 3 rows (row 2
 ##     opens after 3 points spent, row 3 after 6)
 ##   - Skill Tree ("path", from level 10): your path's tree, several points per skill
@@ -15,6 +15,7 @@ const ROW_TOP := 66.0
 const ROW_STEP := 150.0
 const POINTS_AT := Vector2(812, 700)  # the round plate with the points left, on the board
 const DISC := 88.0
+const TABS_END := 71.0  # the tab strip ends here on the 1920 x 1080 stage
 const BOX_WIDTH := 430.0
 const ICONS := "res://assets/ui/skills/"
 ## Which drawing a class talent gets, from what it changes (first match wins).
@@ -27,6 +28,8 @@ var player: Player
 
 var _tab := "class"
 var _canvas: Control
+var _front: Control  # the title and the shade behind the tree, over the hall
+var _shade: GradientTexture2D
 var _nodes: Array[Medallion] = []
 var _preview: CharacterPreview
 var _reset: Button
@@ -71,21 +74,23 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var page := Control.new()
 	page.custom_minimum_size = PAGE
-	page.draw.connect(_draw_page.bind(page))
-	page.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(page)
+
+	# The hall fills the screen under the tabs; everything else lies on top of it.
+	_preview = CharacterPreview.new()
+	_preview.skill_hall = true
+	page.add_child(_preview)
+	_shade = UiStyle.radial([Color(0, 0, 0, 0.5), Color(0, 0, 0, 0)], 0.45)
+	_front = Control.new()
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_front.draw.connect(_draw_front)
+	page.add_child(_front)
 
 	_canvas = Control.new()
 	_canvas.position = BOARD.position
 	_canvas.size = BOARD.size
 	_canvas.draw.connect(_draw_tree)
 	page.add_child(_canvas)
-
-	_preview = CharacterPreview.new()
-	_preview.skill_hall = true
-	_preview.position = HALL.position
-	_preview.size = HALL.size
-	page.add_child(_preview)
 
 	_reset = Button.new()
 	_reset.position = Vector2(HALL.position.x, 786)
@@ -135,8 +140,19 @@ func toggle() -> void:
 
 func open_page(which: String) -> void:
 	visible = true
+	_fit_hall()
 	_preview.show_player(player)
 	_show_tab(which)
+
+
+## Stretch the hall from the tabs down to the edges of the screen, whatever its shape.
+func _fit_hall() -> void:
+	var screen := get_viewport_rect().size
+	var corner := (screen - Vector2(1920, 1080)) * 0.5 + Vector2(190, 115)  # where this page lies
+	var top := (screen.y - 1080.0) * 0.5 + TABS_END
+	_preview.position = Vector2(0, top) - corner
+	_preview.size = Vector2(screen.x, screen.y - top)
+	_preview.hall_spot = Rect2(HALL.position - _preview.position, HALL.size)
 
 
 func _has_tree() -> bool:
@@ -192,7 +208,7 @@ func _refresh() -> void:
 	_reset.text = "Take all points back" if at_shrine else "Take points back (at a shrine)"
 	_reset.disabled = not at_shrine
 	_canvas.queue_redraw()
-	(_canvas.get_parent() as Control).queue_redraw()
+	_front.queue_redraw()
 	for m in _nodes:
 		m.queue_redraw()
 	if _box.visible:
@@ -229,12 +245,16 @@ func _why_not(e: Resource) -> String:
 
 
 func _hide_box() -> void:
+	for m in _nodes:
+		m.queue_redraw()
 	_shown = null
 	_box.visible = false
 
 
 ## Open the box beside this medallion with everything there is to know about it.
 func _describe(e: Resource) -> void:
+	for m in _nodes:
+		m.queue_redraw()
 	for m in _nodes:
 		if m.entry == e:
 			_shown = e
@@ -305,21 +325,19 @@ func _center(id: StringName) -> Vector2:
 	return Vector2.INF
 
 
-## The stone wall the page is carved into.
-func _draw_page(page: Control) -> void:
+## The title over the character, and a soft shade that calms the wall behind the tree.
+func _draw_front() -> void:
 	if player == null or player.stats == null:
 		return
-	StoneStyle.wall(page, Rect2(Vector2.ZERO, PAGE))
-	StoneStyle.recess(page, BOARD)
-	StoneStyle.recess(page, HALL)
+	_front.draw_texture_rect(_shade, BOARD.grow_individual(150, 110, 90, 110), false)
 	var s := player.stats
 	var title := s.class_data.display_name
 	if _tab == "path" and s.subclass:
 		title = "%s, %s" % [s.subclass.display_name, s.subclass.tagline]
 	elif _tab == "path":
 		title = "Your path"
-	StoneStyle.plate(page, Rect2(HALL.position.x, 24, HALL.size.x, 44))
-	UiStyle.text(page, Vector2(HALL.position.x, 55), title, 25, UiStyle.GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER, HALL.size.x, UiStyle.serif_bold())
+	StoneStyle.plate(_front, Rect2(HALL.position.x, 24, HALL.size.x, 44))
+	UiStyle.text(_front, Vector2(HALL.position.x, 55), title, 25, UiStyle.GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER, HALL.size.x, UiStyle.serif_bold())
 
 
 func _draw_tree() -> void:
@@ -344,7 +362,7 @@ func _draw_tree() -> void:
 				UiStyle.text(_canvas, Vector2(0, y - 12), "Opens after %d points" % gate[1], 17, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x)
 	# the points left, on a round plate
 	var at := POINTS_AT
-	StoneStyle.disc(_canvas, at, 68.0, Color(0.05, 0.05, 0.05), _points_free() > 0)
+	StoneStyle.medal(_canvas, at, 72.0, Color(0.07, 0.065, 0.055), _points_free() > 0)
 	UiStyle.text(_canvas, at + Vector2(-60, 8), str(_points_free()), 46, UiStyle.GOLD_BRIGHT if _points_free() > 0 else UiStyle.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER, 120, UiStyle.serif_bold())
 	UiStyle.text(_canvas, at + Vector2(-60, 28), "point" if _points_free() == 1 else "points", 16, UiStyle.IVORY_DIM, HORIZONTAL_ALIGNMENT_CENTER, 120)
@@ -375,6 +393,7 @@ func _link(a: Vector2, b: Vector2, lit: bool) -> void:
 	var pts := PackedVector2Array([a, b]) if absf(a.x - b.x) < 1.0 \
 			else PackedVector2Array([a, Vector2(a.x, bend), Vector2(b.x, bend), b])
 	StoneStyle.bar(_canvas, pts, lit)
+	StoneStyle.collar(_canvas, b - Vector2(0, DISC * 0.5 + 3.0), lit)
 
 
 func _draw_medallion(m: Medallion) -> void:
@@ -385,34 +404,40 @@ func _draw_medallion(m: Medallion) -> void:
 	var r := DISC * 0.5 - 6.0
 	var rank := _rank_of(e)
 	var ready_now := _why_not(e) == ""
-	var lit := m.has_focus() or m.is_hovered()
+	var lit := m.is_hovered() if _by_mouse else m.has_focus()  # only one glows
 	var ability := (e as SkillData).ability if e is SkillData else null
-	# a glow behind whatever the cursor is on, or a point can go into
-	if lit or ready_now:
-		for i in 4:
-			m.draw_circle(c, r + 14.0 - i * 2.5, Color(UiStyle.GOLD_BRIGHT, 0.14 if lit else 0.06))
-	var fill := Color(0.12, 0.29, 0.33)  # always on: teal, an ability: red, the last skill: gold
+	if ready_now and not lit:  # a faint shine where a point can go in
+		for g in 3:
+			m.draw_circle(c, r + 14.0 - g * 2.5, Color(UiStyle.GOLD_BRIGHT, 0.06))
+	var fill := Color(0.24, 0.42, 0.36)  # always on: weathered green, an ability: red, the last skill: gold
 	if ability:
-		fill = Color(0.48, 0.17, 0.13)
+		fill = Color(0.68, 0.17, 0.12)
 	elif e is SkillData and (e as SkillData).max_rank == 1:
-		fill = Color(0.42, 0.32, 0.12)
+		fill = Color(0.66, 0.48, 0.16)
 	if rank == 0:
-		fill = fill.lerp(Color(0.09, 0.09, 0.09), 0.35 if ready_now else 0.75)
-	StoneStyle.disc(m, c, r + 5.0, fill, rank > 0 or ready_now, lit)
-	var tex := AbilityIcons.get_icon(ability) if ability else _icon(e)
+		fill = fill.lerp(Color(0.13, 0.125, 0.11), 0.3 if ready_now else 0.72)
+	if lit:
+		fill = fill.lerp(Color(0.12, 0.85, 0.55), 0.6)
+	StoneStyle.medal(m, c, r + 7.0, fill, rank > 0 or ready_now, lit)
+	var flat := AbilityIcons.get_icon(ability) if ability else _icon(e)
+	var tex := StoneStyle.relief(flat.resource_path.get_file().get_basename()) if flat else null
+	if tex == null:
+		tex = flat
 	if tex:
-		var s := r * 1.2
+		var s := r * 1.5
 		m.draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false,
-				Color.WHITE if rank > 0 else Color(0.75, 0.75, 0.75, 0.75 if ready_now else 0.35))
+				Color.WHITE if rank > 0 or lit else Color(0.72, 0.72, 0.7) if ready_now else Color(0.42, 0.42, 0.4))
 	# the name, on a plate so the bar down to the next skill doesn't run through it
 	var full := rank >= _max_of(e)
 	var title := str(e.get(&"display_name"))
 	var w := UiStyle.text_width(title, 17) + 16.0
-	m.draw_rect(Rect2(c.x - w * 0.5, m.size.y + 1.0, w, 23.0), Color(0.045, 0.047, 0.047))
+	m.draw_style_box(StoneStyle.label(), Rect2(c.x - w * 0.5, m.size.y + 1.0, w, 23.0))
 	UiStyle.text(m, Vector2(c.x - 110, m.size.y + 17), title, 17, UiStyle.IVORY if rank > 0 or ready_now else UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 220)
-	# points spent, on a small stone at the lower right
-	var b := c + Vector2(r * 0.8, r * 0.72)
-	StoneStyle.disc(m, b, 16.0, Color(0.04, 0.04, 0.04), rank > 0)
+	# points spent, on a small black badge at the upper right
+	var b := c + Vector2(r * 0.88, -r * 0.8)
+	m.draw_circle(b + Vector2(1, 2), 16.0, Color(0, 0, 0, 0.5), true, -1.0, true)
+	m.draw_circle(b, 15.0, Color(0.42, 0.37, 0.22) if rank > 0 else Color(0.2, 0.19, 0.15), true, -1.0, true)
+	m.draw_circle(b, 13.0, Color(0.015, 0.015, 0.012), true, -1.0, true)
 	UiStyle.text(m, b + Vector2(-16, 6), str(rank), 17, UiStyle.GOLD_BRIGHT if full else (UiStyle.IVORY if rank > 0 else UiStyle.MUTED),
 			HORIZONTAL_ALIGNMENT_CENTER, 32, UiStyle.serif_bold())
 
