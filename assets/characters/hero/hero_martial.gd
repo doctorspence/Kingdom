@@ -7,7 +7,7 @@ extends RefCounted
 ## piece -> the armor slots that hide it ([] = always shows).
 const PIECES := {
 	"shirt": ["chest"], "shirt_yoke": ["chest"], "trousers": ["legs"], "trousers_top": ["legs"], "bracers": ["hands", "chest"],
-	"belt": ["chest"], "satchel": ["chest"], "cloak": ["chest", "cloak"], "cape": ["chest", "cloak"], "boots": ["feet"],
+	"belt": ["chest"], "satchel": ["chest"], "cloak": ["chest", "cloak"], "cape": ["chest", "cloak"], "boots": ["feet"], "leg_wraps": ["feet"],
 }
 
 ## Which armor slots take the clothes off each part of the bare body (hero_bare.gd).
@@ -21,8 +21,11 @@ const UNDER := {}
 ## Cloth lying under other pieces or armor slots -> what can cover it. While it is covered it wears TUCK (tucked.gdshader),
 ## which keeps it from poking through and still shows it when a raised arm or a kick lifts the cover.
 const TUCKED := {"shirt_yoke": ["cloak"], "trousers_top": ["shirt", "chest"], "trousers": ["shirt", "chest"],
-		"boots": ["legs"]}
-const TUCK := "res://assets/characters/hero/martial/martial_tucked.tres"
+		"leg_wraps": ["legs"]}
+## Armor worn inside a piece instead of over it, so it does not count above.
+const INSIDE := {"leg_wraps": ["leather_breeches"]}
+const TUCK := {"martial_cloth": "res://assets/characters/hero/martial/martial_tucked.tres",   # by the material it stands in for
+		"martial_gear": "res://assets/characters/hero/martial/martial_tucked_gear.tres"}
 
 ## Bare skin that runs in under a collar, a sleeve or a glove -> how far back it is drawn, for the same reason.
 const SKIN_TUCK := {"bare_neck": 0.035, "bare_wrists": 0.02, "bare_forearms": 0.012}

@@ -12,6 +12,15 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The Martial is a new character model (2026-12-27, owner: "redo the player character model ... start with" the Martial; branch
+  `claude/martial-hd`, not merged):** a sculpted body with a real face and hands, draped clothes in separate pieces (shirt, trousers, belt, bracers,
+  boots, satchel, hood), a cloak that really swings (`game/characters/cape_sim.gd`) and painted 2K textures in the look of `DESIGN.md` 12.1.
+  Same skeleton, so all animations, weapons and armor work as before. All rows of the face panel work on his new head
+  (`game/characters/faces/hd_face.gd`; two new choices: hair "Swept back", beard "Trimmed beard"). Pieces, what armor hides and the grip:
+  `assets/characters/hero/hero_martial.gd`. How he is made, and how to change him: `tools/martial/README.md` (working files outside the
+  repository in `F:/Kingdom-Martial-source`). Checks: `cape_check`, `grip_check martial`, `armor_body_check`, `face_check`; pictures:
+  `visual_martial`. **Next:** redo the armor to fit him (the old armor is worn over him for now and shows small specks of cloth here and there),
+  then the Vanguard and Mystic the same way. The slender body is unchanged. Not playtested by hand.
 - **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
   about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
   zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.

@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/characters/hero/martial/tucked.gdshader" id="1_ax630"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_albedo.png" id="2_d7y73"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_normal.png" id="3_w082o"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_orm.png" id="4_dmw57"]
+
+[resource]
+resource_name = "martial_tucked_gear"
+render_priority = 0
+shader = ExtResource("1_ax630")
+shader_parameter/tex_albedo = ExtResource("2_d7y73")
+shader_parameter/tex_normal = ExtResource("3_w082o")
+shader_parameter/tex_orm = ExtResource("4_dmw57")
+shader_parameter/depth = null
+shader_parameter/outer_side_only = null
+shader_parameter/tint = null
+shader_parameter/shine = 0.3

@@ -170,16 +170,21 @@ static func thumb_path(look: String, female: bool) -> Array:
 	return (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("THUMB", GripPose.THUMB_PATH)
 
 
-## The material for a piece lying under another one of the same look (hero_martial.gd TUCKED), null = its own.
-static func tucked(piece: String, female: bool, worn: Dictionary, look := "outcast") -> Material:
+## The materials for a piece lying under another one of the same look (hero_martial.gd TUCKED), by the name of the
+## material each stands in for; empty = its own.
+static func tucked(piece: String, female: bool, worn: Dictionary, look := "outcast") -> Dictionary:
 	look = _worn_look(look, female)
 	if look == "outcast":
-		return null
+		return {}
 	var said: Dictionary = (load(LOOKS[look][1]) as GDScript).get_script_constant_map()
 	for over: String in said.get("TUCKED", {}).get(piece, []):
-		if worn.has(over) or (said.PIECES.has(over) and not is_hidden(over, female, worn, look)):
-			return load(said.TUCK)
-	return null
+		if (worn.has(over) and not _worn_inside(worn[over], said.get("INSIDE", {}).get(piece, []))) or (said.PIECES.has(over) and not is_hidden(over, female, worn, look)):
+			return said.TUCK
+	return {}
+
+
+static func _worn_inside(nodes: Array, inside: Array) -> bool:
+	return nodes.any(func(n): return is_instance_valid(n) and n.get_meta(&"item", "") in inside)
 
 
 ## piece name -> Array of [ArrayMesh, Skin], built once per body type.

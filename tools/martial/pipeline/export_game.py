@@ -1,4 +1,5 @@
 """Writes everything the game needs as one binary bundle (bundle.json + bundle.bin) for tools/build_martial.gd."""
+import sys; sys.path.insert(0,'.')
 import numpy as np,json,pickle,glob,re
 from final import *            # F, HVs, T, vr1, Wb, UVT, sec, wnormals, split, rotn ...
 import hairgen as H
@@ -27,10 +28,11 @@ def palms(f):
         print('palm',s_,(k>.5).sum(),'points')
     return v
 by={}
+from chunky import chunk; chunk(F)      # the style pass on the shapes
 for f in F:
     if f['piece']=='bare_hands': f['vr']=palms(f)
     if f['piece']=='head': continue
-    k=('cape' if f['mat']=='cloak' else f['piece'],'braies' if f['mat']=='braies' else f['set']); by.setdefault(k,[]).append(f)
+    k=('cape' if f['mat']=='cloak' else 'leg_wraps' if f['piece']=='boots' and f['vr'][:,1].min()>.12 else f['piece'],'braies' if f['mat']=='braies' else f['set']); by.setdefault(k,[]).append(f)
 for (pc,st),fl_ in sorted(by.items()):
     o=0;A={k:[] for k in('vr','nr','uv','W','t')}
     for f in fl_:

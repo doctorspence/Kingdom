@@ -53,7 +53,9 @@ func _run() -> void:
 			await _shot(20.0, 2.2, 1.28, 20.0)
 			await _shot(-25.0, 2.2, 0.95, 20.0)
 			await _shot(30.0, 2.0, 0.30, 20.0)
-			_save_as(tag, sheet, 5)
+			await _hand(cm, "l", Vector3(0.95, 0.25, 0.55))
+			await _shot(180.0, 2.6, 1.15, 24.0)
+			_save_as(tag, sheet, 7)
 		"face":
 			for code: String in (ids if not ids.is_empty() else [""]):
 				OS.set_environment("KINGDOM_FACE", code)

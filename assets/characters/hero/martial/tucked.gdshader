@@ -19,7 +19,7 @@ void vertex() {
 	NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 	TANGENT = normalize(MODELVIEW_NORMAL_MATRIX * TANGENT);
 	BINORMAL = normalize(MODELVIEW_NORMAL_MATRIX * BINORMAL);
-	float push = depth;
+	float push = depth * COLOR.r;   // the foot of the leg wraps stays where it is, over the shoe (tools/build_martial.gd)
 	if (outer_side_only) {
 		push *= smoothstep(0.05, 0.45, -dot(NORMAL, normalize(VERTEX)));
 	}

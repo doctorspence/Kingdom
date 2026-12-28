@@ -244,7 +244,7 @@ static func _materials(p: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("hair", _linear(p.hc))
 	skin.set_shader_parameter("ruddy", clampf((p.ruddy - 0.12) * 1.5, -0.3, 1.0))
 	skin.set_shader_parameter("nose_red", clampf((p.nRed - 0.12) * 1.1, -0.3, 1.0))
-	skin.set_shader_parameter("stubble", clampf(p.stub * 1.5 + (0.25 if p.beard != null else 0.0), 0.0, 0.75))
+	skin.set_shader_parameter("stubble", clampf(p.stub * 1.5 + (0.50 if p.beard != null else 0.0), 0.0, 0.75))
 	skin.set_shader_parameter("wrinkles", p.wrink)
 	skin.set_shader_parameter("scar_eye", 1.0 if p.scar == 1.0 else 0.0)
 	skin.set_shader_parameter("scar_cheek", 1.0 if p.scar == 2.0 else 0.0)

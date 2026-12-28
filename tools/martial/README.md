@@ -5,13 +5,16 @@ The body, clothes, hair and textures of the Martial (`class_headsman`) are made 
 next to themselves, so they run from the working folder, not from here. The working folder with every step's data is
 kept outside the repository: `F:/Kingdom-Martial-source/work`.
 
-After changing the clothes: `kit.py`, `legs.py`, `rig.py`, `final.py`, then `bl.sh bake.py -- cloth` (or `gear`, `skin`),
+The scripts run in this order after a change to the clothes: `kit.py`, `legs.py`, `rig.py`, `final.py`, then `bl.sh bake.py -- cloth` (or `gear`, `skin`),
 `paint.py cloth` (or `gear`, `skin`), `export_game.py`. After changing the head or hair: `head0.py`, `hairgen.py`,
 `final.py`, bake and paint `skin`, `export_game.py`.
 
 Then pack it for the game (run twice, with a Godot import between, when textures changed):
 
     Godot_console --headless --path . --script res://tools/build_martial.gd -- <working folder>
+
+`chunky.py` (used by `export_game.py`) holds the exaggerated shapes: how much bigger hands, bracers, boots, shoulders and belt kit are.
+Its numbers can be changed without baking again. `paint.py` holds all colours, wear, stains, patches and painted light.
 
 `export_rig.gd` writes the game skeleton and test poses the scripts fit everything to.
 

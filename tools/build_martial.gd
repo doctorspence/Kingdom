@@ -44,6 +44,12 @@ func _run() -> void:
 	for t in ["albedo", "normal", "orm"]:
 		tuck.set_shader_parameter("tex_" + t, load(DIR + "martial_cloth_%s.png" % t))
 	ResourceSaver.save(tuck, DIR + "martial_tucked.tres")
+	var tuck_gear := tuck.duplicate() as ShaderMaterial
+	tuck_gear.resource_name = "martial_tucked_gear"
+	tuck_gear.set_shader_parameter("shine", 0.3)
+	for t in ["albedo", "normal", "orm"]:
+		tuck_gear.set_shader_parameter("tex_" + t, load(DIR + "martial_gear_%s.png" % t))
+	ResourceSaver.save(tuck_gear, DIR + "martial_tucked_gear.tres")
 	var outer := tuck.duplicate() as ShaderMaterial
 	outer.resource_name = "martial_cape"
 	outer.set_shader_parameter("depth", -0.035)
@@ -58,7 +64,13 @@ func _run() -> void:
 			continue
 		if not meshes.has(p.piece):
 			meshes[p.piece] = ImporterMesh.new()
-		(meshes[p.piece] as ImporterMesh).add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays(p, true), [], {}, mats[p.set], p.set)
+		var arrays := _arrays(p, true)
+		if p.piece == "leg_wraps":   # how far tucked.gdshader pushes them back: not at all at the ankle, over the shoe
+			var how := PackedColorArray()
+			for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+				how.append(Color(smoothstep(0.185, 0.26, v.y), 0, 0))
+			arrays[Mesh.ARRAY_COLOR] = how
+		(meshes[p.piece] as ImporterMesh).add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mats[p.set], p.set)
 	var total := 0
 	for piece: String in meshes:
 		var im: ImporterMesh = meshes[piece]

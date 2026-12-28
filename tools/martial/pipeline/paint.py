@@ -33,6 +33,18 @@ def kuwahara(im,r):
             m=uniform_filter(np.roll(L,(dy,dx),(0,1)),(k,k)); s=uniform_filter(np.roll(L*L,(dy,dx),(0,1)),(k,k))-m*m; q=s<bv; bv=np.where(q,s,bv)
             for c in range(im.shape[2]): out[...,c]=np.where(q,uniform_filter(np.roll(im[...,c],(dy,dx),(0,1)),(k,k)),out[...,c])
     return out
+ROT=[np.linalg.qr(np.random.RandomState(40+i).randn(3,3))[0].astype(np.float32) for i in range(3)]
+def stitch(c,h,d,al,col,per=.011,w=.0014,gap=.62):
+    q=(np.abs(d)<w)&dash(al,per,gap); c[q]=col; h[q]+=.0006
+def patch(c,h,p,at,half,col,thread):
+    """a sewn-on piece of other cloth: frayed edge, shadow round it, big stitches across the edge"""
+    a=.16; x=(p[:,0]-at[0])*np.cos(a)+(p[:,1]-at[1])*np.sin(a); y=-(p[:,0]-at[0])*np.sin(a)+(p[:,1]-at[1])*np.cos(a); wob=.0035*fbm(p,60,3,1); dx=np.abs(x)-half[0]+wob; dy=np.abs(y)-half[1]+wob*.8; d=np.maximum(dx,dy)
+    out=np.exp(-(np.clip(d,0,1)/.006)**2)*(d>0); c*=(1-.55*out)[:,None]; i=d<0; t=fbm(p,30,4,2); c[i]=(col*(1+.35*t[i])[:,None]*(1+.16*np.sin(p[i][:,0]*1500)*np.sin(p[i][:,1]*1500))[:,None]).astype(np.float32); rim=i&(d>-.004); c[rim]*=1.35; h[i]+=.0010
+    al=np.where(dx>dy,y,x); th=(np.abs(d+.004)<.0075)&(((al/.0145)%1.0)<.20); c[th]=thread; h[th]+=.0007
+def mend(c,h,p,a,b,dark):
+    """a slash sewn shut with crossing stitches"""
+    a=np.array(a);b=np.array(b); ab=b-a; n=np.linalg.norm(ab); q=(p[:,:2]-a); t=q@ab/n; d=(q@np.array([-ab[1],ab[0]]))/n+.002*np.sin(t*170); on=(t>-.004)&(t<n+.004)&(p[:,2]>0); cut=on&(np.abs(d)<.0016); c[cut]=dark*.55; h[cut]-=.0007
+    st=on&(np.abs(d)<.0085)&(((t/.0125)%1.0)<.17); c[st]=dark; h[st]+=.0006; pu=on&(np.abs(d)<.016); c[pu]*=(1-.22*np.exp(-(d[pu]/.007)**2))[:,None]
 def dash(u,period,duty): return ((u/period)%1.0)<duty
 def main(ST):
     F=[f for f in pickle.load(open('final.pkl','rb')) if f['set']==ST and not f['mirror'] and f['mat']!='braies']; b0=np.load('body0.npz')
@@ -43,6 +55,11 @@ def main(ST):
     flat=np.abs(nm).sum(2)<.02; hole=M&(flat|bad)      # the bake missed: take the nearest good spot
     if ST!='gear': nm=np.where(hole[...,None],fill(nm,M&~hole),nm); ao=np.where(hole,fill(ao,M&~hole),ao)
     flat=np.abs(nm).sum(2)<.02; nm[flat]=[0,0,1]; nm/=np.maximum(np.linalg.norm(nm,axis=2,keepdims=True),1e-6)
+    if ST=='cloth':
+        mt_=np.array([f['mat'] for f in F]+['none'])[pid]
+        for names,sg,k_ in((('cowl',),10,.90),(('cloak',),8,.60),(('shirt','linen'),4,.35),(('red',),4,.45),(('trousers',),4,.40)):
+            q=np.isin(mt_,names); w_=gaussian_filter(q.astype(np.float32),sg)+1e-6; bl=np.stack([gaussian_filter(nm[...,i]*q,sg)/w_ for i in range(3)],-1); nm=np.where(q[...,None],nm*(1-k_)+bl*k_*[1.25,1.25,1],nm).astype(np.float32); ab_=gaussian_filter(ao*q,sg*1.3)/(gaussian_filter(q.astype(np.float32),sg*1.3)+1e-6); ao=np.where(q,ao*(1-k_)+ab_*k_,ao).astype(np.float32)
+        nm/=np.maximum(np.linalg.norm(nm,axis=2,keepdims=True),1e-6)
     def curv(s): x=gaussian_filter(nm[...,0],s); y=gaussian_filter(nm[...,1],s); return (np.gradient(x,axis=1)-np.gradient(y,axis=0))*s
     c1=np.clip(curv(1.6)*3.2,-1,1); c2=np.clip(curv(5)*3.0,-1,1); col=np.zeros((R,R,3),np.float32); ro=np.full((R,R),.9,np.float32); me=np.zeros((R,R),np.float32); hh=np.zeros((R,R),np.float32); scale=np.full((R,R),.0008,np.float32); masks=None; mats=np.array([f['mat'] for f in F]); 
     for n,f in enumerate(F):
@@ -53,34 +70,47 @@ def main(ST):
         p=O['p'][m]; s=O['s'][m]; g=O['g'][m]; k1=c1[m]; k2=c2[m]; A=ao[m]; mt=f['mat']; y=p[:,1]; N=len(p); part=n*3.7
         L=fbm(p+part,9,4,1); Mm=fbm(p+part,34,4,2); S=fbm(p,140,3,3); grime=np.clip(.5+.9*fbm(p,5,3,4),0,1)
         if mt in('shirt','linen'):
-            c=lerp(C(.640,.580,.455),C(.700,.645,.525),.5+.6*L); c=lerp(c,C(.560,.480,.350),.22*grime); low=sst(.92,.72,s[:,1])*(1 if mt=='shirt' else 0); c=lerp(c,C(.400,.325,.225),np.clip(low*(.40+.22*Mm),0,.60)); c*=(1+.07*S+.05*Mm)[:,None]; weave=np.sin(s[:,0]*5200+s[:,2]*5200)*np.sin(s[:,1]*5200); hh[m]=.00010*S+.00003*weave; r_=.93
-            if mt=='shirt': sweat=np.exp(-((s[:,1]-1.30)/.06)**2)*np.exp(-((np.abs(s[:,0])-.17)/.05)**2); c=lerp(c,C(.55,.47,.33),.35*sweat)
+            c=lerp(C(.640,.580,.455),C(.700,.645,.525),.5+.6*L); c=lerp(c,C(.560,.480,.350),.22*grime); low=sst(.92,.72,s[:,1])*(1 if mt=='shirt' else 0); c=lerp(c,C(.400,.325,.225),np.clip(low*(.40+.22*Mm),0,.60)); c*=(1+.07*S+.05*Mm)[:,None]; weave=np.sin(s[:,0]*5200+s[:,2]*5200)*np.sin(s[:,1]*5200); hh[m]=.00010*S+.00003*weave; r_=.90
+            if mt=='shirt':
+                c=lerp(c,C(.330,.245,.155),np.clip(sst(.12,.62,fbm(p,7,4,5))*.55+sst(.80,.66,s[:,1])*(.35+.5*Mm),0,.72)); blood=sst(.42,.72,fbm(p+9.3,11,3,2))*sst(1.02,.80,s[:,1]); c=lerp(c,C(.270,.090,.060),.45*blood)
+                if f['piece']=='shirt': mend(c,hh_m:=np.zeros(N,np.float32),p,(-.085,.800),(-.035,.735),C(.250,.175,.110)); hh[m]+=hh_m
+                sweat=np.exp(-((s[:,1]-1.30)/.06)**2)*np.exp(-((np.abs(s[:,0])-.17)/.05)**2); c=lerp(c,C(.55,.47,.33),.35*sweat)
             if mt=='linen': rl=np.abs(((g[:,1]/.013+.35*np.sin(g[:,0]*26+n))%1)-.5)*2; ln=np.exp(-(rl/.16)**2); pk=np.sin(g[:,0]*210+3*L)*.5+.5*np.sin(g[:,0]*97+g[:,1]*160+n); c*=(.90-.34*ln+.07*pk)[:,None]; hh[m]+=-.0011*ln+.00042*pk
         elif mt in('cowl','cloak'):
-            base=C(.262,.288,.150) if mt=='cowl' else C(.238,.262,.138); c=lerp(base*.86,base*1.20,.5+.8*L); c=lerp(c,C(.355,.345,.205),np.clip(.30*grime+.22*Mm,0,.5)); u,v=O['w'][m].T; 
+            base=C(.232,.240,.138) if mt=='cowl' else C(.300,.310,.180); c=lerp(base*.88,base*1.16,.5+.8*L); c=lerp(c,C(.300,.285,.180),np.clip(.26*grime+.16*Mm,0,.4)); u,v=O['w'][m].T; 
             gu=f['uv']; e=(gu[:,1].min(),gu[:,1].max()); 
             # garment coordinates: which way is down is found from height
-            hem=sst(.62,.47,s[:,1]) if mt=='cloak' else 0; c=lerp(c,C(.215,.170,.110),np.clip(hem*(.75+.8*Mm),0,.85)); fz=fbm(p,420,2,5); c*=(1+.08*S+.06*fz)[:,None]; hh[m]=.00016*S+.00010*fz; r_=.96
+            hem=sst(.76,.46,s[:,1]) if mt=='cloak' else .0; c=lerp(c,C(.375,.350,.225),np.clip(k2*.42+.06*L,0,.32)); c=lerp(c,C(.140,.138,.085),np.clip(-k2*.42,0,.32 if mt=='cowl' else .20)); c=lerp(c,C(.175,.130,.080),np.clip(hem*(.95+.9*Mm),0,.93)); c=lerp(c,C(.165,.138,.090),.42*sst(.10,.72,fbm(p+4.1,6,4,3)))
+            sc_=float(scale[m][0])*R
+            if mt=='cowl':
+                d_=np.minimum(v-e[0],e[1]-v)*sc_; hm=np.zeros(N,np.float32); c*=(1-.50*np.exp(-(d_/.0022)**2))[:,None]; hm-=.0008*np.exp(-(d_/.0018)**2); st=(np.abs(d_-.0068)<.0011)&dash(u*sc_,.012,.55); c[st]=C(.470,.420,.270); hm[st]+=.0005; hh[m]+=hm
+            if mt=='cloak':
+                q=np.c_[(v-(e[0]+e[1])/2)*sc_,(u-gu[:,0].min())*sc_]
+                for at,half,cl in (((.120,.640),(.060,.070),C(.430,.300,.175)),((-.150,.330),(.042,.052),C(.330,.290,.230)),((-.060,.770),(.036,.034),C(.400,.345,.230))): hm=np.zeros(N,np.float32); patch(c,hm,np.c_[q,np.zeros(N)].astype(np.float32),at,half,cl,C(.520,.440,.280)); hh[m]+=hm
+            fz=fbm(p,420,2,5); c*=(1+.08*S+.06*fz)[:,None]; hh[m]+=.00016*S+.00010*fz; r_=.92
         elif mt=='trousers':
-            c=lerp(C(.205,.158,.118),C(.285,.225,.165),.5+.8*L); kn=np.exp(-((y-.53)/.06)**2)*(p[:,2]>0); c=lerp(c,C(.370,.300,.220),.45*kn*(.7+.6*Mm)); c=lerp(c,C(.300,.245,.170),.35*sst(.52,.40,y)); c*=(1+.10*S)[:,None]; hh[m]=.00018*S; r_=.95
+            c=lerp(C(.205,.158,.118),C(.285,.225,.165),.5+.8*L); kn=np.exp(-((y-.53)/.06)**2)*(p[:,2]>0); c=lerp(c,C(.370,.300,.220),.45*kn*(.7+.6*Mm)); c=lerp(c,C(.240,.180,.115),.75*sst(.60,.40,y)*(.6+.7*Mm)); c=lerp(c,C(.400,.320,.225),np.clip(k2*.5,0,.35)); c*=(1+.10*S)[:,None]; hh[m]=.00018*S; r_=.90
+            if f['piece']=='trousers': fr_=p[:,2]>0; cc=c[fr_]; h2=np.zeros(fr_.sum(),np.float32); patch(cc,h2,p[fr_],(-.105,.560),(.047,.052),C(.330,.205,.120),C(.560,.460,.290)); c[fr_]=cc; hh_m=np.zeros(N,np.float32); hh_m[fr_]=h2; hh[m]+=hh_m
         elif mt=='red':
-            c=lerp(C(.400,.098,.070),C(.545,.165,.105),.5+.8*L); c=lerp(c,C(.500,.245,.165),.35*grime); c=lerp(c,C(.300,.110,.075),sst(.74,.63,s[:,1])*.6); c*=(1+.09*S)[:,None]; hh[m]=.00012*S; r_=.93
+            c=lerp(C(.330,.082,.062),C(.455,.138,.092),.5+.8*L); c=lerp(c,C(.500,.245,.165),.35*grime); c=lerp(c,C(.200,.075,.050),np.clip(sst(.86,.62,s[:,1])*(.7+.6*Mm)+.35*np.clip(-k2,0,1),0,.85)); c=lerp(c,C(.540,.215,.145),np.clip(k2*.45,0,.30)); c*=(1+.09*S)[:,None]; hh[m]=.00012*S; r_=.93
         elif mt=='wrap':
-            c=lerp(C(.500,.425,.300),C(.610,.535,.395),.5+.8*L); c=lerp(c,C(.360,.285,.190),np.clip(sst(.30,.16,y)*(.6+.7*Mm),0,.8)); ph=(g[:,1]/.050)%1.0; edge=np.exp(-(np.minimum(ph,1-ph)/.055)**2); c*=(1-.42*edge)[:,None]; w=np.sin(g[:,0]*3900)*np.sin(g[:,1]*3900); c*=(1+.10*S+.035*w)[:,None]; hh[m]=.00016*S+.00008*w-.00055*edge; r_=.96
+            c=lerp(C(.500,.425,.300),C(.610,.535,.395),.5+.8*L); c=lerp(c,C(.360,.285,.190),np.clip(sst(.40,.15,y)*(.85+.8*Mm)+.30*sst(.2,.7,fbm(p,12,3,4)),0,.90)); c=lerp(c,C(.215,.155,.095),.8*sst(.40,.54,fbm(p+8.1,70,2,1))*sst(.36,.18,y)); ph=(g[:,1]/.050)%1.0; edge=np.exp(-(np.minimum(ph,1-ph)/.055)**2); c*=(1-.42*edge)[:,None]; w=np.sin(g[:,0]*3900)*np.sin(g[:,1]*3900); c*=(1+.10*S+.035*w)[:,None]; hh[m]=.00016*S+.00008*w-.00055*edge; r_=.96
         elif mt in('leather','leather2','leather3','boot','sole'):
-            base={'leather':C(.250,.142,.078),'leather2':C(.355,.205,.112),'leather3':C(.430,.265,.150),'boot':C(.300,.180,.105),'sole':C(.165,.115,.080)}[mt]; c=lerp(base*.80,base*1.22,.5+.75*L); crack=np.abs(fbm(p,75,3,2)); cr=np.exp(-(crack/.045)**2); c*=(1-.16*cr)[:,None]; c=lerp(c,base*1.55+.03,np.clip(k1*.55,0,.5)); hh[m]=.00013*S-.00010*cr+.00008*Mm; r_=.62+.16*Mm+.10*S
+            base={'leather':C(.250,.142,.078),'leather2':C(.355,.205,.112),'leather3':C(.430,.265,.150),'boot':C(.300,.180,.105),'sole':C(.165,.115,.080)}[mt]; c=lerp(base*.80,base*1.22,.5+.75*L); crack=np.abs(fbm(p,75,3,2)); cr=np.exp(-(crack/.045)**2); c*=(1-.16*cr)[:,None]; c=lerp(c,base*.42,np.clip(.55*sst(.05,.75,fbm(p+2.7,13,4,4))+np.clip(-k1*.8,0,.5),0,.75)); c=lerp(c,base*1.75+.05,np.clip(k1*.95,0,.80)); sc=np.zeros(N,np.float32)
+            for q_ in range(3): u_=fbm(p@ROT[q_]*[1,.09,1],150,2,q_); sc=np.maximum(sc,np.exp(-(np.abs(u_-.34)/.030)**2)*sst(-.02,.30,fbm(p,17,2,q_+2)))
+            c=lerp(c,base*2.0+.08,.70*sc); c=lerp(c,base*1.45+.05,.55*sst(.22,.60,fbm(p+5.5,20,4,5))); hh_s=-.00016*sc; hh[m]=.00013*S-.00010*cr+.00008*Mm+hh_s; r_=.56+.16*Mm+.10*S-.10*np.clip(k1,0,1)
             if f.get('top') is not None:
                 a_,b_=f['top']; v=g[:,1]; de=np.minimum(v-a_,b_-v); wd=b_-a_; on=(v>a_)&(v<b_); c=lerp(c,base*1.62+.035,np.where(on,np.exp(-(np.clip(de,0,1)/.0016)**2),.55)*(.55+.45*Mm))
                 if wd>.0125: st=on&(np.abs(de-.0036)<.00062)&dash(g[:,0],.0056,.62); gr=on&(np.abs(de-.0036)<.0011); c[gr]*=.72; c[st]=C(.520,.420,.270); hh[m]+=np.where(st,.0004,np.where(gr,-.0004,0))
                 if wd>.030: mid=on&(np.abs(v-(a_+b_)/2)<.0006); c[mid]*=.80
             if mt=='boot':
-                z=p[:,2]; ax=np.abs(p[:,0]); mud=sst(.055,.012,y)*(.65+.8*Mm); c=lerp(c,C(.270,.215,.150),np.clip(mud,0,.8)); toe=sst(.135,.175,z); c=lerp(c,C(.430,.300,.190),.45*toe*np.clip(.6+Mm,0,1)); 
+                z=p[:,2]; ax=np.abs(p[:,0]); mud=sst(.105,.012,y)*(.80+.9*Mm); c=lerp(c,C(.150,.108,.068),np.clip(mud,0,.90)); dry=sst(.150,.020,y)*sst(-.10,.42,fbm(p+3.3,26,4,2)); c=lerp(c,C(.400,.325,.225),np.clip(dry*.85,0,.8)); sp=sst(.44,.56,fbm(p+8.1,95,2,1))*sst(.20,.05,y); c=lerp(c,C(.420,.345,.240),.75*sp); toe=sst(.135,.175,z); c=lerp(c,C(.430,.300,.190),.45*toe*np.clip(.6+Mm,0,1)); 
                 def seam(d,al): 
                     q=np.abs(d)<.0011; c[q]*=.55; hh_[q]-=.0006
                     for o_ in(-.0034,.0034): w=(np.abs(d-o_)<.00065)&dash(al,.0058,.6); c[w]=C(.500,.400,.255); hh_[w]+=.0004
                 hh_=np.zeros(N,np.float32); seam(z-(.052+.35*(y-.05)),y); seam(np.where(z<-.03,p[:,0]*np.sign(p[:,0])-.0895,9),y); hh[m]+=hh_; r_=r_+.12*np.clip(mud,0,1)
-        elif mt=='iron': c=lerp(C(.300,.298,.300),C(.445,.440,.435),.5+.8*Mm); ru=sst(.18,.55,fbm(p,46,3,4)); c=lerp(c,C(.340,.190,.105),.65*ru); c=lerp(c,C(.62,.61,.60),np.clip(k1,0,1)*.5); me[m]=.75*(1-ru); r_=.48+.3*ru+.1*S
-        elif mt=='bronze': c=lerp(C(.455,.305,.130),C(.690,.500,.235),.5+.8*Mm); ve=sst(.25,.6,fbm(p,60,3,5)); c=lerp(c,C(.270,.330,.230),.5*ve); me[m]=.80*(1-.6*ve); r_=.42+.25*ve
+        elif mt=='iron': c=lerp(C(.300,.298,.300),C(.445,.440,.435),.5+.8*Mm); ru=sst(.18,.55,fbm(p,46,3,4)); c=lerp(c,C(.300,.150,.075),.80*ru); c*=(1-.45*np.clip(-k1,0,1))[:,None]; c=lerp(c,C(.78,.77,.74),np.clip(k1*1.3,0,.75)); me[m]=.75*(1-ru); r_=.48+.3*ru+.1*S
+        elif mt=='bronze': c=lerp(C(.455,.305,.130),C(.690,.500,.235),.5+.8*Mm); ve=sst(.25,.6,fbm(p,60,3,5)); c=lerp(c,C(.200,.270,.185),.65*ve); c*=(1-.45*np.clip(-k1,0,1))[:,None]; c=lerp(c,C(.92,.74,.40),np.clip(k1*1.1,0,.65)); me[m]=.80*(1-.6*ve); r_=.42+.25*ve
         elif mt=='wood': gr=fbm(p*[9,1,9],26,4,1); c=lerp(C(.215,.128,.070),C(.375,.235,.130),.5+.9*gr); hh[m]=.00012*gr; r_=.70
         elif mt=='rope': tw=np.sin(g[:,0]*1100+g[:,1]*620); c=lerp(C(.400,.300,.180),C(.625,.505,.325),.5+.38*tw+.3*S); hh[m]=.0007*tw; r_=.95
         elif mt=='skin':
@@ -90,20 +120,20 @@ def main(ST):
             de=np.linalg.norm(np.c_[ax,yy,z]-[.0339,1.690,.0804],axis=1)-.01235; near=np.exp(-(np.clip(np.abs(de),0,1)/.0016)**2)*(z>.078); c=lerp(c,C(.115,.070,.055),near*.80*sst(1.684,1.692,yy)); c=lerp(c,C(.42,.20,.17),near*.55*sst(1.692,1.684,yy)); fsv=np.isin(b0['fs'],[7,8])
             # hands: redder knuckles, pale nails, dirt in the creases
             hx=np.abs(p[:,0]); hand=hx>.735; c=lerp(c,red,np.where(hand,.22+.25*np.clip(k2,0,1)+.2*Mm,0)*.8); c=lerp(c,red,.35*np.exp(-((hx-.466)/.035)**2)*(p[:,1]>1.3)); c=lerp(c,C(.300,.205,.150),np.where(hand,np.clip(-k1*.9,0,.55),np.clip(-k1*.35,0,.3)))
-            inner=(o[:,2]<.100)&(np.abs(dl)<.03)&(ax<.040)&(z>.012)&hd&inside(o,b0); c[inner]=C(.300,.110,.095); vein=np.exp(-(np.abs(fbm(p*[.5,1.6,1.6],24,2,3))/.05)**2)*((hx>.50)&(p[:,1]>1.3)); c=lerp(c,C(.520,.430,.350),.16*vein); hh[m]=.00006*S-.00004*np.abs(fbm(p,700,2,5))+.00025*vein*(hx<.75); r_=.58+.10*Mm-.14*lip-.10*G(0,1.655,.118,.02,.02,.03)-.06*G(0,1.74,.08,.05,.03,.06)
+            dirt=sst(.15,.70,fbm(p+6.1,14,4,3)); c=lerp(c,C(.330,.225,.150),dirt*np.where((hx>.35)&(p[:,1]>1.3),.55,.16)); inner=(o[:,2]<.100)&(np.abs(dl)<.03)&(ax<.040)&(z>.012)&hd&inside(o,b0); c[inner]=C(.300,.110,.095); vein=np.exp(-(np.abs(fbm(p*[.5,1.6,1.6],24,2,3))/.05)**2)*((hx>.50)&(p[:,1]>1.3)); c=lerp(c,C(.520,.430,.350),.16*vein); hh[m]=.00006*S-.00004*np.abs(fbm(p,700,2,5))+.00025*vein*(hx<.75); r_=.58+.10*Mm-.14*lip-.10*G(0,1.655,.118,.02,.02,.03)-.06*G(0,1.74,.08,.05,.03,.06)
         col[m]=c; ro[m]=r_
     # relief of the fine pattern into the normal map
     gx=np.gradient(hh,axis=1)/scale; gy=np.gradient(hh,axis=0)/scale; er=~M; er=gaussian_filter(er.astype(np.float32),1)>.02; gx[er]=0; gy[er]=0; diff=np.zeros((R,R),bool); diff[:,1:]|=pid[:,1:]!=pid[:,:-1]; diff[1:]|=pid[1:]!=pid[:-1]; diff=gaussian_filter(diff.astype(np.float32),.8)>.05; gx[diff]=0; gy[diff]=0
     n2=np.stack([nm[...,0]-np.clip(gx,-1,1)*1.1,nm[...,1]+np.clip(gy,-1,1)*1.1,nm[...,2]],-1); n2/=np.linalg.norm(n2,axis=2,keepdims=True)
     # painter's light: dark in the folds, light on the ridges, soft shadow under things
-    k=1+.34*np.clip(c1,-.8,.8)+.26*np.clip(c2,-.8,.8); k_={'skin':.50,'cloth':.52,'gear':.72}[ST]; shade=(1-k_)+k_*np.clip(ao,0,1)**(.85 if ST!='cloth' else .75); warm=np.stack([shade**.86,shade**1.0,shade**1.06],-1); amp={'skin':.35,'cloth':.50,'gear':.75}[ST]; col=col*(1+(k-1)*amp)[...,None]*warm; col=np.clip(fill(col,M),0,1); 
-    pt=kuwahara(col.astype(np.float32),{'skin':3,'cloth':5,'gear':3}[ST]); col=np.clip(pt*.72+col*.28,0,1); blur=np.stack([gaussian_filter(col[...,i],2.2) for i in range(3)],-1); col=np.clip(col+.35*(col-blur),0,1)
+    k=1+.34*np.clip(c1,-.8,.8)+.26*np.clip(c2,-.8,.8); k_={'skin':.50,'cloth':.52,'gear':.72}[ST]; shade=(1-k_)+k_*np.clip(ao,0,1)**(.85 if ST!='cloth' else .75); warm=None; amp={'skin':.42,'cloth':.80,'gear':1.20}[ST]; ny=gaussian_filter(np.where(M,O['n'][...,1],0),1.5); top=1+{'skin':.10,'cloth':.30,'gear':.30}[ST]*np.clip(ny,-.9,.9); fall=1-{'skin':0,'cloth':.24,'gear':.20}[ST]*sst(1.25,.15,O['p'][...,1]); shade=np.where(np.isin(np.array([f['mat'] for f in F]+['none'])[pid],['cloak']),1-.68*(1-shade),shade); shade=shade*top*fall; warm=np.stack([shade**.82,shade**1.0,shade**1.10],-1); col=col*(1+(k-1)*amp)[...,None]*warm; col=np.clip(fill(col,M),0,1); 
+    pt=kuwahara(col.astype(np.float32),{'skin':3,'cloth':6,'gear':3}[ST]); col=np.clip(pt*.72+col*.28,0,1); blur=np.stack([gaussian_filter(col[...,i],2.2) for i in range(3)],-1); col=np.clip(col+{'skin':.35,'cloth':.60,'gear':.55}[ST]*(col-blur),0,1); g_=col.mean(2,keepdims=True); col=np.clip(g_+(col-g_)*{'skin':1.0,'cloth':1.02,'gear':1.05}[ST],0,1)
     n2=fill(n2,M); ro=fill(np.clip(ro-.05*np.clip(c1,0,1),.25,1),M); me=fill(me,M); aof=fill(np.clip(ao,0,1),M); os.makedirs('tex',exist_ok=True)
     sv=lambda a,n:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'tex/martial_{ST}_{n}.png'); sv(col,'albedo'); sv(n2*.5+.5,'normal'); sv(np.dstack([.35+.65*aof,ro,me]),'orm')
     if ST=='skin':
         o=O['o']; x,yy,z=np.moveaxis(o,2,0); ax=np.abs(x); H=2048-1024; G=lambda cx,cy,cz,sx,sy,sz,s=0:np.exp(-(((x if s else ax)-cx)/sx)**2-((yy-cy)/sy)**2-((z-cz)/sz)**2); q=o.reshape(-1,3); nz=(.5+.5*fbm(q,260,3,2)).reshape(R,R); nb=(.5+.6*fbm(q,30,3,1)).reshape(R,R); th=np.degrees(np.arctan2(ax,z+.004)); head=(yy>1.545)&M
         rud=np.clip(G(.045,1.662,.08,.028,.022,.05)+.8*G(0,1.655,.118,.02,.014,.03)+.6*G(0,1.59,.1,.03,.014,.04)+.35*G(0,1.735,.09,.05,.02,.05),0,1); nr=np.clip(G(0,1.655,.118,.018,.016,.03)*1.3,0,1)
-        from headshape import yline; dl=yy-yline(x); lipz=(ax<.029)&(np.abs(dl)<.0085*(1-np.clip(ax/.029,0,1)**2)**.5+.0005); up=np.interp(th,[0,25,50,75,95],[1.6395,1.632,1.640,1.668,1.700]); stub=np.clip((up-yy)/.008,0,1)*np.clip((yy-1.545)/.02,0,1)*sst(-.012,.008,z)*(~lipz)*(z>-.01); stub=stub*(.55+.45*(nz>.5))
+        from headshape import yline; dl=yy-yline(x); lipz=(ax<.029)&(np.abs(dl)<.0085*(1-np.clip(ax/.029,0,1)**2)**.5+.0005); up=np.interp(th,[0,25,50,75,95],[1.6395,1.632,1.640,1.668,1.700]); from scipy.spatial import cKDTree; near=(yy>1.53)&(yy<1.74)&M; dz=np.full(yy.shape,1.); dz[near]=cKDTree(np.load('beardzone.npy')).query(o[near])[0]; stub=np.maximum(np.clip(1.15-dz/.015+.10*(nb-.5),0,1),np.clip((up+.004-yy)/.014,0,1)*np.clip((yy-1.545)/.02,0,1)*sst(-.012,.008,z)*(z>-.01))*(~lipz); stub=sst(0,1,stub)*(.80+.40*((.5+.5*fbm(q,900,2,4)).reshape(R,R)-.5)*1.6)
         d=lambda y0,a: np.exp(-((yy-y0-.0022*np.cos(ax*95))/.0014)**2)*sst(.050,.030,ax)*(z>.05)*a; t=np.clip((1.650-yy)/.034,0,1); nl=np.exp(-((ax-.0205-.0125*t)/.0014)**2)*sst(1.612,1.620,yy)*sst(1.655,1.648,yy)*(z>.07); cf=sum(np.exp(-((yy-1.6905-(i-1)*(.003+.22*np.clip(ax-.05,0,1)))/.0008)**2) for i in range(3))*sst(.048,.0505,ax)*sst(.064,.056,ax)*(z>.045); wr=np.clip(d(1.7285,1)+d(1.7385,1)+d(1.7485,.8)+nl+cf,0,1)
         def seg(a,b_,w): a=np.array(a);b_=np.array(b_); ab=b_-a; pp=np.stack([x,yy],-1)-a; tt=np.clip((pp@ab)/(ab@ab),0,1); return np.exp(-((np.linalg.norm(pp-tt[...,None]*ab,axis=2)+.0006*(nz-.5))/w)**2)*(z>.03)
         s1=np.clip(seg((-.0370,1.7340),(-.0325,1.7045),.0017)+seg((-.0300,1.6765),(-.0255,1.6460),.0017),0,1); s2=np.clip(seg((.0225,1.6330),(.0420,1.6590),.0016)+seg((.0245,1.6440),(.0330,1.6350),.0008)+seg((.0315,1.6530),(.0400,1.6440),.0008),0,1)

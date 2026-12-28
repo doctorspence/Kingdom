@@ -114,6 +114,11 @@ def braid(s,r):
     f=np.array(f); out.append(cards(f,np.tile([0,0,1.],f.shape[:2]+(1,)),.012,r)); return merge(*out)
 def mouthout(p): # 0 on the lips
     return np.maximum((np.abs(p[:,0])/.0305)**2+((p[:,1]-1.6165)/.0105)**2,0)>1
+def fringe(m,e,fl,r,n=210):
+    """fine short hairs along the edge of a beard, some just outside it, so it thins out into the skin"""
+    d=cKDTree(HV[m]).query(HV)[0]; y,z=HV[:,1],HV[:,2]; b=((e>=0)&(e<.0065)|(~m)&(d<.0058))&OUT&(z>.004)&(y>1.575)&(y<1.712)&mouthout(HV)&(np.abs(HV[:,0])<.084); b&=~((y<1.655)&(np.abs(HV[:,0])<.020)); R=scatter(b,n,r)
+    if len(R)<4: return None
+    P,N=grow(R,fl,r.uniform(.009,.017,len(R)),r,grav=.25,lift=.12,vol=.0022,wave=.45,layer=r.uniform(.2,1,len(R)),clump=.34,floor=.0009); return cards(P,N,r.uniform(.0020,.0036,len(R)),r,taper=(.30,1,.12),shade=(.66,.98),camber=.05,twist=.2)
 def beard(style,seed=1):
     r=np.random.RandomState(seed*17+3); x,y,z=HV.T; A=ang(HV); full=[[-10.3,-6.8,-5.0,-.5],[-16,-15,-12,-7]]
     B={'hero':(full,None,.90,.9,0,1.2,3.4,.5),4:(full,None,1.3,.75,0,1.4,3.6,.6),5:([full[0],[-25,-22,-14,-7]],None,1.7,.5,0,1.7,3.8,1.),6:([[-10.3,-6.8,-5,-1],[-17,-22,-12,-6]],None,1.2,1.05,1.5,1.3,3,.8),7:([[None,-7.5,-4.4,-.3],[None,-10.6,-11.6,-7.5]],None,1.7,.75,0,1.2,3.8,.8),8:([[-10.2,-9.6,None,None],[-17,-14,None,None]],None,.9,.35,0,.9,3,.9),9:([[-11.4,-10.8,-8,-1],[-15.5,-15,-13,-7]],None,1.4,.75,0,0,0,0),2:(None,None,0,0,0,1.5,3.7,.5),3:(None,None,0,0,0,2.5,4.4,2.4)}
@@ -138,7 +143,8 @@ def beard(style,seed=1):
         P,N=grow(R,fl,L,r,grav=.35,lift=.60 if style!='hero' else .45,vol=.0065*vol if style!='hero' else .0060,wave=.25,layer=r.uniform(.2,1,len(R)),clump=.16,floor=.0008); 
         if style in(5,6,8): # below the chin the hair hangs together instead of following the throat
             pass
-        parts+=[cap(m,e*1.6,.0009,.55),cards(P,N,r.uniform(.010,.017,len(R)) if style!='hero' else r.uniform(.0075,.0125,len(R)),r,taper=(.8,1,.36),shade=(.60,1.05),camber=.22 if style!='hero' else .08,twist=.35)]
+        np.save('beardzone.npy',HV[m]) if style=='hero' else None; parts+=[cap(m,(e-.0035)*1.15,.0009,.55),cards(P,N,r.uniform(.010,.017,len(R)) if style!='hero' else r.uniform(.0075,.0125,len(R)),r,taper=(.24,1,.30),shade=(.60,1.05),camber=.22 if style!='hero' else .08,twist=.35)]
+        parts+=[fringe(m,e,fl,r)]
     if mous>0:
         t=np.linspace(-1,1,46 if mous<2 else 60); R=[]
         for k in range(2 if mous<2 else 3):

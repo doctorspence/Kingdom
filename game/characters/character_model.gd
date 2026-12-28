@@ -925,6 +925,7 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		if src.name == &"Mantle":
 			n.set_meta(&"mantle", true)   # a hood's shoulder cape (tools/build_hero_armor.gd)
 		n.set_meta(&"covers", Outcast.Bare.covers(slot, scene.resource_path))
+		n.set_meta(&"item", scene.resource_path.get_file().get_basename())
 		n.mesh = src.mesh
 		n.skin = src.skin
 		_skeleton.add_child(n)
@@ -1076,12 +1077,15 @@ func _refresh_outfit() -> void:
 			if helm and piece == "kit_helm":
 				for n: MeshInstance3D in _outfit[piece]:
 					HdFace.make_helm(n.mesh)
-		var tuck: Material = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look)
+		var tuck: Dictionary = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look)
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
-				if tuck or n.has_meta(&"tucked"):
-					n.material_override = tuck
+				if not tuck.is_empty() or n.has_meta(&"tucked"):
+					for i in n.mesh.get_surface_count():
+						var own: Material = n.mesh.surface_get_material(i)
+						var swap: String = tuck.get(own.resource_name, "") if own else ""
+						n.set_surface_override_material(i, load(swap) if swap != "" else null)
 					n.set_meta(&"tucked", true)
 
 
