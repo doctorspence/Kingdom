@@ -146,6 +146,7 @@ func _read_ground() -> void:
 		_peak_cell = Vector2i.MAX
 	var until := Time.get_ticks_usec() + int(ROWS_MS * 1000.0)
 	var at := terrain.global_position
+	var own := terrain.global_basis.inverse()  # (a zone may stand turned)
 	var has_pads := terrain.has_method(&"in_pad")
 	while _row < _map.get_height():
 		var row_z := _rect.position.y + _row * _rect.size.y / (_map.get_height() - 1) + at.z
@@ -154,10 +155,11 @@ func _read_ground() -> void:
 		for ix in _map.get_width():
 			var x := _rect.position.x + ix * _rect.size.x / (_map.get_width() - 1)
 			var z := _rect.position.y + _row * _rect.size.y / (_map.get_height() - 1)
-			var y := terrain.height_at(x, z)
-			if terrain.river_distance(x, z) < terrain.river_width:
-				y = maxf(y, terrain.water_level_at(x, z))  # it lies on the river, not on its bed
-			var much := IN_YARDS if has_pads and terrain.call(&"in_pad", x, z) else 1.0
+			var q := own * Vector3(x, 0.0, z)
+			var y := terrain.height_at(q.x, q.z)
+			if terrain.river_distance(q.x, q.z) < terrain.river_width:
+				y = maxf(y, terrain.water_level_at(q.x, q.z))  # it lies on the river, not on its bed
+			var much := IN_YARDS if has_pads and terrain.call(&"in_pad", q.x, q.z) else 1.0
 			var here := Vector3(x, y + 1.0, z) + at
 			for b: Array in halls:
 				if (b[0] as AABB).has_point(here):

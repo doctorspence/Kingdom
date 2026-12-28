@@ -119,7 +119,7 @@ func _run() -> void:
 
 
 func _at(z: ZoneTerrain, x: float, y: float, up: float) -> Vector3:
-	return z.global_position + Vector3(x - 180.0, z.height_at(x - 180.0, 180.0 - y) + up, 180.0 - y)
+	return z.to_global(Vector3(x - 180.0, z.height_at(x - 180.0, 180.0 - y) + up, 180.0 - y))
 
 
 func _shot(path: String) -> void:

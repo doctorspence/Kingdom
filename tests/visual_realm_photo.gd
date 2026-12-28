@@ -1,6 +1,6 @@
 extends Node
 ## A photo of the whole open world from straight above, with zone borders and shrines.
-const OUT := "C:/Users/reals/AppData/Local/Temp/claude/s/068933358501/scratchpad/map/"
+var OUT := (OS.get_environment("MAP_DIR") if OS.get_environment("MAP_DIR") != "" else "user:/") + "/"  # where the pictures go
 const TILE := 100.0
 const PX := 200
 var cam: Camera3D

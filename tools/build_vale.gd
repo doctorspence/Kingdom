@@ -13,10 +13,11 @@ const RES := 505
 const STEP := 360.0 / (RES - 1)
 const REGION := 256
 const GREEN := [0, 2, 5]  # what grass grows on, in terrain_assets.tres: moor grass, forest litter, heather
-const OTHERS_X := -100.0  # south of the valley, Highcrown and the Tithelands lie west of this (the valley's own metres)
+const OTHERS_X := -100.0  # south of the valley, Highcrown and the Tithelands lie west of this (realm metres from its middle)
 const SHAPES := 60  # collision shapes per body, so no single part is slow to add
 
 var origin: Vector3
+var place: Transform3D  # the valley's own metres -> realm metres (it stands turned: Net.ZONE_YAW)
 
 
 func _init() -> void:
@@ -24,7 +25,9 @@ func _init() -> void:
 
 
 func _run() -> void:
-	origin = (load("res://game/net/net.gd") as Script).get_script_constant_map()["ZONE_ORIGINS"]["witch_hunter"]
+	var net := (load("res://game/net/net.gd") as Script).get_script_constant_map()
+	origin = net["ZONE_ORIGINS"]["witch_hunter"]
+	place = Transform3D(Basis(Vector3.UP, float((net["ZONE_YAW"] as Dictionary).get("witch_hunter", 0.0))), origin)
 	var args := OS.get_cmdline_user_args()
 	if not "scenery" in args and not "turf" in args:
 		await _ground()
@@ -67,7 +70,7 @@ func _turf() -> void:
 			var p := Vector3(x * STEP - 180.0, 0.0, y * STEP - 180.0)
 			var i := mini(x, RES - 2)
 			var j := mini(y, RES - 2)
-			var id: Vector3 = data.call("get_texture_id", origin + Vector3((i + 0.25) * STEP - 180.0, 0.0, (j + 0.25) * STEP - 180.0))
+			var id: Vector3 = data.call("get_texture_id", place * Vector3((i + 0.25) * STEP - 180.0, 0.0, (j + 0.25) * STEP - 180.0))
 			if not id.is_finite():
 				id = Vector3(3, 3, 0)
 			var a := int(id.x)
@@ -138,7 +141,8 @@ func _ground() -> void:
 		for c in n.x:
 			var x := clampf((c + a.x - x0) * STEP, 0.0, 360.0) - 180.0
 			var z := clampf((r + a.y - z0) * STEP, 0.0, 360.0) - 180.0
-			img.set_pixel(c, r, Color(zone.height_at(x, z) + origin.y, 0, 0))
+			var own := place.basis.inverse() * Vector3(x, 0.0, z)
+			img.set_pixel(c, r, Color(zone.height_at(own.x, own.z) + origin.y, 0, 0))
 	to.import_images([img, null, null] as Array[Image], Vector3(a.x * STEP, 0, a.y * STEP), 0.0, 1.0)
 	print("ground: ", to.get_region_count(), " regions")
 	for r in n.y:
@@ -146,7 +150,9 @@ func _ground() -> void:
 			var gx := c + a.x - x0
 			var gz := r + a.y - z0
 			var at := Vector3((c + a.x + 0.25) * STEP, 0.0, (r + a.y + 0.25) * STEP)
-			var src := Vector3(clampi(gx, 0, RES - 1) * STEP - 180.0 + 0.25 * STEP, 0.0, clampi(gz, 0, RES - 1) * STEP - 180.0 + 0.25 * STEP)
+			# (the same grid point of the unturned ground, a little in from it)
+			var src := place.basis.inverse() * Vector3(clampi(gx, 0, RES - 1) * STEP - 180.0, 0.0, clampi(gz, 0, RES - 1) * STEP - 180.0) \
+					+ Vector3(0.25, 0.0, 0.25) * STEP
 			to.set_control(at, from.get_control(src))
 			if gx < 0 or gz < 0 or gx >= RES - 1 or gz >= RES - 1:
 				to.set_control_hole(at, true)  # other zones' land
@@ -160,7 +166,7 @@ func _ground() -> void:
 	var usual := 0.0  # the same on the test walk's ground
 	for k in 400:
 		var p := Vector3(randf_range(-178, 178), 0, randf_range(-178, 178))
-		worst = maxf(worst, absf(to.get_height(p + origin) - (zone.height_at(p.x, p.z) + origin.y)))
+		worst = maxf(worst, absf(to.get_height(place * p) - (zone.height_at(p.x, p.z) + origin.y)))
 		usual = maxf(usual, absf(from.get_height(p) - zone.height_at(p.x, p.z)))
 	print("ground: worst height difference %.3f m (test walk %.3f)" % [worst, usual])
 	var keep := _terrain(REGION)
@@ -255,7 +261,7 @@ func _open_west(hill: MeshInstance3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0, old.size(), 3):
-		var mid := (old[i] + old[i + 1] + old[i + 2]) / 3.0
+		var mid := place.basis * (old[i] + old[i + 1] + old[i + 2]) / 3.0
 		if mid.x > -175.0 and (mid.z < 0.0 or mid.x > OTHERS_X):
 			for k in 3:
 				st.add_vertex(old[i + k])
@@ -275,5 +281,5 @@ func _moor_outside(moor: MeshInstance3D) -> void:
 		var c := Vector3(r.end.x, 0, r.end.y)
 		var d := Vector3(r.position.x, 0, r.end.y)
 		for v: Vector3 in [a, b, c, a, c, d]:
-			st.add_vertex(v)
+			st.add_vertex(place.basis.inverse() * v)
 	moor.mesh = st.commit()

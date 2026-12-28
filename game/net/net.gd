@@ -120,6 +120,10 @@ const ZONE_ORIGINS := {
 	"sallow_mire": Vector3(38, 37, -634),
 	"witch_hunter": Vector3(350, 35, -675),  # its ground is made for this spot: tools/build_vale.gd
 }
+## Zones that stand turned (radians, a whole number of quarter turns). Blackthorn Vale is turned a quarter clockwise
+## (owner, 2026-12-28): its own south side, with the gatehouse, faces west onto the Mire. Everything inside it keeps
+## its own metres; use zone_place to go between those and the world.
+const ZONE_YAW := {"witch_hunter": -PI / 2.0}
 ## Where players appear in the zone being loaded: the name of a node under the
 ## zone's "Arrivals" node (its Marker3D children are used in turn). "" = the normal spawn.
 var arrival := ""
@@ -135,6 +139,11 @@ signal travel_started(zone_id: String)
 ## Where the host's game starts (the zone saved with the world): Player starts at your last
 ## shrine in it, even when the open world puts its spawn in another zone.
 var start_zone := ""
+
+
+## A zone's own metres -> realm metres.
+static func zone_place(id: String) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, float(ZONE_YAW.get(id, 0.0))), ZONE_ORIGINS.get(id, Vector3.ZERO))
 
 
 ## The id of a zone map ("" for test arenas). The open world counts as its first zone.

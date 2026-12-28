@@ -137,7 +137,8 @@ The companion concept image illustrates the intended emotional range: a lone adv
 *Recorded 2026-12-20 from the owner's answers to `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` section 8. The map is
 `levels/witch_hunter` (buildings and areas: its `BUILDINGS_PLAN.md`).*
 - **Where it is: ESTABLISHED.** Zone 4 lies east of the Sallow Mire. You leave the Mire on its east side and come into
-  the valley on its west side (owner, 2026-12-20).
+  the valley on its west side (owner, 2026-12-20). The valley was turned a quarter clockwise on 2026-12-28 (owner), so that
+  west side is now the one with the hunters' gatehouse: the way in is through their gate.
 - **Who rules it: ESTABLISHED.** A chapter of the White Knights, witch hunters, "hard and evil" in the owner's words:
   cruel by intent, not misguided. They rule the valley's town by fear (pyre, accusations, cages). Working name for the
   chapter: **the Ashen Chapter** (placeholder, not final).

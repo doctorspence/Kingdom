@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Blackthorn Vale turned a quarter clockwise (2026-12-28, owner asked in chat):** you now come out of the Sallow Mire straight up to the valley's
+  south gatehouse. Nothing inside the valley moved; the whole zone is turned (`Net.ZONE_YAW`). Details: `CASTLE_SWAMP_PLAN.md`, "Blackthorn Vale turned". Not playtested by hand.
 - **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"; "close the grass gap too"):** the
   swamp starts about 14 m behind Highcrown's back wall, level with it (the back slope is gone, 2026-12-28), and the Vale is 12 m closer to the Mire.
   Origins: Mire (38, 37, -634), Vale (350, 35, -675). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
