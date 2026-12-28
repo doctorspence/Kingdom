@@ -12,6 +12,17 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The shop is a full screen of its own (2026-12-28, owner sent a reference picture: "this is how we want the shop interface to be"; branch `claude/shop-ui`, merged into `codex/witch-atlas` 2026-12-28):**
+  goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
+  point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
+  are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
+  The painted item pictures come from the unfinished inventory art in `assets/ui/armory`. Seven crafting materials have no picture yet and show their name.
+  Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
+- **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
+  `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by
+  `tests/visual_stone_kit.gd`; name tiles after `--` to photograph only those). Nothing in the game uses it yet: which pieces go where is the owner's call.
+  `castle_stone.gdshader` gained `uv_both` (off everywhere else): carved pieces carry the stone's grain in their UVs and the dirt of their cuts in COLOR.
+  Before placing many: the doorway (52,000 triangles), pillars, altar and shrine are heavy; share meshes with `C.made` and set a draw distance.
 - **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
   `claude/siege-approach`, merged into `codex/witch-atlas` 2026-12-27):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
   watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
