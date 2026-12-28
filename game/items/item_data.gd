@@ -28,6 +28,9 @@ enum Slot { NONE, HEAD, SHOULDERS, CHEST, HANDS, LEGS, FEET, CLOAK, NECK, RING, 
 @export var required_level := 1
 ## Material tier for display: bronze, iron, steel...
 @export var tier := &""
+## The path this was made for (a subclass id, e.g. &"subclass_knight"). Only a hint on the item card:
+## anyone may use it. These never turn up in the general loot or a merchant's random stock.
+@export var made_for := &""
 ## Lowest rarity this base can drop as (unique items set this to Legendary).
 @export var min_rarity := 0
 
@@ -71,6 +74,12 @@ func category() -> Category:
 		Slot.NECK, Slot.RING: return Category.JEWELRY
 		Slot.CONSUMABLE: return Category.CONSUMABLE
 	return Category.OTHER
+
+
+## "Made for the Knight", or "" when it is for anyone.
+func made_for_text() -> String:
+	var s := Subclasses.by_id(made_for) if made_for != &"" else null
+	return "Made for the %s" % s.display_name if s else ""
 
 
 static func slot_name(s: Slot) -> String:

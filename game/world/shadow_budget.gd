@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 
 func _find_lights() -> void:
 	for l in get_parent().find_children("*", "Light3D", true, false):
-		if l is DirectionalLight3D or _lights.has(l):
+		if l is DirectionalLight3D or _lights.has(l) or l.has_meta(&"own_shadow"):   # (the Throne Hall's window pictures keep theirs: only characters are in it)
 			continue
 		# Remember lights that were built to cast shadows.
 		if (l as Light3D).shadow_enabled or l.has_meta(&"shadow_wanted"):

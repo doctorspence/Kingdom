@@ -37,8 +37,8 @@ func _ready() -> void:
 	_add("flask", [_key(KEY_R), _button(JOY_BUTTON_X)])
 	_add("interact", [_key(KEY_E), _button(JOY_BUTTON_Y)])
 	_add("ability_modifier", [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)], TRIGGER_DEADZONE)
-	for i in range(1, 9):
-		_add("ability_%d" % i, [_key((KEY_0 + i) as Key)])
+	for i in range(1, 11):
+		_add("ability_%d" % i, [_key((KEY_0 + i % 10) as Key)])  # 1 to 9, then 0
 	_add("swap_weapons", [_key(KEY_X), _button(JOY_BUTTON_DPAD_RIGHT)])
 
 	# Menus

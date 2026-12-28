@@ -21,6 +21,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   kettle hat, mail hood drawn over the mouth, wide mail half sleeves, steel forearms, a brown riveted coat. Filming all weapon types in fights turned up weapon problems, now fixed:
   bows are held in the left hand and really drawn, spears are thrust with both hands (`game/characters/aim_hold.gd`, looks only: hits and arrows keep their timing); two-handed swords,
   staffs and the Gatebar stay in both hands (`both_hands_always`, with `hands_choke` / `hands_apart` per weapon); the Hunting Bow has a real model instead of a hoop.
+  The tier 2 weapons are held the same way (each Hartshorn bow's own string is in `aim_hold.gd` `STRINGS`). Shop and bag pictures of both armor sets: `assets/ui/shop/armor.png`.
   Check: `weapon_hold_check`. Film it again: `visual_armor_fights` (run with a window), then `tools/martial/plate/stretch.py` looks for torn armor in every recorded frame.
 - **The Martial is a new character model (2026-12-27, owner: "redo the player character model ... start with" the Martial; branch
   `claude/martial-hd`, merged into `codex/witch-atlas` 2026-12-28):** a sculpted body with a real face and hands, draped clothes in separate pieces (shirt, trousers, belt, bracers,
@@ -39,20 +40,55 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   left off and dyed (`game/characters/looks/style_kit.gd`; saved as `style`, friends see it). Owner on faces: normal and natural, no
   exaggerated cheekbones; the default is a fair-skinned British man; hair like other RPGs (big clean locks). It replaces `game/ui/face_panel.gd`.
   Checks: `face_check`, `net_face_check`; pictures: `visual_face_menu`, `visual_martial <tag> versions`.
+- **The Great Keep's Throne Hall rebuilt (2026-12-28, owner: "completely wow me", branch `claude/great-keep`):** a star vault painted with a night sky, eight coloured
+  windows that throw their pictures on an inlaid marble floor, a crown of candles, painted walls with a candle gallery, and a throne end with a lion throne, a 4.4 m gilt
+  cross and sixteen carved knights; a great hearth faces it. All pieces are our own, sculpted and painted by `tools/keep/` (needs the PC's graphics card).
+  Code: `game/world/keep/` (one script per floor; `k4_*.gd` is the hall, `air.gd` its light and haze, `ways.gd` the walls round the stair wells). Brief, limits and
+  lessons: `docs/highcrown/great_keep/`. **Still in the old look:** the Guardroom, the Knights' Quarters, the Command Chambers, the stairs themselves and the doorways.
+  The torches, braziers and candles of all four floors have new flames. Only the floor you are on is drawn and lit (`keep_floors.gd`, `keep_flicker.gd`). Not playtested by hand.
+  - *Speed:* the hall is heavier for the graphics card than before; the numbers are in `docs/highcrown/great_keep/BRIEF.md`, "As built".
+  - *Chapel:* its craft-kit pieces (carved stone, shrine, tomb, porch, font) are in too; two places where you bumped into nothing are gone.
+  - *Checks:* `castle_sight_check` now sees repeated pieces (MultiMesh) and proves that the keep floor you stand on is drawn; `near=x,z,r` looks at one spot only.
+    `realm_check` walks the Reliquary's back stair (it turns under the moved zone border) and visits all four keep floors in the open world.
+- **Blackthorn Vale turned a quarter clockwise (2026-12-28, owner asked in chat):** you now come out of the Sallow Mire straight up to the valley's
+  south gatehouse. Nothing inside the valley moved; the whole zone is turned (`Net.ZONE_YAW`). Details: `CASTLE_SWAMP_PLAN.md`, "Blackthorn Vale turned". Not playtested by hand.
+- **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"; "close the grass gap too"):** the
+  swamp starts about 14 m behind Highcrown's back wall, level with it (the back slope is gone, 2026-12-28), and the Vale is 12 m closer to the Mire.
+  Origins: Mire (38, 37, -634), Vale (350, 35, -675). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
+  `docs/realm/`; made by `tests/visual_realm_photo.gd`. Details: `CASTLE_SWAMP_PLAN.md`, "No dead space" and "The swamp starts behind the castle". Not playtested by hand.
+- **Failing automated checks looked into (2026-12-26, branch `claude/four-checks-fix`, on top of `claude/yards-chase-fix`):** three real game faults and three check faults.
+  - *Game:* the bandits sneaking out of the outpost's break ran into the Knights' road picket, because Highcrown moved 36 m closer (b0bf1ea). Their route now bends east: out through the gap, to (91, -208) and back, 20 m or more from the picket (it was 30 m before the move). `outpost_breach_check` now also measures that distance.
+  - *Game:* an enemy walking home pushed against a crate or the campfire until a 20-second rescue put it back. It now walks round, the same way as when it chases you. That, and a "getting up" timer that ran on the PC's clock instead of game time, were behind the `draw_rest_check` failures.
+  - *Checks:* `surge_check` and `stamina_check` let enemies block or dodge at random (a tenth of the damage, or none); that luck is now off there. `combat_body_check` uses the new `_show_hit`. `fight_idle_check` waits longer if nobody has stepped back, or no Knight has posed, yet (now and then nobody does within 12 s). `draw_rest_check` also sets `DayNight.open_night`, the night enemies go by since the Vale joined the open world. A check with script errors now stops at once instead of hanging.
+  - *Balance (owner, 2026-12-27):* the Vale Executioner's charge went from 112.5 to 70 ("make it 70"), and **no current enemy or boss blow on a player is worth more than 75**, boosts included ("Yes, never over 75"; `DESIGN.md` 5.12). 34 attacks in 21 `data/enemies` files came down to 75, and `HitInfo.MAX_ENEMY_BLOW` stops fury, night and grip at 75 for swings, shots, spikes and burning ground. `damage_check` tests it with a furious Zealot's real swing and shot. Player damage is unchanged. Fights between rival factions don't use the cap, but the 34 lowered attacks are a little weaker there too. `tools/make_zone_enemies.gd` still has the old numbers: `damage_check` fails if a rerun brings them back.
+  - Not playtested by hand.
+
+- **Guards find their way round buildings (2026-12-26):** `tests/yards_chase_check.gd` passes; it had failed since the day it was written
+  (25 Dec), with 9 guards stuck. Two causes, both in `game/enemies/enemy.gd`: a taunted enemy or a boss is meant never to lose you
+  (`STEALTH_PLAN.md`), but only came round a building if it could see or hear you; and it only looked one hop to the side, so L-shaped houses
+  and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
+  a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
+  you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
+- **Tier 2 weapons for the Martial's four paths (2026-12-28; restyled the same day, owner: "make the weapons more 12th century medieval. we doing low fantasy", then "you can make them more cool", then of the first set "i like these more. just make them more 12th century and also make them higher detail"):** 12 weapons,
+  level 12, the first set's shapes rebuilt in finer detail with 12th-century construction: Knight "Unsworn" (longsword, shield, greatsword), Warrior/Barbarian "Reaver's" (greataxe, axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin
+  "Sootsteel" (dagger, hooked knife, shortsword). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd`
+  (`tools/build_equipment.gd`, then `render_equipment_icons.gd`); shop and bag pictures: `tools/item_icons/tier2.py`, made from the same models (`show_tier2.py` lays out the labelled picture). **They will drop from tier-two enemies who carry them (owner); those
+  enemies aren't built yet, so nothing drops them today.** To try them: F12 in a solo debug game, the "gear" buttons. Check: `spec_weapons_check`. Numbers are first guesses. Not playtested by hand.
 - **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
   the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
   black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
   torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
   just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
-  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; the pictures in `assets/ui/skills/relief/` are made by
-  `tools/build_skill_medals.gd`: rerun it after adding or changing an icon). The tab strip is stone with icons.
-  The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
-  abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
-  are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`; its texts are its own copy); the game's
+  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
+  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"; plain 12th-century things only, and always inside the ring): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
+  of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
+  **The trees now follow *Champions of Norrath* and *Return to Arms*, with their skill names (owner, 28 Dec: "build all the skill trees just like champions of norrath skills", "you can use the actual name of the skills");
+  pictures, descriptions and numbers are ours. Knight = their Cleric, Warrior = Barbarian, Ranger = Ranger, Assassin = Shadowknight plus stealth. Edit them only in `tools/skill_trees/build_trees.py`.**
+  13-15 skills, 10 ranks (each needs one level more), 2/3/4 points a level, abilities gain something at ranks 5 and 10. A path has up to 7 abilities, so there are 10 keys: 1-9 and 0 (gamepad: LT + D-pad for 7 to 10). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`); the game's
   numbers are in `data/subclasses/`. Checks: `paths_check` (5 parts), `net_paths_check`, `subclass_check`; pictures: `visual_skill_tree`. Not playtested by hand.
 - **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
   Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. *(The trees themselves were replaced on 28 Dec, see above.)* The first point teaches an ability, more make it
-  stronger. Ten new abilities (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
+  stronger. Ten new abilities, most of them replaced since (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
   Vanish, Fan of Knives). Rules, tables and what is left: `CLASS_PLAN.md`, "The Martial paths". Everything players read and every number is in
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
@@ -73,7 +109,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
   point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
   are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
-  The painted item pictures come from the unfinished inventory art in `assets/ui/armory`. Seven crafting materials have no picture yet and show their name.
+  Item pictures (redone 2026-12-28, the owner hated the first ones: "they look like chatgpt icons"; about the new ones: "i fucking love these icons"):
+  all 90 items are modelled in code and rendered in Blender by `tools/item_icons/` (worn steel, real wood, plain wool; no gold trim, no black outlines, no image generator).
+  Every new item needs one there; `shop_check` fails without it. The inventory screen uses the same pictures since 2026-12-28 (owner asked in chat; `ShopArt.fitted`), and so does the bank (picture: `visual_bank`).
   Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
 - **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
   `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by
@@ -118,7 +156,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   showing the old ones. How it all fits: `CASTLE_SWAMP_PLAN.md`. Fixed on the way: enemies called in by a boss landed far away in every zone but
   the Tithelands (`enemy.gd`, `_finish_roar`). Known: a stutter of up to about half a second when Highcrown's castle itself streams in (three big
   pieces: Castle, Dressing, Yards); it was there before. 🧪 Not playtested by hand.
-- **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves at 1.25x damage. Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
+- **The Executioner, a mini boss in the Blackthorn Vale town (2026-12-25, owner asked in chat with an engraving, then "yes add him"; merged into `main`):** he leans on his axe by the pyre in the square (`TownHeadsman` in `levels/witch_hunter/vale.gd`). His files are named "headsman", because `wk_executioner` already exists. Pointed sack hood, bare muscular arms with the sleeves torn off, black knee-length cloak, rope belt, blood on boots and legs, a long axe with one crescent blade held in both hands (`assets/characters/bandit/headsman_hold.gd`). Level 17, 1900 health, the castle Executioner's three moves (pick swing 66 damage, overhead 75, charge 70). Built by `tools/build_bandit.gd -- headsman`; check `tests/run.gd -- headsman_check`; close-ups `visual_headsman_grip`, `visual_headsman_hands`, `visual_headsman_arm`. His rare drop (2%, owner 2026-12-26) is his own axe, **The Executioner's Axe** (`item_executioners_axe`: Legendary two-hander, level 14, 48 damage, bleeds; check `executioners_axe_check`). Players always hold it in both hands, standing, moving and swinging (owner, 2026-12-26): `both_hands_always` in the weapon's file, posed by `game/characters/two_hand_hold.gd`; the other two-handers are unchanged. Its numbers are first guesses. Not playtested by hand.
 - **Highcrown flicker fixes (2026-12-27, owner: "fix flickering"):** surfaces laid at exactly the same depth no longer fight: the undersides of
   lintels, the sills under doorways, the Great Hall's stair landing rail, the floor's edge at the Chapel's crypt stair. The hollow towers' dark
   footing is now open where a door goes through (`_open_plinth` in `castle_works.gd`); it used to be drawn across the doorway, and flickered

@@ -16,7 +16,12 @@ const BOW_AT := Vector3(-0.10, 0.03, 0.62)
 const CHEEK := Vector3(0.10, 0.09, 0.10)
 const BOW_LOW := Vector3(-0.15, -0.27, 0.44)
 const HAND_LOW := Vector3(0.20, -0.42, 0.20)
-const STRING := 0.19          # the string's rest, behind the bow hand
+const STRING := [Vector2(0.19, 0.0), Vector2(0.19, 0.735)]   # from its middle to the upper nock, in the bow's own space
+## Bows whose string runs elsewhere, as built in eq_spec_weapons.gd. Theirs is part of a larger piece, so it is cut out while drawn.
+const STRINGS := {
+	&"Weapon_hartshorn_longbow": [Vector2(0.1845, 0.0), Vector2(0.1845, 0.90), Vector2(0.172, 0.935)],
+	&"Weapon_hartshorn_shortbow": [Vector2(0.1485, 0.0), Vector2(0.1485, 0.55), Vector2(0.080, 0.672)],
+}
 const SIDE_ON := 0.62         # radians the chest turns, left shoulder to the target
 const SPINE := ["spine_01", "spine_02", "spine_03"]
 const IN := 12.0              # per second
@@ -90,7 +95,7 @@ func _shoot(skeleton: Skeleton3D, frame: Basis, t: float, w: float) -> void:
 	var bow := mid + frame * BOW_AT.lerp(BOW_LOW, down)
 	_hold(skeleton, "l", bow, (frame * Vector3(0.10, 1.0, 0.35 * down)).normalized(), (-frame.x * 0.7 - frame.y).normalized(), frame.z, w)
 	var pull := smoothstep(SHOT[0], SHOT[1], t)
-	var rest := bow - frame.z * STRING
+	var rest := bow - frame.z * (_string_of(_model.call(&"bow_item"))[0] as Vector2).x
 	var cheek := mid + frame * CHEEK
 	var hand := rest.lerp(cheek, pull)
 	var gone := smoothstep(SHOT[2], SHOT[2] + 0.06, t)          # the hand springs back off the string
@@ -118,8 +123,9 @@ func _draw_string(skeleton: Skeleton3D) -> void:
 	var m := _string.mesh as ImmediateMesh
 	m.clear_surfaces()
 	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _line_look(Color(0.55, 0.48, 0.38)))
-	for y: float in [-0.735, 0.735]:
-		_rod(m, Vector3(STRING, y, 0.0), nock, 0.0022)
+	var end: Vector2 = _string_of(bow).back()
+	for y: float in [-end.y, end.y]:
+		_rod(m, Vector3(end.x, y, 0.0), nock, 0.0022)
 	m.surface_end()
 	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _line_look(Color(0.36, 0.26, 0.17)))
 	_rod(m, nock, nock + (Vector3(-0.03, 0.03, 0.0) - nock).normalized() * 0.80, 0.0045)
@@ -134,8 +140,52 @@ func _show_string(on: bool) -> void:
 	_string_shown = on
 	_string.visible = on
 	var body := _string.get_parent().get_node_or_null(^"Mesh") as MeshInstance3D
-	if body and body.mesh.get_surface_count() > 3:
+	if body and STRINGS.has(_string.get_parent().name):
+		if not body.has_meta(&"strung"):
+			body.set_meta(&"strung", body.mesh)
+		var strung: Mesh = body.get_meta(&"strung")
+		body.mesh = _without_string(strung, STRINGS[_string.get_parent().name]) if on else strung
+	elif body and body.mesh.get_surface_count() > 3:
 		body.set_surface_override_material(3, _hidden_look() if on else null)
+
+
+static func _string_of(bow: Node3D) -> Array:
+	return STRINGS.get(bow.name, STRING) if bow else STRING
+
+
+static var _unstrung := {}
+
+
+## The bow without the triangles that lie along its string.
+static func _without_string(strung: Mesh, line: Array) -> Mesh:
+	if _unstrung.has(strung):
+		return _unstrung[strung]
+	var out := ArrayMesh.new()
+	for s in strung.get_surface_count():
+		var a := strung.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array(range(v.size())) if a[Mesh.ARRAY_INDEX] == null else a[Mesh.ARRAY_INDEX] as PackedInt32Array
+		var keep := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			if not (_on_line(v[ix[i]], line) and _on_line(v[ix[i + 1]], line) and _on_line(v[ix[i + 2]], line)):
+				keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		if keep.is_empty():
+			keep = PackedInt32Array([0, 0, 0])
+		a[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, strung.surface_get_material(s))
+	_unstrung[strung] = out
+	return out
+
+
+static func _on_line(p: Vector3, line: Array) -> bool:
+	if absf(p.z) > 0.006:
+		return false
+	var at := Vector2(p.x, absf(p.y))
+	for i in line.size() - 1:
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at, line[i], line[i + 1])) < 0.006:
+			return true
+	return false
 
 
 static func _rod(m: ImmediateMesh, a: Vector3, b: Vector3, r: float) -> void:

@@ -49,18 +49,18 @@ const FILTERS := [
 	["All Items", -1, &""],
 	["Weapons", ItemData.Category.WEAPON, &"item_bronze_sword"],
 	["Off Hand", ItemData.Category.OFF_HAND, &"item_kite_shield"],
-	["Armor", ItemData.Category.ARMOR, &"item_chainmail_body"],
+	["Armor", ItemData.Category.ARMOR, &"item_platebody"],
 	["Jewelry", ItemData.Category.JEWELRY, &"item_iron_ring"],
 	["Consumables", ItemData.Category.CONSUMABLE, &"item_health_potion"],
 	["Junk", -2, &""],
 ]
 const HOLD_TO_MOVE := 0.4
 ## Ability tiles under the stats (right panel): up to 8 (class 3 + path 5), 4 per row.
-const ABILITY_TILE := 58.0
-const ABILITY_GAP := 12.0
+const ABILITY_TILE := 44.0
+const ABILITY_GAP := 7.0
 const ABILITY_TOP := 798.0
 const ABILITY_SLOTS := Hotbar.MAX_SLOTS
-const ABILITY_COLUMNS := 4
+const ABILITY_COLUMNS := 5
 
 var player: Player
 var page := "inventory"
@@ -118,6 +118,7 @@ func _ready() -> void:
 	_vignette = _radial([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.82)], 0.42)
 
 	_stage = Control.new()
+	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the item pictures are drawn small
 	_stage.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the stone tab strip
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
@@ -977,8 +978,8 @@ func _draw_inventory_frame() -> void:
 		var icon_id: StringName = FILTERS[i][2]
 		var item := ItemDB.get_item(icon_id) if icon_id != &"" else null
 		var col := Color(1, 1, 1) if on else Color(0.85, 0.8, 0.72, 0.85)
-		if item and item.icon:
-			UiStyle.item_icon(_stage, item.icon, r.grow(-8), col)
+		if item:
+			ShopArt.fitted(_stage, item, r.grow(-6), col)
 		else:
 			var label := "All" if FILTERS[i][1] == -1 else "Junk"
 			UiStyle.text(_stage, Vector2(r.position.x, r.get_center().y + 9), label, 24,
@@ -1225,22 +1226,18 @@ func _draw_grid() -> void:
 ## One item: rarity-tinted well, icon, rarity border, stack count, junk mark.
 func _draw_item(c: CanvasItem, it: ItemInstance, r: Rect2, alpha := 1.0) -> void:
 	var rc := it.color()
-	var bg := Color(0.1, 0.09, 0.08).lerp(rc, 0.0 if it.rarity == ItemInstance.Rarity.COMMON else 0.22)
-	bg = bg.darkened(0.35)
-	c.draw_rect(r, Color(bg, 0.92 * alpha))
-	# a soft lighter middle
-	c.draw_rect(r.grow(-r.size.x * 0.18), Color(1, 1, 1, 0.025 * alpha))
+	c.draw_rect(r, Color(ShopArt.well(it), 0.92 * alpha))
 	var icon_rect := r.grow(-4)
-	if it.base.icon:
-		UiStyle.item_icon(c, it.base.icon, icon_rect, Color(1, 1, 1, alpha))
+	if ShopArt.has_picture(it.base):
+		ShopArt.fitted(c, it.base, icon_rect, Color(1, 1, 1, alpha))
 	else:
 		c.draw_rect(icon_rect.grow(-6), Color(it.base.icon_color, 0.6 * alpha))
 		UiStyle.text(c, Vector2(r.position.x, r.get_center().y + 6), it.display_name().get_slice(" ", 0), 15,
 				Color(UiStyle.IVORY, alpha), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var border := Color(rc, 0.95 * alpha) if it.rarity > ItemInstance.Rarity.COMMON else Color(0.55, 0.5, 0.42, 0.8 * alpha)
-	c.draw_rect(r, border, false, 2.0)
+	var edge := ShopArt.edge(it)
+	c.draw_rect(r, Color(edge, edge.a * alpha), false, 2.0)
 	if it.rarity >= ItemInstance.Rarity.RARE:
-		c.draw_rect(r.grow(-3), Color(rc, 0.25 * alpha), false, 2.0)
+		c.draw_rect(r.grow(-3), Color(rc, 0.08 * alpha), false, 2.0)
 	if it.count > 1:
 		var n := str(it.count)
 		UiStyle.text(c, Vector2(r.end.x - 6 - UiStyle.text_width(n, 22, UiStyle.serif_bold()), r.end.y - 6), n, 22,
@@ -1265,8 +1262,8 @@ func _draw_slot(slot_name: String, c: Control) -> void:
 		_draw_item(c, it, r.grow(-4), 0.3)
 	else:
 		var ghost := ItemDB.get_item(EMPTY_ICONS.get(slot_name, &""))
-		if ghost and ghost.icon:
-			UiStyle.item_icon(c, ghost.icon, r.grow(-10), Color(0.55, 0.48, 0.38, 0.28))
+		if ghost:
+			ShopArt.fitted(c, ghost, r.grow(-10), Color(0.55, 0.48, 0.38, 0.28))
 		else:
 			UiStyle.text(c, Vector2(0, r.get_center().y + 6), SLOT_NAMES[slot_name], 13, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if valid:
@@ -1385,20 +1382,20 @@ func _draw_ability_tile(i: int, c: Control) -> void:
 	c.draw_rect(inner, col)
 	c.draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.4)), Color(1, 1, 1, 0.06))
 	c.draw_rect(inner, Color(0, 0, 0, 0.5), false, 1.0)
-	var icon_r := Rect2(r.grow(-8).position + Vector2(0, 2), r.grow(-8).size)
+	var icon_r := Rect2(r.grow(-5).position + Vector2(1, 2), r.grow(-5).size)
 	if unlocked:
 		if not AbilityIcons.draw(c, a, icon_r):
 			UiStyle.text(c, Vector2(0, r.get_center().y + 13), _initials(a.display_name), 24, UiStyle.IVORY,
 					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
 	else:
 		AbilityIcons.draw(c, a, icon_r, Color(0.6, 0.6, 0.6, 0.25))
-		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn", 17, UiStyle.MUTED,
+		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn", 14, UiStyle.MUTED,
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# the key, in a small dark corner tab
 	var key := Prefs.binding_text(StringName("ability_%d" % (i + 1)))
-	var kw := maxf(UiStyle.text_width(key, 15) + 8.0, 18.0)
-	c.draw_rect(Rect2(inner.position, Vector2(kw, 19)), Color(0, 0, 0, 0.6))
-	UiStyle.text(c, inner.position + Vector2(0, 15), key, 15, UiStyle.GOLD_BRIGHT if unlocked else UiStyle.MUTED,
+	var kw := maxf(UiStyle.text_width(key, 11) + 5.0, 11.0)
+	c.draw_rect(Rect2(inner.position, Vector2(kw, 13)), Color(0, 0, 0, 0.6))
+	UiStyle.text(c, inner.position + Vector2(0, 10), key, 11, UiStyle.GOLD_BRIGHT if unlocked else UiStyle.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER, kw)
 	if pinned:
 		UiStyle.diamond(c, Vector2(r.get_center().x, r.end.y + 1), 5, UiStyle.GOLD_BRIGHT)
@@ -1586,6 +1583,8 @@ func _card_lines(it: ItemInstance, worn: ItemInstance, heading := "") -> Array:
 	L.append(["", 0, Color.WHITE, "rule"])
 	var lvl_ok := player.stats.level >= it.base.required_level
 	L.append(["Requires level %d" % it.base.required_level, 18, UiStyle.IVORY_DIM if lvl_ok else UiStyle.BAD, ""])
+	if it.base.made_for_text() != "":
+		L.append([it.base.made_for_text(), 18, UiStyle.IVORY_DIM, ""])
 	L.append(["Weight %.1f      Value %s coins%s" % [it.base.weight * it.count, _thousands(it.sell_value()), "   ×%d" % it.count if it.count > 1 else ""], 18, UiStyle.IVORY_DIM, ""])
 	if it.junk:
 		L.append(["Marked as junk", 17, Color(1, 0.65, 0.55), ""])

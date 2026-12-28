@@ -13,7 +13,7 @@ func _ready() -> void:
 	add_child(cm)
 	cm.set_body(false)
 	cm.set_outfit(true, false, "martial")
-	for id in ["steel_bow", "hunting_bow", "steel_bow"]:
+	for id in ["steel_bow", "hunting_bow", "steel_bow", "hartshorn_longbow", "hartshorn_shortbow", "steel_bow"]:
 		await _take(id)
 		cm.play(&"Idle", 0.0)
 		await _frames(3)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	cm.sheathe(false)
 	await _frames(3)
 	_check(cm.bow_in_left(), "drawn again, it is back in the left hand")
-	for id in ["steel_2h_sword", "executioner_greatsword", "odo_gatebar", "knotted_staff", "mystic_staff"]:
+	for id in ["steel_2h_sword", "unsworn_greatsword", "reaver_greataxe", "reaver_maul", "executioner_greatsword", "odo_gatebar", "knotted_staff", "mystic_staff"]:
 		var w: WeaponData = await _take(id)
 		_check(cm.both_hands, "%s is held in both hands" % id)
 		for a: AttackData in w.light_combo + [w.heavy]:

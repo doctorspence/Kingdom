@@ -25,12 +25,12 @@ func _run() -> void:
 	print("the Vale's fog came after %.1f s; %d zones have fog" % [(Time.get_ticks_msec() - t) / 1000.0, fogs.size()])
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		e.queue_free()
-	var vale: Vector3 = Net.ZONE_ORIGINS["witch_hunter"]
+	var vale := Net.zone_place("witch_hunter")
 	var mire: Vector3 = Net.ZONE_ORIGINS["sallow_mire"]
-	var views := [["track", vale + Vector3(7 - 180, 0, 180 - 132.5), vale + Vector3(40 - 180, 0, 180 - 118)],
-		["moor", vale + Vector3(60 - 180, 0, 180 - 150), vale + Vector3(90 - 180, 0, 180 - 170)],
-		["wood", vale + Vector3(290 - 180, 0, 180 - 200), vale + Vector3(300 - 180, 0, 180 - 215)],
-		["border", mire + Vector3(134, 0, 8), mire + Vector3(160, 0, 7)]]
+	var views := [["track", vale * Vector3(7 - 180, 0, 180 - 132.5), vale * Vector3(40 - 180, 0, 180 - 118)],
+		["moor", vale * Vector3(60 - 180, 0, 180 - 150), vale * Vector3(90 - 180, 0, 180 - 170)],
+		["wood", vale * Vector3(290 - 180, 0, 180 - 200), vale * Vector3(300 - 180, 0, 180 - 215)],
+		["border", mire + Vector3(119, 0, -32), mire + Vector3(140, 0, -41)]]
 	for v: Array in views:
 		var at: Vector3 = v[1]
 		at.y = ZoneTerrain.at(get_tree(), at).ground_y(at) + 0.1

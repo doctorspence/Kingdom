@@ -121,7 +121,7 @@ func _run() -> void:
 	# Out of the North Postern: the Mire loads; down the Postern Stair into it.
 	var ht := hc.get_node(^"Terrain") as ZoneTerrain
 	_clear_enemies()
-	var start := hc.to_global(Vector3(36, 0, -118))
+	var start := hc.to_global(Vector3(36, 0, -108))
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
 	waited = await _until_loaded(realm, "sallow_mire", 60.0)
@@ -135,7 +135,7 @@ func _run() -> void:
 	var worst_mx := 0.0
 	var xm := -150.0
 	while xm <= 90.0:   # Highcrown's metres; east of 95 the gorge stretch stays walled
-		var w := hc.to_global(Vector3(xm, 0, -133.9))
+		var w := hc.to_global(Vector3(xm, 0, -117.9))
 		var a2 := ht.ground_y(w)
 		var b2 := mt.ground_y(w + Vector3(0, 0, -0.2))
 		if absf(a2 - b2) > worst_m:
@@ -143,9 +143,11 @@ func _run() -> void:
 			worst_mx = xm
 		xm += 5.0
 	_ok(worst_m < 0.5, "Highcrown's north side meets the Mire's cliff top without a step (worst %.2f m at x %.0f)" % [worst_m, worst_mx])
-	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 15, -120)), hc.to_global(Vector3(130, 15, -150)), 1)
+	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 26, -108)), hc.to_global(Vector3(130, 26, -128)), 1)
 	gq.exclude = [p.get_rid()]
 	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
+	var stuck := await _walk_back_stair(hc)
+	_ok(stuck == "", "the Reliquary's back stair, which turns under the border, can be walked up and down%s" % stuck)
 	_clear_enemies()
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
@@ -190,30 +192,32 @@ func _run() -> void:
 	var ground_off := 0.0
 	var zv := -90.0
 	while zv <= 130.0:   # the Mire's metres; farther north the Vale's ridge stands over it as cliffs
-		var a3 := mt.ground_y(mire.to_global(Vector3(143.9, 0, zv)))
-		var b3 := vt.ground_y(mire.to_global(Vector3(144.1, 0, zv)))
+		var a3 := mt.ground_y(mire.to_global(Vector3(131.9, 0, zv)))
+		var b3 := vt.ground_y(mire.to_global(Vector3(132.1, 0, zv)))
 		if absf(a3 - b3) > worst_v:
 			worst_v = absf(a3 - b3)
 			worst_vz = zv
 		zv += 5.0
+	_ok(absf(vale.to_global(Vector3(0, 0, 180)).x - edge_x) < 0.01, "the Vale's own south side, with its gatehouse, faces the Mire")
 	for at in [Vector3(-150, 0, 58), Vector3(-75, 0, 5), Vector3(100, 0, -100), Vector3(60, 0, 90)]:
 		var w3 := vale.to_global(at)
 		ground_off = maxf(ground_off, absf(_terrain_hit(space, w3) - vt.ground_y(w3)))
 	_ok(worst_v < 0.6, "the Mire's ground meets the Vale's without a step (worst %.2f m at z %.0f)" % [worst_v, worst_vz])
 	_ok(ground_off < 0.3, "the Vale's ground stands where the game thinks it does (%.2f m off)" % ground_off)
-	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(135, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(155, 0, 80)) + Vector3.UP * 45.0, 1)
+	var wq := PhysicsRayQueryParameters3D.create(mire.to_global(Vector3(123, 0, 80)) + Vector3.UP * 45.0, mire.to_global(Vector3(143, 0, 80)) + Vector3.UP * 45.0, 1)
 	_ok(not space.intersect_ray(wq).is_empty(), "south of the track the border stays walled")
 	(vale.get_node(^"SpawnDirector") as SpawnDirector).populate(true)  # (cleared above, on the way down into the Mire)
 	var vale_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return vale.is_ancestor_of(e))
 	_ok(vale_enemies.size() > 55, "the Vale's enemies are there (%d)" % vale_enemies.size())
 	_clear_enemies()
-	var from := mire.to_global(Vector3(118, 0, 9))
+	var from := mire.to_global(Vector3(113, 0, 10))
 	p.global_position = Vector3(from.x, mt.ground_y(from) + 0.3, from.z)
 	p.velocity = Vector3.ZERO
 	var night_out := DayNight.away
 	var zones_v := []
 	fell = false
-	var goals := [mire.to_global(Vector3(128, 0, 6.4)), mire.to_global(Vector3(144, 0, 7)), vale.to_global(Vector3(-150, 0, 58))]
+	var goals := [mire.to_global(Vector3(118, 0, -18)), mire.to_global(Vector3(120, 0, -32)), mire.to_global(Vector3(126, 0, -40)),
+			mire.to_global(Vector3(134, 0, -41)), vale.to_global(Vector3(0, 0, 150))]  # up the bank and in through the gatehouse
 	Input.action_press("move_forward")
 	for i in 1800:  # up to 30 s
 		await get_tree().physics_frame
@@ -262,6 +266,19 @@ func _run() -> void:
 		var meshes := get_tree().get_nodes_in_group(CastleWorks.UG_GROUP)
 		var hidden := meshes.filter(func(n: Node3D) -> bool: return not n.visible).size()
 		_ok(not meshes.is_empty() and hidden == 0, "the underground walls are drawn %s (%d of %d hidden)" % [spot[0], hidden, meshes.size()])
+	# The Great Keep draws only the floor you are on: here too, far from the world's middle.
+	var keep := hc.find_child("KeepFloors", true, false) as Node3D
+	_ok(keep != null, "the Great Keep's floors are there")
+	if keep:
+		for i in 4:
+			p.global_position = hc.to_global(Vector3(0.0, [24.0, 35.0, 46.0, 57.0][i] + 0.3, -84.5))   # away from the stair wells, where two floors show
+			p.velocity = Vector3.ZERO
+			await _secs(0.8)
+			var drawn := range(4).filter(func(k: int) -> bool: return (keep.get_child(k) as Node3D).visible)
+			_ok(drawn == [i], "on the Great Keep's floor %d that floor is drawn, and only that one %s" % [i + 1, drawn])
+		p.global_position = hc.to_global(Vector3(-68.4, -5.7, -16.0))
+		p.velocity = Vector3.ZERO
+		await _secs(0.8)
 	var cam := get_viewport().get_camera_3d()
 	_ok(DayNight.indoor_boxes.any(func(b: Array) -> bool: return (b[0] as AABB).has_point(cam.global_position)),
 			"the Crypt Hall counts as indoors for the light")
@@ -277,6 +294,55 @@ func _until_loaded(realm: Node, id: String, limit: float) -> float:
 		await _secs(0.1)
 		t += 0.1
 	return -1.0
+
+
+## A body the player's size walks the Reliquary's back stair to its top and down again: "" or where it stuck.
+func _walk_back_stair(hc: Node3D) -> String:
+	var way: Array = []
+	for t: Array in load("res://levels/highcrown/highcrown_layout.gd").TUNNELS:
+		if t[0] == "ReliquaryStair":
+			way = (t[1] as Array).slice(1)   # from behind the Reliquary's back door, which opens as a shortcut
+	if way.is_empty():
+		return ": no such stair"
+	var body := CharacterBody3D.new()
+	body.collision_layer = 0
+	body.collision_mask = 5
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	body.add_child(cs)
+	body.floor_snap_length = 0.5
+	hc.add_child(body)
+	body.position = (way[0] as Vector3) + Vector3(0, 0.2, 0)
+	var back := way.duplicate()
+	back.reverse()
+	var stuck := ""
+	for goal: Vector3 in way + back:
+		var best := INF
+		var still := 0
+		while still < 60:
+			var to := goal - body.position
+			var flat := Vector2(to.x, to.z)
+			if flat.length() < 0.3:
+				break
+			if flat.length() < best - 0.01:
+				best = flat.length()
+				still = 0
+			still += 1
+			var v := flat.normalized() * 5.0
+			body.velocity = Vector3(v.x, 0.0 if body.is_on_floor() else body.velocity.y - 0.4, v.y)
+			body.move_and_slide()
+			if Engine.get_physics_frames() % 2 == 0 and still % 6 == 0:
+				await get_tree().physics_frame
+		if still >= 60 or absf(body.position.y - goal.y) > 1.2:
+			var hit := body.get_last_slide_collision()
+			stuck = ": stuck at %s on the way to %s (%s)" % [body.position.snappedf(0.1), goal, (hit.get_collider() as Node).name if hit and hit.get_collider() else "nothing"]
+			break
+	body.queue_free()
+	return stuck
 
 
 ## The ground itself at a spot (Terrain3D), under whatever stands there.

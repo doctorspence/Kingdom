@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cq62h4ygkt1yq"
+path="res://.godot/imported/frieze.obj-b2abc0968362544ed7bf23cce034dbed.mesh"
+
+[deps]
+
+files=["res://.godot/imported/frieze.obj-b2abc0968362544ed7bf23cce034dbed.mesh"]
+
+source_file="res://assets/castle/keep/k4/frieze.obj"
+dest_files=["res://.godot/imported/frieze.obj-b2abc0968362544ed7bf23cce034dbed.mesh", "res://.godot/imported/frieze.obj-b2abc0968362544ed7bf23cce034dbed.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

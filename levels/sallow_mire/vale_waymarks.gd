@@ -1,16 +1,16 @@
 extends Node3D
 ## What marks the way out of the Mire to Blackthorn Vale (owner, 2026-12-26: "yes add one"): two old boundary
 ## stones either side of the east track with a witch hunters' warning post beside them (a lantern, boards nailed
-## up, blackthorn hung from the arm), and two plain lantern posts leading to it from the cutters' track.
+## up, blackthorn hung from the arm), and a plain lantern post leading to it from the cutters' track.
 ## The lanterns shine through the fog, so the way shows from the war camp. Looks and collision only, built at run time.
 
 @export var terrain: SculptedTerrain
 
 ## Lantern posts along the track: [x, z, the way its arm points (degrees, 0 = east)].
-const POSTS := [[115.5, 9.4, -50.0], [128.0, 6.4, -70.0]]
+const POSTS := [[118.4, 3.4, 170.0], [122.6, -27.0, 200.0]]
 ## The post at the way out, and the stones: [x, z, yaw, height, lean].
-const LAST := [139.5, 3.2, -80.0]
-const STONES := [[141.0, 4.2, 12.0, 2.7, 5.0], [140.6, 11.6, -24.0, 2.3, -7.0]]
+const LAST := [127.5, -44.6, -80.0]
+const STONES := [[129.0, -45.4, 12.0, 2.7, 5.0], [128.6, -34.6, -24.0, 2.3, -7.0]]
 const FLAME := Color(1.0, 0.62, 0.26)
 
 var _wood: Material = preload("res://levels/common/materials/dark_wood.tres")

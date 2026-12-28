@@ -310,6 +310,31 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			mi.mesh = puff
 			color = Color(0.16, 0.16, 0.17)
 			where += Vector3.UP * 0.9
+		&"fumes":
+			var haze := CylinderMesh.new()
+			haze.top_radius = radius * 0.8
+			haze.bottom_radius = radius
+			haze.height = 1.2
+			mi.mesh = haze
+			color = Color(0.42, 0.55, 0.2)
+			where += Vector3.UP * 0.6
+			start_scale = Vector3(0.7, 0.6, 0.7)
+		&"hammer":
+			var head := BoxMesh.new()
+			head.size = Vector3(1.5, 0.8, 0.8)
+			mi.mesh = head
+			var haft := MeshInstance3D.new()
+			var pole := CylinderMesh.new()
+			pole.top_radius = 0.09
+			pole.bottom_radius = 0.09
+			pole.height = 2.4
+			haft.mesh = pole
+			haft.material_override = mat
+			haft.position.y = 1.6
+			mi.add_child(haft)
+			color = Color(1.0, 0.88, 0.55)
+			where += Vector3.UP * 0.5
+			start_scale = Vector3.ONE * 0.7
 		&"beacon_column":
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = radius
@@ -321,12 +346,12 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			start_scale = Vector3(1, 1, 1)
 		_:
 			var sphere := SphereMesh.new()
-			sphere.radius = radius if kind == &"ember_burst" else 1.2
+			sphere.radius = radius if kind in [&"ember_burst", &"frost_burst"] else 1.2
 			sphere.height = sphere.radius * 2.0
 			mi.mesh = sphere
-			color = Color(1.0, 0.65, 0.3) if kind == &"ember_burst" else Color(1.0, 1.0, 0.95)
+			color = Color(1.0, 0.65, 0.3) if kind == &"ember_burst" else (Color(0.6, 0.85, 1.0) if kind == &"frost_burst" else Color(1.0, 1.0, 0.95))
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.5)
-	mat.emission_enabled = kind != &"smoke"
+	mat.emission_enabled = not kind in [&"smoke", &"fumes"]
 	mat.emission = color
 	mat.emission_energy_multiplier = 4.0
 	mi.material_override = mat
@@ -335,7 +360,7 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 	mi.scale = start_scale
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = 8.0 if kind == &"flare" else (0.0 if kind == &"smoke" else 3.0)
+	light.light_energy = 8.0 if kind == &"flare" else (0.0 if kind in [&"smoke", &"fumes"] else 3.0)
 	light.omni_range = radius + 4.0
 	mi.add_child(light)
 	var tween := mi.create_tween()

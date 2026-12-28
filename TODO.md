@@ -91,6 +91,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Loot tables (`data/loot/`): drop chance, item count, item level, rarity weights, coins, souls; named-unique and guaranteed-rarity support for Phase 8–9
 - [x] Grid backpack (10×6, items take shapes, consumables stack) and equipment: 10 armor/jewelry slots + two weapon sets (X / D-pad right swaps)
 - [x] Gear changes stats, armor, poise, speed, stamina regen, status resistance and equip load (roll speed); weapon bonuses add bleed/poison/frost on hit
+- [x] Tier 2 weapons, three for each Martial path (2026-12-28, `spec_weapons_check`, `CLASS_PLAN.md`) 🧪
+- [ ] Tier-two enemies who carry the tier 2 weapons and drop them (owner, 2026-12-28); until then the weapons only come from F12
 - [x] New weapons: Woodcutter's Axe (bleeds), Flanged Mace (ignores 30% armor), Boar Spear (long thrusts), Hunting Bow (arrows; hold to draw); Kite Shield, Iron Buckler
 - [x] Drops glow on the ground (beam by rarity); pick up with E; drop items for friends from the inventory
 - [x] Need / Greed / Pass rolls for Uncommon+ with 2+ players nearby (30 s); winner's drop is reserved; coins, souls and XP shared in full
@@ -191,6 +193,7 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] First three paths playable: Warrior (Cleave, Feint, Red Mist), Guardian (Rallying Bellow, Hold the Line, Unbroken), Cleric (Snuff, Beacon, Pyre). The other six show "Coming later" and cannot be chosen. `tests/subclass_check.gd` passes
 - [x] The Martial's four paths (2026-12-27, owner): Knight, Warrior, Ranger, Assassin, each with a skill tree (`CLASS_PLAN.md`, "The Martial paths"; checks `paths_check`, `subclass_check`)
 - [x] Skill Tree tab in the menu, hover box, stone-arch look, branching trees with rank bonuses and six new skills (2026-12-28, owner)
+- [x] All four trees rebuilt after Champions of Norrath / Return to Arms, with their skill names, 15 new abilities, 10 ability keys (2026-12-28, owner) 🧪
 - [ ] 🧪 Playtest the four trees by hand: do the new abilities feel good, are the numbers fair
 - [ ] 🧪 Play each path: choose it at a shrine at level 10, spend points (T), try its three abilities. PageUp levels you up in the editor
 - [ ] Paused: Paladin (auras), Mage, Warlock, Warden (summons); trees for Guardian and Cleric; initiation trials (need quests); path visuals

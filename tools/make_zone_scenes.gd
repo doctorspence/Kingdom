@@ -10,7 +10,7 @@ extends SceneTree
 const EN := "res://game/enemies/"
 const SP := "res://data/spawns/"
 ## Metres left off a zone's sides (ZoneTerrain.trim_*) and, where it isn't 5, how far inside the edge its wall stands.
-const TRIMS := {"highcrown": {"north": 96.0, "south": 36.0}, "sallow_mire": {"south": 60.0, "east": 56.0}}
+const TRIMS := {"highcrown": {"north": 112.0, "south": 36.0}, "sallow_mire": {"south": 60.0, "east": 68.0}}
 const TRIM_WALL := {"sallow_mireeast": 2.0}
 
 var _root: Node3D
@@ -292,12 +292,12 @@ func _sallow_mire() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Pools"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(344, 340)  # the playable ground (the zone's south and east sides are trimmed)
+	pm.size = Vector2(332, 340)  # the playable ground (the zone's south and east sides are trimmed)
 	pm.subdivide_width = 40
 	pm.subdivide_depth = 40
 	water.mesh = pm
 	water.material_override = load("res://levels/common/materials/water.tres")
-	water.position = Vector3(-28, land.WATER, -30)
+	water.position = Vector3(-34, land.WATER, -30)
 	_add(_root, water)
 
 	_markers(r.spawn_points, "Spawn", [Vector3(0, 0, 136), Vector3(-3, 0, 134), Vector3(3, 0, 134), Vector3(0, 0, 132)], 0.0)
@@ -305,8 +305,8 @@ func _sallow_mire() -> void:
 	_markers(_arrival(arrivals, "from_highcrown", r.terrain), "A", [Vector3(0, 0, 136), Vector3(-3, 0, 134), Vector3(3, 0, 134), Vector3(0, 0, 132)], 0.0)
 	_exit("ToHighcrown", "highcrown", "from_sallow_mire", "Highcrown (the back slope)", Vector3(0, 0, 133), Vector3(8, 5, 4), r.terrain)  # at the south edge
 	# Blackthorn Vale (zone 4) lies east: the east track climbs out through a cut in the rim (owner, 2026-12-20).
-	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(138, 0, 7), Vector3(136, 0, 4.5), Vector3(136, 0, 10), Vector3(133, 0, 8)], 90.0)
-	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(141, 0, 7), Vector3(4, 5, 10), r.terrain)  # at the east edge
+	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(126, 0, -40.5), Vector3(124, 0, -38), Vector3(123, 0, -40), Vector3(121, 0, -35)], 90.0)
+	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(129, 0, -41), Vector3(4, 5, 10), r.terrain)  # at the east edge
 	_root.get_node(^"Exits/ToBlackthornVale").set(&"gather_time", 1.0)
 	var marks := Node3D.new()
 	marks.name = "ValeWaymarks"

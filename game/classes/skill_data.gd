@@ -10,7 +10,7 @@ extends Resource
 @export var display_name := "Skill"
 ## What it does. "{0}", "{1}"... are filled in from `amounts` for the rank shown.
 @export_multiline var description := ""
-## Icon file: res://assets/ui/skills/<icon>.svg (abilities use their own icon).
+## Icon file: res://assets/ui/skills/relief/<icon>.png (abilities use their own icon).
 @export var icon := ""
 @export var max_rank := 10
 ## Character level for the first rank. Every further rank needs one level more.

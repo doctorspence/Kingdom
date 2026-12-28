@@ -47,7 +47,7 @@ func _rules() -> void:
 		var sub := Subclasses.by_id(id)
 		var ids := {}
 		var spots := {}
-		var ok := sub.skills.size() in [13, 14]
+		var ok := sub.skills.size() in range(13, 17)
 		var fields := true
 		for n in sub.skills:
 			for m in spots:  # nothing on top of another
@@ -84,12 +84,12 @@ func _rules() -> void:
 	s.choose_subclass(Subclasses.by_id(&"subclass_knight"))
 	_check("level 10 gives 2 skill points", s.skill_points_free() == 2)
 	var strike := s.skill_by_id(&"skill_valiant_strike")
-	var drill := s.skill_by_id(&"skill_knight_sword_drill")
-	var plate := s.skill_by_id(&"skill_knight_plate_drill")
+	var drill := s.skill_by_id(&"skill_k_slashing")
+	var plate := s.skill_by_id(&"skill_k_blunt")
 	var answer := s.skill_by_id(&"skill_answer_in_kind")
 	_check("the ability is locked until it is learned", not s.ability_unlocked(strike.ability))
-	_check("a branch needs the skill above it", s.why_not_raise(strike) == "Learn Sword Drill first")
-	_check("a skill with two parents names both", s.why_not_raise(answer) == "Learn Plate Drill and Sword Drill first")
+	_check("a branch needs the skill above it", s.why_not_raise(strike) == "Learn Slashing Weapons first")
+	_check("a skill with two parents names both", s.why_not_raise(answer) == "Learn Blunt Weapons and Slashing Weapons first")
 	s.raise_skill(drill)
 	_check("the second rank waits for the next level", s.why_not_raise(drill) == "Needs level 11")
 	_check("learning it unlocks the ability", s.raise_skill(strike) and s.ability_unlocked(strike.ability))
@@ -98,16 +98,16 @@ func _rules() -> void:
 	_check("a rank-1 ability has no bonus yet", is_equal_approx(s.mod_mult("valiant_strike_damage_mult"), 1.0))
 	s.raise_skill(strike)
 	_check("rank 2 is 4.7% stronger", is_equal_approx(s.mod_mult("valiant_strike_damage_mult"), 1.047))
-	_check("a passive counts from rank 1", is_equal_approx(s.mod_mult("damage_mult"), 1.01))
+	_check("a passive counts from rank 1", is_equal_approx(s.mod_mult("slashing_damage_mult"), 1.015))
 	s.raise_skill(plate)
-	_check("with both parents, a level 13 skill waits for level 13", s.why_not_raise(answer) == "Needs level 13")
+	_check("with both parents, the skill can be learned", s.why_not_raise(answer) == "")
 	s.set_level(30)
 	_check("69 points at level 30, 4 spent", s.skill_points_total() == 69 and s.skill_points_free() == 65)
 	for i in 12:
 		s.raise_skill(strike)
 	_check("a skill stops at its top rank", s.skill_rank(strike.id) == 10 and s.why_not_raise(strike) == "Mastered")
-	s.load_skills({"skill_knight_sword_drill": 1, "skill_valiant_strike": 99, "skill_nonsense": 4, "skill_knight_unbowed": 1})
-	_check("a tampered or old save keeps only what is allowed", s.skills == {&"skill_knight_sword_drill": 1, &"skill_valiant_strike": 10})
+	s.load_skills({"skill_k_slashing": 1, "skill_valiant_strike": 99, "skill_nonsense": 4, "skill_k_blessed": 1})
+	_check("a tampered or old save keeps only what is allowed", s.skills == {&"skill_k_slashing": 1, &"skill_valiant_strike": 10})
 	s.set_level(11)
 	_check("fewer levels: no rank beyond the level, none unpaid (%s)" % str(s.skills), s.skill_points_free() >= 0 and s.skill_rank(strike.id) <= 2)
 	s.set_level(30)
@@ -116,12 +116,12 @@ func _rules() -> void:
 
 	await _setup(&"subclass_knight", 12)
 	player.stats.reset_skills()
-	for id in [&"skill_knight_sword_drill", &"skill_valiant_strike", &"skill_valiant_strike"]:
+	for id in [&"skill_k_slashing", &"skill_valiant_strike", &"skill_valiant_strike"]:
 		player.stats.raise_skill(player.stats.skill_by_id(id))
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(player._skills_to_save()))
 	player._load_character({"class": "class_headsman", "level": 12, "xp": 0, "talents": [], "subclass": "subclass_knight", "skills": saved, "inventory": {}})
 	_check("ranks survive saving and loading (%s)" % str(player.stats.skills), player.stats.skill_rank(&"skill_valiant_strike") == 2)
-	player._load_character({"class": "class_headsman", "level": 20, "xp": 0, "talents": [], "subclass": "subclass_warrior", "skills": {"skill_cleave": 5, "skill_warrior_thick_skin": 3}, "inventory": {}})
+	player._load_character({"class": "class_headsman", "level": 20, "xp": 0, "talents": [], "subclass": "subclass_warrior", "skills": {"skill_cleave": 5, "skill_war_cry": 3}, "inventory": {}})
 	_check("a Warrior saved with the old tree gets the points back (%d free)" % player.stats.skill_points_free(), player.stats.skill_points_free() == 29)
 
 	# The Talents page, pressed like a player would.
@@ -132,16 +132,16 @@ func _rules() -> void:
 	add_child(page)
 	page.toggle()
 	await _frames(3)
-	_check("with points to spend the page opens on the path (%d medallions)" % page._nodes.size(), page._tab == "path" and page._nodes.size() == 14)
-	(page._canvas.get_node("skill_ranger_fletchers_hand") as Button).pressed.emit()
-	(page._canvas.get_node("skill_arrow_storm") as Button).pressed.emit()
-	_check("a press spends a point; a locked skill refuses", player.stats.skills == {&"skill_ranger_fletchers_hand": 1})
-	var m := page._canvas.get_node("skill_arrow_storm") as Button
+	_check("with points to spend the page opens on the path (%d medallions)" % page._nodes.size(), page._tab == "path" and page._nodes.size() == player.stats.subclass.skills.size())
+	(page._canvas.get_node("skill_r_archery") as Button).pressed.emit()
+	(page._canvas.get_node("skill_explode_arrow") as Button).pressed.emit()
+	_check("a press spends a point; a locked skill refuses", player.stats.skills == {&"skill_r_archery": 1})
+	var m := page._canvas.get_node("skill_explode_arrow") as Button
 	m.mouse_entered.emit()
 	await _frames(3)
 	var box: String = page._box_text.get_parsed_text()
-	_check("pointing at a skill opens its box: level, details, bonuses, what is missing", page._box.visible and box.contains("Arrow Storm")
-			and box.contains("Req'd level: 20") and box.contains("At rank 5") and box.contains("Learn Pitch Arrow and Venom Arrow first"))
+	_check("pointing at a skill opens its box: level, details, bonuses, what is missing", page._box.visible and box.contains("Explode Arrow")
+			and box.contains("Req'd level: 20") and box.contains("At rank 5") and box.contains("Learn Fire Arrow first"))
 	_check("...and the box stays on the page", Rect2(Vector2.ZERO, TalentPanel.PAGE).encloses(page._box.get_rect()))
 	m.mouse_exited.emit()
 	_check("...and closes when you point away", not page._box.visible)
@@ -163,7 +163,7 @@ func _rules() -> void:
 	# A real mouse, moved over a medallion and away again.
 	hud._talents._hide_box()
 	await _drawn(3)
-	var target := hud._talents._canvas.get_node("skill_ranger_keen_eye") as Button
+	var target := hud._talents._canvas.get_node("skill_r_critical") as Button
 	get_tree().root.notification(NOTIFICATION_WM_MOUSE_ENTER)
 	for spot: Vector2 in [target.get_global_rect().get_center(), Vector2(400, 1000)]:
 		for nudge in 4:  # a hand moves the mouse many times; the first only enters the window
@@ -173,7 +173,7 @@ func _rules() -> void:
 			Input.parse_input_event(move)
 			await _drawn(3)
 		if spot.y < 900:
-			_check("the mouse over a medallion opens its box", hud._talents._box.visible and hud._talents._box_text.get_parsed_text().contains("Keen Eye"))
+			_check("the mouse over a medallion opens its box", hud._talents._box.visible and hud._talents._box_text.get_parsed_text().contains("Critical Hit"))
 		else:
 			_check("...and moving off closes it", not hud._talents._box.visible)
 	# Keys or a gamepad: the box follows the choice.
@@ -245,15 +245,37 @@ func _knight() -> void:
 			from.distance_to(player.global_position) > 4.0 and enemy.health < hp and enemy.state == Enemy.State.PARRIED)
 
 	await _setup(&"subclass_knight", 25)
-	var armor := player.stats.armor()
-	var block := player.stats.mod_mult("block_stamina_mult")
+	var wind := player.max_stamina()
 	var poise := player.max_poise()
 	_learn_all(10)
-	_check("Knight passives: armor, balance, cheaper blocks", player.stats.armor() > armor + 20.0
-			and player.max_poise() > poise * 1.2 and player.stats.mod_mult("block_stamina_mult") < block * 0.75)
-	player.health = 5.0
-	player.take_damage(500.0, true)
-	_check("Unbowed: a killing blow leaves 1 health (%.0f)" % player.health, player.health == 1.0 and not player.is_dead())
+	_check("Endurance and Strong Stance: more stamina, more balance", player.max_stamina() > wind * 1.14 and player.max_poise() > poise * 1.2)
+	enemy.global_position = Vector3(60, 0, 50)
+	player.health = 40.0
+	await _seconds(2.0)
+	_check("Bind Wound: 5%% of your health in 10 s (40 -> %.2f)" % player.health, absf(player.health - 40.0 - player.max_health() * 0.01) < 0.15)
+	_check("Blessed: 10%% more damage, 10%% less taken (x%.2f, x%.2f)" % [player.effects.product("damage_dealt"), player.effects.damage_taken_mult()],
+			absf(player.effects.product("damage_dealt") - 1.1) < 0.01 and absf(player.effects.damage_taken_mult() - 0.9) < 0.01)
+	var sick := player.effects.buildup[Effects.Status.POISON] as float
+	player._apply_status(Effects.Status.POISON, 50.0)
+	_check("Natural Resistance: 50 poison counts as 35", absf(player.effects.buildup[Effects.Status.POISON] - sick - 35.0) < 0.5)
+	await _riposte_check(&"subclass_knight")
+	for rank in [1, 10]:
+		await _setup(&"subclass_knight", 30)
+		_learn_all(rank)
+		_put(enemy, Vector3(0, 0, -10))
+		_put(enemy2, Vector3(2.0, 0, -10.5))
+		var had := [enemy.health, enemy2.health]
+		_use(&"hammer_of_wrath")
+		await _seconds(0.5)
+		_check("Hammer of Wrath, rank %d: falls 10 m away%s" % [rank, "" if rank == 1 else ", on the one beside it too, and stuns"], enemy.health < had[0]
+				and (enemy2.health < had[1]) == (rank == 10) and (rank == 1 or enemy.state in [Enemy.State.STAGGER, Enemy.State.PARRIED]))
+		await _setup(&"subclass_knight", 30)
+		_learn_all(rank)
+		_put(enemy, Vector3(0, 0, 11 if rank == 10 else 6))
+		_use(&"blinding_light")
+		await _seconds(0.5)
+		_check("Blinding Light, rank %d: leaves it reeling, even behind you" % rank, enemy.state == Enemy.State.STAGGER and enemy.effects.has_mod(&"blinded") == (rank == 10))
+		await _healing_check(&"subclass_knight", rank)
 
 
 	await _setup(&"subclass_knight", 30)
@@ -302,51 +324,94 @@ func _knight() -> void:
 # --- Warrior ----------------------------------------------------------------------------
 
 func _warrior() -> void:
-	await _setup(&"subclass_warrior", 25)
-	_learn_all(1)
-	_put(enemy2, Vector3(3, 0, -3))
-	_use(&"war_cry")
-	await _seconds(0.5)
-	_check("War Cry shakes everything near (deals x%.2f, takes x%.2f)" % [enemy.effects.product("damage_dealt"), enemy.effects.damage_taken_mult()],
-			enemy.effects.has_mod(&"war_cry") and enemy2.effects.has_mod(&"war_cry") and enemy.effects.product("damage_dealt") < 0.9
-			and absf(enemy.effects.damage_taken_mult() - 1.12) < 0.01)
-	await _setup(&"subclass_warrior", 25)
-	_learn_all(1)
-	var hp := enemy.health
-	_use(&"cleave")
-	await _seconds(1.3)
-	_check("Cleave still hits (%d -> %d)" % [hp, enemy.health], enemy.health < hp)
+	for rank in [1, 10]:
+		await _setup(&"subclass_warrior", 30)
+		_learn_all(1)
+		player.stats.skills[&"skill_slam"] = rank
+		player.weapon.crit_chance = -10.0
+		var had := enemy.health
+		_use(&"slam")
+		for i in 60:  # it keeps its guard up until the blow is there
+			if enemy.health == had and enemy.state != Enemy.State.GUARD:
+				enemy._set_state(Enemy.State.GUARD)
+				enemy.model.face_instantly(player.global_position - enemy.global_position)
+			await _frames(1)
+		_check("Slam, rank %d, against a raised guard (-%.0f)" % [rank, had - enemy.health], (had - enemy.health > player.weapon_damage()) == (rank == 10))
+	player.caster.cooldowns[&"ability_slam"] = 8.0
+	player.caster.on_kill()
+	_check("Slam, rank 10: ready again after a kill", player.caster.cooldown_left(_ability(&"slam")) == 0.0)
 
-	await _setup(&"subclass_warrior", 25)
-	_learn_all(3)
-	_use(&"red_mist")
-	await _seconds(0.6)
-	var left: float = player.effects.mods[&"red_mist"]["time"] if player.effects.has_mod(&"red_mist") else 0.0
-	_check("Red Mist at rank 3 lasts 13.4 s (%.1f left)" % left, left > 12.4 and left <= 13.4)
-	player.health = 40.0
-	enemy.health = 1.0
-	await _tap("light_attack")
-	await _seconds(0.9)
-	var after: float = player.effects.mods[&"red_mist"]["time"] if player.effects.has_mod(&"red_mist") else 0.0
-	_check("a kill heals (Blood Price: 40 -> %.0f) and feeds the rage (%.1f s left)" % [player.health, after], player.health > 43.0 and after > left - 0.9 + 1.0)
+	for rank in [1, 10]:
+		await _setup(&"subclass_warrior", 30)
+		_learn_all(1)
+		player.stats.skills[&"skill_ancestral_call"] = rank
+		_use(&"ancestral_call")
+		await _seconds(0.5)
+		_check("Ancestral Call, rank %d: +20%% damage and speed for %.0f s" % [rank, player.effects.mods[&"ancestral_call"]["time"]],
+				absf(player.effects.product("damage_dealt") - 1.2) < 0.01 and absf(player.effects.product("attack_speed") - 1.2) < 0.01
+				and absf(player.effects.mods[&"ancestral_call"]["time"] - (14.0 + rank)) < 1.0 and player.effects.any("no_stagger") == (rank == 10))
+
+	var sweeps := []
+	for rank in [1, 5, 10]:
+		await _setup(&"subclass_warrior", 30)
+		_learn_all(1)
+		player.stats.skills[&"skill_cleave"] = rank
+		player.weapon.crit_chance = -10.0
+		_put(enemy2, Vector3(0, 0, 2.0))
+		enemy._poise = 9999.0  # so only the skill itself can floor them
+		enemy2._poise = 9999.0
+		var had := [enemy.health, enemy2.health]
+		var floored := false
+		_use(&"cleave")
+		for i in 90:
+			await _frames(1)
+			floored = floored or enemy2.state == Enemy.State.PARRIED
+		sweeps.append([had[0] - enemy.health, had[1] - enemy2.health, floored])
+	_check("Cyclone: all round, then twice, then it floors them %s" % str(sweeps), sweeps[0][0] > 0.0 and sweeps[0][1] > 0.0
+			and sweeps[1][0] > sweeps[0][0] * 1.4 and not sweeps[0][2] and sweeps[2][2])
 
 	await _setup(&"subclass_warrior", 25)
 	_learn_all(10)
-	hp = enemy.effects.buildup[Effects.Status.BLEED]
-	await _tap("light_attack")
-	await _seconds(0.6)
-	_check("Savage Edge: hits build bleed (%.0f)" % enemy.effects.buildup[Effects.Status.BLEED], enemy.effects.buildup[Effects.Status.BLEED] > hp)
 	player.health = player.max_health()
 	var well := player._skill_damage(enemy, player.weapon.light_combo[0])
 	player.health = player.max_health() * 0.3
-	_check("Last Stand: harder below 40%% health (x%.2f -> x%.2f)" % [well, player._skill_damage(enemy, player.weapon.light_combo[0])],
+	_check("Berserker Rage: harder below 40%% health (x%.2f -> x%.2f)" % [well, player._skill_damage(enemy, player.weapon.light_combo[0])],
 			player._skill_damage(enemy, player.weapon.light_combo[0]) > well * 1.2)
-
+	# Weapon skills: each counts for its own kind of weapon only.
+	for pair in [[&"item_steel_dagger", "slashing_damage_mult"], [&"item_reaver_maul", "blunt_damage_mult"], [&"item_reaver_greataxe", "slashing_damage_mult"]]:
+		await _setup(&"subclass_warrior", 25)
+		_give(pair[0])
+		var plain := player.weapon_damage()
+		_learn_all(10)
+		_check("%s: the right weapon skill counts (x%.3f)" % [pair[0], player.weapon_damage() / plain], is_equal_approx(player.weapon_damage() / plain, 1.15)
+				and is_equal_approx(player.stats.mod_mult(pair[1]), 1.15))
+	# Luck, counted over many tries.
+	await _setup(&"subclass_warrior", 25)
+	_learn_all(10)
+	var shot := HitInfo.new()
+	shot.attack = AttackData.new()
+	shot.attack.projectile_speed = 30.0
+	shot.origin = Vector3(0, 0, -10)
+	var missed := 0
+	for i in 400:
+		missed += 1 if player.receive_hit(shot) == HitInfo.Result.DODGED else 0
+	_check("Dodge: about 30%% of arrows miss (%d of 400)" % missed, missed > 80 and missed < 160)
+	await _setup(&"subclass_warrior", 25)
+	_learn_all(10)
+	var stuns := 0
+	for i in 200:
+		enemy.health = 4000.0
+		enemy._poise = 9999.0
+		enemy._set_state(Enemy.State.CHASE)
+		player._land_hit(enemy, player.weapon.light_combo[0])
+		stuns += 1 if enemy.state == Enemy.State.STAGGER else 0
+	_check("Stunning Strike: about 15%% of blows stun (%d of 200)" % stuns, stuns > 10 and stuns < 55)
+	await _riposte_check(&"subclass_warrior")
 
 	await _setup(&"subclass_warrior", 30)
 	_learn_all(1)
 	_give(&"item_steel_dagger")
-	_check("Ground Breaker needs a two-handed weapon", player.caster.why_not(_ability(&"ground_breaker")) == "Needs a two-handed weapon")
+	_check("Ground Pound needs a two-handed weapon", player.caster.why_not(_ability(&"ground_breaker")) == "Needs a two-handed weapon")
 	for rank in [1, 10]:
 		await _setup(&"subclass_warrior", 30)
 		_learn_all(rank)
@@ -357,38 +422,8 @@ func _warrior() -> void:
 		var had := [enemy.health, enemy2.health]
 		_use(&"ground_breaker")
 		await _seconds(0.6)
-		_check("Ground Breaker, rank %d: hits behind you%s" % [rank, "" if rank == 1 else ", 4.7 m away, and stuns"], enemy.health < had[0]
+		_check("Ground Pound, rank %d: hits behind you%s" % [rank, "" if rank == 1 else ", 4.7 m away, and stuns"], enemy.health < had[0]
 				and (enemy2.health < had[1]) == (rank == 10) and (rank == 1 or enemy.state in [Enemy.State.STAGGER, Enemy.State.PARRIED]))
-	await _setup(&"subclass_warrior", 30)
-	_learn_all(10)
-	_put(enemy, Vector3(0, 0, -11))
-	_use(&"war_cry")
-	await _seconds(0.4)
-	_check("War Cry, rank 10: reaches 11 m, makes it flinch, and rallies you (x%.2f)" % player.effects.product("damage_dealt"),
-			enemy.effects.has_mod(&"war_cry") and enemy.state == Enemy.State.STAGGER and absf(player.effects.product("damage_dealt") - 1.15) < 0.01)
-	var sweeps := []
-	for rank in [1, 5, 10]:
-		await _setup(&"subclass_warrior", 30)
-		_learn_all(1)
-		player.stats.skills[&"skill_cleave"] = rank
-		player.weapon.crit_chance = -10.0
-		_put(enemy2, Vector3(0, 0, 2.0))
-		var had := [enemy.health, enemy2.health]
-		_use(&"cleave")
-		await _seconds(1.5)
-		sweeps.append([had[0] - enemy.health, had[1] - enemy2.health])
-	_check("Cleave: only ahead, then all round, then twice %s" % str(sweeps), sweeps[0][1] == 0.0 and sweeps[1][1] > 0.0 and sweeps[2][0] > sweeps[1][0] * 1.4)
-	await _setup(&"subclass_warrior", 30)
-	_learn_all(10)
-	_use(&"red_mist")
-	await _seconds(0.7)
-	var heavy := HitInfo.new()
-	heavy.attacker = enemy
-	heavy.origin = enemy.global_position
-	heavy.damage = 5.0
-	heavy.poise_damage = 9999.0
-	player.receive_hit(heavy)
-	_check("Red Mist, rank 10: no stagger, no extra damage taken", player.state != Player.State.STAGGER and is_equal_approx(player.effects.damage_taken_mult(), 1.0))
 
 
 # --- Ranger -----------------------------------------------------------------------------
@@ -396,113 +431,94 @@ func _warrior() -> void:
 func _ranger() -> void:
 	await _setup(&"subclass_ranger", 25)
 	_learn_all(1)
-	_check("Heartseeker needs a bow", player.caster.why_not(player.stats.abilities()[3]) == "Needs a bow")
+	_check("Multi Fire needs a bow", player.caster.why_not(_ability(&"multi_fire")) == "Needs a bow")
+	for rank in [1, 5, 10]:
+		await _setup(&"subclass_ranger", 30)
+		player.stats.skills[&"skill_multi_fire"] = rank
+		_give(&"item_steel_bow")
+		_put(enemy, Vector3(0, 0, -34))  # far enough that nothing lands while we count
+		_use(&"multi_fire")
+		await _seconds(0.5)
+		_check("Multi Fire, rank %d: %d arrows" % [rank, _arrows()], _arrows() == {1: 3, 5: 5, 10: 7}[rank])
+	await _setup(&"subclass_ranger", 30)
+	player.stats.skills[&"skill_multi_fire"] = 10
 	_give(&"item_steel_bow")
-	_check("...and works with one", player.weapon.is_bow() and player.caster.why_not(player.stats.abilities()[3]) == "")
-	_put(enemy, Vector3(0, 0, -12))
-	var hp := enemy.health
-	_use(&"heartseeker")
-	await _seconds(1.6)
-	_check("Heartseeker hits at 12 m (%d -> %d)" % [hp, enemy.health], enemy.health < hp)
+	player.weapon.crit_chance = -10.0
+	_put(enemy, Vector3(0, 0, -1.5))
+	enemy.model.face_instantly(player.global_position - enemy.global_position)
+	var full := enemy.health
+	_use(&"multi_fire")
+	await _seconds(0.9)
+	_check("...point blank, all in one enemy: no more than 2.5x (%.1fx)" % ((full - enemy.health) / player.weapon_damage()),
+			enemy.health < full and full - enemy.health < player.weapon_damage() * 2.5)
 
-	await _setup(&"subclass_ranger", 25)
-	_learn_all(1)
-	_give(&"item_steel_bow")
-	_put(enemy, Vector3(0, 0, -12))
-	hp = enemy.health
-	_use(&"hunters_snare")
-	await _seconds(1.0)
-	_check("the snare lies there, waiting", is_instance_valid(player.caster._snare) and enemy.health == hp)
-	_put(enemy, player.caster._snare.global_position)
-	await _seconds(0.2)
-	_check("Hunter's Snare springs: hurt, bleeding, held (speed x%.2f)" % enemy.effects.move_mult(),
-			enemy.health < hp and enemy.effects.move_mult() < 0.1 and enemy.effects.buildup[Effects.Status.BLEED] > 0.0)
-
-	await _setup(&"subclass_ranger", 25)
-	_learn_all(1)
-	_give(&"item_steel_bow")
-	hp = enemy.health
-	_use(&"arrow_storm")
-	await _seconds(0.5)
-	for n in CombatFx.world().get_children():
-		if n.get_script() == load("res://game/classes/arrow_storm.gd"):
-			(n as Node3D).global_position = enemy.global_position
-	await _seconds(2.0)
-	var mid := enemy.health
-	await _seconds(1.5)
-	_check("Arrow Storm keeps hitting (%d -> %d -> %d)" % [hp, mid, enemy.health], mid < hp and enemy.health < mid)
-
-	await _setup(&"subclass_ranger", 25)
-	_give(&"item_steel_bow")
-	_put(enemy, Vector3(0, 0, -32))  # far enough that nothing lands while we count
-	await _tap("light_attack")
-	await _seconds(0.35)
-	var one := _arrows()
-	_learn_all(10)
-	await _seconds(1.5)
-	for n in _arrow_nodes():  # clear away the first one, wherever it stuck
-		n.free()
-	await _tap("light_attack")
-	await _seconds(0.35)
-	_check("Twin Nock: a light shot looses two arrows (%d, then %d)" % [one, _arrows()], one == 1 and _arrows() == 2)
-	_put(enemy, Vector3(0, 0, -20))
-	var far := player._skill_damage(enemy, player.weapon.light_combo[0])
-	_put(enemy, Vector3(0, 0, -5))
-	_check("Long Shot: more damage beyond 15 m (x%.2f)" % far, far > 1.2 and is_equal_approx(player._skill_damage(enemy, player.weapon.light_combo[0]), 1.0))
-	_check("Fleet of Foot: rolls cost less (%.0f)" % player.roll_cost(), player.roll_cost() < player.tuning.roll_stamina * 0.8)
-
-
-	# Two more arrows, and what the ranks add.
-	for id: StringName in [&"pitch_arrow", &"venom_arrow"]:
+	# The four special arrows, and what the ranks add.
+	for id: StringName in [&"pitch_arrow", &"venom_arrow", &"cold_arrow", &"explode_arrow"]:
 		for rank in [1, 10]:
 			await _setup(&"subclass_ranger", 30)
 			_learn_all(1)
 			player.stats.skills[StringName("skill_%s" % id)] = rank
+			player.stats.skills.erase(&"skill_r_penetrating")
 			_give(&"item_steel_bow")
 			_put(enemy, Vector3(0, 0, -8))
-			_put(enemy2, Vector3(1.8, 0, -8.5))
+			_put(enemy2, Vector3(4.0 if id == &"explode_arrow" else 1.8, 0, -8.5))
 			var had := [enemy.health, enemy2.health]
+			var floored := false
 			_use(id)
-			await _seconds(1.0)
+			for i in 60:
+				await _frames(1)
+				floored = floored or enemy2.state == Enemy.State.PARRIED
 			var now := enemy.health
+			var held := enemy.effects.move_mult()
+			var beside := enemy2.effects.move_mult()
 			await _seconds(1.5)
-			if id == &"pitch_arrow":
-				_check("Pitch Arrow, rank %d: hits, burns on (%.0f -> %.0f -> %.0f)%s" % [rank, had[0], now, enemy.health, "" if rank == 1 else " and bursts"],
-						now < had[0] and enemy.health < now and (enemy2.health < had[1]) == (rank == 10))
-			else:
-				var venom := enemy.effects.buildup[Effects.Status.POISON] as float
-				_check("Venom Arrow, rank %d: poison %.0f%s" % [rank, venom, "" if rank == 1 else ", the cloud reaches the next one"],
-						(venom > 5.0 or enemy.effects.poison_left > 0.0) and (enemy2.effects.buildup[Effects.Status.POISON] > 5.0) == (rank == 10))
+			match id:
+				&"pitch_arrow":
+					var burn: float = enemy.effects.mods[&"burning"]["time"] if enemy.effects.has_mod(&"burning") else 0.0
+					_check("Fire Arrow, rank %d: hits, burns on (%.0f -> %.0f -> %.0f), %.1f s to go" % [rank, had[0], now, enemy.health, burn],
+							now < had[0] and enemy.health < now and (burn > 5.0) == (rank == 10) and burn > 0.0)
+				&"venom_arrow":
+					var venom := enemy.effects.buildup[Effects.Status.POISON] as float
+					_check("Poison Arrow, rank %d: poison %.0f%s" % [rank, venom, "" if rank == 1 else ", the cloud reaches the next one"],
+							(venom > 5.0 or enemy.effects.poison_left > 0.0) and (enemy2.effects.buildup[Effects.Status.POISON] > 5.0) == (rank == 10))
+				&"cold_arrow":
+					_check("Cold Arrow, rank %d: slowed to x%.2f, the next one x%.2f" % [rank, held, beside], now < had[0]
+							and (held < 0.1 if rank == 10 else absf(held - 0.65) < 0.01) and (beside < 0.1) == (rank == 10))
+				&"explode_arrow":
+					_check("Explode Arrow, rank %d: the one 4 m away is %s" % [rank, "safe" if rank == 1 else "hit and floored"],
+							now < had[0] and (enemy2.health < had[1]) == (rank == 10) and floored == (rank == 10))
+
 	for rank in [1, 10]:
 		await _setup(&"subclass_ranger", 30)
-		_learn_all(1)
-		player.stats.skills[&"skill_heartseeker"] = rank
-		_give(&"item_steel_bow")
-		player.weapon.crit_chance = -10.0
-		_put(enemy, Vector3(0, 0, -3))  # (it drops its guard when you are far off)
-		_put(enemy2, Vector3(0, 0, -6))
-		var had := [enemy.health, enemy2.health]
-		_use(&"heartseeker")
-		for i in 60:  # it keeps its guard up until the arrow is there
-			if enemy.health == had[0] and enemy.state != Enemy.State.GUARD:
-				enemy._set_state(Enemy.State.GUARD)
-				enemy.model.face_instantly(player.global_position - enemy.global_position)
-			await _frames(1)
-		_check("Heartseeker, rank %d, against a raised guard (-%.0f) with one behind (-%.0f)" % [rank, had[0] - enemy.health, had[1] - enemy2.health],
-				(had[0] - enemy.health > player.weapon_damage()) == (rank == 10) and (enemy2.health < had[1]) == (rank == 10))
+		_learn_all(rank)
+		_put(enemy, Vector3(0, 0, -12))
+		_put(enemy2, Vector3(4.0, 0, -12))
+		_use(&"entangle")
+		await _seconds(0.6)
+		_check("Entangle, rank %d: held 12 m away (x%.2f), the next one x%.2f" % [rank, enemy.effects.move_mult(), enemy2.effects.move_mult()],
+				enemy.effects.move_mult() < 0.1 and (enemy2.effects.move_mult() < 0.1) == (rank == 10))
+		var cold := player.make_hit(1.0, 0.0)
+		cold.slow = 0.35
+		cold.slow_time = 3.0
+		enemy.receive_hit(cold)
+		_check("...and a lighter slow doesn't free it", enemy.effects.move_mult() < 0.1)
 	await _setup(&"subclass_ranger", 30)
+	_put(enemy, Vector3(0, 0, -30))
+	_learn_all(1)
+	_use(&"entangle")
+	await _seconds(0.5)
+	_check("Entangle with no one in reach holds no one", enemy.effects.move_mult() == 1.0)
+
+	await _setup(&"subclass_ranger", 30)
+	_give(&"item_steel_bow")
+	var bow := player.weapon_damage()
 	_learn_all(10)
-	for i in 3:
-		player.global_position = Vector3(i * 3.0, 0.05, 6)
-		player.caster._set_snare(_ability(&"hunters_snare"))
-	await _frames(3)
-	var traps := CombatFx.world().get_children().filter(func(n: Node) -> bool: return n.get_script() == load("res://game/classes/snare_trap.gd") and not n.is_queued_for_deletion())
-	_check("Hunter's Snare, rank 5: two at once, the oldest goes (%d)" % traps.size(), traps.size() == 2)
-	await _seconds(0.7)
-	_put(enemy, player.caster._snare.global_position)
-	_put(enemy2, player.caster._snare.global_position + Vector3(1.7, 0, 0))
-	await _seconds(0.2)
-	_check("...rank 10: holds everyone within 2 m", enemy.effects.move_mult() < 0.1 and enemy2.effects.move_mult() < 0.1)
+	_check("Archery: +15%% with a bow (x%.3f)" % (player.weapon_damage() / bow), is_equal_approx(player.weapon_damage() / bow, 1.15))
+	var through := 0
+	for i in 400:
+		through += player.caster.pierces(null)
+	_check("Penetrating Arrows: about 30%% go through (%d of 400)" % through, through > 80 and through < 160)
+	await _healing_check(&"subclass_ranger", 1)
 
 
 ## Arrows in the air right now.
@@ -518,20 +534,18 @@ func _arrow_nodes() -> Array:
 # --- Assassin ---------------------------------------------------------------------------
 
 func _assassin() -> void:
-	var cuts := []
-	for behind in [false, true]:
-		await _setup(&"subclass_rogue", 25)
+	for rank in [1, 10]:
+		await _setup(&"subclass_rogue", 30)
 		_learn_all(1)
+		player.stats.skills[&"skill_harm_touch"] = rank
 		_give(&"item_steel_dagger")
-		player.weapon.crit_chance = -10.0  # no lucky crits in the comparison
-		enemy.model.face_instantly(Vector3.FORWARD if behind else Vector3.BACK)
-		enemy.data.turn_speed = 0.0
-		var before := enemy.health
-		_use(&"throat_cut")
+		player.weapon.crit_chance = -10.0
+		player.health = 40.0
+		var had := enemy.health
+		_use(&"harm_touch")
 		await _seconds(0.8)
-		cuts.append(before - enemy.health)
-	_check("Throat Cut: far worse from behind (%.0f, %.0f)" % [cuts[0], cuts[1]], cuts[0] > 0.0 and cuts[1] > cuts[0] * 2.0)
-	enemy.data.turn_speed = 360.0
+		_check("Harm Touch, rank %d: a terrible blow (-%.0f)%s" % [rank, had - enemy.health, "" if rank == 1 else ", and it heals (40 -> %.0f)" % player.health],
+				had - enemy.health > player.weapon_damage() * 2.8 and (player.health > 45.0) == (rank == 10))
 
 	await _setup(&"subclass_rogue", 25)
 	_learn_all(1)
@@ -551,47 +565,6 @@ func _assassin() -> void:
 	_check("...a blow from the smoke is a sneak attack (%.0f) and gives you away" % sneak,
 			sneak > player.weapon_damage() * 2.0 and not player.is_hidden() and enemy.target == player)
 
-	await _setup(&"subclass_rogue", 25)
-	_learn_all(1)
-	_give(&"item_steel_dagger")
-	_put(enemy, Vector3(2, 0, -5))
-	_put(enemy2, Vector3(0, 0, 4))
-	hp = enemy.health
-	var hp2 := enemy2.health
-	_use(&"fan_of_knives")
-	await _seconds(0.5)
-	_check("Fan of Knives: hits and poisons what is ahead, not behind (%d -> %d, poison %.0f)" % [hp, enemy.health, enemy.effects.buildup[Effects.Status.POISON]],
-			enemy.health < hp and enemy.effects.buildup[Effects.Status.POISON] > 30.0 and enemy2.health == hp2)
-
-	await _setup(&"subclass_rogue", 25)
-	_learn_all(10)
-	_give(&"item_steel_dagger")
-	_use(&"vanish")
-	await _seconds(0.4)
-	var wait: float = player.caster.cooldowns.get(&"ability_vanish", 0.0)
-	enemy.health = 1.0
-	player.model.face_instantly(enemy.global_position - player.global_position)
-	await _tap("light_attack")
-	await _seconds(0.6)
-	_check("Killing Spree: a kill brings Vanish back sooner (%.1f -> %.1f s)" % [wait, player.caster.cooldowns.get(&"ability_vanish", 0.0)],
-			wait > 5.0 and float(player.caster.cooldowns.get(&"ability_vanish", 0.0)) < wait - 9.0)
-
-	# The poison you left counts as your kill too.
-	await _setup(&"subclass_rogue", 25)
-	_learn_all(10)
-	_give(&"item_steel_dagger")
-	player.weapon.crit_chance = -10.0
-	player.model.face_instantly(enemy.global_position - player.global_position)
-	_use(&"throat_cut")
-	await _seconds(0.8)
-	_check("Envenom: Throat Cut leaves poison as well as its bleed (%.0f, %.0f)" % [enemy.effects.buildup[Effects.Status.POISON], enemy.effects.buildup[Effects.Status.BLEED]],
-			enemy.effects.buildup[Effects.Status.POISON] > 0.0 and enemy.effects.buildup[Effects.Status.BLEED] > 0.0)
-	player.caster.cooldowns[&"ability_vanish"] = 20.0
-	enemy.effects.poison_left = 10.0
-	enemy.health = 1.0
-	await _seconds(0.5)
-	_check("Killing Spree: a death by your poison counts", enemy.state == Enemy.State.DEAD and player.caster.cooldowns[&"ability_vanish"] < 12.0)
-
 	# Vanishing in the middle of its roll must not leave it untouchable.
 	await _setup(&"subclass_rogue", 25)
 	_learn_all(1)
@@ -599,20 +572,6 @@ func _assassin() -> void:
 	player.caster.cast_effect(player.stats.skill_by_id(&"skill_vanish").ability)
 	await _seconds(0.7)
 	_check("Vanish during its roll: it can still be hit", player.is_hidden() and enemy._dodge_left <= 0.0)
-
-	# A sure critical counts for the knives.
-	var knives := []
-	for sure in [false, true]:
-		await _setup(&"subclass_rogue", 25)
-		_learn_all(1)
-		_give(&"item_steel_dagger")
-		enemy.model.face_instantly(player.global_position - enemy.global_position)
-		if sure:
-			player.effects.add_mod(&"feint", 5.0, {"guaranteed_crit": true})
-		var full := enemy.health
-		player.caster._throw_knives(player.stats.skill_by_id(&"skill_fan_of_knives").ability)
-		knives.append(full - enemy.health)
-	_check("Fan of Knives: a sure critical counts (%.0f, %.0f)" % knives, knives[0] > 0.0 and knives[1] > knives[0] * 1.3)
 
 	# A friend's hit carries its bonus against bleeding enemies; the host decides.
 	var bled := []
@@ -630,40 +589,128 @@ func _assassin() -> void:
 	_check("a friend's hit is stronger on a bleeding enemy (%.0f, %.0f)" % bled, is_equal_approx(bled[1], bled[0] * 1.25))
 
 
-	# Ghost Lunge: to its back, a wall in between stops it, and what the ranks add.
-	for rank in [1, 10]:
-		await _setup(&"subclass_rogue", 30)
-		_learn_all(rank)
-		_give(&"item_steel_dagger")
-		_put(enemy, Vector3(0, 0, -8 if rank == 10 else -5))
-		if rank == 10:
-			_use(&"vanish")
-			await _seconds(0.4)
-		var had := enemy.health
-		var went := _use(&"ghost_lunge")
-		await _seconds(0.5)
-		_check("Ghost Lunge, rank %d: behind it (z %.1f), it hurts (-%.0f)%s" % [rank, player.global_position.z, had - enemy.health, "" if rank == 1 else ", still hidden"],
-				went and player.global_position.z < enemy.global_position.z - 0.5 and enemy.health < had and player.is_hidden() == (rank == 10))
-	await _setup(&"subclass_rogue", 30)
-	_learn_all(1)
-	_put(enemy, Vector3(0, 0, -20))
-	_check("Ghost Lunge with no one in reach: refused, no cooldown", not _use(&"ghost_lunge") and player.caster.cooldown_left(_ability(&"ghost_lunge")) == 0.0)
+	# Disease Bolt: with a dagger in hand; from rank 10 it finds its own way.
 	for rank in [1, 10]:
 		await _setup(&"subclass_rogue", 30)
 		_learn_all(1)
-		player.stats.skills[&"skill_fan_of_knives"] = rank
+		player.stats.skills[&"skill_disease_bolt"] = rank
 		_give(&"item_steel_dagger")
-		_put(enemy, Vector3(0, 0, -3))
-		_put(enemy2, Vector3(0, 0, -6))
-		var had := enemy2.health
-		_use(&"fan_of_knives")
-		await _seconds(0.4)
-		_check("Fan of Knives, rank %d: the one behind is %s" % [rank, "safe" if rank == 1 else "hit too"], (enemy2.health < had) == (rank == 10))
+		_put(enemy, Vector3(0, 0, -10))
+		var had := enemy.health
+		_use(&"disease_bolt")
+		await _seconds(0.9)
+		_check("Disease Bolt, rank %d: hurts and poisons at 10 m (-%.0f, %.0f)" % [rank, had - enemy.health, enemy.effects.buildup[Effects.Status.POISON]],
+				enemy.health < had and (enemy.effects.buildup[Effects.Status.POISON] > 15.0 or enemy.effects.poison_left > 0.0))
+	for seeking in [false, true]:
+		await _setup(&"subclass_rogue", 30)
+		_put(enemy, Vector3(4.0, 0, -9))
+		var bolt: Node3D = load("res://game/items/arrow.gd").new()
+		bolt.set(&"shooter", player)
+		bolt.set(&"attack", player.stats.skill_by_id(&"skill_disease_bolt").ability.attack)
+		bolt.set(&"direction", Vector3.FORWARD)
+		bolt.set(&"seeks", seeking)
+		CombatFx.world().add_child(bolt)
+		bolt.global_position = Vector3(0, 1.4, -0.5)
+		var had := enemy.health
+		var closest := 99.0
+		for i in 48:
+			await _frames(1)
+			if is_instance_valid(bolt):
+				closest = minf(closest, bolt.global_position.distance_to(enemy.global_position + Vector3.UP))
+		_check("a bolt that flies past %s (came within %.1f m; enemy %s)" % ["bends to its mark" if seeking else "misses", closest, Enemy.State.keys()[enemy.state]],
+				(enemy.health < had) == seeking)
+
+	for rank in [1, 10]:
+		await _setup(&"subclass_rogue", 30)
+		_learn_all(rank)
+		_put(enemy, Vector3(0, 0, -10))
+		_put(enemy2, Vector3(3.8, 0, -10))
+		var had := [enemy.health, enemy2.health]
+		_use(&"engulfing_darkness")
+		await _seconds(0.6)
+		var mid := enemy.health
+		var reeling := enemy.state in [Enemy.State.STAGGER, Enemy.State.PARRIED]
+		await _seconds(1.0)
+		_check("Engulfing Darkness, rank %d: hurts, goes on hurting (%.0f, %.0f, %.0f), weakens" % [rank, had[0], mid, enemy.health], mid < had[0] and enemy.health < mid
+				and absf(enemy.effects.product("damage_dealt") - 0.85) < 0.01 and (enemy2.health < had[1]) == (rank == 10) and (rank == 1 or reeling))
+		await _setup(&"subclass_rogue", 30)
+		_learn_all(rank)
+		_put(enemy, Vector3(0, 0, -4.2 if rank == 10 else -2.6))
+		had = [enemy.health]
+		_use(&"disease_shield")
+		await _seconds(2.5)
+		_check("Disease Shield, rank %d: whoever is near is hurt and poisoned (-%.1f)" % [rank, had[0] - enemy.health], enemy.health < had[0]
+				and (enemy.effects.buildup[Effects.Status.POISON] > 5.0 or enemy.effects.poison_left > 0.0)
+				and absf(player.effects.product("damage_taken") - (0.85 if rank == 10 else 1.0)) < 0.01)
 	await _setup(&"subclass_rogue", 30)
+	_learn_all(1)
+	_put(enemy, Vector3(60, 0, 50))
+	_use(&"disease_trail")
+	await _seconds(0.5)
+	for i in 6:
+		player.global_position += Vector3(1.5, 0, 0)
+		await _seconds(0.4)
+	var clouds := CombatFx.world().get_children().filter(func(n: Node) -> bool: return n.get_script() == load("res://game/classes/area_effect.gd") and not n.is_queued_for_deletion())
+	_check("Disease Trail: clouds behind you (%d)" % clouds.size(), clouds.size() >= 3 and clouds[0].global_position.distance_to(clouds[-1].global_position) > 3.0)
+	_put(enemy, (clouds[-1] as Node3D).global_position)
+	await _seconds(1.5)
+	_check("...that poison whoever walks in", enemy.effects.buildup[Effects.Status.POISON] > 5.0)
+
+	await _setup(&"subclass_rogue", 25)
 	_learn_all(10)
-	player.caster.cooldowns[&"ability_throat_cut"] = 8.0
-	player.caster.on_kill()
-	_check("Throat Cut, rank 10: ready again after a kill", player.caster.cooldown_left(_ability(&"throat_cut")) == 0.0)
+	_give(&"item_steel_dagger")
+	player.health = 40.0
+	enemy.health = 1.0
+	player.model.face_instantly(enemy.global_position - player.global_position)
+	await _tap("light_attack")
+	await _seconds(0.6)
+	_check("Life Tap: a kill heals (40 -> %.0f)" % player.health, enemy.state == Enemy.State.DEAD and player.health > 45.0)
+	await _setup(&"subclass_rogue", 25)
+	_learn_all(10)
+	player.health = 40.0
+	enemy._last_hitter = player
+	enemy.effects.poison_left = 10.0
+	enemy.health = 0.5
+	await _seconds(1.0)
+	_check("...and so does a death by your poison (%.0f)" % player.health, enemy.state == Enemy.State.DEAD and player.health > 45.0)
+	await _setup(&"subclass_rogue", 25)
+	_learn_all(10)
+	_give(&"item_steel_dagger")
+	await _tap("light_attack")
+	await _seconds(0.6)
+	_check("Disease Blade: blows build poison (%.0f)" % enemy.effects.buildup[Effects.Status.POISON], enemy.effects.buildup[Effects.Status.POISON] > 15.0)
+	await _riposte_check(&"subclass_rogue")
+
+
+# --- Skills more than one path has --------------------------------------------------------
+
+func _riposte_check(path: StringName) -> void:
+	await _setup(path, 25)
+	_learn_all(10)
+	var back := 0
+	for i in 200:
+		player.health = player.max_health()
+		player._poise = 9999.0
+		player.effects.clear_all()
+		var blow := HitInfo.new()
+		blow.attacker = enemy
+		blow.origin = enemy.global_position
+		blow.damage = 5.0
+		var had := enemy.health
+		player.receive_hit(blow)
+		back += 1 if enemy.health < had else 0
+	_check("Riposte: about 30%% of blows go back (%d of 200)" % back, back > 35 and back < 85)
+
+
+func _healing_check(path: StringName, rank: int) -> void:
+	await _setup(path, 30)
+	_learn_all(rank)
+	_put(enemy, Vector3(60, 0, 50))
+	player.health = 10.0
+	_use(&"healing")
+	await _seconds(0.6)
+	var want := player.max_health() * (0.18 + 0.02 * rank) + 10.0
+	_check("Healing, rank %d (10 -> %.0f of %.0f)" % [rank, player.health, player.max_health()], absf(player.health - want) < 2.0)
 
 
 # --- Helpers ----------------------------------------------------------------------------

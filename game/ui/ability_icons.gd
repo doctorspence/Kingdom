@@ -1,8 +1,8 @@
 class_name AbilityIcons
 extends RefCounted
-## Simple ability icons: one SVG per ability at
-## res://assets/ui/abilities/<ability id>.svg (ivory and gold glyph on
-## transparent; the ability's icon_color stays the tile behind it).
+## One sculpted picture per ability at res://assets/ui/skills/relief/<ability id>.png
+## (tools/skill_icons/; the ability's icon_color stays the tile behind it), or a simple
+## drawing at res://assets/ui/abilities/<ability id>.svg until it has one.
 ## get_icon() returns null when an ability has no icon yet, so callers fall
 ## back to the initials.
 
@@ -18,7 +18,9 @@ static func get_icon(a: AbilityData) -> Texture2D:
 	if _cache.has(id):
 		return _cache[id]
 	var path := DIR + String(id) + ".svg"
-	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	var tex := StoneStyle.relief(String(id))
+	if tex == null and ResourceLoader.exists(path):
+		tex = load(path)
 	_cache[id] = tex
 	return tex
 

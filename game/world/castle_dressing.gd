@@ -53,6 +53,9 @@ const CH_STAINED: Material = preload("res://assets/castle/chapel/stained.tres")
 const CM_MAP: Material = preload("res://assets/castle/commandery/map.tres")   # tools/paint_commandery.gd
 const BANNER: Material = preload("res://assets/castle/hall/linen.tres")   # every hung banner in the castle
 const TRIM: Material = preload("res://assets/castle/stone/dressed.tres")
+const KEEP_ROOMS := [["res://game/world/keep/k1_guardroom.gd"], ["res://game/world/keep/k2_quarters.gd"], ["res://game/world/keep/k3_command.gd"],
+	["res://game/world/keep/k4_hall.gd", "res://game/world/keep/k4_throne_end.gd"]]   # what fills each floor of the Great Keep
+const MASON := preload("res://game/world/stone_craft.gd")   # carved stone and church pieces, made like the CRAFT oak
 const TRIM_BAND: Material = preload("res://assets/castle/stone/band.tres")
 ## Fire in that hall: a flame's yellow, not the deep orange that turned its white walls brown.
 const GH_FIRE := Color(1.0, 0.74, 0.47)
@@ -125,7 +128,10 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/keep/keep_room.gd", "res://game/world/keep/keep_floors.gd", "res://game/world/keep/carved.gd", "res://game/world/keep/carved.gdshader",
+		"res://game/world/keep/k1_guardroom.gd", "res://game/world/keep/k2_quarters.gd", "res://game/world/keep/k3_command.gd", "res://game/world/keep/k4_hall.gd", "res://game/world/keep/k4_make.gd", "res://game/world/keep/k4_vault.gd", "res://game/world/keep/k4_walls.gd", "res://game/world/keep/k4_crown.gd", "res://game/world/keep/k4_floor.gd", "res://assets/castle/keep/k4/k4_stone.gdshader", "res://assets/castle/keep/k4/k4_web.gdshader", "res://assets/castle/keep/k4/k4_gilt.gdshader", "res://assets/castle/keep/k4/k4_floor.gdshader",
+		"res://game/world/keep/air.gd", "res://game/world/keep/flame.gdshader", "res://game/world/keep/coals.gdshader", "res://game/world/keep/sparks.gdshader", "res://game/world/keep/stained_glass.gdshader", "res://game/world/keep/beams.gdshader", "res://game/world/keep/motes.gdshader",
+		"res://game/world/keep/k4_throne_end.gd", "res://game/world/keep/ways.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/stone_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -671,15 +677,56 @@ func _keep_dressing() -> void:
 		holes.append([float(hd.y), (hd.rect as Rect2).grow(0.45)])
 	var fl: Array = L.KEEP_FLOORS
 	_k_flicker_begin()
-	_keep_guardroom(inner, float(fl[0][0]), float(fl[1][0]) - 1.0)
-	_keep_quarters(inner, float(fl[1][0]), float(fl[2][0]) - 1.0, holes)
-	_keep_command(inner, float(fl[2][0]), float(fl[3][0]) - 1.0, holes)
-	_keep_throne_hall(inner, float(fl[3][0]), float(fl[3][0]) + 18.0, holes)
+	_commit()   # what was dressed before is not the keep's
+	var floors := Node3D.new()
+	floors.name = "KeepFloors"
+	floors.set_script(load("res://game/world/keep/keep_floors.gd"))
+	for i in 4:
+		var top := float(fl[i + 1][0]) - 1.0 if i < 3 else float(fl[3][0]) + 18.0
+		_k_floor(floors, i, KEEP_ROOMS[i], inner, float(fl[i][0]), top, holes)
+	add_child(floors)
+	_k_ways(inner, holes)
 	_spire_walk(inner, kc, ks)
 	_k_inner_stairs()
 	_k_outside_lights()
 	_k_daylight(inner)
 	_lanes = []
+
+
+## One floor of the keep: its room scripts (game/world/keep/) build it, everything under a node of its own.
+func _k_floor(floors: Node3D, i: int, rooms: Array, inner: Rect2, fy: float, ceil_y: float, holes: Array) -> void:
+	_lanes = D.KEEP_LANES[int(fy)]
+	var root := Node3D.new()
+	root.name = "KeepFloor%d" % (i + 1)
+	root.set_meta(&"floor", i)
+	var had := get_child_count()
+	for path: String in rooms:
+		_k_room(path, root, inner, fy, ceil_y, holes)
+	_commit()
+	for c in get_children().slice(had):
+		if not c is OmniLight3D:   # (those join the flicker node in _k_light_pass)
+			remove_child(c)
+			root.add_child(c)
+	floors.add_child(root)
+
+
+func _k_room(path: String, root: Node3D, inner: Rect2, fy: float, ceil_y: float, holes: Array) -> void:
+	var room: RefCounted = (load(path) as GDScript).new()
+	room.d = self
+	room.root = root
+	room.inner = inner
+	room.fy = fy
+	room.ceil_y = ceil_y
+	room.holes = holes
+	room.build()
+
+
+## The keep's stairs and doorways (they belong to no one floor).
+func _k_ways(inner: Rect2, holes: Array) -> void:
+	var root := Node3D.new()
+	root.name = "KeepWays"
+	add_child(root)
+	_k_room("res://game/world/keep/ways.gd", root, inner, 24.0, 75.0, holes)
 
 
 ## A floor overlay minus the stair holes of that floor.
@@ -1344,7 +1391,7 @@ func _wall_torch(at: Vector3, n: Vector2, lit: bool, color: Color, energy: float
 
 
 func _candle(at: Vector3, height: float) -> void:
-	_cylinder(_wax(), at, 0.034, height, 8, false)
+	_lathe(_wax(), at, [Vector2(0.036, 0.0), Vector2(0.034, height - 0.025), Vector2(0.029, height), Vector2(0.008, height - 0.012)], 10)
 	if _k_flames.is_empty():
 		_k_flame(at + Vector3(0, height, 0), 0.15, 0.06, 0.0, 2)
 	else:
@@ -2003,7 +2050,9 @@ func _chapel(h: Array) -> void:
 			[Vector3(x1, fy, -32.1), Vector3(x1, fy, z1), Vector3.LEFT], [Vector3(x0, fy, z1), Vector3(x1, fy, z1), Vector3.FORWARD],
 			[Vector3(x0, fy, z0), Vector3(x0, fy, za - 0.5), Vector3.RIGHT], [Vector3(x1, fy, z0), Vector3(x1, fy, za - 0.5), Vector3.LEFT],
 			[Vector3(x0, fy, z0), Vector3(x1, fy, z0), Vector3.BACK]]:
-		_ch_arcade(a[0], a[1], a[2], 1.12, 2.0)
+		var run: float = (a[0] as Vector3).distance_to(a[1])
+		var out: Vector3 = a[2]
+		_craft("wall_arcade", MASON.wall_arcade, [snappedf(run, 0.01), 2.0, roundi(run / 0.86)], ((a[0] as Vector3) + (a[1] as Vector3)) * 0.5, Basis(Vector3.UP.cross(out), Vector3.UP, out))
 	for sx: float in [x0 + 0.005, x1 - 0.005]:
 		_box(CH_FRIEZE, Transform3D(Basis(), Vector3(sx, fy + 4.46, c.y)), Vector3(0.02, 0.8, d - 1.0), false)
 	for sz: float in [z0 + 0.005, z1 - 0.005]:
@@ -2019,6 +2068,8 @@ func _chapel(h: Array) -> void:
 	for wx: float in CastleWorks.CHAPEL_GABLE:
 		_ch_glass(Vector3(c.x + wx, fy + 5.3, z0), Vector3.BACK, 1.1, 3.5)
 		_ch_glass(Vector3(c.x + wx, fy + 5.3, z1), Vector3.FORWARD, 1.1, 3.5)
+		_craft("window_frame", MASON.window_frame, [1.1, 3.5], Vector3(c.x + wx, fy + 5.3, z0))
+		_craft("window_frame", MASON.window_frame, [1.1, 3.5], Vector3(c.x + wx, fy + 5.3, z1), Basis(Vector3.UP, PI))
 	# The pews: solid where they always were (the seat), carved oak to look at.
 	for k in int(d / 2.4) - 3:
 		if works._in_well(c.x, c.y + d * 0.5 - 3.0 - k * 2.4, 1.8, fy - 0.5):
@@ -2029,17 +2080,41 @@ func _chapel(h: Array) -> void:
 				continue
 			_craft("pew", CRAFT.pew, [snappedf(w * 0.32, 0.01)], at, Basis(Vector3.UP, PI))
 			_collision_box(Transform3D(Basis(), at + Vector3(0, 0.45, 0)), Vector3(w * 0.32, 0.12, 0.5))
-	_ch_altar(Vector3(c.x + 4.0, fy, z0 + 2.5))
+	# The mason's kit: the altar, a knight's tomb across from it with a gilt shrine behind, the reading desk, the doorway.
+	var alt := Vector3(c.x + 4.0, fy, z0 + 2.5)
+	_craft("altar", MASON.altar, [2.7, 0.7, false], alt)
+	_collision_box(Transform3D(Basis(), alt + Vector3(0, 0.6, 0)), Vector3(3.0, 1.2, 1.3))
+	for sx: float in [-0.55, 0.55]:
+		_candle(alt + Vector3(sx, 1.41, -0.1), 0.28)
+	_open_book(alt + Vector3(0.0, 1.17, 0.24), Basis())
+	_craft("tomb", MASON.tomb, [0.7], Vector3(c.x - 4.0, fy, z0 + 3.0))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.45, z0 + 3.0)), Vector3(2.34, 0.9, 1.04))
+	_craft("shrine_stand", MASON.shrine_stand, [], Vector3(c.x - 4.0, fy, z0 + 0.75))
+	_craft("shrine", MASON.shrine, [0.7], Vector3(c.x - 4.0, fy + 1.1, z0 + 0.75))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.55, z0 + 0.75)), Vector3(1.4, 1.1, 0.86))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 1.5, z0 + 0.75)), Vector3(1.02, 0.8, 0.5))
+	_craft("lectern", MASON.lectern, [], Vector3(c.x + 5.5, fy, za - 2.4), Basis(Vector3.UP, PI))
+	_collision_box(Transform3D(Basis(), Vector3(c.x + 5.5, fy + 0.7, za - 2.4)), Vector3(0.95, 1.4, 0.85))
+	for dr: Array in h[7]:
+		var dz: float = c.y + float(dr[1])   # its one door, in the east wall
+		_craft("door_surround", MASON.door_surround, [float(dr[2]), CastleWorks.DOOR_H], Vector3(x1, fy, dz), Basis(Vector3.UP, -PI * 0.5))
+		_craft("church_porch", MASON.church_door, [float(dr[2]), CastleWorks.DOOR_H, 0.7, false], Vector3(x1 + 1.36, fy, dz), Basis(Vector3.UP, PI * 0.5))
+		for e: float in [-1.0, 1.0]:
+			_collision_box(Transform3D(Basis(), Vector3(x1 - 0.15, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.2))), Vector3(0.34, 4.0, 0.36))
+			_collision_box(Transform3D(Basis(), Vector3(x1 + 1.36, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.36))), Vector3(0.6, 4.0, 0.66))
 	_hanging(Vector3(c.x + 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
 	_hanging(Vector3(c.x - 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
-	for p: Vector2 in [Vector2(c.x + 2.65, z0 + 3.9), Vector2(c.x + 5.7, z0 + 3.9), Vector2(c.x - 3.0, z0 + 1.0), Vector2(c.x - 4.0, z0 + 0.9), Vector2(c.x - 5.0, z0 + 1.0)]:
+	for p: Vector2 in [Vector2(c.x + 2.65, z0 + 3.9), Vector2(c.x + 5.7, z0 + 3.9), Vector2(c.x - 2.7, z0 + 1.0), Vector2(c.x - 5.3, z0 + 1.0)]:
 		_ch_candles(Vector3(p.x, fy, p.y), 1.5)
-	_ch_font(Vector3(c.x, fy, z1 - 1.3))
+	_craft("font", MASON.font, [0.8], Vector3(c.x, fy, z1 - 1.3))
+	_collision_cylinder(Vector3(c.x, fy, z1 - 1.3), 0.6, 1.3)
 	for z: float in [-43.2, -35.9]:
 		_standard(Vector3(x0 + 0.06, fy + 9.7, z), Vector2(1, 0), 1.5, 4.4)
 		_standard(Vector3(x1 - 0.06, fy + 9.7, z), Vector2(-1, 0), 1.5, 4.4)
 	for z: float in [-41.7, -35.2]:
-		_chandelier(Vector3(c.x, fy + 6.3, z), 1.5, 12, fy + hh)
+		_craft("candle_crown", MASON.candle_crown, [1.5, 2.2, 16, hh - 8.56, false], Vector3(c.x, fy + 6.3, z))
+		for k in 16:
+			_candle(Vector3(c.x, fy + 6.51, z) + Vector3.RIGHT.rotated(Vector3.UP, -TAU * k / 16.0) * 1.5, 0.2 + 0.03 * ((k * 5) % 4))
 		_light(Vector3(c.x, fy + 5.4, z), GH_FIRE, 2.3, 15.0)
 	_light(Vector3(c.x + 3.6, fy + 3.2, z0 + 3.6), GH_FIRE, 2.4, 9.0)
 	_light(Vector3(c.x - 4.0, fy + 2.9, z0 + 2.2), GH_FIRE, 1.9, 8.0)
@@ -2072,31 +2147,6 @@ func _ring(mats: Array, c: Vector3, u: Vector3, n: Vector3, r0: float, r1: float
 		_face(st, e0 + e1, c + e0 * r1 + n * back, c + e1 * r1 + n * back, c + e1 * r1 + n * front, c + e0 * r1 + n * front)
 
 
-## A row of small round arches on columns against a wall, from `a` to `b`, facing `n`, `top` high with a moulding over them.
-func _ch_arcade(a: Vector3, b: Vector3, n: Vector3, step_: float, top: float) -> void:
-	var u := (b - a).normalized()
-	var length := a.distance_to(b)
-	var count := maxi(1, roundi(length / step_))
-	var step := length / count
-	var s := top / 2.0
-	var spring := top - 0.18 * s - step * 0.5
-	var basis := Basis(u, Vector3.UP, u.cross(Vector3.UP))
-	var mid := (a + b) * 0.5
-	_box(TRIM, Transform3D(basis, mid + n * 0.09 * s + Vector3.UP * 0.07 * s), Vector3(length, 0.14 * s, 0.22 * s), false)
-	_box(TRIM_BAND, Transform3D(basis, mid + n * 0.08 * s + Vector3.UP * (top - 0.02 * s)), Vector3(length, 0.12 * s, 0.24 * s), false)
-	for k in count + 1:
-		var foot := a + u * step * k + n * 0.11 * s
-		if k == 0:
-			foot += u * 0.08 * s
-		elif k == count:
-			foot -= u * 0.08 * s
-		_lathe(TRIM, foot, [Vector2(0.10, 0.14) * s, Vector2(0.10, 0.19) * s, Vector2(0.065, 0.24) * s, Vector2(0.062 * s, spring - 0.17 * s), Vector2(0.08 * s, spring - 0.15 * s), Vector2(0.066 * s, spring - 0.13 * s)], 10)
-		_box(TRIM, Transform3D(basis, foot + Vector3.UP * (spring - 0.07 * s)), Vector3(0.17, 0.12, 0.17) * s, false)
-		_box(TRIM_BAND, Transform3D(basis, foot + Vector3.UP * (spring - 0.005 * s)), Vector3(0.21, 0.05, 0.2) * s, false)
-	for k in count:
-		_ring([TRIM, TRIM_BAND], a + u * step * (k + 0.5) + Vector3.UP * (spring + 0.02 * s), u, n, step * 0.5 - 0.10 * s, step * 0.5 + 0.03 * s, 0.0, 0.17 * s, 11)
-
-
 ## The great arch between the nave and the altar: `c` is the middle of its opening at the height its curve starts.
 func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 	var r := 5.2
@@ -2104,19 +2154,8 @@ func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 	_ring([CH_FIELD], c, Vector3.RIGHT, Vector3.BACK, r + 0.44, r + 1.0, -0.46, 0.46, 40)
 	_ring([TRIM_BAND], c, Vector3.RIGHT, Vector3.BACK, r + 0.98, r + 1.18, -0.6, 0.6, 40)
 	for s: float in [-1.0, 1.0]:
-		# Two zigzags cut round it, and a bead in every hollow.
-		var teeth := 30
-		for ring: Array in [[r + 0.52, r + 0.78, 0.10], [r + 0.70, r + 0.96, 0.10]]:
-			var last := Vector3.ZERO
-			for k in teeth * 2 + 1:
-				var a := PI * k / (teeth * 2.0)
-				var p := c + Vector3(cos(a), sin(a), 0) * (float(ring[0]) if k % 2 == 0 else float(ring[1])) + Vector3(0, 0, s * 0.49)
-				if k > 0:
-					_k_beam(TRIM, last, p, ring[2])
-				last = p
-		for k in 45:
-			var a := PI * (k + 0.5) / 45.0
-			_box(TRIM, Transform3D(Basis(Vector3.BACK, a), c + Vector3(cos(a), sin(a), 0) * (r + 0.23) + Vector3(0, 0, s * 0.37)), Vector3(0.13, 0.13, 0.08), false)
+		# Two zigzags cut round it, and a row of beads.
+		_craft("arch_carving", MASON.arch_carving, [r], c + Vector3(0, 0, s * 0.46), Basis(Vector3.UP, 0.0 if s > 0.0 else PI))
 		var wash := _st(GH_WASH, c)
 		var rr := r + 0.9
 		for k in 32:
@@ -2134,21 +2173,8 @@ func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 		_collision_box(Transform3D(Basis(), foot + Vector3(sx * (r + half) * 0.5, 2.6, 0)), Vector3(half - r, 5.2, 1.0))
 		for s: float in [-1.0, 1.0]:
 			for q: Array in [[r + 0.30, 0.47, 0.13, 1], [r + 0.72, 0.56, 0.13, 0]]:
-				_ch_shaft(foot + Vector3(sx * float(q[0]), 0.3, s * float(q[1])), q[2], 4.69, q[3])
+				_craft("column", MASON.column_piece, [q[2], 4.69, 3 if q[3] == 1 else 1, 1 if q[3] == 1 else 2], foot + Vector3(sx * float(q[0]), 0.3, s * float(q[1])))
 		_fan(_st(CH_ROUNDEL, c), c + Vector3(sx * 5.62, 5.15, 0.44), Vector3.RIGHT, Vector3.BACK, 0.94)
-
-
-## A slim engaged column with its base and cushion cap, `h` in all; kind 1 has rings cut round it.
-func _ch_shaft(foot: Vector3, r: float, h: float, kind := 0) -> void:
-	var prof := [Vector2(r * 1.6, 0.0), Vector2(r * 1.65, 0.06), Vector2(r * 1.3, 0.12), Vector2(r * 1.4, 0.17), Vector2(r, 0.22)]
-	if kind == 1:
-		var y := 0.6
-		while y < h - 0.7:
-			prof.append_array([Vector2(r, y), Vector2(r * 1.16, y + 0.05), Vector2(r, y + 0.1)])
-			y += 0.42
-	prof.append_array([Vector2(r, h - 0.42), Vector2(r * 1.25, h - 0.38), Vector2(r, h - 0.34)])
-	_lathe(TRIM, foot, prof, 14)
-	_cushion(TRIM, foot + Vector3(0, h - 0.34, 0), r, r * 1.6, 0.34)
 
 
 ## A painted disc, or any round thing laid by UV (0 to 1 across it): `u` to its right, `n` the way it faces.
@@ -2208,7 +2234,7 @@ func _ch_vault(c: Vector3, hx: float, hz: float, rise: float, fy: float) -> void
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var foot := Vector3(c.x + sx * (hx - 0.17), fy, c.z + sz * (hz - 0.17))
-			_ch_shaft(foot, 0.14, c.y - fy - 0.12, 1)
+			_craft("column", MASON.column_piece, [0.14, c.y - fy - 0.12, 2, 2], foot)
 			_box(TRIM_BAND, Transform3D(Basis(), foot + Vector3(0, c.y - fy - 0.04, 0)), Vector3(0.5, 0.16, 0.5), false)
 
 
@@ -2227,38 +2253,6 @@ func _ch_glass(foot: Vector3, n: Vector3, w: float, h: float) -> void:
 			st.set_uv(p)
 			st.set_uv2(Vector2(w, h))
 			st.add_vertex(foot + u * p.x + Vector3.UP * p.y + n * 0.045)
-
-
-## The altar: a block of dressed stone with arches along its front, laid with linen; a gilt cross, candles, a book.
-func _ch_altar(at: Vector3) -> void:
-	_box(TRIM, Transform3D(Basis(), at + Vector3(0, 0.55, 0)), Vector3(2.76, 1.0, 1.16), false)
-	_box(TRIM_BAND, Transform3D(Basis(), at + Vector3(0, 0.07, 0)), Vector3(3.0, 0.14, 1.4), false)
-	_box(TRIM, Transform3D(Basis(), at + Vector3(0, 1.12, 0)), Vector3(3.0, 0.16, 1.4), false)
-	_box(CH_FIELD, Transform3D(Basis(), at + Vector3(0, 0.6, 0.585)), Vector3(2.7, 0.86, 0.01), false)
-	_ch_arcade(at + Vector3(-1.38, 0.12, 0.585), at + Vector3(1.38, 0.12, 0.585), Vector3.BACK, 0.46, 0.92)
-	for s: float in [-1.0, 1.0]:
-		_ch_arcade(at + Vector3(s * 1.385, 0.12, -s * 0.58), at + Vector3(s * 1.385, 0.12, s * 0.58), Vector3(s, 0, 0), 0.46, 0.92)
-	_collision_box(Transform3D(Basis(), at + Vector3(0, 0.6, 0)), Vector3(3.0, 1.2, 1.4))
-	# Its linen: flat on top, hanging over the front with a red band and a fringe.
-	_box(BANNER, Transform3D(Basis(), at + Vector3(0, 1.215, 0)), Vector3(3.05, 0.03, 1.45), false)
-	_box(BANNER, Transform3D(Basis(), at + Vector3(0, 1.08, 0.72)), Vector3(3.05, 0.27, 0.02), false)
-	_box(NW_WOOL, Transform3D(Basis(), at + Vector3(0, 1.0, 0.725)), Vector3(3.05, 0.05, 0.02), false)
-	for k in 7:
-		_pattee(Transform3D(Basis(), at + Vector3((k - 3) * 0.44, 1.115, 0.735)), 0.12, RED)
-	for k in 60:
-		_box(BANNER, Transform3D(Basis(), at + Vector3((k - 29.5) * 0.0508, 0.915, 0.72)), Vector3(0.024, 0.07 + 0.012 * (k % 3), 0.012), false)
-	var top := at + Vector3(0, 1.24, 0)
-	var gilt := _gold()
-	_lathe(gilt, top + Vector3(0, 0, -0.4), [Vector2(0.17, 0.0), Vector2(0.15, 0.03), Vector2(0.05, 0.08), Vector2(0.025, 0.14), Vector2(0.05, 0.19), Vector2(0.02, 0.24), Vector2(0.018, 0.5)], 14)
-	for s: float in [-1.0, 1.0]:
-		_pattee(Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), top + Vector3(0, 0.76, -0.4 + s * 0.015)), 0.56, gilt)
-	_fan(_st(_plain_mat("garnet", Color(0.30, 0.02, 0.03), 0.2), top), top + Vector3(0, 0.76, -0.38), Vector3.RIGHT, Vector3.BACK, 0.045)
-	for x: float in [-1.15, -0.75, 0.75, 1.15]:
-		var foot := top + Vector3(x, 0, -0.3 + 0.12 * absf(x))
-		_lathe(gilt, foot, [Vector2(0.11, 0.0), Vector2(0.09, 0.03), Vector2(0.025, 0.07), Vector2(0.022, 0.13), Vector2(0.045, 0.16), Vector2(0.022, 0.19), Vector2(0.022, 0.30), Vector2(0.075, 0.33), Vector2(0.0, 0.34)], 12)
-		_candle(foot + Vector3(0, 0.33, 0), 0.30 if absf(x) > 1.0 else 0.22)
-	_lathe(gilt, top + Vector3(0.36, 0, 0.12), [Vector2(0.07, 0.0), Vector2(0.06, 0.015), Vector2(0.015, 0.05), Vector2(0.03, 0.08), Vector2(0.015, 0.10), Vector2(0.06, 0.14), Vector2(0.075, 0.20), Vector2(0.068, 0.20), Vector2(0.0, 0.13)], 14)
-	_open_book(top + Vector3(-0.2, 0.02, 0.22), Basis())
 
 
 ## An open book, its leaves bowed, lines of writing down both.
@@ -2322,24 +2316,6 @@ func _ch_candles(foot: Vector3, h: float) -> void:
 		var u := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 6.0) * (0.19 if k < 6 else 0.0)
 		_candle(foot + Vector3(0, h, 0) + u, 0.16 + 0.05 * ((k * 5) % 4))
 	_collision_cylinder(foot, 0.25, h)
-
-
-## The font by the south wall: a stone tub ringed with arches on five short columns, water in its leaden bowl.
-func _ch_font(at: Vector3) -> void:
-	_box(TRIM_BAND, Transform3D(Basis(), at + Vector3(0, 0.08, 0)), Vector3(1.1, 0.16, 1.1), false)
-	_lathe(TRIM, at, [Vector2(0.22, 0.16), Vector2(0.20, 0.24), Vector2(0.20, 0.46), Vector2(0.24, 0.52)], 16)
-	for k in 4:
-		var u := Vector3(1, 0, 1).rotated(Vector3.UP, PI * 0.5 * k) * 0.31
-		_lathe(TRIM, at + u, [Vector2(0.11, 0.16), Vector2(0.11, 0.20), Vector2(0.075, 0.25), Vector2(0.075, 0.42), Vector2(0.11, 0.52)], 12)
-	_lathe(TRIM, at, [Vector2(0.0, 0.50), Vector2(0.44, 0.50), Vector2(0.52, 0.56), Vector2(0.50, 0.62), Vector2(0.50, 1.0), Vector2(0.55, 1.04), Vector2(0.55, 1.12), Vector2(0.44, 1.12), Vector2(0.42, 1.0)], 28)
-	for k in 10:
-		var n := Vector3.BACK.rotated(Vector3.UP, TAU * k / 10.0)
-		var u := n.cross(Vector3.UP)
-		_ring([TRIM_BAND], at + n * 0.47 + Vector3(0, 0.82, 0), u, n, 0.10, 0.145, 0.0, 0.065, 8)
-		var side := n.rotated(Vector3.UP, TAU / 20.0) * 0.505
-		_box(TRIM_BAND, Transform3D(Basis(Vector3.UP, TAU * (k + 0.5) / 10.0), at + side + Vector3(0, 0.73, 0)), Vector3(0.05, 0.2, 0.05), false)
-	_cylinder(_plain_mat("water", Color(0.03, 0.045, 0.05), 0.06), at + Vector3(0, 1.0, 0), 0.43, 0.04, 20, false)
-	_collision_cylinder(at, 0.55, 1.12)
 
 
 ## The Commandery's oak ceiling under its flat roof, open at the hatch: boards on joists, a stout frame round the hole, two
@@ -4533,11 +4509,10 @@ func _k_bed(c: Vector2, fy: float, along_z: bool, cover: Material, head: float, 
 func _k_brazier(at: Vector3, lit: bool, energy: float, reach: float, shadow := false) -> void:
 	if not _prop_ok(Vector2(at.x, at.z), Vector2(0.55, 0.55)):
 		return
-	_cylinder(DARK_STONE, at, 0.46, 0.14, 10, false)
-	_cylinder(IRON, at + Vector3(0, 0.14, 0), 0.3, 0.72, 10, false)
-	_cylinder(_gold(), at + Vector3(0, 0.45, 0), 0.34, 0.07, 10, false)
-	_cylinder(IRON, at + Vector3(0, 0.86, 0), 0.52, 0.28, 10, false)
-	_cylinder(_gold(), at + Vector3(0, 1.12, 0), 0.54, 0.06, 10, false)
+	_lathe(IRON, at, [Vector2(0.45, 0.0), Vector2(0.45, 0.05), Vector2(0.38, 0.09), Vector2(0.17, 0.15), Vector2(0.09, 0.24), Vector2(0.08, 0.46), Vector2(0.14, 0.51), Vector2(0.14, 0.59),
+		Vector2(0.08, 0.64), Vector2(0.10, 0.76), Vector2(0.30, 0.85), Vector2(0.49, 0.96), Vector2(0.55, 1.10), Vector2(0.57, 1.15), Vector2(0.53, 1.16), Vector2(0.49, 1.08), Vector2(0.45, 1.02)], 28)
+	_lathe(_gold(), at, [Vector2(0.14, 0.52), Vector2(0.17, 0.55), Vector2(0.14, 0.58)], 20)
+	_lathe(_gold(), at, [Vector2(0.56, 1.10), Vector2(0.585, 1.125), Vector2(0.565, 1.15)], 28)
 	_k_bowl_fire(at + Vector3(0, 1.0, 0))
 	_collision_cylinder(at, 0.34, 0.86)
 	_collision_cylinder(at + Vector3(0, 0.86, 0), 0.52, 0.28)
@@ -4548,12 +4523,14 @@ func _k_brazier(at: Vector3, lit: bool, energy: float, reach: float, shadow := f
 
 ## A candelabra whose colliders are its foot and its stem (not a full-height drum).
 func _k_candelabra(at: Vector3, height: float) -> void:
-	_cylinder(IRON, at, 0.24, 0.1, 8, false)
-	_box(IRON, Transform3D(Basis(), at + Vector3(0, height * 0.5, 0)), Vector3(0.08, height, 0.08), false)
-	_box(_gold(), Transform3D(Basis(), at + Vector3(0, height - 0.1, 0)), Vector3(0.8, 0.06, 0.1), false)
-	_box(_gold(), Transform3D(Basis(), at + Vector3(0, height * 0.55, 0)), Vector3(0.18, 0.1, 0.18), false)
+	_lathe(IRON, at, [Vector2(0.24, 0.0), Vector2(0.24, 0.04), Vector2(0.10, 0.09), Vector2(0.05, 0.16), Vector2(0.03, 0.3), Vector2(0.026, height * 0.5), Vector2(0.06, height * 0.5 + 0.03),
+		Vector2(0.06, height * 0.5 + 0.08), Vector2(0.026, height * 0.5 + 0.11), Vector2(0.024, height - 0.12)], 14)
+	_lathe(_gold(), at + Vector3(0, height * 0.5, 0), [Vector2(0.058, 0.035), Vector2(0.075, 0.055), Vector2(0.058, 0.075)], 14)
+	_box(IRON, Transform3D(Basis(), at + Vector3(0, height - 0.12, 0)), Vector3(0.78, 0.035, 0.035), false)
 	for k in 5:
-		_candle(at + Vector3(lerpf(-0.36, 0.36, k / 4.0), height - 0.07, 0), 0.22)
+		var c := at + Vector3(lerpf(-0.36, 0.36, k / 4.0), height - 0.11, 0)
+		_lathe(_gold(), c, [Vector2(0.015, 0.0), Vector2(0.05, 0.02), Vector2(0.075, 0.05), Vector2(0.06, 0.045), Vector2(0.03, 0.035)], 12)   # a pan for the wax
+		_candle(c + Vector3(0, 0.035, 0), 0.22)
 	# Wax built up under it.
 	_box(_km("wax"), Transform3D(Basis(Vector3.UP, 0.4), at + Vector3(0.1, 0.012, 0.05)), Vector3(0.5, 0.025, 0.4), false)
 	if _k_ok(Vector2(at.x, at.z), Vector2(0.3, 0.3)):
@@ -4678,24 +4655,7 @@ func _k_fireplace(p: Vector2, n: Vector2, fy: float, top_y: float, fs := 1.0) ->
 		_box(IRON, Transform3D(b, o + b * Vector3(sgn * 0.62, 0.42, 0.72)), Vector3(0.08, 0.55, 0.08), false)
 		_box(IRON, Transform3D(b, o + b * Vector3(sgn * 0.62, 0.73, 0.72)), Vector3(0.15, 0.12, 0.15), false)
 	_box(IRON, Transform3D(b, o + b * Vector3(0, 0.2, 0.7)), Vector3(1.3, 0.05, 0.05), false)
-	var cs := _km("char")
-	_k_beam(cs, o + b * Vector3(-0.72, 0.36, 0.2), o + b * Vector3(0.72, 0.37, 0.2), 0.26)
-	_k_beam(cs, o + b * Vector3(-0.7, 0.35, 0.66), o + b * Vector3(0.7, 0.36, 0.66), 0.2)
-	_k_beam(cs, o + b * Vector3(-0.55, 0.6, 0.24), o + b * Vector3(0.5, 0.64, 0.5), 0.18)
-	_k_beam(cs, o + b * Vector3(0.55, 0.58, 0.22), o + b * Vector3(-0.4, 0.66, 0.5), 0.17)
-	_k_beam(cs, o + b * Vector3(-0.2, 0.8, 0.3), o + b * Vector3(0.3, 0.76, 0.42), 0.14)
-	_k_embers(o + b * Vector3(0, 0.1, 0.4), b, Vector2(1.7, 0.75), 14, int(p.x * 5.0 + p.y))
-	for k in 6:   # the red-hot undersides of the logs
-		var ex := -0.55 + 0.22 * k
-		_box(_k_emb2, Transform3D(b, o + b * Vector3(ex, 0.22, 0.2 + 0.07 * (k % 3))), Vector3(0.14, 0.05, 0.1), false)
-	var yb := atan2(n.x, n.y)
-	for k in 7:
-		var fx := -0.62 + 0.21 * k
-		var fh: float = [0.5, 0.78, 0.98, 1.1, 0.95, 0.72, 0.46][k] * fs
-		_k_flame(o + b * Vector3(fx, 0.5 + 0.06 * (k % 2), 0.36 + 0.06 * sin(k * 2.0)), fh, 0.36 + 0.06 * (k % 3), yb + 0.45 * k, 3, false)
-	for k in 4:
-		var cx := -0.4 + 0.27 * k
-		_k_flame(o + b * Vector3(cx, 0.52, 0.38), [0.45, 0.7, 0.62, 0.38][k] * fs, 0.2, yb + 0.7 * k, 2, true)
+	_k_log_fire(o + b * Vector3(0, 0.1, 0.42), b, 1.75, 1.05 * fs, 0.66)
 	# The mantel course, then the hood narrowing to the breast.
 	_box(DARK_STONE, Transform3D(b, o + b * Vector3(0, 2.35, 0.42)), Vector3(3.5, 0.22, 0.86), false)
 	_box(STONE, Transform3D(b, o + b * Vector3(0, 2.7, 0.38)), Vector3(3.2, 0.5, 0.76), false)
@@ -4705,7 +4665,6 @@ func _k_fireplace(p: Vector2, n: Vector2, fy: float, top_y: float, fs := 1.0) ->
 	for sgn: float in [-1.0, 1.0]:
 		_box(DARK_STONE, Transform3D(b, o + b * Vector3(sgn * 1.6, 2.12, 0.38)), Vector3(0.3, 0.3, 0.6), false)   # corbels
 	# Soot above the opening: dark streaks up the hood and the breast, and a black lip under the mantel.
-	_k_halo(o + b * Vector3(0, 0.75, 0.35), 2.4)
 	_box(_km("soot"), Transform3D(b, o + b * Vector3(0, 2.26, 0.5)), Vector3(2.7, 0.04, 0.85), false)
 	_box(_km("soot"), Transform3D(b, o + b * Vector3(0, 2.7, 0.765)), Vector3(2.9, 0.42, 0.03), false)
 	_box(_km("soot"), Transform3D(b, o + b * Vector3(0, 3.35, 0.605)), Vector3(2.3, 0.7, 0.03), false)
@@ -5095,10 +5054,10 @@ func _k_spot(parent: Node3D, from: Vector3, to: Vector3, angle: float, energy: f
 
 # ---- Keep lighting rework (2026-12): fire. Every warm light here is made by _k_lamp and drives one visible flame. ----
 
-const K_TORCH := Color(1.0, 0.56, 0.24)     # about 2200 K
+const K_TORCH := Color(1.0, 0.61, 0.31)     # about 2400 K: a little paler than real, or every stone in the keep turns the same orange
 const K_HEARTH := Color(1.0, 0.50, 0.20)    # about 1900 K
-const K_BRAZIER := Color(1.0, 0.54, 0.22)
-const K_CANDLE := Color(1.0, 0.64, 0.32)    # about 2500 K
+const K_BRAZIER := Color(1.0, 0.58, 0.28)
+const K_CANDLE := Color(1.0, 0.71, 0.43)    # about 2800 K
 const K_COOL := Color(0.60, 0.73, 1.0)      # window daylight, grey-blue
 
 var _k_flk: Node3D
@@ -5107,10 +5066,10 @@ var _k_fi := 0
 var _k_halos: Array = []
 var _k_glow: StandardMaterial3D
 var _k_nspots := 0
-var _k_core: StandardMaterial3D
-var _k_emb: StandardMaterial3D
-var _k_emb2: StandardMaterial3D
-var _k_extra: Array = []
+var _k_emb: Material      # a bed of coals
+var _k_emb2: Material     # the same, burning hotter
+var _k_char: Material     # a log in the fire: glowing underneath
+var _k_shader_mats := {}
 var _k_sg := {}   # the K4 stained glass: one material per colour, the keep's own (the Great Hall's `_glass` set is separate)
 
 
@@ -5132,27 +5091,10 @@ func _k_flicker_begin() -> void:
 		m.emission_energy_multiplier = 1.5 * (0.9 + 0.1 * i)
 		_k_flames.append(m)
 	_k_fi = 0
-	# The pale flame core and the two ember materials (dull red bed, bright orange chips); keep_flicker pulses them too
-	# (they ride in the "flames" meta after the three flame materials).
-	_k_extra.clear()
-	_k_core = StandardMaterial3D.new()
-	_k_core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_k_core.albedo_color = Color(0.9, 0.7, 0.3)
-	_k_core.emission_enabled = true
-	_k_core.emission = Color(1.0, 0.82, 0.42)
-	_k_core.emission_energy_multiplier = 1.7
-	_k_emb = StandardMaterial3D.new()
-	_k_emb.albedo_color = Color(0.16, 0.035, 0.02)
-	_k_emb.emission_enabled = true
-	_k_emb.emission = Color(0.85, 0.14, 0.04)
-	_k_emb.emission_energy_multiplier = 1.0
-	_k_emb2 = StandardMaterial3D.new()
-	_k_emb2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_k_emb2.albedo_color = Color(0.7, 0.25, 0.05)
-	_k_emb2.emission_enabled = true
-	_k_emb2.emission = Color(1.0, 0.42, 0.08)
-	_k_emb2.emission_energy_multiplier = 1.6
-	_k_extra = [_k_core, _k_emb, _k_emb2]
+	# The coals (coals.gdshader breathes by itself, so keep_flicker leaves them alone).
+	_k_emb = _k_shader("coals", {"heat": 1.1, "size": 0.034})
+	_k_emb2 = _k_shader("coals", {"heat": 1.7, "size": 0.028})
+	_k_char = _k_shader("coals", {"heat": 1.35, "under": 1.0, "size": 0.04})
 	_k_sg.clear()
 	_k_glow = StandardMaterial3D.new()
 	_k_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -5162,7 +5104,9 @@ func _k_flicker_begin() -> void:
 	_k_glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_k_glow.billboard_keep_scale = true
 	_k_glow.albedo_texture = _k_halo_tex()
-	_k_glow.albedo_color = Color(1.0, 0.52, 0.2, 0.34)
+	_k_glow.albedo_color = Color(1.0, 0.46, 0.16, 0.2)
+	_k_glow.proximity_fade_enabled = true   # no hard line where the glow meets a wall
+	_k_glow.proximity_fade_distance = 0.5
 	_k_glow.disable_receive_shadows = true
 
 
@@ -5177,52 +5121,137 @@ func _k_halo_tex() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## A flame you can see: crossed, tapered, leaning sheets (a kite each, drawn from both sides) in a flame material, so
-## keep_flicker pulses it. `at` is the foot, `h` the height, `w` the width at the belly, `yaw` turns the cross,
-## `planes` 2 or 3 sheets; `core` uses the pale yellow core material (a smaller flame inside a bigger one).
-func _k_flame(at: Vector3, h: float, w: float, yaw := 0.0, planes := 3, core := false) -> void:
-	var mat: Material = _k_core if (core and _k_core != null) else _flame_mat()
-	var st := _st(mat, at)
-	for k in planes:
-		var b := Basis(Vector3.UP, yaw + PI * float(k) / float(planes))
-		var x := b.x
-		var lean := (1.0 if k % 2 == 0 else -1.0)
-		var bl := at - x * w * 0.3
-		var br := at + x * w * 0.3
-		var mr := at + x * w * 0.5 + Vector3(0, h * 0.3, 0) + b.z * h * 0.03 * lean
-		var ml := at - x * w * 0.5 + Vector3(0, h * 0.3, 0) + b.z * h * 0.03 * lean
-		var tip := at + Vector3(0, h, 0) + x * w * 0.1 * lean + b.z * h * 0.06
-		for t: Array in [[bl, br, mr], [bl, mr, tip], [bl, tip, ml]]:
-			_tri(st, t[0], t[1], t[2])
-			_tri(st, t[0], t[2], t[1])
+## A material made with one of the keep's own shaders (game/world/keep/), one for each set of values.
+func _k_shader(which: String, values := {}) -> ShaderMaterial:
+	var key := which + str(values)
+	if not _k_shader_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.resource_name = "keep_" + which
+		m.shader = load("res://game/world/keep/%s.gdshader" % which)
+		for k: String in values:
+			m.set_shader_parameter(k, values[k])
+		_k_shader_mats[key] = m
+	return _k_shader_mats[key]
 
 
-## A torch head's fire: the flame, a smaller core, and a few sparks of colour. `at` is the top of the torch.
+## A flame: one sheet that turns to the eye and burns by itself (game/world/keep/flame.gdshader). `at` is its foot, `h` its height, `w` its width
+## at the belly; under 0.25 m it is a candle's still drop, above that it rolls and tears. (`yaw`, `planes` and `core` are from the old flames
+## of crossed sheets: a `core` is now part of every flame.)
+func _k_flame(at: Vector3, h: float, w: float, _yaw := 0.0, _planes := 3, core := false) -> void:
+	if core:
+		return
+	var st := _st(_k_shader("flame"), at)
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		var u := Vector2(float(k == 1 or k == 2), float(k > 1))
+		st.set_normal(Vector3.UP)
+		st.set_uv(u)
+		st.set_uv2(Vector2(h, w))
+		st.add_vertex(at + Vector3((u.x - 0.5) * w, u.y * h, 0))
+
+
+## A torch head's fire: two flames rolling round each other, and a spark now and then. `at` is the top of the torch.
 func _k_torch_fire(at: Vector3, s: float) -> void:
-	_k_flame(at, 0.55 * s, 0.26 * s, atan2(at.x, at.z), 3, false)
-	_k_flame(at + Vector3(0, 0.02, 0), 0.32 * s, 0.13 * s, 0.8, 2, true)
+	_k_flame(at - Vector3(0, 0.05 * s, 0), 0.66 * s, 0.25 * s)
+	_k_flame(at + Vector3(0.03 * s, -0.04 * s, 0.025 * s), 0.46 * s, 0.2 * s)
+	_k_sparks(at + Vector3(0, 0.2 * s, 0), 1.1 * s, 4)
 
 
-## The fire in a brazier bowl whose coals sit at `c` (the rim is a little above): an ember bed, then crossed flames.
+## The fire in a brazier bowl whose coals sit at `c` (the rim is a little above): heaped coals, flames, sparks.
 func _k_bowl_fire(c: Vector3) -> void:
-	_cylinder(_k_emb, c, 0.42, 0.13, 10, false)
-	for k in 7:
-		var a := k * 2.3
-		var r := 0.12 + 0.07 * (k % 3)
-		_box(_k_emb2, Transform3D(Basis(Vector3.UP, a), c + Vector3(cos(a) * r, 0.14, sin(a) * r)), Vector3(0.11, 0.05, 0.09), false)
-	_k_flame(c + Vector3(0.0, 0.1, 0.0), 0.85, 0.5, 0.2, 3, false)
-	_k_flame(c + Vector3(0.14, 0.1, -0.06), 0.62, 0.4, 1.1, 3, false)
-	_k_flame(c + Vector3(-0.12, 0.1, 0.1), 0.55, 0.38, 2.0, 3, false)
-	_k_flame(c + Vector3(0.0, 0.1, 0.0), 0.5, 0.24, 0.9, 2, true)
+	_cylinder(_k_emb, c, 0.46, 0.09, 14, false)
+	_k_coals(c + Vector3(0, 0.1, 0), Basis.IDENTITY, Vector2(0.74, 0.74), 0.13, 26, int(c.x * 7.0 + c.z), true)
+	_k_flame(c + Vector3(0.0, 0.1, 0.0), 0.98, 0.44)
+	_k_flame(c + Vector3(0.17, 0.1, -0.08), 0.66, 0.34)
+	_k_flame(c + Vector3(-0.15, 0.1, 0.10), 0.72, 0.36)
+	_k_flame(c + Vector3(0.02, 0.1, 0.19), 0.5, 0.3)
+	_k_sparks(c + Vector3(0, 0.45, 0), 2.6, 14)
 
 
-## An ember bed: a dull red slab with scattered bright chips. `c` the centre of its top, `b` the facing, `size` x/z.
+## Heaped coals: broken lumps, higher in the middle. `c` the centre of the bed's top, `b` how it lies, `size` x/z, `heap` its height.
+func _k_coals(c: Vector3, b: Basis, size: Vector2, heap: float, count: int, seed_: int, round_ := false) -> void:
+	for k in count:
+		var u := _k_hash(seed_ + k * 7, 3 + k) * 2.0 - 1.0
+		var v := _k_hash(seed_ + k * 3, 11 + k * 5) * 2.0 - 1.0
+		if round_ and u * u + v * v > 0.92:
+			u *= 0.6
+			v *= 0.6
+		var r := 0.045 + 0.04 * _k_hash(seed_ + k, 40 + k * 3)
+		var o := c + b * Vector3(u * size.x * 0.5, heap * (1.0 - (u * u + v * v) * 0.5) * 0.8, v * size.y * 0.5)
+		var mat := _k_emb2 if k % 3 == 0 else _k_emb
+		var st := _st(mat, o)
+		var t := Basis(Vector3(u, 1.0, v).normalized(), v * 9.0 + k)
+		var p: Array = []
+		for q: Vector3 in [Vector3(1, 0.1, 0), Vector3(-0.1, 0, 1), Vector3(-1, -0.1, 0.1), Vector3(0, 0.1, -1), Vector3(0.15, 0.75, 0.1), Vector3(0, -0.7, 0)]:
+			p.append(o + t * (q * r * (0.75 + 0.5 * _k_hash(k * 5 + int(q.x * 9.0), seed_ + int(q.z * 7.0) + k))))
+		for f: int in 4:
+			_tri(st, p[f], p[4], p[(f + 1) % 4])
+			_tri(st, p[f], p[(f + 1) % 4], p[5])
+
+
+## An ember bed: a glowing slab with coals heaped on it. `c` the centre of its top, `b` the facing, `size` x/z.
 func _k_embers(c: Vector3, b: Basis, size: Vector2, chips: int, seed_: int) -> void:
 	_box(_k_emb, Transform3D(b, c), Vector3(size.x, 0.07, size.y), false)
-	for k in chips:
-		var u := _k_hash(seed_ + k * 7, 3 + k) - 0.5
-		var v := _k_hash(seed_ + k * 3, 11 + k * 5) - 0.5
-		_box(_k_emb2, Transform3D(b * Basis(Vector3.UP, u * 6.0), c + b * Vector3(u * size.x * 0.9, 0.06, v * size.y * 0.9)), Vector3(0.1 + 0.05 * (k % 3), 0.05, 0.08), false)
+	_k_coals(c + Vector3(0, 0.05, 0), b, size * 0.92, 0.07, maxi(chips, int(size.x * size.y * 40.0)), seed_)
+
+
+## Sparks that rise up to `high` metres from `at` (sparks.gdshader; they cost nothing to simulate).
+func _k_sparks(at: Vector3, high: float, count: int) -> void:
+	var st := _st(_k_shader("sparks"), at)
+	for i in count:
+		var n := (float(i) + 0.5) / count
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			var u := Vector2(float(k == 1 or k == 2), float(k > 1))
+			st.set_normal(Vector3.UP)
+			st.set_uv(u)
+			st.set_uv2(Vector2(high, n))
+			st.add_vertex(at + Vector3((u.x - 0.5) * 0.02, high * n, 0))
+
+
+## A log fire for a hearth: a bed of coals, burning logs crossed on it, a wall of flame and sparks. `foot` is the middle of the hearth floor,
+## `b` its facing (+z out of the wall), `w` its width along the wall, `h` the height of the tallest flames, `deep` front to back.
+## With `energy` it also throws light (a hearth 2 m wide wants about 7 and a reach of 15; `shadow` for the one or two that matter).
+func _k_log_fire(foot: Vector3, b: Basis, w: float, h: float, deep := 0.7, energy := 0.0, reach := 14.0, shadow := false) -> void:
+	var at := func(x: float, y: float, z: float) -> Vector3: return foot + b * Vector3(x, y, z)
+	var seed_ := int(foot.x * 5.0 + foot.z)
+	_k_embers(at.call(0, 0.05, 0), b, Vector2(w * 0.94, deep), int(w * deep * 34.0), seed_)
+	var r := clampf(h * 0.1, 0.07, 0.15)
+	var hw := w * 0.42
+	for l: Array in [[-hw, 0.16, -0.24, hw * 0.96, 0.17, -0.2, 1.15], [-hw * 0.94, 0.15, 0.27, hw, 0.16, 0.22, 1.0], [-hw * 0.7, 0.4, -0.12, hw * 0.55, 0.42, 0.16, 0.9],
+			[hw * 0.75, 0.36, -0.2, -hw * 0.45, 0.5, 0.1, 0.8], [-hw * 0.3, 0.6, 0.02, hw * 0.35, 0.56, -0.08, 0.7]]:
+		_k_log(at.call(l[0], l[1] * h + r * 0.4, l[2] * deep), at.call(l[3], l[4] * h + r * 0.4, l[5] * deep), r * float(l[6]), seed_)
+	var n := maxi(5, int(w / 0.24))
+	for k in n:
+		var u := (k + 0.5) / n * 2.0 - 1.0
+		var tall := h * (1.0 - 0.55 * u * u) * (0.72 + 0.36 * _k_hash(seed_ + k * 3, k))
+		_k_flame(at.call(u * w * 0.42, h * 0.1, (0.18 if k % 2 == 0 else -0.16) * deep), tall, clampf(tall * 0.42, 0.24, 0.62))
+	for k in n / 2 + 1:   # low licks along the front, under and between the logs
+		var u := (k + 0.5) / (n / 2 + 1) * 2.0 - 1.0
+		_k_flame(at.call(u * w * 0.4, h * 0.04, 0.36 * deep), h * (0.3 + 0.16 * _k_hash(k, seed_)), 0.26)
+	_k_sparks(at.call(0, h * 0.45, 0), h * 2.0, 16)
+	_k_halo(at.call(0, h * 0.55, 0), h * 2.4)
+	if energy > 0.0:
+		_k_lamp(at.call(0, h * 0.75, deep * 0.5 + 0.35), K_HEARTH, energy, reach, shadow, 0.16, 1.5)
+
+
+## A burning log: bark black and split, glowing underneath.
+func _k_log(a: Vector3, z: Vector3, r: float, seed_: int) -> void:
+	var st := _st(_k_char, a)
+	var dir := (z - a).normalized()
+	var x := dir.cross(Vector3.UP).normalized()
+	var y := x.cross(dir)
+	const SIDES := 9
+	const PARTS := 5
+	var ring := func(i: int, k: int) -> Vector3:
+		var f := float(i) / PARTS
+		var an := TAU * k / SIDES
+		var rr := r * (0.86 + 0.24 * _k_hash(seed_ + i * 5 + int(a.x * 31.0), (k % SIDES) * 3)) * (0.8 if i == 0 or i == PARTS else 1.0)
+		return a.lerp(z, f) + (x * cos(an) + y * sin(an)) * rr + y * r * 0.3 * sin(f * 5.0 + seed_)
+	for i in PARTS:
+		for k in SIDES:
+			_quad(st, ring.call(i, k + 1), ring.call(i, k), ring.call(i + 1, k), ring.call(i + 1, k + 1))
+	for k in SIDES:
+		_tri(st, a, ring.call(0, k), ring.call(0, k + 1))
+		_tri(st, z, ring.call(PARTS, k + 1), ring.call(PARTS, k))
 
 
 ## A soft glow sprite on a flame (a billboard, one draw call for all of them); only while the keep is being dressed.
@@ -5320,39 +5349,143 @@ func _k_quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3
 		st.add_vertex(ps[i])
 
 
-## The Throne Hall's dust shafts: from each high window slanting down and inward, plus a soft pale patch where it lands.
-func _k_shafts(parent: Node3D, fy: float, inner: Rect2) -> void:
+const K4_WINDOWS := [-90.5, -86.5, -82.5, -78.5]   # along both long walls; number 0..3 east, 4..7 west (as in the shaders and the pictures)
+
+
+## The Throne Hall's eight painted windows and the day that falls through them: panes (stained_glass.gdshader), beams in the dusty air, motes,
+## and one narrow light a window, far outside, that throws its picture on the floor. keep_daylight.gd moves them all with the sun.
+func _k_great_windows(root: Node3D, f4: float, inner: Rect2) -> void:
+	const LIGHT := "res://assets/castle/keep/light/"
+	var panes: Array = []
+	var haze: Texture2D = load(LIGHT + "haze.png")
+	for k in 8:
+		var side := 1.0 if k < 4 else -1.0
+		var c := Vector3(side * 11.14, f4 + 6.3, float(K4_WINDOWS[k % 4]))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rim: Array = [Vector2(-0.9, 0.0), Vector2(0.9, 0.0)]
+		for i in 25:
+			rim.append(Vector2(cos(PI * i / 24.0), sin(PI * i / 24.0)) * 0.9 + Vector2(0, 6.5))
+		for i in rim.size():
+			for q: Vector2 in [Vector2(0, 3.7), rim[(i + 1) % rim.size()], rim[i]]:
+				st.set_normal(Vector3(-side, 0, 0))
+				st.set_uv(Vector2(0.5 + q.x / 1.8, 1.0 - q.y / 7.4))
+				st.add_vertex(c + Vector3(0, q.y, q.x * side))
+		var pane := MeshInstance3D.new()
+		pane.name = "Window%d" % (k + 1)
+		pane.mesh = st.commit()
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane.visibility_range_end = 60.0
+		var m := ShaderMaterial.new()
+		m.resource_name = "KeepWindow%d" % (k + 1)
+		m.shader = load("res://game/world/keep/stained_glass.gdshader")
+		m.set_shader_parameter("glass", load(LIGHT + "window_%d.webp" % (k + 1)))
+		m.set_shader_parameter("haze", haze)
+		pane.material_override = m
+		panes.append(m)
+		pane.set_meta("k4", true)
+		root.add_child(pane)
+		var l := SpotLight3D.new()
+		l.name = "Picture%d" % (k + 1)
+		l.light_projector = load(LIGHT + "floor_%d.png" % (k + 1))
+		l.position = c + Vector3(side * 30.0, 30.0, 0)
+		l.spot_range = 90.0
+		l.spot_attenuation = 0.0
+		l.spot_angle = rad_to_deg(atan(2.95 / 45.0))   # the picture is 5.9 m across, 45 m from the light
+		l.spot_angle_attenuation = 14.0
+		l.light_volumetric_fog_energy = 0.0
+		l.light_energy = 0.0
+		l.shadow_enabled = true   # a projector needs one; only the people in the hall cast it (keep_daylight.gd), so it costs next to nothing
+		l.shadow_caster_mask = K_CASTERS
+		l.shadow_blur = 1.5
+		l.set_meta("own_shadow", true)   # ShadowBudget: hands off
+		l.set_meta("win", k)
+		root.add_child(l)
+	var small: Texture2D = load(LIGHT + "glass_small.png")
 	var beams := SurfaceTool.new()
 	beams.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var patches := SurfaceTool.new()
-	patches.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for sx: float in [-1.0, 1.0]:
-		var wall_x := inner.end.x if sx > 0.0 else inner.position.x
-		for wz: float in [-90.5, -86.5, -82.5, -78.5]:
-			var s := Vector3(wall_x - sx * 0.2, fy + 12.6, wz)
-			var e := s + Vector3(-sx * 8.0, -12.4, 2.4)
-			var d := (e - s).normalized()
-			var p := d.cross(Vector3(0, 0, 1)).normalized()
-			_k_quad(beams, s - Vector3(0, 0, 0.8), s + Vector3(0, 0, 0.8), e + Vector3(0, 0, 1.4), e - Vector3(0, 0, 1.4))
-			_k_quad(beams, s - p * 0.9, s + p * 0.9, e + p * 1.6, e - p * 1.6)
-			var pc := Vector3(e.x, fy + 0.12, e.z)
-			_k_quad(patches, pc + Vector3(-1.5, 0, -2.0), pc + Vector3(1.5, 0, -2.0), pc + Vector3(1.5, 0, 2.0), pc + Vector3(-1.5, 0, 2.0))
-	var bm := _k_add_mat(_k_soft_tex(false), 0.16)
-	var mi := MeshInstance3D.new()
-	mi.mesh = beams.commit()
-	mi.material_override = bm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 48.0
-	parent.add_child(mi)
-	var pm := MeshInstance3D.new()
-	pm.mesh = patches.commit()
-	pm.material_override = _k_add_mat(_k_soft_tex(true), 0.16)
-	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pm.visibility_range_end = 48.0
-	parent.add_child(pm)
-	parent.set_meta("shaft", bm)
+	var dust := SurfaceTool.new()
+	dust.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 8:
+		var o := Vector3(0, f4 + 9.0, float(K4_WINDOWS[k % 4]))
+		var v := func(i: int) -> Vector3: return Vector3(float(i & 1), float((i >> 1) & 1), float((i >> 2) & 1))
+		for f: Array in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+			var order := [0, 1, 2, 0, 2, 3]
+			if k < 4:
+				order.reverse()   # the east beams are the mirror of the west ones
+			for i: int in order:
+				var q: Vector3 = v.call(f[i])
+				beams.set_uv(Vector2(q.x, q.y))
+				beams.set_uv2(Vector2(q.z, k))
+				beams.add_vertex(o + q)
+		for i in 170:
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				dust.set_uv(Vector2(float(j == 1 or j == 2), float(j > 1)))
+				dust.set_uv2(Vector2(float(i) + 0.5, k))
+				dust.add_vertex(o)
+	var air_mats: Array = []
+	for t: Array in [["beams", beams], ["motes", dust]]:
+		var mi := MeshInstance3D.new()
+		mi.name = "K4" + String(t[0]).capitalize()
+		mi.mesh = (t[1] as SurfaceTool).commit()
+		var m := ShaderMaterial.new()
+		m.resource_name = "keep_" + String(t[0])
+		m.shader = load("res://game/world/keep/%s.gdshader" % t[0])
+		m.set_shader_parameter("small", small)
+		m.set_shader_parameter("floor_y", f4)
+		if t[0] == "beams":
+			m.set_shader_parameter("haze", haze)
+			m.render_priority = 5
+		mi.material_override = m
+		mi.custom_aabb = AABB(Vector3(inner.position.x, f4, inner.position.y), Vector3(inner.size.x, 18.0, inner.size.y))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = K_AIR_LAYER
+		mi.set_meta("k4", true)
+		air_mats.append(m)
+		root.add_child(mi)
+	# The soft light of the sky itself, from each wall of windows (an area light would be truer, but cost 4 ms).
+	for side: float in [1.0, -1.0]:
+		var a := OmniLight3D.new()
+		a.name = "SkyEast" if side > 0.0 else "SkyWest"
+		a.position = Vector3(side * 8.6, f4 + 10.0, -84.5)
+		a.omni_range = 17.0
+		a.omni_attenuation = 0.9
+		a.light_energy = 0.0
+		a.light_specular = 0.0
+		a.light_volumetric_fog_energy = 0.0
+		a.set_meta("sky", side)
+		root.add_child(a)
+	root.set_meta("panes", panes)
+	root.set_meta("air", air_mats)
+
+
+const K_CASTERS := 1 << 17     # who throws a shadow in the light of the painted windows
+const K_AIR_LAYER := 1 << 18   # beams and dust: left out of the reflection probe
+
+
+## The room's own air (game/world/keep/air.gd): the mood of each floor, and what its polished things reflect.
+func _k_air(f4: float, inner: Rect2) -> void:
+	var air := Node3D.new()
+	air.name = "KeepAir"
+	air.set_script(load("res://game/world/keep/air.gd"))
+	var p := ReflectionProbe.new()
+	p.name = "K4Reflections"
+	p.position = Vector3(inner.get_center().x, f4 + 9.0, inner.get_center().y)
+	p.size = Vector3(inner.size.x + 0.2, 18.2, inner.size.y + 0.2)
+	p.origin_offset = Vector3(0, -5.5, 0)   # seen from a little above a man's head
+	p.box_projection = true
+	p.interior = true
+	p.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT   # the shadows get the colour of the room itself: gold low down, blue by the windows
+	p.max_distance = 40.0
+	p.cull_mask = 0xFFFFF & ~K_AIR_LAYER
+	p.intensity = 1.0
+	p.set_meta("floor", 3)
+	air.add_child(p)
+	add_child(air)
+
+
 ## Daylight for the whole keep: pale panes where the outside windows are, and only narrow cool beams (SpotLight3D) from
-## the windows and slits onto patches of floor; the Throne Hall's dust shafts.
+## the windows and slits onto patches of floor; the Throne Hall's painted windows.
 func _k_daylight(inner: Rect2) -> void:
 	var fl: Array = L.KEEP_FLOORS
 	var f1 := float(fl[0][0])
@@ -5389,12 +5522,9 @@ func _k_daylight(inner: Rect2) -> void:
 	_k_spot(root, Vector3(x0 + 0.4, f3 + 4.1, -91.1), Vector3(-5.0, f3 + 0.9, -89.5), 12.0, 5.5)
 	_k_spot(root, Vector3(6.6, f3 + 4.1, z0 + 0.4), Vector3(3.8, f3, -89.7), 10.0, 6.0)
 	_k_spot(root, Vector3(-9.6, f3 + 4.1, z0 + 0.4), Vector3(-8.4, f3, z0 + 7.0), 10.0, 6.0)
-	# K4: a beam from each of the eight tall windows to the patch where its shaft lands.
-	for sx: float in [-1.0, 1.0]:
-		var wall_x := x1 if sx > 0.0 else x0
-		for wz: float in [-90.5, -86.5, -82.5, -78.5]:
-			_k_spot(root, Vector3(wall_x - sx * 0.6, f4 + 12.0, wz), Vector3(wall_x - sx * 8.2, f4 + 0.1, wz + 2.4), 8.0, 7.5)
-	_k_shafts(root, f4, inner)
+	# K4: the eight painted windows, their beams and the pictures they throw.
+	_k_great_windows(root, f4, inner)
+	_k_air(f4, inner)
 	# The Great Hall: the two west windows with no gallery under them throw a patch across the floor.
 	for wz: float in [-37.4, -31.1]:
 		_k_spot(root, Vector3(-12.6, 36.6, wz), Vector3(1.5, 24.0, wz - 1.0), 7.0, 14.0)
@@ -5469,9 +5599,7 @@ func _k_light_pass() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 60.0
 		add_child(mmi)
-	var pulse: Array = _k_flames.duplicate()
-	pulse.append_array(_k_extra)
-	_k_flk.set_meta("flames", pulse)
+	_k_flk.set_meta("flames", _k_flames.duplicate())
 	_k_flk.set_meta("glow", _k_glow)
 	add_child(_k_flk)
 	# What there is, per floor (y bands: stairs count with the floor they stand on).

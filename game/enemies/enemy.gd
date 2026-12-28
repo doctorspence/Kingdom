@@ -98,6 +98,7 @@ const DETOUR_TIME := 0.9
 ## (a safe spot: a ledge, the far side of a table): it gives up and walks home,
 ## healing as it goes, so damage from somewhere it can't get to doesn't stick.
 const UNREACHABLE_TIME := 7.0
+const EnemyRoute := preload("res://game/enemies/enemy_route.gd")
 
 @export var data: EnemyData
 ## Optional patrol route (world points). Empty = stand guard.
@@ -190,6 +191,7 @@ var fight: EnemyFight  # stance, taunts and hurt look in a fight (enemy_fight.gd
 ## no player has its attention.
 var rivals: EnemyRivals
 var tactics: EnemyTactics  # fighting together: taking turns, flanking, joining in (enemy_tactics.gd)
+var route: EnemyRoute  # the way round a building when one hop to the side isn't enough (enemy_route.gd)
 var voice: EnemyVoice  # its name and what it says out loud (enemy_voice.gd)
 var mind: EnemyMind    # friends, orders, nerve, searching (enemy_mind.gd)
 var _shove := Vector3.ZERO  # still being knocked back by a blow (m/s), fading
@@ -217,6 +219,7 @@ var _unseen := 0.0  # chasing: seconds since it last saw its target
 var _blocked := 0.0  # chasing: seconds held up by something in the way
 var _detour := Vector3.ZERO  # the way round it is taking (zero: none)
 var _detour_left := 0.0
+var _held_up := 0  # times it was held up since it last got closer
 var _last_chase_pos := Vector3.ZERO
 var _best_reach := INF  # chasing: the closest it has got to its target lately
 var _no_progress := 0.0  # ...and seconds since it last got closer than that
@@ -251,6 +254,7 @@ func _ready() -> void:
 	fight = EnemyFight.new(self)
 	rivals = EnemyRivals.new(self)
 	tactics = EnemyTactics.new(self)
+	route = EnemyRoute.new(self)
 	voice = EnemyVoice.new()
 	add_child(voice)
 	voice.setup(self)
@@ -791,7 +795,9 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		if state == State.RETURN and health > 0.0 and _turns_back_for(hit.attacker):
 			_aggro(hit.attacker)
 	if hit.slow > 0.0:
-		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
+		# A lighter slow doesn't free something that is held fast (Entangle, then a Cold Arrow).
+		if not effects.has_mod(&"slow") or float(effects.mods[&"slow"]["move"]) >= 1.0 - hit.slow:
+			effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
 		_apply_status(hit.status, hit.status_amount)
 	if health > 0.0:
@@ -969,8 +975,9 @@ func night_sight() -> float:
 	return 1.0 if DayNight.in_vale(global_position) else sight_mult
 
 
-## Build the hit for one of our attacks (used by players' machines too).
-func make_hit(attack_index: int) -> HitInfo:
+## Build the hit for one of our attacks (used by players' machines too). However boosted, it stops
+## at HitInfo.MAX_ENEMY_BLOW; only blows between rival enemies (enemy_rivals.gd) ask for the full number.
+func make_hit(attack_index: int, against_player := true) -> HitInfo:
 	var a: AttackData = _attacks()[clampi(attack_index, 0, _attacks().size() - 1)]
 	var hit := HitInfo.new()
 	hit.attacker = self
@@ -980,6 +987,8 @@ func make_hit(attack_index: int) -> HitInfo:
 			* lerpf(1.0, data.night_damage_mult, DayNight.night_at(global_position))
 	if _grip_active:
 		hit.damage *= data.grip_damage_mult
+	if against_player:
+		hit.damage = minf(hit.damage, HitInfo.MAX_ENEMY_BLOW)
 	hit.status = a.status
 	hit.status_amount = a.status_amount
 	hit.poise_damage = a.base_poise_damage
@@ -1654,7 +1663,7 @@ func _state_chase(delta: float) -> void:
 			if spot.length() > 0.3 and _way_clear(spot, minf(spot.length(), 2.0)):
 				heading = spot.normalized()
 		heading = _steer_round(heading, to, speed, delta)
-		if _detour_left > 0.0:
+		if _detour_left > 0.0 or route.active():
 			speed = maxf(speed, data.run_speed * 0.85)  # hurries round what's in the way
 		_move(heading * speed, delta)
 		model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, speed < 3.0)
@@ -1694,8 +1703,23 @@ func _has_charge_for(dist: float) -> bool:
 ## Chasing: if something is in the way (it isn't getting anywhere), it looks to
 ## either side for the nearest place it can walk to from which the way to you is
 ## open (the end of a table or wall, a doorway) and goes there first.
+## Where one such hop isn't enough (an L-shaped house, a courtyard), it finds the whole way
+## round (enemy_route.gd) and walks that.
 func _steer_round(heading: Vector3, to: Vector3, speed: float, delta: float) -> Vector3:
 	var goal := global_position + to
+	var next := route.step(goal, _knows_where(to))
+	if next != Vector3.INF:
+		_detour_left = 0.0
+		if Engine.get_physics_frames() % 6 == 0 and _line_clear(global_position, goal) \
+				and route.straight_to(goal - to.normalized() * minf(to.length(), 1.0)):
+			route.clear()  # past it: straight at you again
+			return heading
+		var g := next - global_position
+		g.y = 0.0
+		if _is_held_up(g.normalized(), speed, delta):
+			route.stuck()
+			route.search(goal)
+		return g.normalized()
 	if _detour_left > 0.0:
 		_detour_left -= delta
 		if _line_clear(global_position, goal):
@@ -1706,22 +1730,16 @@ func _steer_round(heading: Vector3, to: Vector3, speed: float, delta: float) -> 
 		if g.length() > 0.4:
 			return g.normalized()
 		_detour_left = 0.0
-	# How far it really got since last frame (velocity can say it's moving while a
-	# table holds it in place).
-	var moved := (global_position - _last_chase_pos) / maxf(delta, 0.001)
-	moved.y = 0.0
-	_last_chase_pos = global_position
-	if speed > 0.5 and moved.dot(heading) < speed * BLOCKED_SHARE:
-		_blocked += delta
-	else:
-		_blocked = maxf(_blocked - delta, 0.0)
-	if _blocked < BLOCKED_TIME:
+	if not _is_held_up(heading, speed, delta):
 		return heading
-	_blocked = 0.0
 	# It only plans a way round to you if it knows where you are: it sees you, or you're
 	# near enough to hear. Slip out of sight and earshot and it loses you (STEALTH_PLAN.md).
-	if to.length() > data.hearing_range and target and not _can_see_cached(target):
+	if not _knows_where(to):
 		return heading
+	_held_up += 1
+	# That hop didn't do it, and it is something solid (not a friend in its way).
+	if _held_up > 1 and not route.straight_to(goal - to.normalized() * minf(to.length(), 1.0)):
+		route.search(goal)
 	# Sideways along what's in the way (and a step back off it), nearest first.
 	var ahead := Vector3(to.x, 0, to.z).normalized()
 	var lateral := ahead.cross(Vector3.UP)
@@ -1732,14 +1750,18 @@ func _steer_round(heading: Vector3, to: Vector3, speed: float, delta: float) -> 
 			for back in [0.5, 1.5]:
 				var p: Vector3 = global_position + lateral * side * k - ahead * back
 				# From there it can see you, or at least go on forward past the thing (its end).
-				if _line_clear(from, p) and (_line_clear(p, goal) or _line_clear(p, p + ahead * minf(to.length(), 4.0))):
+				var through := _line_clear(from, p) and _line_clear(p, goal)
+				if through or (_line_clear(from, p) and _line_clear(p, p + ahead * minf(to.length(), 4.0))):
+					if not through:
+						route.search(goal)  # no telling what is past its end
 					_strafe_dir = side
 					_detour = p
 					_detour_left = DETOUR_TIME + k / maxf(data.run_speed, 1.0)
 					var d := p - global_position
 					d.y = 0.0
 					return d.normalized()
-	# Nowhere in sight: feel along it, keeping to one side.
+	# Nowhere in sight: feel along it, keeping to one side, while it looks for a way round.
+	route.search(goal)
 	for side in [_strafe_dir, -_strafe_dir]:
 		for deg in [50.0, 90.0, 130.0]:
 			var d := heading.rotated(Vector3.UP, deg_to_rad(deg) * side)
@@ -1749,6 +1771,28 @@ func _steer_round(heading: Vector3, to: Vector3, speed: float, delta: float) -> 
 				_detour_left = DETOUR_TIME
 				return d
 	return heading
+
+
+## Held up: getting along at under BLOCKED_SHARE of its speed for BLOCKED_TIME. Goes by how
+## far it really got (velocity can say it's moving while a table holds it in place).
+func _is_held_up(heading: Vector3, speed: float, delta: float) -> bool:
+	var moved := (global_position - _last_chase_pos) / maxf(delta, 0.001)
+	moved.y = 0.0
+	_last_chase_pos = global_position
+	if speed > 0.5 and moved.dot(heading) < speed * BLOCKED_SHARE:
+		_blocked += delta
+	else:
+		_blocked = maxf(_blocked - delta, 0.0)
+	if _blocked < BLOCKED_TIME:
+		return false
+	_blocked = 0.0
+	return true
+
+
+## Chasing: does it know where you are (`to` = from it to you)? It sees you or hears you.
+## A boss or a taunted enemy never loses you (STEALTH_PLAN.md), so it always knows.
+func _knows_where(to: Vector3) -> bool:
+	return target == null or _never_loses_track() or to.length() <= data.hearing_range or _can_see_cached(target)
 
 
 ## Could it walk straight from `a` to `b`: nothing solid at table-top or chest height,
@@ -1790,7 +1834,10 @@ func _gave_up_reaching(dist: float, delta: float) -> bool:
 	if dist < _best_reach - 0.75:
 		_best_reach = dist
 		_no_progress = 0.0
+		_held_up = 0
 		return false
+	if route.active():
+		return false  # on its way round, which can lead away from you at first
 	_no_progress += delta
 	if _no_progress < UNREACHABLE_TIME:
 		return false
@@ -1806,6 +1853,9 @@ func _reset_reach() -> void:
 	_no_progress = 0.0
 	_blocked = 0.0
 	_detour_left = 0.0
+	_held_up = 0
+	if route:
+		route.clear()
 
 
 ## Where to stand to take you from behind: just behind the target, at our swing range.
@@ -2229,8 +2279,10 @@ func _state_return(delta: float) -> void:
 		_reset()
 		model.face_instantly(-_spawn.basis.z)
 		return
-	model.turn_toward(to, deg_to_rad(data.turn_speed) * delta)
-	_move(to.normalized() * data.walk_speed * 1.6, delta)
+	var speed := data.walk_speed * 1.6
+	var heading := _steer_round(to.normalized(), to, speed, delta)  # round a crate or the fire, not against it
+	model.turn_toward(heading, deg_to_rad(data.turn_speed) * delta)
+	_move(heading * speed, delta)
 	model.update_locomotion(Vector3(velocity.x, 0, velocity.z).length(), false, true)
 	# Heal up on the way home; jump back in if a player comes close again.
 	health = minf(max_health, health + max_health * 0.2 * delta)
@@ -2458,6 +2510,11 @@ func _can_see_cached(p: Node3D) -> bool:
 	return clear
 
 
+## Bosses and taunted enemies know where you are even out of sight and earshot (STEALTH_PLAN.md).
+func _never_loses_track() -> bool:
+	return data.boss or _taunt_time > 0.0
+
+
 ## The one it was fighting vanished in front of it: turn on someone else it can see,
 ## or stand looking at the spot, unsure (so a blow from the dark is a sneak attack).
 func _lose_sight(p: Player) -> void:
@@ -2481,7 +2538,7 @@ func _lose_sight(p: Player) -> void:
 ## Chasing: true once it has gone LOSE_TRACK_TIME without seeing its target (who is
 ## not right beside it). Bosses and a taunt never lose track.
 func _lost_track(delta: float) -> bool:
-	if data.boss or _taunt_time > 0.0 or target == null:
+	if _never_loses_track() or target == null:
 		_unseen = 0.0
 		return false
 	# Near enough to hear you (just the other side of a wall): it still knows where you are.

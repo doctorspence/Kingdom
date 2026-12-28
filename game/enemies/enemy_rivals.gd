@@ -177,7 +177,7 @@ func strike(index: int) -> void:
 			continue
 		if e.target != null and e != enemy.rival:
 			continue  # fighting a player: only the one it was already fighting gets hit
-		var hit := enemy.make_hit(index)
+		var hit := enemy.make_hit(index, false)
 		hit.damage *= RIVAL_DAMAGE
 		hit.poise_damage *= RIVAL_POISE
 		hit.status_amount *= RIVAL_STATUS

@@ -5,8 +5,8 @@ extends Control
 
 const SLOT := 64.0
 const GAP := 8.0
-## As many abilities as there are keys for (3 from the class, up to 5 from the path).
-const MAX_SLOTS := 8
+## As many abilities as there are keys for (3 from the class, up to 7 from the path).
+const MAX_SLOTS := 10
 
 var player: Player
 var _hover_slot := -1
@@ -65,4 +65,8 @@ func _draw() -> void:
 		draw_string(font, r.position + Vector2(4, 14), Prefs.binding_text(StringName("ability_%d" % (i + 1))), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.95, 0.9, 0.8))
 		if a.cost > 0.0 and unlocked:
 			draw_string(font, r.position + Vector2(SLOT - 22, 14), str(roundi(a.cost)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.9, 0.8, 0.5))
-		draw_string(font, r.position + Vector2(0, SLOT + 16), a.display_name, HORIZONTAL_ALIGNMENT_LEFT, SLOT + GAP, 11, Color(0.85, 0.82, 0.75))
+		# The name, under the middle of its slot, a little smaller if it's long.
+		var small := 11
+		while small > 8 and font.get_string_size(a.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x > SLOT + GAP - 4:
+			small -= 1
+		draw_string(font, r.position + Vector2(-GAP * 0.5 + 1, SLOT + 16), a.display_name, HORIZONTAL_ALIGNMENT_CENTER, SLOT + GAP - 2, small, Color(0.85, 0.82, 0.75))

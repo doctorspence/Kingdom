@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		if Vector2(d.x, d.z).length() > radius or absf(d.y) > 2.0:
 			continue
 		var hit := HitInfo.new()
-		hit.damage = damage
+		hit.damage = minf(damage, HitInfo.MAX_ENEMY_BLOW)
 		hit.unblockable = true
 		hit.parryable = false
 		hit.hit_stop = 0.0

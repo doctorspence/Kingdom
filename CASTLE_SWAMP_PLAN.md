@@ -70,5 +70,23 @@ The owner found the walk from the North Postern to the Mire too long and the bac
 - Death piles are saved by their place in the zone (`game_session.gd`, `_placed_pile`); old saves are converted.
 - Checks: `realm_check` (walks the whole way), `zone_travel_check`, `vale_travel_check`, `vale_hunters_check`, `net_vale_check` (two copies).
 
+**No dead space (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"):** origins now: Mire (38, 30, -650), the Vale (350, 28, -690); the Mire loses 68 m in the east (its east edge is x 132).
+- Highcrown to the Mire: the swamp stands 7 m higher, level with the foot of Highcrown's back slope, so its pools start at the border instead of after another bank. The castle's own ground is unchanged.
+- The Mire to the Vale: 12 m less, about 20 m from the cutters' track to the border. The second lantern post is gone; the warning post and the two stones moved with the border.
+- Tithelands to Highcrown: unchanged (the outpost stands at the border and the siege lines begin at once).
+- The Vale's `FarMoor` sheet and its painted mountains no longer reach over Highcrown and the Tithelands (`tools/build_vale.gd`, `OTHERS_X`).
+- A picture of the whole realm from above: `tests/visual_realm_photo.gd` (windowed); before and after in `docs/realm/`.
+
+**The swamp starts behind the castle (2026-12-28, owner: "close the grass gap too"):** the 30 m slope behind Highcrown is gone. Origins now: Mire (38, 37, -634), the Vale (350, 35, -675); Highcrown loses 112 m in the north, so its edge is z -118, about 14 m behind the back wall (`NORTH_EDGE_Y` 24).
+- The Mire lies level with the ground under the back wall: out of the North Postern you walk straight in, with no slope. The Stairfoot Shrine and every place in the Mire keep their own spots.
+- The river gorge and the North Ravine end in banks too steep to climb (z -110 to -118, `highcrown_land.gd` `base`), and the border stays walled there (`KEEP_CLOSED`: x 95 and east, x -88 and west). `highcrown_outside_loop_check` shows nobody can walk round the castle.
+- The river now comes out from under the swamp at the head of the gorge.
+
 ## East track to Blackthorn Vale (2026-12-20)
 Owner: zone 4, the witch hunters' valley, lies east of the Mire. A new east track leaves the cutters' track at (112, 14), passes south of the raiders' war camp and climbs out through a cut in the east rim to the exit `Exits/ToBlackthornVale` at (188, 2) (own map, loading screen); the way back arrives at `Arrivals/from_witch_hunter`. See `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` and its `WORK_LOG.md`.
+
+## Blackthorn Vale turned (2026-12-28, owner: "rotate blackthorn vale 90 degrees clockwise so when u enter from the swallow mire, you enter blackthorn vale from the current south side")
+- The valley stands a quarter turn clockwise: `Net.ZONE_YAW` (radians) beside `ZONE_ORIGINS`; `Net.zone_place(id)` goes from a zone's own metres to the world. Its place is unchanged. Everything inside keeps its own coordinates and directions; only the zone's node is turned.
+- What has to know: `realm.gd` (`_own`, `_own_edge`: which of a turned zone's sides meets a neighbour), `map_panel.gd` (`_north_up`), the filler grass's pictures (`witch_hunter_zone.gd`, `turf_ground`), `ground_fog.gd`, death piles (`game_session.gd`), and `tools/build_vale.gd`, which writes the Terrain3D ground turned. Quarter turns only.
+- The Mire's east track (`EAST_TRACK` in `sallow_mire_land.gd`) now bends north and climbs a bank to the valley's gatehouse, at Mire (132, -41). The border is open there only (Mire z -60 to -22, inside the gatehouse's walls). The river runs into the Vale's stream at Mire z -90.
+- The valley's old way in (its west track, with the West Track Shrine) is now a quiet end on its north side.

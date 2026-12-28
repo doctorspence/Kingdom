@@ -53,6 +53,7 @@ const INTERACT_RANGE := 2.2
 const KEEP_ON_DEATH := 3
 const FISTS: WeaponData = preload("res://data/weapons/weapon_fists.tres")
 const ARROW_SCRIPT := preload("res://game/items/arrow.gd")
+const BladeTrace := preload("res://game/combat/gore/blade_trace.gd")
 ## Your character is saved this often (seconds), and when you rest, level up or leave.
 const AUTOSAVE_INTERVAL := 300.0
 ## Debug weights F3 adds on top of your gear (share of capacity).
@@ -417,7 +418,7 @@ func _guard_style() -> StringName:
 		return &"bow"
 	if id.ends_with("staff") or id.ends_with("spear"):
 		return &"staff"
-	if id.ends_with("dagger"):
+	if id.ends_with("dagger") or id.ends_with("knife"):
 		return &"dagger"
 	return &"two_hand" if weapon.two_handed else &"one_hand"
 
@@ -602,7 +603,15 @@ func _shield_in_hand() -> bool:
 ## Weapon damage after stat bonuses (before the attack's own multiplier).
 func weapon_damage() -> float:
 	var d := weapon.damage * (1.0 + stats.damage_bonus(weapon)) * effects.product("damage_dealt") * stats.mod_mult("damage_mult")
-	return d * stats.mod_mult("bow_damage_mult") if weapon.is_bow() else d
+	if weapon.is_bow():
+		return d * stats.mod_mult("bow_damage_mult")
+	# Slashing Weapons and Blunt Weapons (the Martial paths); bare hands are neither.
+	match BladeTrace.edge_of(weapon.visual_scene.resource_path if weapon.visual_scene else ""):
+		BladeTrace.Edge.NONE:
+			return d
+		BladeTrace.Edge.BLUNT:
+			return d * stats.mod_mult("blunt_damage_mult")
+	return d * stats.mod_mult("slashing_damage_mult")
 
 
 ## An enemy blow arrives. The player's own game decides what happened
@@ -611,6 +620,9 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if state == State.DEAD or state == State.DOWNED:
 		return HitInfo.Result.IGNORED
 	var chest := global_position + Vector3.UP * 1.3
+	if hit.attack and hit.attack.projectile_speed > 0.0 and stats and randf() < stats.mod_add("dodge_ranged_add"):
+		CombatFx.word(chest + Vector3.UP * 0.5, "Dodged")
+		return HitInfo.Result.DODGED
 	if is_invulnerable():
 		if state == State.ROLL and _state_time <= tuning.perfect_dodge_time:
 			_perfect_dodge(hit)
@@ -690,6 +702,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	freeze(hit.hit_stop)
 	_knock_back(-to_attacker, damage)
 	caster.on_hit_taken()
+	caster.on_struck(hit)
 	_apply_damage(damage)
 	_hurt_number(damage)
 	if state == State.DEAD or state == State.DOWNED:
@@ -764,7 +777,7 @@ func _caught_winding_up() -> bool:
 
 
 func _apply_status(status: Effects.Status, amount: float) -> void:
-	amount *= 1.0 - clampf(inventory.stat_total("status_resist"), 0.0, 0.8)
+	amount *= 1.0 - clampf(inventory.stat_total("status_resist") + stats.mod_add("status_resist_add"), 0.0, 0.8)
 	var triggered := effects.add_buildup(status, amount)
 	var head := global_position + Vector3.UP * 2.0
 	match triggered:
@@ -1680,10 +1693,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
-	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6, and D-pad down/right 7 and 8.
+	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6, and D-pad down/right/up/left 7 to 10.
 	if Input.is_action_pressed("ability_modifier") and event is InputEventJoypadButton and event.pressed:
 		var map := {JOY_BUTTON_A: 0, JOY_BUTTON_B: 1, JOY_BUTTON_X: 2, JOY_BUTTON_Y: 3, JOY_BUTTON_RIGHT_SHOULDER: 4,
-				JOY_BUTTON_DPAD_DOWN: 6, JOY_BUTTON_DPAD_RIGHT: 7}
+				JOY_BUTTON_DPAD_DOWN: 6, JOY_BUTTON_DPAD_RIGHT: 7, JOY_BUTTON_DPAD_UP: 8, JOY_BUTTON_DPAD_LEFT: 9}
 		if map.has(event.button_index):
 			_buffer(StringName("ability_%d" % map[event.button_index]))
 			get_viewport().set_input_as_handled()
@@ -2631,15 +2644,27 @@ func _fire_arrow(a: AttackData) -> void:
 	arrow.set(&"speed", a.projectile_speed)
 	arrow.set(&"max_range", a.projectile_range)
 	var special := _ability_of(a)
-	var look := 0
-	if special:
-		look = 1 if special.kind == AbilityData.Kind.PITCH_ARROW else (2 if special.kind == AbilityData.Kind.VENOM_ARROW else 0)
+	var look := caster.arrow_look(special)
+	var pierce := caster.pierces(special)
+	var volley := {}  # who Multi Fire has already struck
 	arrow.set(&"look", look)
-	arrow.set(&"pierce", caster.pierces(special))
+	arrow.set(&"pierce", pierce)
+	arrow.set(&"seeks", caster.arrow_seeks(special))
+	arrow.set(&"volley", volley)
 	CombatFx.world().add_child(arrow)
 	arrow.global_position = from
 	if Net.is_online():
-		_net_arrow.rpc(from, dir, a.projectile_speed, a.projectile_range, look, caster.pierces(special))
+		_net_arrow.rpc(from, dir, a.projectile_speed, a.projectile_range, look, pierce, caster.arrow_seeks(special))
+	# Multi Fire: the others fan out to both sides.
+	for i in range(1, caster.arrow_count(special)):
+		var way := dir.rotated(Vector3.UP, deg_to_rad(4.0 * ceilf(i / 2.0) * (1.0 if i % 2 else -1.0)))
+		var more: Node3D = ARROW_SCRIPT.new()
+		for part in [[&"shooter", self], [&"attack", a], [&"direction", way], [&"speed", a.projectile_speed], [&"max_range", a.projectile_range], [&"volley", volley]]:
+			more.set(part[0], part[1])
+		CombatFx.world().add_child(more)
+		more.global_position = from
+		if Net.is_online():
+			_net_arrow.rpc(from, way, a.projectile_speed, a.projectile_range)
 	# Twin Nock (the Ranger's last skill): a light shot looses a second, weaker arrow.
 	var twin := stats.mod_add("twin_arrow_damage")
 	if twin > 0.0 and _ability_strike == null and not weapon.is_heavy(a):
@@ -2659,10 +2684,11 @@ func _fire_arrow(a: AttackData) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable")
-func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: float, look := 0, pierce := 0) -> void:
+func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: float, look := 0, pierce := 0, seeks := false) -> void:
 	var arrow: Node3D = ARROW_SCRIPT.new()
 	arrow.set(&"look", look)
 	arrow.set(&"pierce", pierce)
+	arrow.set(&"seeks", seeks)
 	arrow.set(&"direction", dir)
 	arrow.set(&"speed", arrow_speed)
 	arrow.set(&"max_range", arrow_range)
@@ -2671,8 +2697,14 @@ func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: fl
 
 
 ## An arrow you shot reached something.
-func arrow_hit(target: Node3D, a: AttackData, charge: float, at := Vector3.INF, way := Vector3.ZERO) -> void:
+func arrow_hit(target: Node3D, a: AttackData, charge: float, at := Vector3.INF, way := Vector3.ZERO, share := 1.0) -> void:
+	_arrow_share = share
 	_land_hit(target, a, charge, at, way)
+	_arrow_share = 1.0
+
+
+## What the next arrow to land is worth (Multi Fire: a second one in the same enemy does less).
+var _arrow_share := 1.0
 
 
 ## An arrow you shot stuck in a wall or the ground.
@@ -2722,7 +2754,7 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		hit.edge = _attack.edge_kind()
 	elif body:
 		hit.trace(model, a, _attack.t, body)
-	var dmg := weapon_damage() * a.damage_mult
+	var dmg := weapon_damage() * a.damage_mult * _arrow_share
 	if weapon.is_heavy(a):
 		dmg *= stats.mod_mult("heavy_damage_mult")
 	if charge > 0.0:
@@ -2770,6 +2802,8 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	if from_ability:
 		caster.modify_strike_hit(from_ability, hit, target)
 	add_skill_status(hit)
+	if randf() < stats.mod_add("stun_chance_add"):  # Stunning Strike
+		hit.stun = maxf(hit.stun, 1.0)
 	var dealt := hit.damage  # (a guard may take some of it off)
 	var shook := hit.poise_damage
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)

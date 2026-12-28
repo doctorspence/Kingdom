@@ -1,0 +1,23 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_c.webp" id="c"]
+[ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_n.png" id="n"]
+[ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_r.png" id="r"]
+
+[resource]
+resource_name = "giants"
+albedo_texture = ExtResource("c")
+normal_enabled = true
+normal_texture = ExtResource("n")
+ao_enabled = true
+ao_texture = ExtResource("r")
+ao_texture_channel = 0
+ao_light_affect = 0.4
+roughness_texture = ExtResource("r")
+roughness_texture_channel = 1
+metallic = 0.0
+metallic_texture = ExtResource("r")
+metallic_texture_channel = 2
+metallic_specular = 0.4
+texture_filter = 5
+uv1_scale = Vector3(0.2631578947368421, 0.2631578947368421, 0.2631578947368421)

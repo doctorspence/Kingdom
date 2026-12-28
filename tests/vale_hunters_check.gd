@@ -5,7 +5,7 @@ extends Node
 ##   Godot_console --headless --path . --script res://tests/run.gd -- vale_hunters_check
 
 var _fails := 0
-var _vale := Vector3.ZERO  # where the zone stands in the open world
+var _vale := Transform3D.IDENTITY  # where the zone stands in the open world, and which way round
 
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _run() -> void:
 		return _end()
 	await _secs(2.0)
 	var scene: Node3D = get_tree().current_scene.get(&"zones")["witch_hunter"]
-	_vale = scene.global_position
+	_vale = scene.global_transform
 	var z := p.zone()
 	var posts: Array = scene.POSTS
 	var points := {}
@@ -128,7 +128,7 @@ func _bow_test(p: Player, sp: SpawnPoint, d: Dictionary) -> void:
 	var up := e.global_position.y
 	var from := Vector2(d.at)
 	var at: Vector2 = from + (Vector2(d.look) - from).normalized() * 17.0
-	var spot := Vector3(at.x - 180.0, 0, 180.0 - at.y) + _vale
+	var spot := _vale * Vector3(at.x - 180.0, 0, 180.0 - at.y)
 	spot.y = p.zone().ground_y(spot) + 0.1
 	_heal(p)
 	p.global_position = spot
@@ -240,7 +240,7 @@ func _finder_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 		await get_tree().physics_frame
 		_heal(p)
 		if e.global_position.distance_to(p.global_position) < 7.0:
-			_stand(p, _nave(12.0 if p.global_position.x - _vale.x > 28.0 else 40.0, floor_y))
+			_stand(p, _nave(12.0 if (_vale.affine_inverse() * p.global_position).x > 28.0 else 40.0, floor_y))
 		stake = stake or (e.state == Enemy.State.ATTACK and e._attack.attack != null and e._attack.attack.projectile_speed > 0.0)
 		sealed = sealed or mist.all(func(g: FogGate) -> bool: return g.is_sealed())
 	_ok(e.is_fighting() or stake, "he fights a player in the nave")
@@ -366,7 +366,8 @@ func _fight_named(p: Player, e: Enemy) -> void:
 
 ## A spot along the middle of the church, x in the zone's metres.
 func _nave(x: float, floor_y: float) -> Vector3:
-	return Vector3(x + _vale.x, floor_y + 0.1, -93.0 + _vale.z)
+	var at := _vale * Vector3(x, 0, -93.0)
+	return Vector3(at.x, floor_y + 0.1, at.z)
 
 
 func _stand(p: Player, at: Vector3) -> void:
@@ -417,7 +418,7 @@ func _fight_test(p: Player, sp: SpawnPoint, scene: Node) -> void:
 func _patrol_test(p: Player, sp: SpawnPoint) -> void:
 	var e: Enemy = sp.spawned.filter(func(x) -> bool: return is_instance_valid(x))[0]
 	# Out of sight south of the town, but within the 70 m that keeps the whole route awake.
-	p.global_position = Vector3(125.0 - 180.0, 0, 180.0 - 112.0) + _vale
+	p.global_position = _vale * Vector3(125.0 - 180.0, 0, 180.0 - 112.0)
 	p.global_position.y = p.zone().ground_y(p.global_position) + 0.1
 	# All the way to the far end of the route, however long the pauses.
 	var last := sp.global_transform * sp.patrol[sp.patrol.size() - 1]
@@ -432,7 +433,7 @@ func _patrol_test(p: Player, sp: SpawnPoint) -> void:
 
 
 func _go_away(p: Player) -> void:
-	p.global_position = Vector3(8 - 180, 0, 180 - 132) + _vale
+	p.global_position = _vale * Vector3(8 - 180, 0, 180 - 132)
 	p.global_position.y = p.zone().ground_y(p.global_position) + 0.1
 	_heal(p)
 	await _secs(1.5)

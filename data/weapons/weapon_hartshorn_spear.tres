@@ -1,0 +1,135 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_s68y4"]
+[ext_resource type="Script" path="res://game/combat/weapon_data.gd" id="2_lbsoy"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Spears/hartshorn_spear.scn" id="3_nqeo6"]
+
+[sub_resource type="Resource" id="Resource_u64uw"]
+script = ExtResource("1_s68y4")
+display_name = "Heavy (lunging thrust)"
+anim = &"ual2/Sword_Dash"
+anim_speed = 0.95
+windup_until = 0.12
+hit_start = 0.25
+hit_end = 0.4
+chain_time = 0.9
+cancel_time = 0.85
+end_time = 1.0
+extra_hits = PackedVector2Array()
+damage_mult = 1.8
+poise_mult = 2.0
+stamina_cost = 24.0
+hit_stop = 0.09
+reach = 3.4
+arc_degrees = 40.0
+lunge_distance = 1.8
+lunge_start = 0.1
+lunge_end = 0.4
+
+[sub_resource type="Resource" id="Resource_i7agp"]
+script = ExtResource("1_s68y4")
+display_name = "Light 1 (thrust)"
+anim = &"Punch_Jab"
+hit_start = 0.18
+cancel_time = 0.42
+end_time = 0.75
+extra_hits = PackedVector2Array()
+poise_mult = 0.9
+stamina_cost = 13.0
+reach = 3.1
+arc_degrees = 40.0
+lunge_distance = 0.4
+lunge_start = 0.1
+lunge_end = 0.25
+
+[sub_resource type="Resource" id="Resource_y4iig"]
+script = ExtResource("1_s68y4")
+display_name = "Light 2 (thrust)"
+anim = &"Punch_Cross"
+anim_speed = 1.1
+hit_start = 0.25
+hit_end = 0.38
+chain_time = 0.45
+cancel_time = 0.5
+end_time = 0.85
+extra_hits = PackedVector2Array()
+damage_mult = 1.05
+poise_mult = 0.9
+stamina_cost = 13.0
+reach = 3.1
+arc_degrees = 40.0
+lunge_distance = 0.4
+lunge_start = 0.15
+
+[sub_resource type="Resource" id="Resource_j7s8t"]
+script = ExtResource("1_s68y4")
+display_name = "Riposte"
+anim = &"ual2/Sword_Regular_C"
+hit_start = 0.56
+hit_end = 0.72
+chain_time = 9.0
+cancel_time = 1.4
+end_time = 1.5
+extra_hits = PackedVector2Array()
+damage_mult = 3.0
+poise_mult = 5.0
+stamina_cost = 0.0
+hit_stop = 0.15
+reach = 2.6
+arc_degrees = 90.0
+lunge_distance = 0.0
+lunge_end = 0.0
+
+[sub_resource type="Resource" id="Resource_5qfxb"]
+script = ExtResource("1_s68y4")
+display_name = "Rolling thrust"
+anim = &"Punch_Jab"
+hit_start = 0.18
+cancel_time = 0.42
+end_time = 0.75
+extra_hits = PackedVector2Array()
+damage_mult = 0.9
+poise_mult = 0.9
+stamina_cost = 12.0
+reach = 3.1
+arc_degrees = 40.0
+lunge_distance = 1.0
+lunge_end = 0.25
+
+[sub_resource type="Resource" id="Resource_ylesi"]
+script = ExtResource("1_s68y4")
+display_name = "Running thrust"
+anim = &"ual2/Sword_Dash"
+anim_speed = 1.15
+hit_start = 0.03
+hit_end = 0.38
+chain_time = 0.8
+cancel_time = 0.75
+end_time = 0.9
+extra_hits = PackedVector2Array()
+damage_mult = 1.3
+poise_mult = 1.5
+stamina_cost = 16.0
+hit_stop = 0.07
+reach = 3.2
+arc_degrees = 40.0
+lunge_distance = 2.2
+lunge_end = 0.35
+
+[resource]
+script = ExtResource("2_lbsoy")
+id = &"weapon_hartshorn_spear"
+display_name = "Hartshorn Spear"
+visual_scene = ExtResource("3_nqeo6")
+damage = 29.0
+poise_damage = 13.0
+scaling_strength = 0.3
+scaling_agility = 0.7
+light_combo = Array[ExtResource("1_s68y4")]([SubResource("Resource_i7agp"), SubResource("Resource_y4iig")])
+heavy = SubResource("Resource_u64uw")
+running_attack = SubResource("Resource_ylesi")
+rolling_attack = SubResource("Resource_5qfxb")
+riposte = SubResource("Resource_j7s8t")
+drive = 1.14
+impact = 0.94
+tracking = 0.84

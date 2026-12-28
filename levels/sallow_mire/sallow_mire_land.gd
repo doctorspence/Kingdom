@@ -12,12 +12,17 @@ const WATER := 1.6
 ## Where you arrive from the castle: the south edge, at the end of the back slope.
 const ARRIVE_Z := 124.0
 
+## The way up to Blackthorn Vale's gate: it climbs from the swamp to the gate's own height, EAST_TOP.
+const EAST_TRACK: PackedVector2Array = [Vector2(112, 14), Vector2(116, -2), Vector2(118, -18), Vector2(120, -32), Vector2(125, -39.5),
+	Vector2(132, -41), Vector2(152, -41), Vector2(176, -41), Vector2(199, -41)]
+const EAST_TOP := 9.0
+
 var noise: FastNoiseLite
 
 ## The causeway and the side paths (raised a little above the pools).
 static var ROADS := [
 	{  # The Old Causeway: from the stair foot north through the mire to the sunken chapel.
-		"points": PackedVector2Array([Vector2(0, 199), Vector2(0, 176), Vector2(0, 150), Vector2(1, 122), Vector2(3, 104), Vector2(-8, 90), Vector2(-36, 56),
+		"points": PackedVector2Array([Vector2(-2, 199), Vector2(-2, 176), Vector2(-2, 144), Vector2(0, 122), Vector2(3, 104), Vector2(-8, 90), Vector2(-36, 56),
 			Vector2(-58, 22), Vector2(-52, -22), Vector2(-34, -70), Vector2(-24, -100)]),
 		"width": 4.0, "shoulder": 2.5, "ditch": 0.0, "smooth": 5,
 	},
@@ -26,10 +31,9 @@ static var ROADS := [
 			Vector2(104, -30)]),
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
-	{  # The east track: off the cutters' track, past the raiders' war camp and up through a cut in the
-		# rim, straight onto Blackthorn Vale's west track (zone 4 joins the Mire at x 144, z 7).
-		"points": PackedVector2Array([Vector2(112, 14), Vector2(128, 10), Vector2(144, 7), Vector2(164, 7), Vector2(180, 7),
-			Vector2(199, 7)]),
+	{  # The east track: off the cutters' track and up the bank to Blackthorn Vale's gatehouse
+		# (zone 4 joins the Mire at x 132; its road comes out at z -41).
+		"points": EAST_TRACK,
 		"width": 3.2, "shoulder": 2.0, "ditch": 0.0, "smooth": 5,
 	},
 	{  # To the drowned hamlet.
@@ -59,7 +63,7 @@ static var CLEARINGS := PackedVector3Array([
 static var KEEP_CLEAR := PackedVector3Array([
 	Vector3(0, 124, 10), Vector3(-100, 60, 16), Vector3(104, -40, 10), Vector3(-24, -112, 18), Vector3(96, 96, 16),
 	Vector3(8, 96, 4),
-	Vector3(115.5, 9.4, 3), Vector3(128, 6.4, 3), Vector3(134, 8, 7), Vector3(142, 7, 9),  # the lanterns and stones on the way to Blackthorn Vale
+	Vector3(118.4, 3.4, 3), Vector3(118, -18, 5), Vector3(120, -30, 6), Vector3(130, -41, 9),  # the lanterns and stones on the way to Blackthorn Vale
 	# The Postern Stair's ramp, kept clear of trees all the way up.
 	Vector3(0, 122, 6), Vector3(0, 140, 6), Vector3(0, 158, 6), Vector3(0, 176, 6), Vector3(0, 194, 6), Vector3(-80, 44, 4), Vector3(-6, -94, 4), Vector3(90, -20, 4),
 ])
@@ -80,7 +84,7 @@ static var PIECES := [
 ## The slow river across the middle (west to east).
 var river := {
 	"points": PackedVector2Array([Vector2(-210, -40), Vector2(-150, -52), Vector2(-90, -44), Vector2(-30, -58),
-		Vector2(30, -64), Vector2(90, -56), Vector2(150, -70), Vector2(210, -66)]),
+		Vector2(30, -64), Vector2(84, -62), Vector2(132, -90), Vector2(210, -91)]),  # into the Vale's stream
 	"half_widths": PackedFloat32Array([5.0, 6.0, 6.5, 6.0, 7.0, 6.0, 6.0, 5.0]),
 	"depths": PackedFloat32Array([0.9, 0.9, 1.0, 1.0, 1.1, 1.0, 1.0, 0.9]),
 	"levels": PackedFloat32Array([1.62, 1.61, 1.6, 1.6, 1.59, 1.58, 1.57, 1.56]),
@@ -130,13 +134,29 @@ func natural(x: float, z: float) -> float:
 	h = lerpf(maxf(h, WATER + 0.55), h, smoothstep(2.5, 7.0, rd))
 	# The basin's rim: wooded banks on the west, east and north sides.
 	var rim := maxf(maxf(absf(x) - 170.0, -z - 170.0), 0.0)
-	# The east track climbs out through a cut: the bank there is under half as high.
-	if x > 140.0:
-		rim *= lerpf(0.4, 1.0, smoothstep(5.0, 14.0, absf(z - 2.0)))
 	h += 10.0 * smoothstep(0.0, 26.0, rim) + noise.get_noise_2d(x * 0.8, z * 0.8) * 4.0 * smoothstep(0.0, 20.0, rim)
-	# The south edge is open: the castle's back slope comes down onto the causeway here and the
+	# The east track climbs a bank of its own to the valley's gate.
+	if x > 100.0 and z > -56.0 and z < 26.0:
+		var climb := _east_climb(Vector2(x, z))
+		h = lerpf(lerpf(WATER + 0.6, EAST_TOP, smoothstep(0.1, 0.95, climb.x)), h, smoothstep(3.0, 11.0, climb.y))
+	# The south edge is open: the causeway starts right behind the castle's back wall and the
 	# edge's ground is blended to it (Highcrown's NORTH_EDGE_Y), so the mire starts at once.
 	return h
+
+
+## How far up the east track a point lies (0 at the cutters' track, 1 at the border and beyond), and how far off it.
+func _east_climb(p: Vector2) -> Vector2:
+	var whole := 0.0
+	for i in 5:
+		whole += EAST_TRACK[i].distance_to(EAST_TRACK[i + 1])
+	var best := Vector2(1.0, INF)
+	var gone := 0.0
+	for i in 6:
+		var q := Geometry2D.get_closest_point_to_segment(p, EAST_TRACK[i], EAST_TRACK[i + 1])
+		if q.distance_to(p) < best.y:
+			best = Vector2(minf((gone + EAST_TRACK[i].distance_to(q)) / whole, 1.0), q.distance_to(p))
+		gone += EAST_TRACK[i].distance_to(EAST_TRACK[i + 1])
+	return best
 
 
 ## Trees almost everywhere: a drowned forest, thinner on the open water.

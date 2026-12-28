@@ -2,7 +2,7 @@ extends Node
 ## Highcrown "outside loop" check (docs/highcrown/MASTER_PLAN.md section 10, stage 1; AUDIT risk 1,
 ## decided in section 11 item 4). The fortress must not be walkable round: from the Siege Lines
 ## at the west end (-150, 6, 110) there must be NO way over the open ground, outside the walls,
-## to the north exit at (36, -136.8). The only way there is through the fortress and the North
+## to the ground outside the North Postern (36, -112). The only way there is through the fortress and the North
 ## Postern.
 ##  - The ground is the scene's real terrain (height_at on a 1 m grid). A step between two
 ##    neighbouring cells is walkable when it is no steeper than the player's 45 degree floor
@@ -12,7 +12,7 @@ extends Node
 ##    printed, and walked with a real body (capsule r 0.35) to prove it is real.
 ##  - It must be able to pass AND to fail, so three controls run first: the start reaches the
 ##    Westfoot (-150, 50) and the Siege Lines (0, 140); the goal reaches the open ground to
-##    its north (36, -170); and with a wall of rock laid across the whole map at z -112 the
+##    its west (-60, -114); and with a wall of rock laid across the whole map at z -107 the
 ##    same search must say "no way".
 ## Expected to FAIL until the North Ravine (stage 1) is cut.
 ##   Godot_console --headless --path . --script res://tests/run.gd -- highcrown_outside_loop_check
@@ -20,7 +20,7 @@ extends Node
 const L := preload("res://levels/highcrown/highcrown_layout.gd")
 const SCENE := "res://levels/highcrown/highcrown.tscn"
 const START := Vector2(-150.0, 110.0)
-const GOAL := Vector2(36.0, -136.8)
+const GOAL := Vector2(36.0, -112.0)
 const HALF := 229.0
 const CELL := 1.0
 const SLOPE_45 := 1.0      # tan 45 degrees: the player's floor angle
@@ -86,14 +86,14 @@ func _run() -> void:
 	var ok := true
 	ok = _control("the start reaches the Westfoot (-150, 50)", START, Vector2(-150, 50), true) and ok
 	ok = _control("the start reaches the Siege Lines (0, 140)", START, Vector2(0, 140), true) and ok
-	ok = _control("the exit reaches the open ground north of it (36, -170)", GOAL, Vector2(36, -170), true) and ok
+	ok = _control("the exit reaches the open ground west of it (-60, -114)", GOAL, Vector2(-60, -114), true) and ok
 	var saved := solid.duplicate()
 	for x in n:
 		for dz in range(-1, 2):
-			var c := _cell(Vector2(-HALF + x * CELL, -112.0 + dz))
+			var c := _cell(Vector2(-HALF + x * CELL, -107.0 + dz))
 			if c.y >= 0 and c.y < n:
 				solid[_idx(Vector2i(x, c.y))] = 1
-	ok = _control("with rock laid across the whole map at z -112 the search says no way", START, GOAL, false) and ok
+	ok = _control("with rock laid across the whole map at z -107 the search says no way", START, GOAL, false) and ok
 	solid = saved
 	if not ok:
 		print("BROKEN: a control failed, the result below cannot be trusted")
@@ -136,6 +136,17 @@ func _build_grid() -> void:
 	for z in n:
 		for x in n:
 			heights[z * n + x] = terrain.height_at(x * CELL - HALF, z * CELL - HALF)
+	# The zone ends at its own edge, and the open world keeps the edge wall standing where the ravine and the gorge
+	# meet the Mire (realm.gd, KEEP_CLOSED).
+	var area := terrain.rect()
+	var wall := (scene.get_node(^"EdgeN") as Node3D).position.z
+	var shut: Array = preload("res://levels/realm/realm.gd").KEEP_CLOSED["highcrown|sallow_mire"]
+	for z in n:
+		for x in n:
+			var p := _pos(Vector2i(x, z))
+			var closed := p.y < wall and shut.any(func(s: Vector2) -> bool: return p.x > s.x and p.x < s.y)
+			if closed or not area.has_point(p):
+				solid[z * n + x] = 1
 	for w: Array in L.WALLS:
 		_block_segment(w[0], w[1], float(w[3]) * 0.5 + RADIUS)
 	for t: Array in L.TOWERS:

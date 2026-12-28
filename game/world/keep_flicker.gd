@@ -7,6 +7,10 @@ extends Node3D
 
 const NEAR := 46.0
 
+const Floors := preload("res://game/world/keep/keep_floors.gd")
+
+var _was := Vector3(INF, INF, INF)
+var _n := PackedInt32Array()   # the keep floor each lamp belongs to, -1: outside or on the roof
 var _lights: Array[Light3D] = []
 var _e := PackedFloat32Array()
 var _p := PackedFloat32Array()
@@ -24,6 +28,12 @@ func _ready() -> void:
 		if l == null:
 			continue
 		_lights.append(l)
+		var at := -1
+		if Floors.ROOM.grow(0.5).has_point(Vector2(l.position.x, l.position.z)) and l.position.y < 75.0:
+			for k in 4:
+				if l.position.y >= Floors.FLOORS[k] - 0.2:
+					at = k
+		_n.append(at)
 		_e.append(float(l.get_meta("e", l.light_energy)))
 		_p.append(float(l.get_meta("p", 0.0)))
 		_a.append(float(l.get_meta("a", 0.2)))
@@ -40,8 +50,20 @@ func _process(_dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var cam := get_viewport().get_camera_3d()
 	var cp := cam.global_position if cam else Vector3.ZERO
+	var here := to_local(cp)
+	var step := cam != null and here.distance_squared_to(_was) > 0.25   # look again only after half a metre
+	if step:
+		_was = here
 	for i in _lights.size():
 		var l := _lights[i]
+		if step:   # a lamp on a floor that is not drawn would shine up through the stone: off with it
+			var on: bool = _n[i] < 0 or Floors.shown(here, _n[i])
+			if l.visible != on:
+				l.visible = on
+			if not on:
+				continue
+		elif not l.visible:
+			continue
 		if cam and l.global_position.distance_squared_to(cp) > NEAR * NEAR:
 			continue
 		var p := _p[i]

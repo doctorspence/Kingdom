@@ -84,7 +84,7 @@ func _init(e: Enemy) -> void:
 
 
 func _first_look() -> void:
-	if not is_instance_valid(enemy) or enemy.state != Enemy.State.IDLE or _set_up:
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or enemy.state != Enemy.State.IDLE or _set_up:
 		return
 	_set_up = true
 	_rescan = _rng.randf_range(2.5, 4.0)
@@ -293,7 +293,7 @@ func _wake() -> void:
 	resting = false
 	_free_rest_spot()
 	enemy.model.play_fitted(LIE, REST_GET_UP, 0.1)
-	_up_until = Time.get_ticks_msec() + int(REST_GET_UP * 1000.0)
+	_up_until = EnemyTactics.now() + REST_GET_UP
 	enemy.sight_scale = 1.0
 	resume()
 
@@ -547,10 +547,10 @@ func get_up_time() -> float:
 
 ## Still standing up from a seat (other states wait before playing their own animations).
 func is_getting_up() -> bool:
-	return Time.get_ticks_msec() < _up_until
+	return EnemyTactics.now() < _up_until
 
 
-var _up_until := 0
+var _up_until := 0.0  # game time (EnemyTactics.now), not the PC's clock: it keeps step with the rest of the game
 
 
 ## Alerted (or hit): stand up from the seat or put the job down.
@@ -561,7 +561,7 @@ func get_up() -> void:
 		_free_rest_spot()
 		resting = false
 		_rest_check = 3.0  # don't lie straight back down if it calms again
-		_up_until = Time.get_ticks_msec() + int(up_in * 1000.0)
+		_up_until = EnemyTactics.now() + up_in
 		enemy.model.play_fitted(LIE, up_in, 0.1)
 		enemy.sight_scale = 1.0
 		_anim = &""
@@ -570,7 +570,7 @@ func get_up() -> void:
 	if spot_kind == Spot.NONE or _phase == 0:
 		return
 	var takes := get_up_time() + READY_TIME
-	_up_until = Time.get_ticks_msec() + int(takes * 1000.0)
+	_up_until = EnemyTactics.now() + takes
 	if spot_kind == Spot.SIT:
 		enemy.model.play_fitted(&"Sitting_Exit", takes, 0.15)
 	else:

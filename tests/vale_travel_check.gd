@@ -45,9 +45,10 @@ func _run() -> void:
 	if p == null:
 		return _end()
 	await _secs(1.5)
-	var vale := Net.ZONE_ORIGINS["witch_hunter"]
-	var map_at := Vector2(p.global_position.x - vale.x + 180.0, 180.0 - p.global_position.z + vale.z)
-	_ok(map_at.x < 16.0 and absf(map_at.y - 132.0) < 6.0, "arrived on the Vale's west edge (map %s)" % map_at.round())
+	var vale := Net.zone_place("witch_hunter")
+	var in_vale := vale.affine_inverse() * p.global_position
+	var map_at := Vector2(in_vale.x + 180.0, 180.0 - in_vale.z)
+	_ok(map_at.x < 16.0 and absf(map_at.y - 132.0) < 6.0, "arrived at the end of the Vale's west track (its own map: %s)" % map_at.round())
 	_ok(p.zone() != null and String(p.zone().zone_id) == "witch_hunter" and p.zone().zone_name == "Blackthorn Vale",
 			"in Blackthorn Vale")
 	_ok(p.is_on_floor() or absf(p.global_position.y - p.zone().ground_y(p.global_position)) < 0.6, "standing on the ground")
@@ -90,7 +91,7 @@ func _run() -> void:
 	# 4. Death piles: saved by where they lie in their zone.
 	var session := get_tree().get_first_node_in_group(&"game_session")
 	var old: Dictionary = session._placed_pile({"zone": "witch_hunter", "where": [10.0, 5.0, -20.0]})
-	_ok(Vector3(old.where[0], old.where[1], old.where[2]).is_equal_approx(vale + Vector3(10, 5, -20)), "an old save's pile lies in the Vale's new place")
+	_ok(Vector3(old.where[0], old.where[1], old.where[2]).is_equal_approx(vale * Vector3(10, 5, -20)), "an old save's pile lies in the Vale's new place")
 	var kept: Dictionary = session._placed_pile({"zone": "witch_hunter", "where": [1.0, 1.0, 1.0], "at": [10.0, 5.0, -20.0]})
 	_ok(kept.where == old.where, "a new save's pile goes by its place in the zone")
 	_ok(session._placed_pile({"zone": "tithelands", "where": [1.0, 2.0, 3.0]}).where == [1.0, 2.0, 3.0], "the Tithelands' piles stay put")

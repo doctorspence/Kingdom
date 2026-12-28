@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/steel_color.png" id="1_aqu4i"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/steel_normal.png" id="2_keax8"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/steel_rough.png" id="3_6do58"]
+
+[resource]
+resource_name = "worn_edge"
+albedo_color = Color(0.6, 0.6, 0.61, 1)
+albedo_texture = ExtResource("1_aqu4i")
+metallic = 0.55
+roughness_texture = ExtResource("3_6do58")
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_keax8")
+uv1_scale = Vector3(2, 2, 2)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0

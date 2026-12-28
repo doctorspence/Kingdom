@@ -9,6 +9,7 @@ extends RefCounted
 
 const W := preload("res://assets/equipment/eq_weapons.gd")
 const A := preload("res://assets/equipment/eq_armor.gd")
+const Spec := preload("res://assets/equipment/eq_spec_weapons.gd")
 
 const MAIN := 10
 const OFF := 11
@@ -56,6 +57,7 @@ static func entries() -> Array:
 	out.append({"id": "item_knotted_staff", "name": "Knotted Staff", "cat": "Staves", "folder": "Weapons", "kind": "weapon", "slot": TWO, "tier": "wood",
 			"build": "knotted_staff", "grid": Vector2i(1, 4), "weight": 2.8, "value": 10, "level": 1, "template": "weapon_lantern_staff", "base_dmg": 13.0,
 			"flavor": "Every wizard starts with a stick. Most of them end with one too."})
+	out.append_array(Spec.entries())
 	return out
 
 
@@ -66,6 +68,8 @@ static func armor_entries() -> Array:
 static func build_model(e: Dictionary, profile := "") -> Node3D:
 	if profile == "":
 		profile = A.male_profile()
+	if e.has("made_for"):
+		return Spec.build(e.build)
 	var t: String = e.tier
 	match e.build:
 		"dagger": return W.sword_like("dagger", t)

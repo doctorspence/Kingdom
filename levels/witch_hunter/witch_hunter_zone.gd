@@ -116,10 +116,18 @@ func turf_ground() -> Dictionary:
 	if not ResourceLoader.exists(TURF):
 		return {}
 	var made: Resource = load(TURF)
+	# Those pictures are in the valley's own metres; the grass wants them as the valley stands in the realm.
+	var turns := posmod(roundi(-global_rotation.y / (PI / 2.0)), 4) if is_inside_tree() else 0
+	var pictures: Array[Image] = [Image.create_from_data(RES, RES, false, Image.FORMAT_RF, _heights.to_byte_array())]
+	for part: StringName in [&"ground", &"litter", &"soil"]:
+		pictures.append((made.get_meta(part) as Image).duplicate() if turns > 0 else made.get_meta(part))
+	for i in turns:
+		for p in pictures:
+			p.rotate_90(CLOCKWISE)
 	return {
-		"n": RES, "cell": size / (RES - 1), "heights": Image.create_from_data(RES, RES, false, Image.FORMAT_RF, _heights.to_byte_array()),
-		"ground": made.get_meta(&"ground"), "litter": made.get_meta(&"litter"),
-		"look": {&"soil_tex": ImageTexture.create_from_image(made.get_meta(&"soil")), &"soil_known": 1.0,
+		"n": RES, "cell": size / (RES - 1), "heights": pictures[0],
+		"ground": pictures[1], "litter": pictures[2],
+		"look": {&"soil_tex": ImageTexture.create_from_image(pictures[3]), &"soil_known": 1.0,
 				&"noise_tex": (load("res://levels/common/materials/terrain_pbr.tres") as ShaderMaterial).get_shader_parameter(&"noise_tex")},
 	}
 

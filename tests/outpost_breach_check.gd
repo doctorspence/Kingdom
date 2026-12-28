@@ -96,6 +96,24 @@ func _run() -> void:
 				and (e as Enemy).post and (e as Enemy).post.sneaking:
 			pair.append(e)
 	_ck("a sneaking patrol pair (%d)" % pair.size(), pair.size() == 2)
+	# Their route keeps clear of every Knight's post, whatever is moved around it (Highcrown came
+	# 36 m closer on 2026-12-26 and its road picket ended up beside the old route).
+	var near := []
+	if not pair.is_empty():
+		var route: PackedVector3Array = (pair[0] as Enemy).patrol_points
+		for n in get_tree().get_nodes_in_group(&"enemies"):
+			var k := n as Enemy
+			if EnemyRivals.faction_of(k.data) != &"white_knights":
+				continue
+			var at := Vector3(k.global_position.x, 0, k.global_position.z)
+			for i in route.size():
+				var a := Vector3(route[i].x, 0, route[i].z)
+				var b := Vector3(route[(i + 1) % route.size()].x, 0, route[(i + 1) % route.size()].z)
+				var d := Geometry3D.get_closest_point_to_segment(at, a, b).distance_to(at)
+				if d < EnemyRivals.SPOT_RANGE + 4.0:
+					near.append("%s %.1f m" % [k.name, d])
+					break
+	_ck("their route stays well out of the Knights' sight %s" % [near], near.is_empty())
 	# They creep out through the gap toward the keep, to the bank 35 m out, and back inside the fence.
 	var went_out := false
 	var went_in := false

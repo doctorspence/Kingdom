@@ -14,12 +14,11 @@ const HALL := Rect2(972, 78, 534, 684)
 const ROW_TOP := 66.0
 const ROW_STEP := 150.0
 const POINTS_AT := Vector2(812, 700)  # the round plate with the points left, on the board
-const DISC := 88.0
+const DISC := 98.0
 const TABS_END := 71.0  # the tab strip ends here on the 1920 x 1080 stage
 const BOX_WIDTH := 430.0
-const ICONS := "res://assets/ui/skills/"
 ## Which drawing a class talent gets, from what it changes (first match wins).
-const TALENT_ICONS := [["bleed", "claw"], ["crit", "crit"], ["cooldown", "hourglass"], ["duration", "hourglass"],
+const TALENT_ICONS := [["bleed", "claw"], ["crit", "crit"], ["cooldown", "candle"], ["duration", "candle"],
 		["stamina", "wind"], ["health", "heart"], ["heal", "heart"], ["armor", "armor"], ["reduction", "armor"],
 		["poise", "boot"], ["distance", "boot"], ["block", "shield"], ["parry", "shield"], ["threat", "skull"],
 		["fury", "flame"], ["heavy", "fist"], ["range", "eye"], ["damage", "sword"]]
@@ -39,7 +38,6 @@ var _box_text: RichTextLabel
 var _shown: Resource  # the skill or talent the box describes
 var _by_mouse := true  # the last thing used to move about: the mouse, or keys and gamepad
 
-static var _icon_cache := {}
 
 
 ## One round button of the tree.
@@ -409,22 +407,19 @@ func _draw_medallion(m: Medallion) -> void:
 	if ready_now and not lit:  # a faint shine where a point can go in
 		for g in 3:
 			m.draw_circle(c, r + 14.0 - g * 2.5, Color(UiStyle.GOLD_BRIGHT, 0.06))
-	var fill := Color(0.24, 0.42, 0.36)  # always on: weathered green, an ability: red, the last skill: gold
+	var fill := Color(0.13, 0.40, 0.34)  # always on: weathered green, an ability: red, the last skill: gold
 	if ability:
-		fill = Color(0.68, 0.17, 0.12)
+		fill = Color(0.62, 0.17, 0.11)
 	elif e is SkillData and (e as SkillData).max_rank == 1:
-		fill = Color(0.66, 0.48, 0.16)
+		fill = Color(0.50, 0.40, 0.13)
 	if rank == 0:
 		fill = fill.lerp(Color(0.13, 0.125, 0.11), 0.3 if ready_now else 0.72)
 	if lit:
 		fill = fill.lerp(Color(0.12, 0.85, 0.55), 0.6)
-	StoneStyle.medal(m, c, r + 7.0, fill, rank > 0 or ready_now, lit)
-	var flat := AbilityIcons.get_icon(ability) if ability else _icon(e)
-	var tex := StoneStyle.relief(flat.resource_path.get_file().get_basename()) if flat else null
-	if tex == null:
-		tex = flat
+	StoneStyle.medal(m, c, r + 1.0, fill, rank > 0 or ready_now, lit)
+	var tex := AbilityIcons.get_icon(ability) if ability else _icon(e)
 	if tex:
-		var s := r * 1.5
+		var s := r * 1.68  # the picture's circle takes 0.86 of this, so it clears the rim (0.83 r)
 		m.draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false,
 				Color.WHITE if rank > 0 or lit else Color(0.72, 0.72, 0.7) if ready_now else Color(0.42, 0.42, 0.4))
 	# the name, on a plate so the bar down to the next skill doesn't run through it
@@ -434,7 +429,7 @@ func _draw_medallion(m: Medallion) -> void:
 	m.draw_style_box(StoneStyle.label(), Rect2(c.x - w * 0.5, m.size.y + 1.0, w, 23.0))
 	UiStyle.text(m, Vector2(c.x - 110, m.size.y + 17), title, 17, UiStyle.IVORY if rank > 0 or ready_now else UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 220)
 	# points spent, on a small black badge at the upper right
-	var b := c + Vector2(r * 0.88, -r * 0.8)
+	var b := c + Vector2(r * 0.95, -r * 0.83)
 	m.draw_circle(b + Vector2(1, 2), 16.0, Color(0, 0, 0, 0.5), true, -1.0, true)
 	m.draw_circle(b, 15.0, Color(0.42, 0.37, 0.22) if rank > 0 else Color(0.2, 0.19, 0.15), true, -1.0, true)
 	m.draw_circle(b, 13.0, Color(0.015, 0.015, 0.012), true, -1.0, true)
@@ -453,10 +448,7 @@ static func _icon(e: Resource) -> Texture2D:
 			if keys.contains(pair[0]):
 				file = pair[1]
 				break
-	if not _icon_cache.has(file):
-		var path := ICONS + file + ".svg"
-		_icon_cache[file] = load(path) if ResourceLoader.exists(path) else null
-	return _icon_cache[file]
+	return StoneStyle.relief(file)
 
 
 # --- Spending and taking back -----------------------------------------------------------

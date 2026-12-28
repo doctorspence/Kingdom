@@ -50,6 +50,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	terrain = scene.get_node(^"Terrain")
 	castle = scene.get_node(^"Castle")
+	_open_border()
 	var opened: Array = []
 	for n in scene.find_children("*", "", true, false):
 		var s: Script = n.get_script()
@@ -93,6 +94,31 @@ func _run() -> void:
 
 
 # ---- helpers -------------------------------------------------------------------------------
+
+## In the open world the north edge wall is open where the Sallow Mire meets the castle (levels/realm/realm.gd), and the Reliquary's back stair
+## turns just beyond it. Highcrown on its own keeps the whole wall, so open the same stretch here (realm_check walks the stair in the open world).
+func _open_border() -> void:
+	var closed: Array = load("res://levels/realm/realm.gd").KEEP_CLOSED["highcrown|sallow_mire"]
+	var wall := scene.get_node(^"EdgeN") as StaticBody3D
+	var box := (wall.get_node(^"Shape") as CollisionShape3D).shape as BoxShape3D
+	var half := box.size.x * 0.5
+	for c: Vector2 in closed:
+		var x0 := maxf(c.x, wall.position.x - half)
+		var x1 := minf(c.y, wall.position.x + half)
+		if x1 <= x0:
+			continue
+		var piece := StaticBody3D.new()
+		piece.name = "EdgeNKeep%d" % int(x0)
+		piece.position = Vector3((x0 + x1) * 0.5, wall.position.y, wall.position.z)
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(x1 - x0, box.size.y, box.size.z)
+		cs.shape = b
+		piece.add_child(cs)
+		scene.add_child(piece)
+	scene.remove_child(wall)
+	wall.free()
+
 
 func _make_body() -> void:
 	body = CharacterBody3D.new()

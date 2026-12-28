@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/iron_color.png" id="1_cvhus"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/iron_normal.png" id="2_gfnhx"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/iron_rough.png" id="3_ruj5a"]
+
+[resource]
+resource_name = "soot_steel"
+albedo_color = Color(0.3, 0.31, 0.35, 1)
+albedo_texture = ExtResource("1_cvhus")
+metallic = 0.35
+roughness_texture = ExtResource("3_ruj5a")
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_gfnhx")
+uv1_scale = Vector3(2.5, 2.5, 2.5)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0

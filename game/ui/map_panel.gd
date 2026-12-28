@@ -31,16 +31,16 @@ const ZONE_NAMES := {
 ## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's
 ## war camp; the Mire lies north beyond the North Postern).
 const REALM := {
-	"sallow_mire": [36.0, -650.0, 400.0],
-	"witch_hunter": [360.0, -690.0, 360.0],
+	"sallow_mire": [38.0, -634.0, 400.0],
+	"witch_hunter": [350.0, -675.0, 360.0],
 	"highcrown": [0.0, -376.0, 460.0],
 	"tithelands": [0.0, 0.0, 364.0],
 }
 ## What the realm view leaves off each picture, in metres [west, north, east, south]: the sides the zones
 ## trim so that they touch (ZoneTerrain.trim_*; the zone next door is there instead).
 const REALM_TRIM := {
-	"sallow_mire": [0.0, 0.0, 56.0, 60.0],
-	"highcrown": [0.0, 96.0, 0.0, 36.0],
+	"sallow_mire": [0.0, 0.0, 68.0, 60.0],
+	"highcrown": [0.0, 112.0, 0.0, 36.0],
 }
 const REALM_VIEW := ""
 ## Unexplored ground is hidden completely: a zone's map is only what you've uncovered,
@@ -203,10 +203,15 @@ func _load_zone(zone_id: String) -> void:
 		var tex: Texture2D = null
 		if ResourceLoader.exists(MINIMAP % zone_id):
 			tex = load(MINIMAP % zone_id)
+			if Net.ZONE_YAW.has(zone_id):
+				var drawn := tex.get_image()
+				if drawn.is_compressed():
+					drawn.decompress()
+				tex = ImageTexture.create_from_image(_north_up(drawn, zone_id))
 		elif FileAccess.file_exists(path):
 			var img := Image.load_from_file(path)
 			if img:
-				tex = ImageTexture.create_from_image(img)
+				tex = ImageTexture.create_from_image(_north_up(img, zone_id))
 		_ground[zone_id] = tex
 	_fog[zone_id] = _fog_texture(zone_id)
 
@@ -217,9 +222,16 @@ func _cache_here() -> void:
 	if id == "" or _ground.get(id) != null:
 		return
 	var img := player.zone().map_image(256)
-	_ground[id] = ImageTexture.create_from_image(img)
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
-	img.save_png("%s/%s.png" % [CACHE_DIR, id])
+	img.save_png("%s/%s.png" % [CACHE_DIR, id])  # (kept in the zone's own metres, like what you've explored)
+	_ground[id] = ImageTexture.create_from_image(_north_up(img, id))
+
+
+## A picture drawn in a zone's own metres, turned as the zone stands in the realm.
+func _north_up(img: Image, zone_id: String) -> Image:
+	for i in posmod(roundi(-float(Net.ZONE_YAW.get(zone_id, 0.0)) / (PI / 2.0)), 4):
+		img.rotate_90(CLOCKWISE)
+	return img
 
 
 ## Fog as a picture: dim where you haven't been, clear where you have.
@@ -230,7 +242,7 @@ func _fog_texture(zone_id: String) -> ImageTexture:
 		for x in seen.get_width():
 			var v := seen.get_pixel(x, y).r
 			img.set_pixel(x, y, Color(0.03, 0.03, 0.035, FOG * (1.0 - smoothstep(0.25, 0.75, v))))
-	return ImageTexture.create_from_image(img)
+	return ImageTexture.create_from_image(_north_up(img, zone_id))
 
 
 func _refresh() -> void:
@@ -362,6 +374,7 @@ func _to_map(pos: Vector3, zone_id := "") -> Vector2:
 	# metres (the open world loads zones side by side). Saved shrine places already are.
 	if zone_id == _here():
 		pos = player.zone().to_zone(pos)
+	pos = pos.rotated(Vector3.UP, float(Net.ZONE_YAW.get(zone_id, 0.0)))  # the picture has north at the top
 	var r := _zone_rect(zone_id)
 	var size := _zone_size(zone_id)
 	return r.position + Vector2(pos.x / size + 0.5, pos.z / size + 0.5) * r.size

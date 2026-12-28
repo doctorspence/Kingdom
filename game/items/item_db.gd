@@ -220,6 +220,8 @@ func _general_pool(rng: RandomNumberGenerator) -> Array:
 			cat = i
 			break
 	return _items.values().filter(func(i: ItemData) -> bool:
+		if i.made_for != &"":
+			return false
 		match cat:
 			0: return i.weapon != null
 			1: return i.shield != null
