@@ -134,7 +134,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_4wuot")
 id = &"weapon_unsworn_longsword"
-display_name = "Unsworn Longsword"
+display_name = "Unsworn Sword"
 visual_scene = ExtResource("3_jmbeu")
 damage = 37.0
 poise_damage = 15.0

@@ -49,6 +49,7 @@ The White Knight Zealot, Crossbowman, Cleanser and Recruit each have several **l
 - Rare and better gear only comes from signature lines (named enemies, bosses, and the Gullet's chase item).
 
 ## Who carries what (summary)
+- **Tier 2 weapons (planned; owner, 2026-12-28):** they drop from tier-two enemies who carry them (list: `CLASS_PLAN.md`, "Tier 2 weapons"). Those enemies aren't built yet; when one is, put the weapon it holds in its loot file.
 - **Bandits**: leather jerkin, gloves, breeches and boots, plus what each holds: steel sword and round wooden shield (swordsman), iron mace and pauldrons (pick), steel dagger, iron shield, hood and tattered cloak (lookout), woodcutter's axe (marauder). Materials: scrap leather, frayed rope.
 - **Bandit crossbowmen**: leathers and crossbow bolts only (see open questions).
 - **Bandit Captain**: steel sword, iron shield, kettle helm, mail mantle, cloak; keeps the Gullet's 1-in-200 Harl's Black Pick. **Rook**: iron sword and cloak, 1-in-50 Black Pick, 20% Rare iron sword. **Hobb**: his axe; his noose every time.

@@ -1,5 +1,6 @@
 """Trim the rendered sheets, save them for the game and write the table in game/ui/shop_art.gd.
-uv run --with pillow --with numpy python tools/item_icons/pack.py <folder with weapons/clothes/goods .png + .json>"""
+Sheets that are not in the folder keep the picture and the rows they have.
+uv run --with pillow --with numpy python tools/item_icons/pack.py <folder with weapons/clothes/goods/tier2 .png + .json>"""
 import json, re, sys
 from pathlib import Path
 import numpy as np
@@ -7,8 +8,13 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[2]
 src = Path(sys.argv[1])
+gd = root / 'game/ui/shop_art.gd'
+s = gd.read_text(encoding='utf-8')
 rows = []
-for name in ('weapons', 'clothes', 'goods'):
+for name in ('weapons', 'clothes', 'goods', 'tier2'):
+    if not (src / f'{name}.json').exists():
+        rows += re.findall(rf'\t&"[^\n]*\[{name.upper()}, [^\n]*', s)
+        continue
     im = Image.open(src / f'{name}.png').convert('RGBA')
     info = json.loads((src / f'{name}.json').read_text())
     px = im.width / info['size'][0]
@@ -22,8 +28,6 @@ for name in ('weapons', 'clothes', 'goods'):
         ys, xs = np.where(part.any(1))[0], np.where(part.any(0))[0]
         rows.append(f"\t&\"{id_}\": [{name.upper()}, Rect2({x0 + xs[0] - 1}, {y0 + ys[0] - 1}, {xs[-1] - xs[0] + 3}, {ys[-1] - ys[0] + 3})],")
     im.save(root / f'assets/ui/shop/{name}.png', optimize=True)
-gd = root / 'game/ui/shop_art.gd'
-s = gd.read_text(encoding='utf-8')
 s = re.sub(r'const REGIONS := \{.*?\n\}\n', lambda _: 'const REGIONS := {\n' + '\n'.join(rows) + '\n}\n', s, flags=re.S)
 gd.write_text(s, encoding='utf-8', newline='\n')
 print(len(rows), 'pictures')

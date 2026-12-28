@@ -140,6 +140,14 @@ func _make_definitions(e: Dictionary, scene: PackedScene) -> void:
 		item.value = int(e.value)
 		item.armor = e.get("armor", 0.0)
 		item.stats = e.get("stats", {})
+	if e.has("made_for"):  # the catalog keeps the words of these (numbers stay as they are in the data files)
+		item.display_name = e.name
+		item.flavor = e.flavor
+		item.weight = e.weight
+		if item.weapon:
+			item.weapon.display_name = e.name
+		if item.shield:
+			item.shield.display_name = e.name
 	item.required_level = e.level
 	item.tier = StringName(e.tier)
 	item.made_for = StringName(e.get("made_for", ""))
