@@ -40,21 +40,21 @@ All need level 12. Damage is at item level 1, like every item; the tier 1 steel 
 
 | Path | Weapon | Damage | What it is good at |
 |---|---|---|---|
-| **Knight** | Unsworn Sword | 37 (33) | Steadier guard than other swords (stops 70%), heavier on balance |
-| | Unsworn Kite Shield | - | Blocking costs 0.37 stamina a point (steel 0.42) |
-| | Unsworn War Sword | 40 (35) | Heavy on balance, guards well |
-| **Warrior** (Barbarian) | Reaver's Broad Axe | 43 | Makes them bleed; both hands always on the haft |
-| | Reaver's Bearded Axe | 32 | One-handed, bleeds |
+| **Knight** | Unsworn Longsword | 37 (33) | Steadier guard than other swords (stops 70%), heavier on balance |
+| | Unsworn Shield | - | Blocking costs 0.37 stamina a point (steel 0.42) |
+| | Unsworn Greatsword | 40 (35) | Heavy on balance, guards well |
+| **Warrior** (Barbarian) | Reaver's Greataxe | 43 | Makes them bleed; both hands always on the haft |
+| | Reaver's Axe | 32 | One-handed, bleeds |
 | | Reaver's Maul | 41 | Ignores 35% of armor, the hardest on balance, slow |
 | **Ranger** (Archer) | Hartshorn Longbow | 23 (19) | Hard, slower shots |
 | | Hartshorn Shortbow | 18 (19) | Shoots about a fifth faster, 10% critical |
 | | Hartshorn Spear | 29 | Long thrusts, for when they get close |
-| **Assassin** | Blackened Dagger | 20 (17) | 15% critical, sneak attack x3 |
-| | Blackened Billhook | 17 (17) | Poisons |
-| | Blackened Seax | 31 (33) | Quick, 10% critical, sneak attack x2.5 |
+| **Assassin** | Sootsteel Dagger | 20 (17) | 15% critical, sneak attack x3 |
+| | Sootsteel Hooked Knife | 17 (17) | Poisons |
+| | Sootsteel Shortsword | 31 (33) | Quick, 10% critical, sneak attack x2.5 |
 
 - No path is locked to its weapons: the item card only says "Made for the ..." (`ItemData.made_for`).
-- **The look (owner, 2026-12-28):** "make the weapons more 12th century medieval. we doing low fantasy", then "you can make them more cool. i was just saying needs to be 12th century". So: the showpiece arms of that century, not plain ones and not fantasy ones. Wheel pommels and letters inlaid in the blades; a kite shield with iron rays and a pointed boss; silver plaits on the axes; an iron-caged siege maul; curling horn bow tips and an eastern horn bow; a winged spear with a torn pennon; a crescent-hilted dagger, a billhook, an inlaid seax. The inlaid marks spell nothing. New weapons for other paths follow the same rule.
+- **The look (owner, 2026-12-28):** "make the weapons more 12th century medieval. we doing low fantasy", then "you can make them more cool. i was just saying needs to be 12th century", then, about the first set: "i like these more. just make them more 12th century and also make them higher detail". So: the first set's shapes, built the way that century built them, with fine detail. Wheel pommels, swept crosses, letters inlaid in the fuller and a torn red banner; a blue shield with the arms cut away and mended with iron straps; dark axes with silver plaits, ground edges and shaggy hide; a mason's block in a riveted harness; yew, sinew and stag's horn on the bows and spear; ring pommels, claw guards, black cord and a stained groove on the dagger and knife. The inlaid marks spell nothing. New weapons for other paths follow the same rule.
 - **Where players get them (owner, 2026-12-28):** "they drop from enemies, theres gonna be tier two enemies w these weapons". An enemy drops one only if it carries it (`LOOT_PLAN.md`). Those enemies aren't built yet, so nothing drops them today; they stay out of random loot and merchants' stock.
 - Names and item texts are **proposed**. Tier 2 armor for each path: not started.
 

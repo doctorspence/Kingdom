@@ -8,7 +8,7 @@
 script = ExtResource("1_515se")
 id = &"item_reaver_maul"
 display_name = "Reaver's Maul"
-flavor = "Made for driving stakes. Mail does not help much against it."
+flavor = "A river stone in an iron harness. Plate only keeps the pieces together."
 slot = 12
 grid_size = Vector2i(1, 4)
 weight = 11.0

@@ -6,12 +6,12 @@
 
 [resource]
 resource_name = "honed_edge"
-albedo_color = Color(0.82, 0.83, 0.83, 1)
+albedo_color = Color(0.98, 0.98, 0.98, 1)
 albedo_texture = ExtResource("1_1usu5")
 metallic = 0.6
 roughness_texture = ExtResource("3_yqbsg")
 normal_enabled = true
-normal_scale = 0.8
+normal_scale = 0.2
 normal_texture = ExtResource("2_jxy0k")
 uv1_scale = Vector3(1.6666666, 1.6666666, 1.6666666)
 uv1_triplanar = true
