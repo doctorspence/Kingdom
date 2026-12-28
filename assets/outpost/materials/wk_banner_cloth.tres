@@ -7,8 +7,6 @@
 resource_name = "wk_banner_cloth"
 transparency = 2
 alpha_scissor_threshold = 0.5
-alpha_antialiasing_mode = 1
-alpha_antialiasing_edge = 0.3
 albedo_color = Color(0.9, 0.86, 0.8, 1)
 albedo_texture = ExtResource("1_twd35")
 metallic_specular = 0.15

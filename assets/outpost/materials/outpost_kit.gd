@@ -45,7 +45,7 @@ static func painted(key: String, tex_name: String, meters: float, opts := {}) ->
 	if opts.get("scissor", false):
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold = 0.5
-		m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+		# No alpha antialiasing: through the volumetric fog it drew far-off banners solid black.
 	if opts.get("clamp", false):
 		m.texture_repeat = false
 	_cache[key] = m

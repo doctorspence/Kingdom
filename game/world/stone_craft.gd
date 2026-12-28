@@ -34,7 +34,7 @@ static func mat(key: StringName) -> Material:
 	else:
 		var p := StandardMaterial3D.new()
 		var looks := {   # colour, metal, roughness
-			&"gilt": [Color(0.56, 0.39, 0.15), 0.8, 0.46], &"bronze": [Color(0.25, 0.20, 0.12), 0.65, 0.55],
+			&"gilt": [Color(0.56, 0.39, 0.15), 0.5, 0.46], &"bronze": [Color(0.25, 0.20, 0.12), 0.65, 0.55],
 			&"black": [Color(0.012, 0.011, 0.01), 0.0, 1.0], &"wax": [Color(0.72, 0.62, 0.42), 0.0, 0.55],
 			&"garnet": [Color(0.36, 0.02, 0.03), 0.1, 0.15], &"sapphire": [Color(0.03, 0.08, 0.32), 0.1, 0.15],
 			&"enamel": [Color(0.035, 0.075, 0.17), 0.1, 0.42], &"page": [Color(0.66, 0.58, 0.42), 0.0, 0.95],
@@ -60,6 +60,7 @@ static func mat(key: StringName) -> Material:
 ## The chests' oak and iron, with cut stone beside them.
 class Cut extends CH.Oak:
 	var sts := {}
+	var fine := 1.0   # 1 for the sheets and for what you stand before; less for what fills a wall
 
 	func st(m: Material) -> SurfaceTool:
 		if not sts.has(m):
@@ -169,7 +170,7 @@ class Cut extends CH.Oak:
 			var big := 0.0
 			for v: Vector2 in prof:
 				big = maxf(big, v.x)
-			segs = clampi(int(10.0 + big * 70.0), 10, 32)
+			segs = clampi(int((10.0 + big * 70.0) * fine), 6, 32)
 		var s := st(m)
 		var fat := 0.0
 		for v: Vector2 in prof:
@@ -199,6 +200,9 @@ class Cut extends CH.Oak:
 			return
 		var y := d / l
 		var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
+		if fine < 1.0:
+			turned(m, Transform3D(Basis(x, y, x.cross(y)), a), [Vector2(0, -r * 0.8), Vector2(r, 0), Vector2(r, l), Vector2(0, l + r * 0.8)], mini(segs, 6))
+			return
 		turned(m, Transform3D(Basis(x, y, x.cross(y)), a), [Vector2(0, -r * 0.8), Vector2(r * 0.7, -r * 0.6), Vector2(r, 0), Vector2(r, l), Vector2(r * 0.7, l + r * 0.6), Vector2(0, l + r * 0.8)], segs)
 
 	## The same with open ends, a little long so gentle bends stay closed.
@@ -267,10 +271,12 @@ class Cut extends CH.Oak:
 		q(m, Vector3.UP, Vector3(c.x - r, top, z0), Vector3(c.x + r, top, z0), Vector3(c.x + r, top, z1), Vector3(c.x - r, top, z1))
 
 
-static func _new(seed_: int) -> Cut:
+static func _new(seed_: int, fine := 1.0) -> Cut:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
-	return Cut.new(rng, 0.0)
+	var b := Cut.new(rng, 0.0)
+	b.fine = fine
+	return b
 
 
 static func _at(p: Vector3, rot := Basis.IDENTITY) -> Transform3D:
@@ -372,7 +378,7 @@ static func column(b: Cut, foot: Vector3, r: float, h: float, shaft := 0, cap :=
 			return foot + Vector3(cos(TAU * u) * out, bh + v * l, sin(TAU * u) * out)
 		var clean := func(u: float, v: float) -> float:
 			return lerpf(0.28, 1.0, smoothstep(0.15, 0.75, cut.call(u, v)))
-		var fine := clampf(r / 0.12, 0.45, 1.0)   # small shafts need fewer facets
+		var fine := clampf(r / 0.12, 0.45, 1.0) * b.fine   # small shafts need fewer facets
 		b.skin(m, int(72 * fine), maxi(12, int(turns * 60.0 * fine * fine)), f, foot, clean)
 	capital(b, foot + Vector3(0, top, 0), r, cap, m)
 
@@ -381,6 +387,7 @@ static func column(b: Cut, foot: Vector3, r: float, h: float, shaft := 0, cap :=
 static func capital(b: Cut, at: Vector3, r: float, kind: int, m: Material) -> void:
 	var h := r * 2.4
 	var half := r * 1.62
+	var near := r > 0.11 and b.fine > 0.9
 	b.turned(m, _at(at), [Vector2(r, 0), Vector2(1.2 * r, 0.1 * r), Vector2(1.24 * r, 0.2 * r), Vector2(1.2 * r, 0.3 * r), Vector2(r, 0.38 * r)])
 	var from := 0.34 * r
 	if kind == 2:
@@ -407,7 +414,7 @@ static func capital(b: Cut, at: Vector3, r: float, kind: int, m: Material) -> vo
 				var clean := func(u: float, v: float) -> float:
 					var x := absf(u - 0.5) * 2.0
 					return lerpf(0.30, 1.0, clampf((1.0 - x) * 1.5 + maxf(0.0, v - 0.7), 0.0, 1.0)) * lerpf(0.6, 1.0, minf(1.0, v * 3.0)) * (0.62 if absf(x - 0.5) < 0.13 else 1.0)
-				b.skin(m, 8 if r > 0.11 else 4, 12 if r > 0.11 else 6, leaf, Vector3.INF, clean)
+				b.skin(m, 8 if near else 4, 12 if near else 6, leaf, Vector3.INF, clean)
 	else:
 		var f := func(u: float, v: float) -> Vector3:
 			var a := TAU * u
@@ -427,7 +434,7 @@ static func capital(b: Cut, at: Vector3, r: float, kind: int, m: Material) -> vo
 			var d := Vector2(absf(cos(TAU * u)), absf(sin(TAU * u)))
 			var lobe := fposmod(minf(d.x, d.y) / maxf(d.x, d.y) * 1.5 + 0.5, 1.0) * 2.0 - 1.0
 			return lerpf(1.0, 0.35, pow(absf(lobe), 4.0) * smoothstep(0.0, 0.2, v) * (1.0 - smoothstep(0.60, 0.70, v)))
-		b.skin(m, 96 if r > 0.11 else 48, 18 if r > 0.11 else 8, f, at, clean)
+		b.skin(m, 96 if near else (48 if b.fine > 0.9 else 24 + 24 * kind), 18 if near else (8 if b.fine > 0.9 else 5), f, at, clean)
 		if kind == 0:   # the shield cut on every side
 			for k in 4:
 				var rot := Basis(Vector3.UP, PI * 0.5 * k)
@@ -446,14 +453,15 @@ static func arcade(b: Cut, foot: Vector3, rot: Basis, length: float, h: float, n
 	var cr := minf(step * 0.11, h * 0.055)
 	var spring := h - r - cr * 1.1
 	var sub := Cut.new(b.rng, 0.0)
+	sub.fine = b.fine
 	for k in n + 1:
 		var x := clampf(step * k - length * 0.5, -length * 0.5 + cr * 1.6, length * 0.5 - cr * 1.6)
 		column(sub, Vector3(x, 0, cr * 1.3), cr, spring, 0, cap, m)
-	var w := cr * 1.0
+	var w := cr * (0.7 if crossed else 1.0)
 	for k in (n - 1 if crossed else n):
 		var c := Vector3(step * (k + (1.0 if crossed else 0.5)) - length * 0.5, spring, 0)
 		for j: Array in [[r, w], [r - w * 1.5, w * 0.55]]:
-			_hoop(sub, m, _at(c + Vector3(0, 0, cr * (1.2 + 0.25 * (k % 2 if crossed else 0)))), j[0], j[1], 0.0, PI, 20 if r > 0.2 else 12)
+			_hoop(sub, m, _at(c + Vector3(0, 0, cr * (1.2 + 0.25 * (k % 2 if crossed else 0)))), j[0], j[1], 0.0, PI, 20 if r > 0.2 and b.fine > 0.9 else 12)
 	_take(b, sub, _at(foot, rot))
 
 
@@ -917,8 +925,9 @@ static func turret_stair(steps := 13) -> ArrayMesh:
 # ---- the church (sheet 7) -------------------------------------------------------------------------
 
 ## A church doorway for a door w wide and h high: three stepped arches on columns, the cross carved over the door.
-static func church_door(w := 1.6, h := 2.3) -> ArrayMesh:
-	var b := _new(7201)
+## Without `wall` it is a porch to set against one: its back at z = -0.36, the opening under its lintel left clear.
+static func church_door(w := 1.6, h := 2.3, fine := 1.0, wall := true) -> ArrayMesh:
+	var b := _new(7201, fine)
 	var m := mat(&"stone")
 	var pale := mat(&"pale")
 	var half := w * 0.5
@@ -937,15 +946,15 @@ static func church_door(w := 1.6, h := 2.3) -> ArrayMesh:
 	var r := half
 	var z := 0.0
 	for k in 3:
-		b.ring([m, pale] if k != 1 else [m], c, r, r + 0.24, -0.36, z, 11 + k * 4)
+		b.ring([m, pale] if k != 1 else [m], c, r, r + 0.24, -0.36, z, roundi((11 + k * 4) * sqrt(half / 0.8)))
 		match k:
 			0:
 				_hoop(b, pale, _at(c + Vector3(0, 0, z)), r + 0.07, 0.045, 0, PI, 32)
 			1:
-				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.03, r + 0.21, 16, 0.028)
+				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.03, r + 0.21, roundi(16 * half / 0.8), 0.028)
 			2:
-				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.02, r + 0.12, 21, 0.02)
-				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.12, r + 0.22, 21, 0.02)
+				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.02, r + 0.12, roundi(21 * half / 0.8), 0.02)
+				zigzag_arch(b, pale, c + Vector3(0, 0, z + 0.005), r + 0.12, r + 0.22, roundi(21 * half / 0.8), 0.02)
 		for s: float in [-1.0, 1.0]:
 			b.block(m, Vector3(s * (r + 0.12), h * 0.5 + 0.1, (z - 0.12 - 0.36) * 0.5), Vector3(0.24, h + 0.2, z - 0.12 + 0.36), Basis.IDENTITY, 0.01)
 			column(b, Vector3(s * (r + 0.115), 0.12, z - 0.10), 0.066, h + 0.08, [0, 1, 2][k], [0, 1, 2][k], pale if k == 1 else m)
@@ -953,6 +962,8 @@ static func church_door(w := 1.6, h := 2.3) -> ArrayMesh:
 		r += 0.24
 		z += 0.17
 	b.ring([m], c, r, r + 0.1, -0.36, z - 0.06, 25)
+	if not wall:
+		return b.to_mesh()
 	b.spandrel(RUBBLE, c, r + 0.08, r + 0.45, c.y + r + 0.35, -0.36, z - 0.17)
 	for s: float in [-1.0, 1.0]:
 		b.block(RUBBLE, Vector3(s * (r + 0.225), c.y * 0.5, (z - 0.17 - 0.36) * 0.5), Vector3(0.45, c.y, z - 0.17 + 0.36), Basis.IDENTITY, 0.005)
@@ -994,8 +1005,8 @@ static func church_window(w := 0.9, h := 2.4) -> ArrayMesh:
 
 
 ## The altar: a slab on a painted chest of stone with a carved arcade round it.
-static func altar(l := 2.4) -> ArrayMesh:
-	var b := _new(7203)
+static func altar(l := 2.4, fine := 1.0, wax := true) -> ArrayMesh:
+	var b := _new(7203, fine)
 	var m := mat(&"stone")
 	var pale := mat(&"pale")
 	b.block(m, Vector3(0, 0.07, 0), Vector3(l + 0.3, 0.14, 1.3), Basis.IDENTITY, 0.03)
@@ -1019,13 +1030,14 @@ static func altar(l := 2.4) -> ArrayMesh:
 	cross(b, g, _at(Vector3(0, y + 0.55, -0.215)), 0.44, 0.03)
 	b.turned(mat(&"garnet"), _at(Vector3(0, y + 0.55, -0.187), Basis(Vector3.RIGHT, PI * 0.5)), [Vector2(0.04, 0), Vector2(0.03, 0.018), Vector2(0, 0.025)], 12)
 	for s: float in [-1.0, 1.0]:
-		_candlestick(b, Vector3(s * 0.55, y + 0.015, -0.1), 0.28)
+		_candlestick(b, Vector3(s * 0.55, y + 0.015, -0.1), 0.28 if wax else 0.0)
 	return b.to_mesh()
 
 
 static func _candlestick(b: Cut, at: Vector3, wax: float) -> void:
 	b.turned(mat(&"gilt"), _at(at), [Vector2(0.09, 0), Vector2(0.075, 0.025), Vector2(0.022, 0.06), Vector2(0.02, 0.1), Vector2(0.042, 0.13), Vector2(0.02, 0.16), Vector2(0.02, 0.23), Vector2(0.065, 0.25), Vector2(0.068, 0.265), Vector2(0, 0.262)], 16)
-	_candle(b, at + Vector3(0, 0.26, 0), wax)
+	if wax > 0.0:
+		_candle(b, at + Vector3(0, 0.26, 0), wax)
 
 
 static func _candle(b: Cut, at: Vector3, h: float) -> void:
@@ -1034,8 +1046,8 @@ static func _candle(b: Cut, at: Vector3, h: float) -> void:
 
 
 ## The font: a round tub ringed with crossed arches on five columns, under an oak lid with iron straps.
-static func font() -> ArrayMesh:
-	var b := _new(7204)
+static func font(fine := 1.0) -> ArrayMesh:
+	var b := _new(7204, fine)
 	var m := mat(&"stone")
 	var pale := mat(&"pale")
 	b.block(m, Vector3(0, 0.08, 0), Vector3(1.3, 0.16, 1.3), Basis.IDENTITY, 0.03)
@@ -1069,8 +1081,8 @@ static func font() -> ArrayMesh:
 
 
 ## A knight's tomb: a carved chest under a coped slab with the cross, a sword and a shield in relief. Long side along X.
-static func tomb() -> ArrayMesh:
-	var b := _new(7205)
+static func tomb(fine := 1.0) -> ArrayMesh:
+	var b := _new(7205, fine)
 	var m := mat(&"stone")
 	var pale := mat(&"pale")
 	b.block(m, Vector3(0, 0.08, 0), Vector3(2.5, 0.16, 1.16), Basis.IDENTITY, 0.035)
@@ -1104,8 +1116,8 @@ static func tomb() -> ArrayMesh:
 
 
 ## A gilt shrine shaped like a little church, for holy bones: enamel panels, arches, a crest and stones set along it.
-static func shrine() -> ArrayMesh:
-	var b := _new(7206)
+static func shrine(fine := 1.0) -> ArrayMesh:
+	var b := _new(7206, fine)
 	var g := mat(&"gilt")
 	var en := mat(&"enamel")
 	C.wood(b, Vector3(0, 0.04, 0), Vector3(1.02, 0.08, 0.5), Basis.IDENTITY, true)
@@ -1187,10 +1199,10 @@ static func lectern() -> ArrayMesh:
 
 
 ## A candle crown: an iron hoop pierced with arches, twelve candles, hung on three chains; its hoop at y = 0.
-static func candle_crown(r := 0.75, up := 1.1) -> ArrayMesh:
+## `hang` is how long its chain is above the three; without `wax` whoever hangs it lights it, a candle every TAU / n at 0.21.
+static func candle_crown(r := 0.75, up := 1.1, n := 12, hang := 0.44, wax := true) -> ArrayMesh:
 	var b := _new(7208)
 	var g := mat(&"gilt")
-	var n := 12
 	var segs := 48
 	for y: Array in [[0.0, 0.045], [0.17, 0.03]]:
 		for k in segs:
@@ -1209,7 +1221,8 @@ static func candle_crown(r := 0.75, up := 1.1) -> ArrayMesh:
 				b.roll(f, last, p, 0.007, 5)
 			last = p
 		b.turned(g if k % 4 == 0 else f, _at(d * r), [Vector2(0, -0.09), Vector2(0.022, -0.06), Vector2(0.03, -0.02), Vector2(0.028, 0.17), Vector2(0.075, 0.2), Vector2(0.078, 0.215), Vector2(0, 0.21)], 14)
-		_candle(b, d * r + Vector3(0, 0.21, 0), 0.13 + 0.025 * ((k * 5) % 4))
+		if wax:
+			_candle(b, d * r + Vector3(0, 0.21, 0), 0.13 + 0.025 * ((k * 5) % 4))
 		if k % 2 == 0:
 			C._bar(b, Vector3.ZERO, d * r, Vector3.UP, 0.035, 0.014)
 	b.turned(g, _at(Vector3.ZERO), [Vector2(0, -0.13), Vector2(0.03, -0.1), Vector2(0.09, -0.04), Vector2(0.1, 0.02), Vector2(0.04, 0.06), Vector2(0.02, 0.1), Vector2(0, 0.11)], 18)
@@ -1217,9 +1230,9 @@ static func candle_crown(r := 0.75, up := 1.1) -> ArrayMesh:
 	for k in 3:
 		var a := TAU * k / 3.0 + PI / 6.0
 		var from := Vector3(cos(a) * r, 0.17, sin(a) * r)
-		_chain(b, from, top, 0.10)
+		_chain(b, from, top, 0.10 if hang < 1.0 else 0.15)
 	b.turned(g, _at(top - Vector3(0, 0.06, 0)), [Vector2(0, 0), Vector2(0.05, 0.02), Vector2(0.06, 0.07), Vector2(0.03, 0.12), Vector2(0, 0.13)], 16)
-	_chain(b, top + Vector3(0, 0.06, 0), top + Vector3(0, 0.5, 0), 0.10)
+	_chain(b, top + Vector3(0, 0.06, 0), top + Vector3(0, 0.06 + hang, 0), 0.10 if hang < 1.0 else 0.17)
 	return b.to_mesh()
 
 
@@ -1262,4 +1275,89 @@ static func bell() -> ArrayMesh:
 	cross(b, br, _at(Vector3(0, y + 0.40, 0.294), Basis(Vector3.RIGHT, -0.16)), 0.17, 0.015)
 	b.roll(b.material(&"iron"), Vector3(0, y + 0.3, 0), Vector3(0, y - 0.06, 0), 0.022)
 	b.turned(b.material(&"iron"), _at(Vector3(0, y - 0.1, 0)), [Vector2(0, -0.06), Vector2(0.05, -0.03), Vector2(0.06, 0.02), Vector2(0.03, 0.08), Vector2(0, 0.09)], 12)
+	return b.to_mesh()
+
+
+# ---- set into a building ---------------------------------------------------------------------------
+
+## One column as a piece of its own.
+static func column_piece(r: float, h: float, shaft: int, cap: int, fine := 0.6) -> ArrayMesh:
+	var b := _new(7301, fine)
+	column(b, Vector3.ZERO, r, h, shaft, cap)
+	return b.to_mesh()
+
+
+## The crossed arcade along the foot of a wall that faces +Z, its middle at 0: plinth, `n` bays, a moulding cut with billets.
+static func wall_arcade(l: float, h: float, n: int) -> ArrayMesh:
+	var b := _new(7302, 0.55)
+	var m := mat(&"stone")
+	b.block(m, Vector3(0, 0.07, 0.11), Vector3(l, 0.14, 0.26), Basis.IDENTITY, 0.02)
+	b.block(m, Vector3(0, h - 0.06, 0.09), Vector3(l, 0.14, 0.24), Basis.IDENTITY, 0.02)
+	band(b, Vector3(-l * 0.5, h - 0.06, 0.21), Vector3(l * 0.5, h - 0.06, 0.21), 0.11, 0, mat(&"pale"))
+	arcade(b, Vector3(0, 0.14, 0), Basis.IDENTITY, l, h - 0.26, n, true, 1)
+	return b.to_mesh()
+
+
+## Two zigzags and a row of beads round a great arch of inner radius r, its middle at 0, standing out toward +Z.
+static func arch_carving(r: float) -> ArrayMesh:
+	var b := _new(7303, 0.6)
+	var pale := mat(&"pale")
+	zigzag_arch(b, pale, Vector3(0, 0, 0.03), r + 0.52, r + 0.76, 30, 0.055)
+	zigzag_arch(b, pale, Vector3(0, 0, 0.03), r + 0.72, r + 0.96, 30, 0.055)
+	for k in 45:
+		var a := PI * (k + 0.5) / 45.0
+		b.turned(pale, _at(Vector3(cos(a), sin(a), 0) * (r + 0.23) + Vector3(0, 0, -0.1), Basis(Vector3.RIGHT, PI * 0.5)), [Vector2(0.09, 0), Vector2(0.075, 0.05), Vector2(0, 0.08)], 8)
+	return b.to_mesh()
+
+
+## The surround of a round-headed window w by h on a wall that faces +Z: the middle of the opening's foot at 0.
+static func window_frame(w: float, h: float) -> ArrayMesh:
+	var b := _new(7304, 0.6)
+	var m := mat(&"stone")
+	var pale := mat(&"pale")
+	var hw := w * 0.5
+	var c := Vector3(0, h - hw, 0)
+	b.ring([m, pale], c, hw, hw + 0.13, 0.0, 0.1, 13)
+	b.ring([m], c, hw + 0.13, hw + 0.37, 0.0, 0.2, 17)
+	zigzag_arch(b, pale, c + Vector3(0, 0, 0.205), hw + 0.16, hw + 0.34, 15, 0.024)
+	b.ring([pale], c, hw + 0.37, hw + 0.45, 0.0, 0.27, 21)
+	for e: float in [-1.0, 1.0]:
+		b.block(m, Vector3(e * (hw + 0.065), c.y * 0.5, 0.05), Vector3(0.13, c.y, 0.1), Basis.IDENTITY, 0.01)
+		b.block(m, Vector3(e * (hw + 0.26), c.y * 0.5, 0.04), Vector3(0.28, c.y, 0.08), Basis.IDENTITY, 0.01)
+		column(b, Vector3(e * (hw + 0.25), 0, 0.17), 0.075, c.y, 1, 2, pale)
+	b.block(m, Vector3(0, -0.08, 0.15), Vector3(w + 1.0, 0.16, 0.34), Basis.IDENTITY, 0.03)
+	return b.to_mesh()
+
+
+## The frame of a square doorway seen from inside: a column each side and a lintel cut with stars. w by h is the opening.
+static func door_surround(w: float, h: float) -> ArrayMesh:
+	var b := _new(7305, 0.6)
+	var m := mat(&"stone")
+	var pale := mat(&"pale")
+	for e: float in [-1.0, 1.0]:
+		b.block(m, Vector3(e * (w * 0.5 + 0.2), h * 0.5, 0.04), Vector3(0.4, h, 0.08), Basis.IDENTITY, 0.01)
+		column(b, Vector3(e * (w * 0.5 + 0.2), 0, 0.2), 0.105, h, 2, 1, pale)
+	for e: float in [-1.0, 1.0]:   # dressed stone down the thickness of the wall (1 m), and over your head
+		for k in 7:
+			b.block(m if k % 2 else pale, Vector3(e * (w * 0.5 - 0.02), h * (k + 0.5) / 7.0, -0.5), Vector3(0.06, h / 7.0 - 0.008, 1.02), Basis.IDENTITY, 0.012)
+	b.block(m, Vector3(0, h - 0.02, -0.5), Vector3(w, 0.06, 1.02), Basis.IDENTITY, 0.012)
+	b.block(m, Vector3(0, h + 0.17, 0.17), Vector3(w + 0.96, 0.34, 0.36), Basis.IDENTITY, 0.02)
+	band(b, Vector3(-w * 0.5 - 0.4, h + 0.17, 0.355), Vector3(w * 0.5 + 0.4, h + 0.17, 0.355), 0.22, 1, pale)
+	b.block(m, Vector3(0, h + 0.39, 0.2), Vector3(w + 1.1, 0.1, 0.46), Basis.IDENTITY, 0.02)
+	return b.to_mesh()
+
+
+## A carved stone table for a shrine: a slab 1.1 m up on four twisted columns round a block.
+static func shrine_stand() -> ArrayMesh:
+	var b := _new(7306, 0.7)
+	var m := mat(&"stone")
+	b.block(m, Vector3(0, 0.08, 0), Vector3(1.4, 0.16, 0.86), Basis.IDENTITY, 0.03)
+	b.block(FIELD, Vector3(0, 0.55, 0), Vector3(0.9, 0.8, 0.4), Basis.IDENTITY, 0.01)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			column(b, Vector3(x * 0.52, 0.16, z * 0.27), 0.07, 0.8, 1, 2, mat(&"pale"))
+	for z: float in [-1.0, 1.0]:
+		cross(b, mat(&"pale"), _at(Vector3(0, 0.55, z * 0.2), Basis(Vector3.UP, 0.0 if z > 0.0 else PI)), 0.5, 0.04)
+	b.block(m, Vector3(0, 1.03, 0), Vector3(1.4, 0.14, 0.86), Basis.IDENTITY, 0.03)
+	band(b, Vector3(-0.66, 1.03, 0.425), Vector3(0.66, 1.03, 0.425), 0.09, 0, mat(&"pale"))
 	return b.to_mesh()

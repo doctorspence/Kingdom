@@ -53,6 +53,7 @@ const CH_STAINED: Material = preload("res://assets/castle/chapel/stained.tres")
 const CM_MAP: Material = preload("res://assets/castle/commandery/map.tres")   # tools/paint_commandery.gd
 const BANNER: Material = preload("res://assets/castle/hall/linen.tres")   # every hung banner in the castle
 const TRIM: Material = preload("res://assets/castle/stone/dressed.tres")
+const MASON := preload("res://game/world/stone_craft.gd")   # carved stone and church pieces, made like the CRAFT oak
 const TRIM_BAND: Material = preload("res://assets/castle/stone/band.tres")
 ## Fire in that hall: a flame's yellow, not the deep orange that turned its white walls brown.
 const GH_FIRE := Color(1.0, 0.74, 0.47)
@@ -125,7 +126,7 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/stone_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -2003,7 +2004,9 @@ func _chapel(h: Array) -> void:
 			[Vector3(x1, fy, -32.1), Vector3(x1, fy, z1), Vector3.LEFT], [Vector3(x0, fy, z1), Vector3(x1, fy, z1), Vector3.FORWARD],
 			[Vector3(x0, fy, z0), Vector3(x0, fy, za - 0.5), Vector3.RIGHT], [Vector3(x1, fy, z0), Vector3(x1, fy, za - 0.5), Vector3.LEFT],
 			[Vector3(x0, fy, z0), Vector3(x1, fy, z0), Vector3.BACK]]:
-		_ch_arcade(a[0], a[1], a[2], 1.12, 2.0)
+		var run: float = (a[0] as Vector3).distance_to(a[1])
+		var out: Vector3 = a[2]
+		_craft("wall_arcade", MASON.wall_arcade, [snappedf(run, 0.01), 2.0, roundi(run / 0.86)], ((a[0] as Vector3) + (a[1] as Vector3)) * 0.5, Basis(Vector3.UP.cross(out), Vector3.UP, out))
 	for sx: float in [x0 + 0.005, x1 - 0.005]:
 		_box(CH_FRIEZE, Transform3D(Basis(), Vector3(sx, fy + 4.46, c.y)), Vector3(0.02, 0.8, d - 1.0), false)
 	for sz: float in [z0 + 0.005, z1 - 0.005]:
@@ -2019,6 +2022,8 @@ func _chapel(h: Array) -> void:
 	for wx: float in CastleWorks.CHAPEL_GABLE:
 		_ch_glass(Vector3(c.x + wx, fy + 5.3, z0), Vector3.BACK, 1.1, 3.5)
 		_ch_glass(Vector3(c.x + wx, fy + 5.3, z1), Vector3.FORWARD, 1.1, 3.5)
+		_craft("window_frame", MASON.window_frame, [1.1, 3.5], Vector3(c.x + wx, fy + 5.3, z0))
+		_craft("window_frame", MASON.window_frame, [1.1, 3.5], Vector3(c.x + wx, fy + 5.3, z1), Basis(Vector3.UP, PI))
 	# The pews: solid where they always were (the seat), carved oak to look at.
 	for k in int(d / 2.4) - 3:
 		if works._in_well(c.x, c.y + d * 0.5 - 3.0 - k * 2.4, 1.8, fy - 0.5):
@@ -2029,17 +2034,40 @@ func _chapel(h: Array) -> void:
 				continue
 			_craft("pew", CRAFT.pew, [snappedf(w * 0.32, 0.01)], at, Basis(Vector3.UP, PI))
 			_collision_box(Transform3D(Basis(), at + Vector3(0, 0.45, 0)), Vector3(w * 0.32, 0.12, 0.5))
-	_ch_altar(Vector3(c.x + 4.0, fy, z0 + 2.5))
+	# The mason's kit: the altar, a knight's tomb across from it with a gilt shrine behind, the reading desk, the doorway.
+	var alt := Vector3(c.x + 4.0, fy, z0 + 2.5)
+	_craft("altar", MASON.altar, [2.7, 0.7, false], alt)
+	_collision_box(Transform3D(Basis(), alt + Vector3(0, 0.6, 0)), Vector3(3.0, 1.2, 1.3))
+	for sx: float in [-0.55, 0.55]:
+		_candle(alt + Vector3(sx, 1.41, -0.1), 0.28)
+	_open_book(alt + Vector3(0.0, 1.17, 0.24), Basis())
+	_craft("tomb", MASON.tomb, [0.7], Vector3(c.x - 4.0, fy, z0 + 3.0))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.45, z0 + 3.0)), Vector3(2.5, 0.9, 1.16))
+	_craft("shrine_stand", MASON.shrine_stand, [], Vector3(c.x - 4.0, fy, z0 + 0.75))
+	_craft("shrine", MASON.shrine, [0.7], Vector3(c.x - 4.0, fy + 1.1, z0 + 0.75))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.9, z0 + 0.75)), Vector3(1.4, 1.8, 0.86))
+	_craft("lectern", MASON.lectern, [], Vector3(c.x + 5.5, fy, za - 2.4), Basis(Vector3.UP, PI))
+	_collision_box(Transform3D(Basis(), Vector3(c.x + 5.5, fy + 0.7, za - 2.4)), Vector3(0.95, 1.4, 0.85))
+	for dr: Array in h[7]:
+		var dz: float = c.y + float(dr[1])   # its one door, in the east wall
+		_craft("door_surround", MASON.door_surround, [float(dr[2]), CastleWorks.DOOR_H], Vector3(x1, fy, dz), Basis(Vector3.UP, -PI * 0.5))
+		_craft("church_porch", MASON.church_door, [float(dr[2]), CastleWorks.DOOR_H, 0.7, false], Vector3(x1 + 1.36, fy, dz), Basis(Vector3.UP, PI * 0.5))
+		for e: float in [-1.0, 1.0]:
+			_collision_box(Transform3D(Basis(), Vector3(x1 - 0.15, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.2))), Vector3(0.34, 4.0, 0.36))
+			_collision_box(Transform3D(Basis(), Vector3(x1 + 1.36, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.38))), Vector3(0.75, 4.0, 0.72))
 	_hanging(Vector3(c.x + 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
 	_hanging(Vector3(c.x - 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
-	for p: Vector2 in [Vector2(c.x + 2.65, z0 + 3.9), Vector2(c.x + 5.7, z0 + 3.9), Vector2(c.x - 3.0, z0 + 1.0), Vector2(c.x - 4.0, z0 + 0.9), Vector2(c.x - 5.0, z0 + 1.0)]:
+	for p: Vector2 in [Vector2(c.x + 2.65, z0 + 3.9), Vector2(c.x + 5.7, z0 + 3.9), Vector2(c.x - 2.7, z0 + 1.0), Vector2(c.x - 5.3, z0 + 1.0)]:
 		_ch_candles(Vector3(p.x, fy, p.y), 1.5)
-	_ch_font(Vector3(c.x, fy, z1 - 1.3))
+	_craft("font", MASON.font, [0.8], Vector3(c.x, fy, z1 - 1.3))
+	_collision_cylinder(Vector3(c.x, fy, z1 - 1.3), 0.6, 1.3)
 	for z: float in [-43.2, -35.9]:
 		_standard(Vector3(x0 + 0.06, fy + 9.7, z), Vector2(1, 0), 1.5, 4.4)
 		_standard(Vector3(x1 - 0.06, fy + 9.7, z), Vector2(-1, 0), 1.5, 4.4)
 	for z: float in [-41.7, -35.2]:
-		_chandelier(Vector3(c.x, fy + 6.3, z), 1.5, 12, fy + hh)
+		_craft("candle_crown", MASON.candle_crown, [1.5, 2.2, 16, hh - 8.56, false], Vector3(c.x, fy + 6.3, z))
+		for k in 16:
+			_candle(Vector3(c.x, fy + 6.51, z) + Vector3.RIGHT.rotated(Vector3.UP, -TAU * k / 16.0) * 1.5, 0.2 + 0.03 * ((k * 5) % 4))
 		_light(Vector3(c.x, fy + 5.4, z), GH_FIRE, 2.3, 15.0)
 	_light(Vector3(c.x + 3.6, fy + 3.2, z0 + 3.6), GH_FIRE, 2.4, 9.0)
 	_light(Vector3(c.x - 4.0, fy + 2.9, z0 + 2.2), GH_FIRE, 1.9, 8.0)
@@ -2072,31 +2100,6 @@ func _ring(mats: Array, c: Vector3, u: Vector3, n: Vector3, r0: float, r1: float
 		_face(st, e0 + e1, c + e0 * r1 + n * back, c + e1 * r1 + n * back, c + e1 * r1 + n * front, c + e0 * r1 + n * front)
 
 
-## A row of small round arches on columns against a wall, from `a` to `b`, facing `n`, `top` high with a moulding over them.
-func _ch_arcade(a: Vector3, b: Vector3, n: Vector3, step_: float, top: float) -> void:
-	var u := (b - a).normalized()
-	var length := a.distance_to(b)
-	var count := maxi(1, roundi(length / step_))
-	var step := length / count
-	var s := top / 2.0
-	var spring := top - 0.18 * s - step * 0.5
-	var basis := Basis(u, Vector3.UP, u.cross(Vector3.UP))
-	var mid := (a + b) * 0.5
-	_box(TRIM, Transform3D(basis, mid + n * 0.09 * s + Vector3.UP * 0.07 * s), Vector3(length, 0.14 * s, 0.22 * s), false)
-	_box(TRIM_BAND, Transform3D(basis, mid + n * 0.08 * s + Vector3.UP * (top - 0.02 * s)), Vector3(length, 0.12 * s, 0.24 * s), false)
-	for k in count + 1:
-		var foot := a + u * step * k + n * 0.11 * s
-		if k == 0:
-			foot += u * 0.08 * s
-		elif k == count:
-			foot -= u * 0.08 * s
-		_lathe(TRIM, foot, [Vector2(0.10, 0.14) * s, Vector2(0.10, 0.19) * s, Vector2(0.065, 0.24) * s, Vector2(0.062 * s, spring - 0.17 * s), Vector2(0.08 * s, spring - 0.15 * s), Vector2(0.066 * s, spring - 0.13 * s)], 10)
-		_box(TRIM, Transform3D(basis, foot + Vector3.UP * (spring - 0.07 * s)), Vector3(0.17, 0.12, 0.17) * s, false)
-		_box(TRIM_BAND, Transform3D(basis, foot + Vector3.UP * (spring - 0.005 * s)), Vector3(0.21, 0.05, 0.2) * s, false)
-	for k in count:
-		_ring([TRIM, TRIM_BAND], a + u * step * (k + 0.5) + Vector3.UP * (spring + 0.02 * s), u, n, step * 0.5 - 0.10 * s, step * 0.5 + 0.03 * s, 0.0, 0.17 * s, 11)
-
-
 ## The great arch between the nave and the altar: `c` is the middle of its opening at the height its curve starts.
 func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 	var r := 5.2
@@ -2104,19 +2107,8 @@ func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 	_ring([CH_FIELD], c, Vector3.RIGHT, Vector3.BACK, r + 0.44, r + 1.0, -0.46, 0.46, 40)
 	_ring([TRIM_BAND], c, Vector3.RIGHT, Vector3.BACK, r + 0.98, r + 1.18, -0.6, 0.6, 40)
 	for s: float in [-1.0, 1.0]:
-		# Two zigzags cut round it, and a bead in every hollow.
-		var teeth := 30
-		for ring: Array in [[r + 0.52, r + 0.78, 0.10], [r + 0.70, r + 0.96, 0.10]]:
-			var last := Vector3.ZERO
-			for k in teeth * 2 + 1:
-				var a := PI * k / (teeth * 2.0)
-				var p := c + Vector3(cos(a), sin(a), 0) * (float(ring[0]) if k % 2 == 0 else float(ring[1])) + Vector3(0, 0, s * 0.49)
-				if k > 0:
-					_k_beam(TRIM, last, p, ring[2])
-				last = p
-		for k in 45:
-			var a := PI * (k + 0.5) / 45.0
-			_box(TRIM, Transform3D(Basis(Vector3.BACK, a), c + Vector3(cos(a), sin(a), 0) * (r + 0.23) + Vector3(0, 0, s * 0.37)), Vector3(0.13, 0.13, 0.08), false)
+		# Two zigzags cut round it, and a row of beads.
+		_craft("arch_carving", MASON.arch_carving, [r], c + Vector3(0, 0, s * 0.46), Basis(Vector3.UP, 0.0 if s > 0.0 else PI))
 		var wash := _st(GH_WASH, c)
 		var rr := r + 0.9
 		for k in 32:
@@ -2134,21 +2126,8 @@ func _ch_great_arch(c: Vector3, half: float, fy: float, top: float) -> void:
 		_collision_box(Transform3D(Basis(), foot + Vector3(sx * (r + half) * 0.5, 2.6, 0)), Vector3(half - r, 5.2, 1.0))
 		for s: float in [-1.0, 1.0]:
 			for q: Array in [[r + 0.30, 0.47, 0.13, 1], [r + 0.72, 0.56, 0.13, 0]]:
-				_ch_shaft(foot + Vector3(sx * float(q[0]), 0.3, s * float(q[1])), q[2], 4.69, q[3])
+				_craft("column", MASON.column_piece, [q[2], 4.69, 3 if q[3] == 1 else 1, 1 if q[3] == 1 else 2], foot + Vector3(sx * float(q[0]), 0.3, s * float(q[1])))
 		_fan(_st(CH_ROUNDEL, c), c + Vector3(sx * 5.62, 5.15, 0.44), Vector3.RIGHT, Vector3.BACK, 0.94)
-
-
-## A slim engaged column with its base and cushion cap, `h` in all; kind 1 has rings cut round it.
-func _ch_shaft(foot: Vector3, r: float, h: float, kind := 0) -> void:
-	var prof := [Vector2(r * 1.6, 0.0), Vector2(r * 1.65, 0.06), Vector2(r * 1.3, 0.12), Vector2(r * 1.4, 0.17), Vector2(r, 0.22)]
-	if kind == 1:
-		var y := 0.6
-		while y < h - 0.7:
-			prof.append_array([Vector2(r, y), Vector2(r * 1.16, y + 0.05), Vector2(r, y + 0.1)])
-			y += 0.42
-	prof.append_array([Vector2(r, h - 0.42), Vector2(r * 1.25, h - 0.38), Vector2(r, h - 0.34)])
-	_lathe(TRIM, foot, prof, 14)
-	_cushion(TRIM, foot + Vector3(0, h - 0.34, 0), r, r * 1.6, 0.34)
 
 
 ## A painted disc, or any round thing laid by UV (0 to 1 across it): `u` to its right, `n` the way it faces.
@@ -2208,7 +2187,7 @@ func _ch_vault(c: Vector3, hx: float, hz: float, rise: float, fy: float) -> void
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var foot := Vector3(c.x + sx * (hx - 0.17), fy, c.z + sz * (hz - 0.17))
-			_ch_shaft(foot, 0.14, c.y - fy - 0.12, 1)
+			_craft("column", MASON.column_piece, [0.14, c.y - fy - 0.12, 2, 2], foot)
 			_box(TRIM_BAND, Transform3D(Basis(), foot + Vector3(0, c.y - fy - 0.04, 0)), Vector3(0.5, 0.16, 0.5), false)
 
 
@@ -2227,38 +2206,6 @@ func _ch_glass(foot: Vector3, n: Vector3, w: float, h: float) -> void:
 			st.set_uv(p)
 			st.set_uv2(Vector2(w, h))
 			st.add_vertex(foot + u * p.x + Vector3.UP * p.y + n * 0.045)
-
-
-## The altar: a block of dressed stone with arches along its front, laid with linen; a gilt cross, candles, a book.
-func _ch_altar(at: Vector3) -> void:
-	_box(TRIM, Transform3D(Basis(), at + Vector3(0, 0.55, 0)), Vector3(2.76, 1.0, 1.16), false)
-	_box(TRIM_BAND, Transform3D(Basis(), at + Vector3(0, 0.07, 0)), Vector3(3.0, 0.14, 1.4), false)
-	_box(TRIM, Transform3D(Basis(), at + Vector3(0, 1.12, 0)), Vector3(3.0, 0.16, 1.4), false)
-	_box(CH_FIELD, Transform3D(Basis(), at + Vector3(0, 0.6, 0.585)), Vector3(2.7, 0.86, 0.01), false)
-	_ch_arcade(at + Vector3(-1.38, 0.12, 0.585), at + Vector3(1.38, 0.12, 0.585), Vector3.BACK, 0.46, 0.92)
-	for s: float in [-1.0, 1.0]:
-		_ch_arcade(at + Vector3(s * 1.385, 0.12, -s * 0.58), at + Vector3(s * 1.385, 0.12, s * 0.58), Vector3(s, 0, 0), 0.46, 0.92)
-	_collision_box(Transform3D(Basis(), at + Vector3(0, 0.6, 0)), Vector3(3.0, 1.2, 1.4))
-	# Its linen: flat on top, hanging over the front with a red band and a fringe.
-	_box(BANNER, Transform3D(Basis(), at + Vector3(0, 1.215, 0)), Vector3(3.05, 0.03, 1.45), false)
-	_box(BANNER, Transform3D(Basis(), at + Vector3(0, 1.08, 0.72)), Vector3(3.05, 0.27, 0.02), false)
-	_box(NW_WOOL, Transform3D(Basis(), at + Vector3(0, 1.0, 0.725)), Vector3(3.05, 0.05, 0.02), false)
-	for k in 7:
-		_pattee(Transform3D(Basis(), at + Vector3((k - 3) * 0.44, 1.115, 0.735)), 0.12, RED)
-	for k in 60:
-		_box(BANNER, Transform3D(Basis(), at + Vector3((k - 29.5) * 0.0508, 0.915, 0.72)), Vector3(0.024, 0.07 + 0.012 * (k % 3), 0.012), false)
-	var top := at + Vector3(0, 1.24, 0)
-	var gilt := _gold()
-	_lathe(gilt, top + Vector3(0, 0, -0.4), [Vector2(0.17, 0.0), Vector2(0.15, 0.03), Vector2(0.05, 0.08), Vector2(0.025, 0.14), Vector2(0.05, 0.19), Vector2(0.02, 0.24), Vector2(0.018, 0.5)], 14)
-	for s: float in [-1.0, 1.0]:
-		_pattee(Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), top + Vector3(0, 0.76, -0.4 + s * 0.015)), 0.56, gilt)
-	_fan(_st(_plain_mat("garnet", Color(0.30, 0.02, 0.03), 0.2), top), top + Vector3(0, 0.76, -0.38), Vector3.RIGHT, Vector3.BACK, 0.045)
-	for x: float in [-1.15, -0.75, 0.75, 1.15]:
-		var foot := top + Vector3(x, 0, -0.3 + 0.12 * absf(x))
-		_lathe(gilt, foot, [Vector2(0.11, 0.0), Vector2(0.09, 0.03), Vector2(0.025, 0.07), Vector2(0.022, 0.13), Vector2(0.045, 0.16), Vector2(0.022, 0.19), Vector2(0.022, 0.30), Vector2(0.075, 0.33), Vector2(0.0, 0.34)], 12)
-		_candle(foot + Vector3(0, 0.33, 0), 0.30 if absf(x) > 1.0 else 0.22)
-	_lathe(gilt, top + Vector3(0.36, 0, 0.12), [Vector2(0.07, 0.0), Vector2(0.06, 0.015), Vector2(0.015, 0.05), Vector2(0.03, 0.08), Vector2(0.015, 0.10), Vector2(0.06, 0.14), Vector2(0.075, 0.20), Vector2(0.068, 0.20), Vector2(0.0, 0.13)], 14)
-	_open_book(top + Vector3(-0.2, 0.02, 0.22), Basis())
 
 
 ## An open book, its leaves bowed, lines of writing down both.
@@ -2322,24 +2269,6 @@ func _ch_candles(foot: Vector3, h: float) -> void:
 		var u := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 6.0) * (0.19 if k < 6 else 0.0)
 		_candle(foot + Vector3(0, h, 0) + u, 0.16 + 0.05 * ((k * 5) % 4))
 	_collision_cylinder(foot, 0.25, h)
-
-
-## The font by the south wall: a stone tub ringed with arches on five short columns, water in its leaden bowl.
-func _ch_font(at: Vector3) -> void:
-	_box(TRIM_BAND, Transform3D(Basis(), at + Vector3(0, 0.08, 0)), Vector3(1.1, 0.16, 1.1), false)
-	_lathe(TRIM, at, [Vector2(0.22, 0.16), Vector2(0.20, 0.24), Vector2(0.20, 0.46), Vector2(0.24, 0.52)], 16)
-	for k in 4:
-		var u := Vector3(1, 0, 1).rotated(Vector3.UP, PI * 0.5 * k) * 0.31
-		_lathe(TRIM, at + u, [Vector2(0.11, 0.16), Vector2(0.11, 0.20), Vector2(0.075, 0.25), Vector2(0.075, 0.42), Vector2(0.11, 0.52)], 12)
-	_lathe(TRIM, at, [Vector2(0.0, 0.50), Vector2(0.44, 0.50), Vector2(0.52, 0.56), Vector2(0.50, 0.62), Vector2(0.50, 1.0), Vector2(0.55, 1.04), Vector2(0.55, 1.12), Vector2(0.44, 1.12), Vector2(0.42, 1.0)], 28)
-	for k in 10:
-		var n := Vector3.BACK.rotated(Vector3.UP, TAU * k / 10.0)
-		var u := n.cross(Vector3.UP)
-		_ring([TRIM_BAND], at + n * 0.47 + Vector3(0, 0.82, 0), u, n, 0.10, 0.145, 0.0, 0.065, 8)
-		var side := n.rotated(Vector3.UP, TAU / 20.0) * 0.505
-		_box(TRIM_BAND, Transform3D(Basis(Vector3.UP, TAU * (k + 0.5) / 10.0), at + side + Vector3(0, 0.73, 0)), Vector3(0.05, 0.2, 0.05), false)
-	_cylinder(_plain_mat("water", Color(0.03, 0.045, 0.05), 0.06), at + Vector3(0, 1.0, 0), 0.43, 0.04, 20, false)
-	_collision_cylinder(at, 0.55, 1.12)
 
 
 ## The Commandery's oak ceiling under its flat roof, open at the hatch: boards on joists, a stout frame round the hole, two
