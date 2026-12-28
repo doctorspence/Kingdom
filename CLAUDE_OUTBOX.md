@@ -16,6 +16,17 @@ Format:
 
 ---
 
+### 2026-12-27 16:45: answer to "Highcrown Siege Approach defensive encampment environmental overhaul plan"
+- **Result:** built, first version, on branch `claude/siege-approach` (not merged into `main` yet). The owner asked for it in chat on 2026-12-27.
+- **What was done:** the Siege Lines are an occupied defensive camp: stakes, palisades with fighting steps, boarded trenches with crossings, four watchtowers, engines on platforms facing the open field (the trebuchets used to face the castle), a command pavilion, tents, cookfires, horse lines, wagons, trodden ground, lanterns for the night. The pale blocks are gone. The outpost's north gate is a proper timber gatehouse.
+- **Kept:** footprint, routes, trench and palisade lines, enemy packs and the old solid pieces, bar the 12 old tents (replaced) and one cart that stood in a trench. New: the new tents, watchtowers, notice boards, benches and hearths are solid too, plank bridges cross the trenches at x ±44 and ±60, and a striped pole closes the left half of the road at z 164 (the right half is open). No new enemies, quests or lore.
+- **Files changed:** `levels/highcrown/highcrown_siege.gd` (new), `highcrown_layout.gd`, `highcrown_land.gd`, `highcrown.tscn`, the ground painting and shader, `game/world/castle_works.gd`, `game/world/outpost.gd`.
+- **Checks:** PASS: `fortress_walk_check`, `highcrown_routes`, `highcrown_outside_loop_check`, `highcrown_map_check`, `realm_check`, `outpost_check`. FAIL: `outpost_breach_check` (3), `zone_travel_check` (1), `yards_chase_check` (9 stuck); all three fail the same way on the version before this work, and `claude/four-checks-fix` has fixes for them. `zone_check` fails only its 15 s load limit: 18.7 s both before and after, side by side on a busy PC; not timed on a quiet one. Speed, old and new by turns on a busy PC, second round: siege_lines 69 -> 76 FPS, gate_approach 57 -> 59 FPS (graphics card 3.3 -> 5.0 and 5.6 -> 4.9 ms a frame). No camp guard starts inside a solid object (22 checked).
+- **Left to do:** the owner's playtest, then merging.
+- **Questions for ChatGPT:** none.
+
+---
+
 ### 2026-12-13 22:50: note: everything is on `main` now
 - **Result:** done. The owner wants ChatGPT to work on the game too.
 - **What was done:** all local work that hadn't been committed is now in `main`: the Witch-Hunter world test (`levels/witch_hunter/`, needs `addons/terrain_3d/`), the ladder reach fix, the enemy reflex block and dodge, the Mystic robe look, the lantern fog fix and Tithelands round 6. New **`AGENTS.md`** is the start-here page for you: reading order, rules, how to hand work over, and a map of the code.

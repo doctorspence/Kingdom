@@ -1,9 +1,11 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix, skip_vertex_transform;
 // Fog that rolls over the ground in sheets (game/world/ground_fog.gd). A flat grid round the camera, drawn once
 // for every sheet, is laid over the land by the ground picture; three layers of three sheets each. Each layer is
 // torn by noise that slides on the wind at its own pace; its outer sheets keep only the thickest parts, so the
 // wisps look rounded, and there is clear air between one layer and the next.
+// skip_vertex_transform: vertex() already hands over VERTEX as the camera sees it. Without it the engine moves it a second
+// time, the fades below go by a wrong place, and the fog jumps every time the grid follows the camera one cell.
 
 uniform sampler2D ground : repeat_disable, filter_linear;  // height of the land (world metres), how much fog may lie there
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;

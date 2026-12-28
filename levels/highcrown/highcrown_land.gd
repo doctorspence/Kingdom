@@ -236,6 +236,8 @@ func rocks(x: float, z: float) -> float:
 		r = 0.0
 	if absf(x) < 8.0 and z > 80.0 and z < 110.0:
 		r = 0.0  # the drawbridge
+	if _in_camp(x, z):
+		r = 0.0  # cleared by the army that lives there
 	for t: Array in L.TUNNELS:
 		for p: Vector3 in t[1]:
 			if Vector2(x - p.x, z - p.z).length() < 9.0 and x > 130.0:
@@ -253,9 +255,14 @@ func _near_opening(x: float, z: float, margin: float) -> bool:
 	return false
 
 
-## Camp litter in the Siege Lines, nothing inside the walls (the walls bring their own props).
-func clutter(x: float, z: float) -> float:
-	return 0.3 if z > 100.8 and absf(x) < 148.5 and absf(x) > 6.0 else 0.0
+## No scattered rubble: the walls and the war camp bring their own props (highcrown_yards.gd, highcrown_siege.gd).
+func clutter(_x: float, _z: float) -> float:
+	return 0.0
+
+
+## The war camp's own ground, from the barbican to the last wagons.
+func _in_camp(x: float, z: float) -> bool:
+	return absf(x) < 124.0 and z > 104.0 and z < 200.0
 
 
 ## The road end of the drawbridge: nothing grows up through its boards.
@@ -280,7 +287,7 @@ func weeds(x: float, z: float) -> float:
 		return 0.0
 	if _out(x, z, -136.8, -104.4, 136.8, 86.4) < 0.1:
 		return 0.12 if _overgrown(x, z) else 0.0   # the yards are trodden bare (highcrown_ground.tres)
-	return 0.15
+	return 0.03 if _in_camp(x, z) else 0.15
 
 
 ## Where the yards are left to grow: the graveyard, the orchard, the walled garden, the strip at the walls' feet.
@@ -317,7 +324,7 @@ func mood(x: float, z: float) -> Vector3:
 
 ## Smoke and spray: [x, z, radius, height, density].
 var mist_spots := [
-	[-54.0, 145.8, 20.0, 5.0, 0.05], [54.0, 145.8, 20.0, 5.0, 0.05], [0.0, 171.0, 23.0, 5.0, 0.045],
+	[-54.0, 145.8, 20.0, 3.0, 0.02], [54.0, 145.8, 20.0, 3.0, 0.02],
 	[L.RIVER_X, 54.0, 13.0, 4.0, 0.07], [L.RIVER_X, -36.0, 13.0, 4.0, 0.07], [L.RIVER_X, 126.0, 13.0, 4.0, 0.06],
 	[0.0, 68.4, 12.6, 3.0, 0.05], [0.0, -135.0, 27.0, 4.0, 0.06],
 ]

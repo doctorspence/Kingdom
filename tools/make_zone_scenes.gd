@@ -76,6 +76,14 @@ func _highcrown() -> void:
 	yards.set(&"terrain", r.terrain)
 	yards.set(&"works", castle)
 	_add(_root, yards)
+	# The war camp in front of the walls.
+	var camp := Node3D.new()
+	camp.name = "SiegeCamp"
+	camp.set_script(load("res://levels/highcrown/highcrown_siege.gd"))
+	camp.set(&"layout", L)
+	camp.set(&"terrain", r.terrain)
+	camp.set(&"works", castle)
+	_add(_root, camp)
 	r.terrain.set(&"material", load("res://levels/highcrown/highcrown_ground.tres"))
 
 	# Shrines (the depths' one is underground, so not snapped to the ground).
