@@ -13,10 +13,14 @@ var speed := 40.0
 var max_range := 40.0
 ## A thrown knife instead of an arrow (Fan of Knives; just for show).
 var knife := false
-## An ability's arrow: 1 burning (Pitch Arrow), 2 poisoned (Venom Arrow).
+## An ability's arrow: 1 burning, 2 poisoned, 3 freezing, 4 about to burst, 5 no arrow at all but a foul bolt.
 var look := 0
 ## How many enemies it still goes through (Heartseeker, rank 10).
 var pierce := 0
+## Bends its way to the nearest enemy ahead (Disease Bolt, rank 10).
+var seeks := false
+## Everyone the arrows of one Multi Fire have struck (shared between them).
+var volley := {}
 
 var _velocity := Vector3.ZERO
 var _travelled := 0.0
@@ -35,20 +39,21 @@ func _ready() -> void:
 	box.material = mat
 	shaft.mesh = box
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft.visible = look != 5
 	add_child(shaft)
 	if look > 0:
 		var tip := OmniLight3D.new()
-		tip.light_color = Color(1.0, 0.55, 0.2) if look == 1 else Color(0.55, 0.85, 0.3)
-		tip.light_energy = 2.0 if look == 1 else 0.8
+		tip.light_color = [Color(1.0, 0.55, 0.2), Color(0.55, 0.85, 0.3), Color(0.6, 0.85, 1.0), Color(1.0, 0.75, 0.35), Color(0.5, 0.7, 0.25)][look - 1]
+		tip.light_energy = 2.0 if look in [1, 4] else 0.8
 		tip.omni_range = 4.0
 		var ball := SphereMesh.new()
-		ball.radius = 0.07
-		ball.height = 0.2
+		ball.radius = 0.16 if look == 5 else 0.07
+		ball.height = 0.4 if look == 5 else 0.2
 		var glow := StandardMaterial3D.new()
 		glow.albedo_color = tip.light_color
 		glow.emission_enabled = true
 		glow.emission = tip.light_color
-		glow.emission_energy_multiplier = 3.0 if look == 1 else 0.8
+		glow.emission_energy_multiplier = 3.0 if look in [1, 4] else 0.8
 		ball.material = glow
 		var head := MeshInstance3D.new()
 		head.mesh = ball
@@ -67,6 +72,8 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_velocity.y -= GRAVITY * delta
+	if seeks:
+		_bend(delta)
 	var step := _velocity * delta
 	var from := global_position
 	var to := from + step
@@ -81,7 +88,9 @@ func _physics_process(delta: float) -> void:
 		var target := hit.collider as Node3D
 		if target and target.has_method("receive_hit"):
 			if is_instance_valid(shooter) and attack:
-				shooter.arrow_hit(target, attack, charge, hit.position, _velocity)
+				var share := 0.35 if volley.has(target) else 1.0
+				volley[target] = true
+				shooter.arrow_hit(target, attack, charge, hit.position, _velocity, share)
 			if pierce > 0:
 				pierce -= 1
 				_passed.append(hit.rid)
@@ -97,6 +106,19 @@ func _physics_process(delta: float) -> void:
 	_travelled += step.length()
 	if _travelled > max_range * 1.5:
 		queue_free()
+
+
+func _bend(delta: float) -> void:
+	var best: Node3D
+	var nearest := 14.0
+	for e: Node3D in get_tree().get_nodes_in_group(&"enemies"):
+		var to := e.global_position + Vector3.UP - global_position
+		if e.call(&"can_be_locked") and to.length() < nearest and to.angle_to(_velocity) < deg_to_rad(75.0):
+			nearest = to.length()
+			best = e
+	if best:
+		var way := best.global_position + Vector3.UP - global_position
+		_velocity = _velocity.normalized().slerp(way.normalized(), 1.0 if nearest < 3.0 else minf(1.0, delta * 18.0)) * _velocity.length()
 
 
 func _face() -> void:

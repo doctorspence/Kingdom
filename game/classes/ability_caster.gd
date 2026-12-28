@@ -120,6 +120,7 @@ func _physics_process(delta: float) -> void:
 		ClassData.ResourceKind.TALLY:
 			if resource > 0.0 and _since_tally > TALLY_FADE_DELAY + stats().mod_add("tally_fade_add"):
 				_set_resource(0.0)
+	_path_tick(delta)
 
 
 func _set_resource(v: float) -> void:
@@ -171,6 +172,9 @@ func on_kill() -> void:
 		cooldowns[&"ability_vanish"] -= sooner
 	if stats().skill_rank(&"skill_throat_cut") >= 10:
 		cooldowns.erase(&"ability_throat_cut")
+	var slam := _path_ability(AbilityData.Kind.SLAM)
+	if slam and _rank(slam) >= 10:
+		cooldowns.erase(slam.id)
 
 
 func on_hit_taken() -> void:
@@ -296,8 +300,14 @@ func modify_strike_hit(a: AbilityData, hit: HitInfo, target: Node3D) -> void:
 			hit.damage *= stats().mod_mult("shield_slam_damage_mult")
 			if _rank(a) >= 5:
 				hit.stun = 1.0
-		AbilityData.Kind.PITCH_ARROW:
-			hit.damage *= stats().mod_mult("pitch_arrow_damage_mult")
+		AbilityData.Kind.PITCH_ARROW, AbilityData.Kind.MULTI_FIRE, AbilityData.Kind.EXPLODE_ARROW, AbilityData.Kind.DISEASE_BOLT:
+			hit.damage *= _damage_mod(a)
+		AbilityData.Kind.COLD_ARROW:
+			hit.damage *= _damage_mod(a)
+			_chill(a, hit, target)
+		AbilityData.Kind.SLAM, AbilityData.Kind.HARM_TOUCH:
+			hit.damage *= _damage_mod(a)
+			hit.through_guard = _rank(a) >= 5
 		AbilityData.Kind.VENOM_ARROW:
 			hit.status_amount += stats().mod_add("venom_arrow_poison_add")
 		AbilityData.Kind.HEARTSEEKER:
@@ -314,21 +324,21 @@ func modify_strike_hit(a: AbilityData, hit: HitInfo, target: Node3D) -> void:
 			hit.damage *= stats().mod_mult("cleave_damage_mult")
 			if player.second_sweep():
 				hit.damage *= 0.5
+			if _rank(a) >= 10 and _is_small(target):
+				hit.knockdown_chance = 1.0
 			if stats().mod_add("cleave_bleed") > 0.0:
 				hit.status = Effects.Status.BLEED
 				hit.status_amount = stats().mod_add("cleave_bleed")
 
 
-## The swing this ability makes at its present rank (Cleave grows wider, then sweeps twice).
+## The swing this ability makes at its present rank (Cyclone spins twice from rank 5).
 func strike_version(a: AbilityData) -> AbilityData:
 	if a.kind != AbilityData.Kind.CLEAVE or _rank(a) < 5:
 		return a
 	var b := a.duplicate() as AbilityData
 	b.attack = a.attack.duplicate() as AttackData
-	b.attack.arc_degrees = 360.0
-	if _rank(a) >= 10:
-		b.attack.extra_hits = PackedVector2Array([Vector2(0.9, 1.08)])
-		b.attack.cancel_time = 1.12
+	b.attack.extra_hits = PackedVector2Array([Vector2(0.9, 1.08)])
+	b.attack.cancel_time = 1.12
 	return b
 
 
@@ -339,9 +349,45 @@ func strike_limit(a: AbilityData) -> int:
 	return 999
 
 
-## How many enemies its arrow goes through.
+## How many enemies its arrow goes through (Heartseeker; Penetrating Arrows by luck).
 func pierces(a: AbilityData) -> int:
-	return 1 if a and a.kind == AbilityData.Kind.HEARTSEEKER and _rank(a) >= 10 else 0
+	if a and a.kind == AbilityData.Kind.HEARTSEEKER and _rank(a) >= 10:
+		return 1
+	return 1 if randf() < stats().mod_add("arrow_pierce_add") else 0
+
+
+## How an ability's arrow looks (arrow.gd).
+func arrow_look(a: AbilityData) -> int:
+	return ARROW_LOOKS.get(a.kind, 0) if a else 0
+
+
+## Multi Fire: how many arrows leave the string.
+func arrow_count(a: AbilityData) -> int:
+	if a == null or a.kind != AbilityData.Kind.MULTI_FIRE:
+		return 1
+	return 7 if _rank(a) >= 10 else (5 if _rank(a) >= 5 else 3)
+
+
+## Disease Bolt finds its own way from rank 10.
+func arrow_seeks(a: AbilityData) -> bool:
+	return a != null and a.kind == AbilityData.Kind.DISEASE_BOLT and _rank(a) >= 10
+
+
+## An ability's own damage growth ("ability_slam" -> "slam_damage_mult").
+func _damage_mod(a: AbilityData) -> float:
+	return stats().mod_mult(String(a.id).trim_prefix("ability_") + "_damage_mult")
+
+
+## Cold Arrow's bite: slower, and from rank 10 a smaller enemy can't move at all.
+func _chill(a: AbilityData, hit: HitInfo, target: Node3D) -> void:
+	hit.status = a.status
+	hit.status_amount = a.status_amount
+	hit.slow = a.value
+	hit.slow_time = a.duration
+	if _rank(a) >= 10 and _is_small(target):
+		hit.slow = 0.95
+		hit.slow_time = 2.0
+		hit.stun = 2.0
 
 
 ## A strike ability landed for `dealt` damage: what else it does. Some build Tally per enemy.
@@ -354,8 +400,11 @@ func on_strike_hit(a: AbilityData, target: Node3D, dealt: float, poise: float) -
 					hit.origin = target.global_position
 					hit.knockdown_chance = 1.0 if _is_small(e) else 0.0
 					_send(e, hit)
-		AbilityData.Kind.PITCH_ARROW, AbilityData.Kind.VENOM_ARROW:
+		AbilityData.Kind.PITCH_ARROW, AbilityData.Kind.VENOM_ARROW, AbilityData.Kind.COLD_ARROW, AbilityData.Kind.EXPLODE_ARROW, AbilityData.Kind.DISEASE_BOLT:
 			_arrow_bursts(a, target.global_position, dealt, target)
+		AbilityData.Kind.HARM_TOUCH:
+			if _rank(a) >= 10:
+				player.heal_from(dealt / 3.0, player.player_name)
 	if a.kind == AbilityData.Kind.HAMSTRING or a.kind == AbilityData.Kind.CLEAVE:
 		_since_tally = 0.0
 		_set_resource(resource + 1.0)
@@ -363,29 +412,41 @@ func on_strike_hit(a: AbilityData, target: Node3D, dealt: float, poise: float) -
 
 ## An ability's arrow struck the ground or a wall.
 func arrow_landed(a: AbilityData, at: Vector3) -> void:
-	if a and (a.kind == AbilityData.Kind.PITCH_ARROW or a.kind == AbilityData.Kind.VENOM_ARROW):
-		_arrow_bursts(a, at, player.weapon_damage() * a.attack.damage_mult * stats().mod_mult("pitch_arrow_damage_mult"), null)
+	if arrow_look(a) > 0:
+		_arrow_bursts(a, at, player.weapon_damage() * a.attack.damage_mult * _damage_mod(a), null)
 
 
-## Pitch and Venom Arrow, where they come down: burning, a burst, a patch of fire or poison.
+## The special arrows, where they come down: burning, a burst, a chill, a patch of fire or poison.
 func _arrow_bursts(a: AbilityData, at: Vector3, dealt: float, struck: Node3D) -> void:
 	var rank := _rank(a)
 	var floor_at := _ground_at(at, at)
-	if a.kind == AbilityData.Kind.VENOM_ARROW:
-		if rank >= 5:
-			_area(&"poison_cloud", floor_at, 5.0 if rank >= 10 else 2.5, 6.0, 0.0, 12.0)
-		return
-	var burning: Array[Node3D] = []
+	match a.kind:
+		AbilityData.Kind.VENOM_ARROW, AbilityData.Kind.DISEASE_BOLT:
+			if rank >= 5:
+				_area(&"poison_cloud", floor_at, 5.0 if rank >= 10 and a.kind == AbilityData.Kind.VENOM_ARROW else 2.5, 6.0, 0.0, 12.0)
+			return
+		AbilityData.Kind.COLD_ARROW:
+			if rank >= 5:
+				_visual(&"frost_burst", at + Vector3.UP * 0.5, 2.5, 0.5)
+				for e in _enemies_near(at, 2.5):
+					if e != struck:
+						var cold := player.make_hit(0.0, 0.0)
+						_chill(a, cold, e)
+						_send(e, cold)
+			return
+		AbilityData.Kind.EXPLODE_ARROW:
+			var wide := 4.5 if rank >= 10 else a.radius
+			_visual(&"ember_burst", at + Vector3.UP * 0.5, wide, 0.5, &"break_balance")
+			for e in _enemies_near(at, wide):
+				var blast := player.make_hit(0.0 if e == struck else dealt, 0.0 if e == struck else 25.0)
+				blast.origin = at
+				blast.knockdown_chance = 1.0 if rank >= 5 and _is_small(e) else 0.0
+				if e != struck or blast.knockdown_chance > 0.0:
+					_send(e, blast)
+			return
 	if struck:
-		burning.append(struck)
-	if rank >= 10:
-		_visual(&"ember_burst", at + Vector3.UP * 0.5, 3.0, 0.5)
-		for e in _enemies_near(at, 3.0):
-			if e != struck:
-				_strike(e, dealt, 10.0, Effects.Status.NONE, 0.0, 1.0)
-				burning.append(e)
-	for e in burning:
-		e.call(&"apply_effect", &"burning", a.duration, {"burn": dealt * a.value / a.duration, "label": "Burning"})
+		var lasts := a.duration * (2.0 if rank >= 10 else 1.0)
+		struck.call(&"apply_effect", &"burning", lasts, {"burn": dealt * a.value / a.duration, "label": "Burning"})
 	if rank >= 5:
 		_area(&"fire_patch", floor_at, 2.0, 5.0, player.weapon_damage() * 0.15)
 
@@ -529,6 +590,43 @@ func cast_effect(a: AbilityData) -> void:
 				_set_resource(resource + 1.0)
 			p.camera_rig.add_shake(0.6)
 			_visual(&"bellow", p.global_position + Vector3.DOWN * 0.6, wide, 0.5, &"break_balance")
+		AbilityData.Kind.ANCESTRAL_CALL:
+			var called: Array[Player] = _allies_near(p.global_position, a.radius) if _rank(a) >= 5 else ([p] as Array[Player])
+			for ally in called:
+				_buff(ally, &"ancestral_call", a.duration + stats().mod_add("ancestral_call_duration_add"), {"damage_dealt": 1.0 + a.power,
+						"attack_speed": 1.0 + a.value, "no_stagger": _rank(a) >= 10, "label": "Ancestral Call"})
+			_visual(&"bellow", p.global_position, a.radius if _rank(a) >= 5 else 2.5, 0.6, &"roar")
+		AbilityData.Kind.HAMMER_OF_WRATH:
+			_hammer_falls(a)
+		AbilityData.Kind.HEALING:
+			var share := a.power + stats().mod_add("healing_add")
+			heal_player(p, p.max_health() * share)
+			if _rank(a) >= 5:
+				for ally in _allies_near(p.global_position, 12.0 if _rank(a) >= 10 else 6.0):
+					if ally != p:
+						heal_player(ally, ally.max_health() * share)
+			_visual(&"ember_burst", p.global_position + Vector3.UP * 0.2, 1.2, 0.5, &"mend")
+		AbilityData.Kind.BLINDING_LIGHT:
+			var bright := 12.0 if _rank(a) >= 10 else a.radius
+			for e in _enemies_near(p.global_position, bright):
+				var flash := p.make_hit(0.0, 10.0)
+				flash.stun = a.power + stats().mod_add("blinding_light_time_add")
+				_send(e, flash)
+				if _rank(a) >= 5:
+					e.call(&"apply_effect", &"blinded", a.duration, {"damage_dealt": 1.0 - a.value, "label": "Blinded"})
+			_visual(&"flare", p.global_position + Vector3.UP * 1.6, bright, 0.45)
+		AbilityData.Kind.ENTANGLE:
+			_entangle(a)
+		AbilityData.Kind.ENGULFING_DARKNESS:
+			_engulf(a)
+		AbilityData.Kind.DISEASE_TRAIL:
+			_since_trail = 99.0
+			_buff(p, &"disease_trail", a.duration + stats().mod_add("disease_trail_duration_add"),
+					{"move": 1.15 if _rank(a) >= 10 else 1.0, "label": "Disease Trail"})
+		AbilityData.Kind.DISEASE_SHIELD:
+			_since_fumes = 99.0
+			_buff(p, &"disease_shield", a.duration + stats().mod_add("disease_shield_duration_add"),
+					{"damage_taken": 0.85 if _rank(a) >= 10 else 1.0, "label": "Disease Shield"})
 		AbilityData.Kind.GHOST_LUNGE:
 			_ghost_blow(a)
 		AbilityData.Kind.HUNTERS_SNARE:
@@ -756,6 +854,116 @@ func shield_returned() -> void:
 
 
 # --- The Martial paths ---------------------------------------------------------------
+
+const ARROW_LOOKS := {AbilityData.Kind.PITCH_ARROW: 1, AbilityData.Kind.VENOM_ARROW: 2, AbilityData.Kind.COLD_ARROW: 3,
+		AbilityData.Kind.EXPLODE_ARROW: 4, AbilityData.Kind.DISEASE_BOLT: 5}
+
+var _since_bless := 0.0
+var _since_trail := 0.0
+var _since_fumes := 0.0
+
+
+## What the path's skills do all the time: Bind Wound, Blessed, Disease Trail, Disease Shield.
+func _path_tick(delta: float) -> void:
+	var p := player
+	if stats().subclass == null or p.is_dead():
+		return
+	var mending := stats().mod_add("health_regen_add")  # a share of your health every 10 s
+	if mending > 0.0 and p.health < p.max_health() and p.state != Player.State.DOWNED:
+		p.health = minf(p.max_health(), p.health + p.max_health() * mending * delta / 10.0)
+		p.health_changed.emit(p.health, p.max_health())
+	_since_bless += delta
+	if _since_bless >= 1.0:
+		_since_bless = 0.0
+		var blessing := stats().mod_add("blessed_add")
+		if blessing > 0.0:
+			for ally in _allies_near(p.global_position, 8.0):
+				_buff(ally, &"blessed", 1.6, {"damage_dealt": 1.0 + blessing, "damage_taken": 1.0 - blessing})
+	_since_trail += delta
+	if _since_trail >= 0.8 and p.effects.has_mod(&"disease_trail"):
+		var trail := _path_ability(AbilityData.Kind.DISEASE_TRAIL)
+		_since_trail = 0.0
+		if trail:
+			_area(&"poison_cloud", _ground_at(p.global_position, p.global_position), trail.radius * (1.5 if _rank(trail) >= 5 else 1.0), 5.0, 0.0, trail.value)
+	_since_fumes += delta
+	if _since_fumes >= 1.0 and p.effects.has_mod(&"disease_shield"):
+		var fumes := _path_ability(AbilityData.Kind.DISEASE_SHIELD)
+		_since_fumes = 0.0
+		if fumes:
+			var wide := 4.5 if _rank(fumes) >= 5 else fumes.radius
+			_visual(&"fumes", p.global_position, wide, 0.9)
+			for e in _enemies_near(p.global_position, wide):
+				_strike(e, p.weapon_damage() * fumes.power, 0.0, Effects.Status.POISON, fumes.value * 2.0, 1.0)
+
+
+func _path_ability(what: AbilityData.Kind) -> AbilityData:
+	for a in stats().abilities():
+		if a.kind == what:
+			return a
+	return null
+
+
+## Riposte: a blow that landed on you may land on whoever struck it too.
+func on_struck(hit: HitInfo) -> void:
+	var foe := hit.attacker as Enemy
+	if foe == null or foe.global_position.distance_to(player.global_position) > 5.0:
+		return
+	if randf() < stats().mod_add("riposte_chance_add"):
+		CombatFx.word(player.global_position + Vector3.UP * 2.2, "Riposte!")
+		_strike(foe, hit.damage, 8.0, Effects.Status.NONE, 0.0, 1.0)
+
+
+## The enemy an ability falls on, with a word if there is none.
+func _victim(a: AbilityData) -> Node3D:
+	var foe := player.forward_target(a.ability_range)
+	if foe == null:
+		CombatFx.word(player.global_position + Vector3.UP * 2.2, "No target")
+	return foe
+
+
+func _hammer_falls(a: AbilityData) -> void:
+	var foe := _victim(a)
+	if foe == null:
+		return
+	var at := foe.global_position
+	var wide := 3.0 if _rank(a) >= 10 else 0.0
+	_visual(&"hammer", at, 1.0, 0.7, &"break_balance")
+	for e: Node3D in ([foe] if wide == 0.0 else _enemies_near(at, wide)):
+		var hit := player.make_hit(player.weapon_damage() * a.power * _damage_mod(a), a.value)
+		hit.stun = 1.2 if _rank(a) >= 5 else 0.0
+		hit.hit_stop = 0.1
+		_send(e, hit)
+	player.camera_rig.add_shake(0.35)
+
+
+## Roots hold an enemy where it stands, and from rank 5 the ones beside it.
+func _entangle(a: AbilityData) -> void:
+	var foe := _victim(a)
+	if foe == null:
+		return
+	var wide := 5.0 if _rank(a) >= 10 else (3.0 if _rank(a) >= 5 else 0.0)
+	var time := a.duration + stats().mod_add("entangle_time_add")
+	for e: Node3D in ([foe] if wide == 0.0 else _enemies_near(foe.global_position, wide)):
+		var hit := player.make_hit(0.0, 0.0)
+		hit.slow = a.value * (0.4 if e is Enemy and (e as Enemy).data.boss else 1.0)
+		hit.slow_time = time
+		CombatFx.word(e.global_position + Vector3.UP * 2.6, "Entangled!")
+		_send(e, hit)
+		_area(&"roots", _ground_at(e.global_position, e.global_position), 0.8, time, 0.0)
+
+
+func _engulf(a: AbilityData) -> void:
+	var foe := _victim(a)
+	if foe == null:
+		return
+	var wide := 4.0 if _rank(a) >= 10 else a.radius
+	var dealt := player.weapon_damage() * a.power * _damage_mod(a)
+	_visual(&"smoke", foe.global_position, wide, 1.2, &"hex")
+	for e in _enemies_near(foe.global_position, wide):
+		var hit := player.make_hit(dealt, 12.0)
+		hit.stun = 1.5 if _rank(a) >= 5 else 0.0
+		_send(e, hit)
+		e.call(&"apply_effect", &"engulfed", a.duration, {"burn": dealt / a.duration, "damage_dealt": 1.0 - a.value, "label": "Engulfed"})
 
 ## The traps you have lying out: number -> trap (one, two from rank 5).
 var _snares := {}

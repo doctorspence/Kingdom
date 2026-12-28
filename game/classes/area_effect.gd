@@ -39,6 +39,9 @@ func _ready() -> void:
 			_flames()
 		&"poison_cloud":
 			color = Color(0.42, 0.6, 0.2)
+		&"roots":
+			color = Color(0.24, 0.2, 0.12)
+			_roots()
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
@@ -66,6 +69,34 @@ func _ready() -> void:
 		_light.omni_range = radius + 2.0
 		_light.position.y = 1.0
 		add_child(_light)
+
+
+## Thorny roots curling up round whoever stands here (Entangle).
+func _roots() -> void:
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.2, 0.15, 0.09)
+	bark.roughness = 0.95
+	for i in 7:
+		var base := Node3D.new()
+		base.rotation.y = TAU * i / 7.0 + 0.3 * (i % 3)
+		add_child(base)
+		var at := Vector3(0, 0, radius * 0.75)
+		for j in 6:  # each one leans in a little further
+			var piece := MeshInstance3D.new()
+			var stem := CylinderMesh.new()
+			stem.top_radius = 0.045 - 0.006 * (j + 1)
+			stem.bottom_radius = 0.045 - 0.006 * j
+			stem.height = 0.24
+			stem.radial_segments = 7
+			piece.mesh = stem
+			piece.material_override = bark
+			var lean := deg_to_rad(-8.0 - 13.0 * j)
+			piece.rotation.x = lean
+			piece.position = at + Vector3(0, cos(lean), sin(lean)) * 0.11
+			at += Vector3(0, cos(lean), sin(lean)) * 0.2
+			base.add_child(piece)
+		base.scale = Vector3(1, 0.05, 1)
+		base.create_tween().tween_property(base, "scale", Vector3(1, 0.85 + 0.12 * (i % 3), 1), 0.25).set_ease(Tween.EASE_OUT)
 
 
 ## A few tongues of fire scattered over the patch.

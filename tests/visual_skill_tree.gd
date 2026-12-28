@@ -32,7 +32,7 @@ func _run() -> void:
 		hud._show_book_page("skills")
 		await _frames(12)
 		var look: String = {&"subclass_knight": "skill_answer_in_kind", &"subclass_warrior": "skill_ground_breaker",
-				&"subclass_ranger": "skill_heartseeker", &"subclass_rogue": "skill_assassin_cruel_cuts"}[id]
+				&"subclass_ranger": "skill_multi_fire", &"subclass_rogue": "skill_harm_touch"}[id]
 		(hud._talents._canvas.get_node(look) as Button).mouse_entered.emit()
 		await _shot("tree_%s" % s.subclass.display_name.to_lower())
 		if id == &"subclass_ranger":

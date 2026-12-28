@@ -42,13 +42,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
   colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"; plain 12th-century things only, and always inside the ring): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
   of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
-  The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
-  abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
-  are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`; its texts are its own copy); the game's
+  **The trees now follow *Champions of Norrath* and *Return to Arms*, with their skill names (owner, 28 Dec: "build all the skill trees just like champions of norrath skills", "you can use the actual name of the skills");
+  pictures, descriptions and numbers are ours. Knight = their Cleric, Warrior = Barbarian, Ranger = Ranger, Assassin = Shadowknight plus stealth. Edit them only in `tools/skill_trees/build_trees.py`.**
+  13-15 skills, 10 ranks (each needs one level more), 2/3/4 points a level, abilities gain something at ranks 5 and 10. A path has up to 7 abilities, so there are 10 keys: 1-9 and 0 (gamepad: LT + D-pad for 7 to 10). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`); the game's
   numbers are in `data/subclasses/`. Checks: `paths_check` (5 parts), `net_paths_check`, `subclass_check`; pictures: `visual_skill_tree`. Not playtested by hand.
 - **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
   Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. *(The trees themselves were replaced on 28 Dec, see above.)* The first point teaches an ability, more make it
-  stronger. Ten new abilities (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
+  stronger. Ten new abilities, most of them replaced since (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
   Vanish, Fan of Knives). Rules, tables and what is left: `CLASS_PLAN.md`, "The Martial paths". Everything players read and every number is in
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.

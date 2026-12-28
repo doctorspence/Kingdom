@@ -37,7 +37,7 @@ func _run() -> void:
 	for s in Subclasses.ALL:
 		if s.available:
 			var lv := s.abilities.map(func(a: AbilityData) -> int: return a.unlock_level)
-			if lv[0] != 10 or lv[-1] != 20 or lv.size() < 3:
+			if lv.min() != 10 or lv.max() != 20 or lv.size() < 3:
 				built_ok = false
 		elif not s.abilities.is_empty():
 			built_ok = false
@@ -58,8 +58,8 @@ func _run() -> void:
 	_check("a Martial has 3 abilities before choosing", stats.abilities().size() == 3)
 	var heavy_before := stats.mod_mult("heavy_damage_mult")
 	_check("choosing Warrior works", stats.choose_subclass(Subclasses.by_id(&"subclass_warrior")) == "")
-	_check("the hotbar now has the class's 3 then the subclass's 4 (%d)" % stats.abilities().size(),
-			stats.abilities().size() == 7 and stats.abilities()[0].id == &"ability_lunge" and stats.abilities()[3].id == &"ability_cleave")
+	_check("the hotbar now has the class's 3 then the subclass's 6 (%d)" % stats.abilities().size(),
+			stats.abilities().size() == 9 and stats.abilities()[0].id == &"ability_lunge" and stats.abilities()[3].id == &"ability_slam")
 	_check("the subclass passive applies (heavy x%.2f -> x%.2f)" % [heavy_before, stats.mod_mult("heavy_damage_mult")],
 			stats.mod_mult("heavy_damage_mult") > heavy_before * 1.09)
 	_check("the choice can't be taken twice", stats.choose_subclass(Subclasses.by_id(&"subclass_warrior")) == "You already follow a path")
@@ -117,24 +117,15 @@ func _run() -> void:
 	_learn_abilities()
 	player.caster.refill()
 	var ehp := enemy.health
-	player.caster.try_use(3)  # Cleave
+	player.caster.try_use(3)  # Slam
 	await _seconds(1.3)
-	_check("Warrior: Cleave hits (%d -> %d) and carves a notch (%d)" % [ehp, enemy.health, player.caster.resource], enemy.health < ehp and player.caster.resource >= 1.0)
+	_check("Warrior: Slam hits (%d -> %d) and carves a notch (%d)" % [ehp, enemy.health, player.caster.resource], enemy.health < ehp and player.caster.resource >= 1.0)
 	await _setup("class_headsman", 20)
 	player.choose_subclass(&"subclass_warrior")
 	_learn_abilities()
-	player.caster.try_use(4)  # War Cry
+	player.caster.try_use(7)  # Ancestral Call
 	await _seconds(0.6)
-	_check("Warrior: War Cry shakes the enemy", enemy.effects.has_mod(&"war_cry"))
-	await _setup("class_headsman", 20)
-	player.choose_subclass(&"subclass_warrior")
-	_learn_abilities()
-	player.caster.try_use(6)  # Red Mist
-	await _seconds(0.7)
-	player.health = 50.0
-	await _tap("light_attack")
-	await _seconds(0.8)
-	_check("Warrior: Red Mist heals on hit (hp 50 -> %.1f)" % player.health, player.health > 50.0)
+	_check("Warrior: Ancestral Call makes you stronger", player.effects.has_mod(&"ancestral_call") and player.effects.product("damage_dealt") > 1.15)
 
 	await _setup("class_bulwark", 20)
 	player.choose_subclass(&"subclass_guardian")

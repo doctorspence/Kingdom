@@ -56,11 +56,11 @@ const FILTERS := [
 ]
 const HOLD_TO_MOVE := 0.4
 ## Ability tiles under the stats (right panel): up to 8 (class 3 + path 5), 4 per row.
-const ABILITY_TILE := 58.0
-const ABILITY_GAP := 12.0
+const ABILITY_TILE := 44.0
+const ABILITY_GAP := 7.0
 const ABILITY_TOP := 798.0
 const ABILITY_SLOTS := Hotbar.MAX_SLOTS
-const ABILITY_COLUMNS := 4
+const ABILITY_COLUMNS := 5
 
 var player: Player
 var page := "inventory"
@@ -1386,20 +1386,20 @@ func _draw_ability_tile(i: int, c: Control) -> void:
 	c.draw_rect(inner, col)
 	c.draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.4)), Color(1, 1, 1, 0.06))
 	c.draw_rect(inner, Color(0, 0, 0, 0.5), false, 1.0)
-	var icon_r := Rect2(r.grow(-8).position + Vector2(0, 2), r.grow(-8).size)
+	var icon_r := Rect2(r.grow(-5).position + Vector2(1, 2), r.grow(-5).size)
 	if unlocked:
 		if not AbilityIcons.draw(c, a, icon_r):
 			UiStyle.text(c, Vector2(0, r.get_center().y + 13), _initials(a.display_name), 24, UiStyle.IVORY,
 					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UiStyle.serif_bold())
 	else:
 		AbilityIcons.draw(c, a, icon_r, Color(0.6, 0.6, 0.6, 0.25))
-		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn", 17, UiStyle.MUTED,
+		UiStyle.text(c, Vector2(0, r.get_center().y + 12), "Lv %d" % a.unlock_level if player.stats.level < a.unlock_level else "Learn", 14, UiStyle.MUTED,
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# the key, in a small dark corner tab
 	var key := Prefs.binding_text(StringName("ability_%d" % (i + 1)))
-	var kw := maxf(UiStyle.text_width(key, 15) + 8.0, 18.0)
-	c.draw_rect(Rect2(inner.position, Vector2(kw, 19)), Color(0, 0, 0, 0.6))
-	UiStyle.text(c, inner.position + Vector2(0, 15), key, 15, UiStyle.GOLD_BRIGHT if unlocked else UiStyle.MUTED,
+	var kw := maxf(UiStyle.text_width(key, 11) + 5.0, 11.0)
+	c.draw_rect(Rect2(inner.position, Vector2(kw, 13)), Color(0, 0, 0, 0.6))
+	UiStyle.text(c, inner.position + Vector2(0, 10), key, 11, UiStyle.GOLD_BRIGHT if unlocked else UiStyle.MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER, kw)
 	if pinned:
 		UiStyle.diamond(c, Vector2(r.get_center().x, r.end.y + 1), 5, UiStyle.GOLD_BRIGHT)

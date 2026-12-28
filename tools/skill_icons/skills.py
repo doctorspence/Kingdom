@@ -1020,6 +1020,215 @@ def ability_whirlwind():
         P = [(cx + C(a) * r, S(a) * r * .8, z + S(a) * r * .26 + .02 * a / TAU) for a in [2.4 + 5.9 * j / 40 for j in range(41)]]
         loft(P, [.006, w, w, w, .006], [.006, w * .8, w * .8, w * .8, .006], B, 14, sharp=True)
 
+# --- the trees after Champions of Norrath ----------------------------------------------------
+def mace(length=1.0, k=1.):
+    """A flanged iron mace."""
+    top, bot = length / 2, -length / 2
+    rod([(0, 0, bot), (0, 0, top - .05)], .036, T, [1.2, 1, 1])
+    lathe([(.05, bot), (.055, bot + .03), (.04, bot + .06)], B, 16)
+    lathe([(.04, top - .36), (.07, top - .33), (.075, top - .06), (.05, top - .01), (.001, top + .05)], B, 24)
+    for i in range(7):
+        a = TAU * i / 7 + .22
+        with part(0, top - .19, 0, 1, 0, math.degrees(a)):
+            plate([(.04, .15), (.13 * k, .09), (.185 * k, .0), (.13 * k, -.09), (.04, -.15)], B, .022, 0, sharp=True, rings=5)
+
+
+@icon
+def mace_():
+    with part(0, 0, 42, 1.05):
+        mace(1.02)
+
+
+@icon
+def bandage():
+    """A forearm bound with a strip of linen."""
+    with part(0, 0, 40, 1.05):
+        o = [loft([(0, 0, -.52), (0, 0, -.25), (0, 0, .05), (0, 0, .30), (0, 0, .50)], [.17, .19, .165, .125, .14], [.15, .16, .14, .10, .11], T, 32)]
+        for i in range(6):
+            z = -.27 + i * .098
+            r = .205 - max(0, i - 1) * .012
+            loft([(-r, .03, z - .055), (-r * .6, -r * .80, z - .03), (r * .6, -r * .80, z + .03), (r, .03, z + .055)], [.058, .062, .062, .058], .024, B, 14, lambda a, t: 1 + .05 * S(t * 40), sharp=True)
+        for s in (-1, 1):
+            loft([(.02, -.20, .20), (.02 + s * .10, -.25, .27 + s * .02), (.02 + s * .17, -.20, .12 + s * .04)], [.02, .04, .03], [.016, .02, .01], B, 10)
+        ball((.02, -.21, .20), .045, B)
+
+
+@icon
+def ability_slam():
+    with part(.06, .06, 38, 1.0, -.05):
+        mace(.98, 1.1)
+    for a in (150, 185, 220, 255):
+        q = math.radians(a - 160)
+        with part(.33, .33, a - 160, 1, .08):
+            loft([(0, 0, .14), (0, 0, .30)], [.045, .003], .03, B, 4, smooth=False, sharp=True)
+
+
+@icon
+def ability_cleave():
+    """An axe in a full turn."""
+    with part(.02, 0, 30, .86, -.10):
+        axe(1.02, 1.25)
+    n = 40
+    for a0 in (.5, .5 + math.pi):
+        P = [(C(a0 + 2.3 * i / n) * .47, .10, S(a0 + 2.3 * i / n) * .47) for i in range(n + 1)]
+        loft(P, [.004, .03, .05, .055, .004], [.004, .03, .04, .04, .004], B, 12, sharp=True)
+
+
+@icon
+def ability_answer_in_kind():
+    """A shield with rays standing round it."""
+    spikes(16, .24, .50, .10, w=.05)
+    with part(0, 0, 0, .80, -.05):
+        kite()
+
+
+@icon
+def ability_hammer_of_wrath():
+    with part(0, .04, 180, 1.0, -.05):
+        hammer(.90)
+    for x, l in ((-.36, .34), (-.20, .22), (.20, .22), (.36, .34)):
+        rod([(x, .06, .44), (x, .06, .44 - l)], .018, B, [.3, 1, .3])
+
+
+@icon
+def ability_healing():
+    """Two hands' work: an open palm with a cross cut in it."""
+    with part(0, 0, 0, 1.05):
+        hand(.03, .8)
+    with part(0, -.10, 0, 1, -.12):
+        plate([(-.035, .11), (.035, .11), (.035, .035), (.11, .035), (.11, -.035), (.035, -.035), (.035, -.11), (-.035, -.11), (-.035, -.035), (-.11, -.035), (-.11, .035), (-.035, .035)], T, .02, .02, sharp=True, rings=6)
+
+
+@icon
+def ability_blinding_light():
+    spikes(16, .19, .49, .04, w=.055)
+    ball((0, -.02, 0), .235, B, (1, .6, 1))
+    with part(0, 0, 0, .40, -.10):
+        face('calm', False)
+
+
+@icon
+def ability_ancestral_call():
+    """A forefather's face carved in a standing post."""
+    loft([(0, .06, -.52), (0, .05, -.1), (0, .05, .50)], [.235, .25, .22], .16, T, 24)
+    with part(0, .06, 0, .74, -.08):
+        face('shout', False)
+    for s in (-1, 1):
+        loft([(s * .20, -.05, .22), (s * .38, -.05, .30), (s * .42, -.05, .50)], [.05, .055, .006], .045, B, 14)
+    for z in (-.36, -.46):
+        loft([(-.24, -.02, z), (0, -.15, z - .02), (.24, -.02, z)], .026, .026, B, 10)
+
+
+@icon
+def ability_multi_fire():
+    for x, a, y in ((-.21, -20, .04), (0, 0, -.05), (.21, 20, .04)):
+        with part(x, .02, a, 1, y):
+            arrow(.98, k=1.45)
+
+
+@icon
+def ability_cold_arrow():
+    with part(.0, .0, 45, 1.):
+        arrow(1.06, k=1.7)
+    for x, z, a, l in ((.14, .32, -30, .22), (.32, .10, 118, .22), (-.02, .14, -48, .20), (.13, -.04, 135, .20), (.02, .30, -62, .13), (.30, -.02, 150, .13)):
+        with part(x, z, a, 1, -.05):
+            loft([(0, 0, -.05), (0, 0, .03), (0, 0, l)], [.03, .042, .003], [.03, .042, .003], B, 6, smooth=False, sharp=True)
+
+
+@icon
+def ability_explode_arrow():
+    """An arrow with a clay pot of fire bound to it, bursting."""
+    with part(-.10, -.10, 45, .9, .04):
+        arrow(.86, k=1.6, head=False)
+    with part(.17, .17, 0, 1, 0):
+        for i in range(9):
+            a = math.radians(i * 40 + 5)
+            r = .34 if i % 2 else .27
+            loft([(S(a) * .12, .03, C(a) * .12), (S(a) * r, .0, C(a) * r)], [.055, .003], [.045, .003], B, 4, smooth=False, sharp=True)
+        ball((0, -.06, 0), .15, B)
+        lathe([(.05, .13), (.075, .16), (.05, .18), (.001, .18)], T, 20, (0, -.06, 0), (0, 45, 0))
+
+
+@icon
+def ability_entangle():
+    """Three thorny roots coming up out of the ground and curling in."""
+    for pts, w, y in (([(-.10, -.48), (-.30, -.30), (-.38, -.02), (-.28, .26), (-.06, .34), (.06, .20), (-.02, .08), (-.12, .14)], .062, .03),
+                      ([(.10, -.48), (.32, -.32), (.40, -.06), (.34, .16), (.18, .22), (.10, .10), (.19, .02)], .058, -.05),
+                      ([(.0, -.48), (-.10, -.34), (-.02, -.18), (.08, -.08), (.02, -.02)], .05, -.12)):
+        P = [(x, y - .02 * k, z) for k, (x, z) in enumerate(pts)]
+        loft(P, [w * 1.2, w, w * .85, w * .6, .006], [w * 1.2, w, w * .85, w * .6, .006], B, 14, lambda q, t: 1 + .07 * S(t * 50 + q))
+        for k in range(1, len(P) - 2):
+            (x, yy, z), (nx, _, nz) = P[k], P[k + 1]
+            l = math.hypot(nx - x, nz - z)
+            s = 1 if k % 2 else -1
+            ox, oz = -(nz - z) / l * s, (nx - x) / l * s
+            mx, mz = (x + nx) / 2, (z + nz) / 2
+            loft([(x + ox * w * .4, yy - .01, z + oz * w * .4), (x + ox * w * 2.3, yy - .03, z + oz * w * 2.3)], [w * .5, .002], [w * .5, .002], B, 6, sharp=True)
+    loft([(-.30, .0, -.47), (0, -.03, -.45), (.30, 0, -.47)], [.03, .07, .03], [.05, .09, .05], T, 16)
+
+
+@icon
+def ability_disease_bolt():
+    """A skull with a tail of foul smoke."""
+    with part(.13, .13, 45, .66, -.05):
+        with part(0, 0, -45, 1.0):
+            skull(False)
+    for x, z, l, w in ((-.02, .10, .50, .055), (-.05, -.05, .60, .075), (.10, -.04, .48, .055)):
+        P = [(x + .08 - l * t + .035 * S(t * 9), .05, z + .08 - l * t - .035 * S(t * 9)) for t in [i / 12 for i in range(13)]]
+        loft(P, [w, w, w * .7, .004], [w * .7, w * .7, w * .5, .004], B, 14)
+
+
+def puffs(P, k=1.):
+    fuse([ball((x, y, z), r * k, B, (1, .7, 1)) for x, y, z, r in P], B, .012, 3)
+
+
+@icon
+def ability_disease_trail():
+    """Footprints, with something rising from them."""
+    for x, z, a in ((-.20, -.24, 24), (.16, .10, 24)):
+        with part(x, z, a, 1.0):
+            q = [(-.02, .20), (.075, .17), (.10, .06), (.06, -.04), (.055, -.13), (.03, -.20), (-.03, -.20), (-.05, -.12), (-.05, -.02), (-.09, .07), (-.085, .16)]
+            plate(q, B, .03, .05, rings=14)
+    for cx, cz, s in ((-.24, .16, 1), (.32, -.22, -1), (.02, .42, 1)):
+        P = [(cx + s * .055 * S(t * 7), -.05, cz - .20 + t * .36) for t in [i / 14 for i in range(15)]]
+        loft(P, [.004, .04, .045, .03, .004], [.004, .03, .035, .025, .004], B, 12)
+
+
+@icon
+def ability_disease_shield():
+    """A plague mask of a face in a ring of fumes."""
+    n = 60
+    P = [(C(a) * (.42 + .035 * S(a * 7)), .06, S(a) * (.42 + .035 * S(a * 7))) for a in [TAU * i / n for i in range(n + 1)]]
+    loft(P, .06, .05, B, 14, None, True, sharp=True)
+    with part(0, -.01, 0, .60, -.05):
+        skull()
+
+
+@icon
+def ability_engulfing_darkness():
+    """Long fingers of dark closing on a face."""
+    with part(0, 0, 0, .66, .02):
+        face('shout', False)
+    for i in range(8):
+        a = TAU * i / 8 + .2
+        P = [(C(a) * .52, -.02, S(a) * .52), (C(a + .16) * .42, -.17, S(a + .16) * .42), (C(a + .5) * .27, -.25, S(a + .5) * .27)]
+        loft(P, [.085, .062, .004], [.06, .05, .004], T, 14)
+
+
+@icon
+def ability_harm_touch():
+    """A dead hand reaching out."""
+    with part(0, -.02, 0, 1.10):
+        rod([(-.045, 0, -.50), (-.04, 0, -.24)], .038, B, [1.3, .9, 1.2])
+        rod([(.045, 0, -.50), (.04, 0, -.24)], .034, B, [1.3, .9, 1.2])
+        for i, (x, a, l) in enumerate(((-.12, -.42, .92), (-.045, -.13, 1.1), (.035, .12, 1.12), (.11, .38, .98), (.13, .95, .72))):
+            p = [(x * .5, 0, -.21)]
+            for k, s in enumerate((.20, .15, .11, .09)):
+                b = a * (.55 + .2 * k)
+                q = (p[-1][0] + S(b) * s * l, -.03 * (k + 1) ** 1.3, p[-1][2] + C(b) * s * l)
+                rod([p[-1], q], .031 - .004 * k, B, [1.35, .75, 1.3] if k < 3 else [1.3, .8, .15])
+                p.append(q)
+
 
 for name, make in ICONS.items():
     if only is None or name.strip('_') in only:
