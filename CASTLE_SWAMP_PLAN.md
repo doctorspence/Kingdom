@@ -84,3 +84,9 @@ The owner found the walk from the North Postern to the Mire too long and the bac
 
 ## East track to Blackthorn Vale (2026-12-20)
 Owner: zone 4, the witch hunters' valley, lies east of the Mire. A new east track leaves the cutters' track at (112, 14), passes south of the raiders' war camp and climbs out through a cut in the east rim to the exit `Exits/ToBlackthornVale` at (188, 2) (own map, loading screen); the way back arrives at `Arrivals/from_witch_hunter`. See `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` and its `WORK_LOG.md`.
+
+## Blackthorn Vale turned (2026-12-28, owner: "rotate blackthorn vale 90 degrees clockwise so when u enter from the swallow mire, you enter blackthorn vale from the current south side")
+- The valley stands a quarter turn clockwise: `Net.ZONE_YAW` (radians) beside `ZONE_ORIGINS`; `Net.zone_place(id)` goes from a zone's own metres to the world. Its place is unchanged. Everything inside keeps its own coordinates and directions; only the zone's node is turned.
+- What has to know: `realm.gd` (`_own`, `_own_edge`: which of a turned zone's sides meets a neighbour), `map_panel.gd` (`_north_up`), the filler grass's pictures (`witch_hunter_zone.gd`, `turf_ground`), `ground_fog.gd`, death piles (`game_session.gd`), and `tools/build_vale.gd`, which writes the Terrain3D ground turned. Quarter turns only.
+- The Mire's east track (`EAST_TRACK` in `sallow_mire_land.gd`) now bends north and climbs a bank to the valley's gatehouse, at Mire (132, -41). The border is open there only (Mire z -60 to -22, inside the gatehouse's walls). The river runs into the Vale's stream at Mire z -90.
+- The valley's old way in (its west track, with the West Track Shrine) is now a quiet end on its north side.

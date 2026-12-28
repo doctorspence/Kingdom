@@ -193,6 +193,7 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] First three paths playable: Warrior (Cleave, Feint, Red Mist), Guardian (Rallying Bellow, Hold the Line, Unbroken), Cleric (Snuff, Beacon, Pyre). The other six show "Coming later" and cannot be chosen. `tests/subclass_check.gd` passes
 - [x] The Martial's four paths (2026-12-27, owner): Knight, Warrior, Ranger, Assassin, each with a skill tree (`CLASS_PLAN.md`, "The Martial paths"; checks `paths_check`, `subclass_check`)
 - [x] Skill Tree tab in the menu, hover box, stone-arch look, branching trees with rank bonuses and six new skills (2026-12-28, owner)
+- [x] All four trees rebuilt after Champions of Norrath / Return to Arms, with their skill names, 15 new abilities, 10 ability keys (2026-12-28, owner) 🧪
 - [ ] 🧪 Playtest the four trees by hand: do the new abilities feel good, are the numbers fair
 - [ ] 🧪 Play each path: choose it at a shrine at level 10, spend points (T), try its three abilities. PageUp levels you up in the editor
 - [ ] Paused: Paladin (auras), Mage, Warlock, Warden (summons); trees for Guardian and Cleric; initiation trials (need quests); path visuals

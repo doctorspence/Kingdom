@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_peba5")
 id = &"item_unsworn_greatsword"
-display_name = "Unsworn War Sword"
+display_name = "Unsworn Greatsword"
 flavor = "Made to be carried behind a lord. It has not been behind anyone in years."
 slot = 12
 grid_size = Vector2i(1, 4)

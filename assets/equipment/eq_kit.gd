@@ -33,21 +33,27 @@ const DEFS := {
 	"hair_brown": ["Cloth", "cloth", Color(0.2, 0.12, 0.07), 0.0, 0.12],
 	"hair_auburn": ["Cloth", "cloth", Color(0.36, 0.17, 0.08), 0.0, 0.12],
 	# tier 2 weapons (eq_spec_weapons.gd)
-	"cold_steel": ["Metals", "steel", Color(0.62, 0.63, 0.64), 0.6, 0.42],
-	"honed_edge": ["Metals", "steel", Color(0.82, 0.83, 0.83), 0.6, 0.6],
-	"reaver_iron": ["Metals", "iron", Color(0.8, 0.78, 0.75), 0.5, 0.34],
+	"cold_steel": ["Metals", "steel", Color(0.74, 0.76, 0.8), 0.65, 0.42],
+	"honed_edge": ["Metals", "steel", Color(0.98, 0.98, 0.98), 0.6, 0.6],
+	"reaver_iron": ["Metals", "iron", Color(0.56, 0.53, 0.51), 0.5, 0.34],
 	"soot_steel": ["Metals", "iron", Color(0.3, 0.31, 0.35), 0.35, 0.4],
-	"worn_edge": ["Metals", "steel", Color(0.5, 0.5, 0.5), 0.55, 0.5],
-	"ash_wood": ["Wood", "wood", Color(1.75, 1.5, 1.15), 0.0, 0.7],
-	"rawhide": ["Leather", "leather", Color(1.35, 1.2, 1.0), 0.0, 0.4],
-	"oak_block": ["Wood", "wood", Color(1.2, 0.95, 0.72), 0.0, 0.7],
+	"worn_edge": ["Metals", "steel", Color(0.6, 0.6, 0.61), 0.55, 0.5],
+	"inlay": ["Metals", "steel", Color(1.05, 1.0, 0.88), 0.5, 0.6],
+	"horn_dark": ["Leather", "leather", Color(0.32, 0.27, 0.23), 0.0, 0.6],
+	"river_stone": ["Metals", "iron", Color(1.0, 0.97, 0.9), 0.0, 0.3],
+	"leather_warm": ["Leather", "leather", Color(0.95, 0.72, 0.52), 0.0, 0.3],
+	"feather": ["Cloth", "cloth", Color(0.56, 0.5, 0.43), 0.0, 0.2],
+	"fur_dark": ["Cloth", "cloth", Color(0.3, 0.23, 0.17), 0.0, 0.12],
+	"cord_black": ["Cloth", "cloth", Color(0.13, 0.12, 0.13), 0.0, 0.12],
+	"cloth_banner": ["Cloth", "cloth", Color(0.42, 0.1, 0.09), 0.0, 0.3],
+	"shield_field": ["Cloth", "cloth", Color(0.21, 0.26, 0.34), 0.0, 0.3],
+	"shield_border": ["Cloth", "cloth", Color(0.55, 0.5, 0.41), 0.0, 0.3],
 	"yew_heart": ["Wood", "wood", Color(0.82, 0.56, 0.4), 0.0, 0.7],
 	"yew_sap": ["Wood", "wood", Color(1.7, 1.45, 1.05), 0.0, 0.7],
 	"wood_scraped": ["Wood", "wood", Color(1.0, 0.98, 0.9), 0.0, 0.5],
 	"antler": ["Cloth", "cloth", Color(0.8, 0.72, 0.57), 0.0, 0.5],
 	"sinew": ["Cloth", "cloth", Color(0.74, 0.63, 0.45), 0.0, 0.15],
-	"shield_field": ["Wood", "wood", Color(0.62, 0.86, 1.1), 0.0, 0.6],
-	"venom_stain": ["Cloth", "cloth", Color(0.13, 0.13, 0.07), 0.0, 0.2],
+	"venom_stain": ["Cloth", "cloth", Color(0.17, 0.22, 0.1), 0.0, 0.2],
 	"gem_purple":["Gemstones", "", Color(0.45, 0.2, 0.75), 0.0, 1.0],
 }
 
@@ -92,7 +98,7 @@ static func build(name: String) -> StandardMaterial3D:
 		m.normal_texture = load("%stex/%s_normal.png" % [DIR, tex])
 		m.roughness_texture = load("%stex/%s_rough.png" % [DIR, tex])
 		m.roughness = 1.0
-	m.normal_scale = 0.8
+	m.normal_scale = 0.2 if name == "honed_edge" else 0.8   # a ground edge is smooth
 	if d[0] == "Cloth" or d[0] == "Leather" or name == "chainmail":
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED   # open hems and sleeve ends show their inside
 	m.metallic_specular = 0.5

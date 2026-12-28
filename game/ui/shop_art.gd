@@ -106,18 +106,18 @@ const REGIONS := {
 	&"attack": [GOODS, Rect2(487, 491, 111, 109)],
 	&"defense": [GOODS, Rect2(687, 470, 128, 148)],
 	&"blade": [GOODS, Rect2(907, 477, 106, 132)],
-	&"item_unsworn_longsword": [TIER2, Rect2(78, 60, 100, 457)],
-	&"item_unsworn_shield": [TIER2, Rect2(290, 59, 252, 458)],
-	&"item_unsworn_greatsword": [TIER2, Rect2(643, 59, 122, 618)],
-	&"item_reaver_greataxe": [TIER2, Rect2(936, 59, 112, 618)],
-	&"item_reaver_axe": [TIER2, Rect2(1221, 59, 118, 458)],
-	&"item_reaver_maul": [TIER2, Rect2(1498, 59, 140, 618)],
-	&"item_hartshorn_longbow": [TIER2, Rect2(1901, 59, 70, 618)],
-	&"item_hartshorn_shortbow": [TIER2, Rect2(2271, 59, 66, 458)],
-	&"item_hartshorn_spear": [TIER2, Rect2(2570, 59, 44, 617)],
-	&"item_sootsteel_dagger": [TIER2, Rect2(2765, 60, 70, 297)],
-	&"item_sootsteel_hooked_knife": [TIER2, Rect2(2964, 59, 87, 298)],
-	&"item_sootsteel_shortsword": [TIER2, Rect2(3200, 60, 32, 457)],
+	&"item_unsworn_longsword": [TIER2, Rect2(75, 60, 106, 457)],
+	&"item_unsworn_shield": [TIER2, Rect2(278, 59, 276, 457)],
+	&"item_unsworn_greatsword": [TIER2, Rect2(632, 60, 144, 617)],
+	&"item_reaver_greataxe": [TIER2, Rect2(838, 157, 148, 423)],
+	&"item_reaver_axe": [TIER2, Rect2(1046, 92, 148, 392)],
+	&"item_reaver_maul": [TIER2, Rect2(1254, 82, 148, 572)],
+	&"item_hartshorn_longbow": [TIER2, Rect2(1581, 59, 70, 618)],
+	&"item_hartshorn_shortbow": [TIER2, Rect2(1951, 59, 66, 458)],
+	&"item_hartshorn_spear": [TIER2, Rect2(2237, 60, 70, 617)],
+	&"item_sootsteel_dagger": [TIER2, Rect2(2445, 60, 70, 297)],
+	&"item_sootsteel_hooked_knife": [TIER2, Rect2(2633, 59, 110, 298)],
+	&"item_sootsteel_shortsword": [TIER2, Rect2(2860, 60, 72, 457)],
 }
 
 
@@ -149,3 +149,37 @@ static func item(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE, o
 		UiStyle.item_icon(c, base.icon, Rect2(r.position + offset, r.size), tint)
 	else:
 		c.draw_rect(Rect2(r.position + offset, r.size).grow(-12), Color(base.icon_color, tint.a))
+
+
+## The dark ground behind an item in the bag and the bank, with only a breath of its rarity
+## colour (owner 2026-12-28: "make the background rarity color more subtle").
+static func well(it: ItemInstance) -> Color:
+	return Color(0.065, 0.059, 0.052).lerp(it.color(), 0.0 if it.rarity == ItemInstance.Rarity.COMMON else 0.045)
+
+
+## The line around an item in the bag and the bank: its rarity, faint (owner 2026-12-28).
+static func edge(it: ItemInstance) -> Color:
+	return Color(0.55, 0.5, 0.42, 0.35) if it.rarity == ItemInstance.Rarity.COMMON else Color(it.color().lerp(Color(0.55, 0.5, 0.42), 0.15), 0.42)
+
+
+## Like item(), for places of any shape (the bag, equipment slots, tabs): a picture lies on its
+## side when the item does, and a long weapon leans across a place that is about square.
+static func fitted(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE) -> void:
+	var entry := region(base.id)
+	if entry.is_empty():
+		item(c, base, r, tint)
+		return
+	var src: Vector2 = entry[1].size
+	var shape := r.size.x / r.size.y
+	var angle := 0.0
+	var room := r.size
+	if base.grid_size.y > base.grid_size.x and shape > 1.4:
+		angle = PI * 0.5
+		room = Vector2(r.size.y, r.size.x)
+	elif base.weapon and src.y > src.x * 1.8 and shape > 0.7:
+		angle = PI * 0.25
+		# the largest size whose turned corners stay inside
+		room = src * minf(r.size.x, r.size.y) * sqrt(2.0) / (src.x + src.y)
+	c.draw_set_transform(r.get_center(), angle)
+	draw(c, base.id, Rect2(-room * 0.5, room), tint)
+	c.draw_set_transform(Vector2.ZERO)

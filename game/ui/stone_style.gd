@@ -52,7 +52,7 @@ const GLOW := Color(0.22, 0.95, 0.62)
 static var _reliefs := {}
 
 
-## One of the pictures made by tools/build_skill_medals.gd (null if there is none).
+## One of the sculpted pictures (tools/skill_icons/, cut by tools/build_skill_medals.gd) (null if there is none).
 static func relief(file: String) -> Texture2D:
 	if not _reliefs.has(file):
 		var path := RELIEF + file + ".png"
@@ -100,15 +100,14 @@ static func medal(ci: CanvasItem, c: Vector2, r: float, fill: Color, awake: bool
 	if rim == null or field == null:
 		disc(ci, c, r, fill, awake, chosen)
 		return
-	ci.draw_circle(c + Vector2(3, 4), r + 1.0, Color(0, 0, 0, 0.45), true, -1.0, true)
 	if chosen:
 		for i in 7:
-			ci.draw_circle(c, r + 15.0 - i * 2.2, Color(GLOW, 0.085), true, -1.0, true)
-	var inner := Vector2.ONE * r * 0.75
+			ci.draw_circle(c, r + 14.0 - i * 2.2, Color(GLOW, 0.085), true, -1.0, true)
+	ci.draw_circle(c + Vector2(2, 3), r * 1.03, Color(0, 0, 0, 0.4), true, -1.0, true)
+	var inner := Vector2.ONE * r * 0.98
 	ci.draw_texture_rect(field, Rect2(c - inner, inner * 2.0), false, fill)
-	var outer := Vector2.ONE * r
-	var tint := Color.WHITE if awake else Color(0.5, 0.5, 0.5)
-	ci.draw_texture_rect(rim, Rect2(c - outer, outer * 2.0), false, Color(0.72, 1.2, 0.92) if chosen else tint)
+	var outer := Vector2.ONE * r * 1.29  # the picture is wider than the ring: its clasps stick out
+	ci.draw_texture_rect(rim, Rect2(c - outer, outer * 2.0), false, Color(0.75, 1.25, 0.95) if chosen else Color.WHITE if awake else Color(0.55, 0.55, 0.55))
 
 
 ## A round medallion: a stone rim, lit from the upper left, round a coloured well.

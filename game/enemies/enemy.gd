@@ -795,7 +795,9 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		if state == State.RETURN and health > 0.0 and _turns_back_for(hit.attacker):
 			_aggro(hit.attacker)
 	if hit.slow > 0.0:
-		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
+		# A lighter slow doesn't free something that is held fast (Entangle, then a Cold Arrow).
+		if not effects.has_mod(&"slow") or float(effects.mods[&"slow"]["move"]) >= 1.0 - hit.slow:
+			effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
 		_apply_status(hit.status, hit.status_amount)
 	if health > 0.0:

@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1_ctyt7")
 id = &"item_unsworn_shield"
-display_name = "Unsworn Kite Shield"
-flavor = "Someone scraped the device off with a knife, and took their time."
+display_name = "Unsworn Shield"
+flavor = "Someone scraped the arms off with a knife, and took their time."
 slot = 11
 grid_size = Vector2i(2, 3)
 weight = 6.8

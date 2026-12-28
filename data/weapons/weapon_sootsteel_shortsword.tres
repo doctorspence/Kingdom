@@ -134,7 +134,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_8sgc0")
 id = &"weapon_sootsteel_shortsword"
-display_name = "Blackened Seax"
+display_name = "Sootsteel Shortsword"
 visual_scene = ExtResource("3_wjt3s")
 damage = 31.0
 poise_damage = 10.0

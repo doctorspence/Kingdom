@@ -93,8 +93,8 @@ Group sizes are starting values for playtests. "Post" means what they are doing 
 
 | # | Area (map x, y) | Who | Post, what they are doing | Shrine |
 |---|---|---|---|---|
-| 0 | **West Way-in** (8, 128): the arrival from the Sallow Mire | nobody at the arrival; Marshwatch's crossbowmen can see the track | the first view: the outpost south, the mire north | **yes**: the arrival point |
-| 1 | **Southern Exit** (180, 12): the valley's far end | 2 Witch-Hunters at the gate, 1 Crossbowman on the wall | checking a cart at the toll | no |
+| 0 | **West Track** (8, 128): the way in until 2026-12-28, now a quiet end of the valley | nobody at the arrival; Marshwatch's crossbowmen can see the track | the first view: the outpost south, the mire north | **yes**: the arrival point |
+| 1 | **South gate** (180, 12): **the way in from the Sallow Mire since 2026-12-28** | 2 Witch-Hunters at the gate, 1 Crossbowman on the wall | watching the road up from the swamp | no |
 | 2 | **The Hollow** (200, 105): optional, waterfall and lake | 3 Mire Hounds by the water; the hermit's hut (see 5.4) | hounds drinking at the pool | no |
 | 3 | **Marshwatch Outpost** (35, 100) | 3 Witch-Hunters, 2 Crossbowmen on the platform, 1 Handler + 2 Hounds | poling out after quarry; the horn on the gallery is an alarm that wakes the Drowned Mire's edge | no |
 | 4 | **Drowned Mire** (25, 190) | 4-6 Drowned in the pools, 2-3 Mire Witches, rare Bog Brute (12%) | witches at a fire on the far bank; Drowned hidden | no |
@@ -109,7 +109,14 @@ Group sizes are starting values for playtests. "Post" means what they are doing 
 About **55-70 enemies** in all, plus rares and named. Idle far-off enemies already sleep (`enemy_sleep.gd`); the
 frame rate gets measured in round 2 before adding more.
 
-**Routes this creates (owner, 20 Dec: the way in is from the west):** out of the Sallow Mire's east side → in on the
+**The valley is turned (owner, 2026-12-28: "rotate blackthorn vale 90 degrees clockwise so when u enter from the swallow mire, you
+enter blackthorn vale from the current south side"; "keep everything but rotate it"):** it stands a quarter turn clockwise in the realm
+(`Net.ZONE_YAW`), so its own south gate faces west onto the Mire and is the way in. Nothing inside it moved: this document, `layout.json`
+and `vale.gd` keep the valley's own directions (its "south" is west in the world, its "west" is north). The gate's two hunters and
+the crossbowman now look out over the swamp road. From the gate the main road runs on to Marshwatch and the town, or right to the
+Monastery and the Hollow. The routes below are as they were before the turn.
+
+**Routes before the turn (owner, 20 Dec: the way in is from the west):** out of the Sallow Mire's east side → in on the
 valley's **west edge** between Marshwatch and the Drowned Mire (shrine at the arrival) → south past Marshwatch, or
 north through the Drowned Mire, or east up the road to the hunters' town → Cemetery → the ridge or the Blackwood →
 the Abbey. The south gate is now the far end of the valley (it can lead on to a later zone). The Old Keep and the Hollow are
@@ -163,7 +170,8 @@ Each round: walk tests, enemy checks, 3-player network check, screenshots.
 
 1. **Where the valley sits: zone 4, EAST of the Sallow Mire.** You travel east out of the Mire and come in on the
    valley's west side (owner's words: "in the swamp zone, you would travel east out of that zone to enter west side
-   of witch hunter zone"). Not the south gate, as first proposed.
+   of witch hunter zone"). Not the south gate, as first proposed. **Changed 2026-12-28:** still east of the Mire, but
+   the valley is turned a quarter clockwise, so you come in by its south gate (section 4).
 2. **The witch hunters are White Knights, "but like hard and evil"**: a hard-line chapter of the order, cruel by
    intent, not misguided.
 3. **The witches are real, and the burned were mostly innocent** (both), as recommended.

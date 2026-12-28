@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxny0nths0abn"
-path="res://.godot/imported/hourglass.png-6b558af5acff7d895005b96db9bdab48.ctex"
+uid="uid://c6wicbm1ayuxx"
+path="res://.godot/imported/bull.png-3e98d2d37012a43127738f68459b5bd0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/skills/relief/hourglass.png"
-dest_files=["res://.godot/imported/hourglass.png-6b558af5acff7d895005b96db9bdab48.ctex"]
+source_file="res://assets/ui/skills/relief/bull.png"
+dest_files=["res://.godot/imported/bull.png-3e98d2d37012a43127738f68459b5bd0.ctex"]
 
 [params]
 

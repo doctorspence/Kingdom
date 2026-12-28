@@ -58,7 +58,7 @@ func effective_armor() -> float:
 
 
 func max_stamina() -> float:
-	return PROGRESSION.base_stamina + PROGRESSION.stamina_per_level * (level - 1)
+	return (PROGRESSION.base_stamina + PROGRESSION.stamina_per_level * (level - 1)) * mod_mult("max_stamina_mult")
 
 
 func resource_max() -> float:

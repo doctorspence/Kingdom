@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Blackthorn Vale turned a quarter clockwise (2026-12-28, owner asked in chat):** you now come out of the Sallow Mire straight up to the valley's
+  south gatehouse. Nothing inside the valley moved; the whole zone is turned (`Net.ZONE_YAW`). Details: `CASTLE_SWAMP_PLAN.md`, "Blackthorn Vale turned". Not playtested by hand.
 - **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"; "close the grass gap too"):** the
   swamp starts about 14 m behind Highcrown's back wall, level with it (the back slope is gone, 2026-12-28), and the Vale is 12 m closer to the Mire.
   Origins: Mire (38, 37, -634), Vale (350, 35, -675). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
@@ -29,25 +31,26 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
-- **Tier 2 weapons for the Martial's four paths (2026-12-28; restyled the same day, owner: "make the weapons more 12th century medieval. we doing low fantasy"):** 12 weapons, level 12, in real
-  12th-century shapes: Knight "Unsworn" (sword, kite shield, war sword), Warrior/Barbarian "Reaver's" (broad axe, bearded axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin
-  "Blackened" (dagger, pruning hook, seax; the ids still say `sootsteel`). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd`
-  (`tools/build_equipment.gd`, then `render_equipment_icons.gd`); shop and bag pictures: `tools/item_icons/tier2.py`, made from the same models. **They will drop from tier-two enemies who carry them (owner); those
+- **Tier 2 weapons for the Martial's four paths (2026-12-28; restyled the same day, owner: "make the weapons more 12th century medieval. we doing low fantasy", then "you can make them more cool", then of the first set "i like these more. just make them more 12th century and also make them higher detail"):** 12 weapons,
+  level 12, the first set's shapes rebuilt in finer detail with 12th-century construction: Knight "Unsworn" (longsword, shield, greatsword), Warrior/Barbarian "Reaver's" (greataxe, axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin
+  "Sootsteel" (dagger, hooked knife, shortsword). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd`
+  (`tools/build_equipment.gd`, then `render_equipment_icons.gd`); shop and bag pictures: `tools/item_icons/tier2.py`, made from the same models (`show_tier2.py` lays out the labelled picture). **They will drop from tier-two enemies who carry them (owner); those
   enemies aren't built yet, so nothing drops them today.** To try them: F12 in a solo debug game, the "gear" buttons. Check: `spec_weapons_check`. Numbers are first guesses. Not playtested by hand.
 - **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
   the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
   black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
   torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
   just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
-  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; the pictures in `assets/ui/skills/relief/` are made by
-  `tools/build_skill_medals.gd`: rerun it after adding or changing an icon). The tab strip is stone with icons.
-  The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
-  abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
-  are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`; its texts are its own copy); the game's
+  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
+  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"; plain 12th-century things only, and always inside the ring): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
+  of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
+  **The trees now follow *Champions of Norrath* and *Return to Arms*, with their skill names (owner, 28 Dec: "build all the skill trees just like champions of norrath skills", "you can use the actual name of the skills");
+  pictures, descriptions and numbers are ours. Knight = their Cleric, Warrior = Barbarian, Ranger = Ranger, Assassin = Shadowknight plus stealth. Edit them only in `tools/skill_trees/build_trees.py`.**
+  13-15 skills, 10 ranks (each needs one level more), 2/3/4 points a level, abilities gain something at ranks 5 and 10. A path has up to 7 abilities, so there are 10 keys: 1-9 and 0 (gamepad: LT + D-pad for 7 to 10). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`); the game's
   numbers are in `data/subclasses/`. Checks: `paths_check` (5 parts), `net_paths_check`, `subclass_check`; pictures: `visual_skill_tree`. Not playtested by hand.
 - **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
   Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. *(The trees themselves were replaced on 28 Dec, see above.)* The first point teaches an ability, more make it
-  stronger. Ten new abilities (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
+  stronger. Ten new abilities, most of them replaced since (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
   Vanish, Fan of Knives). Rules, tables and what is left: `CLASS_PLAN.md`, "The Martial paths". Everything players read and every number is in
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
@@ -70,7 +73,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
   Item pictures (redone 2026-12-28, the owner hated the first ones: "they look like chatgpt icons"; about the new ones: "i fucking love these icons"):
   all 90 items are modelled in code and rendered in Blender by `tools/item_icons/` (worn steel, real wood, plain wool; no gold trim, no black outlines, no image generator).
-  Every new item needs one there; `shop_check` fails without it.
+  Every new item needs one there; `shop_check` fails without it. The inventory screen uses the same pictures since 2026-12-28 (owner asked in chat; `ShopArt.fitted`), and so does the bank (picture: `visual_bank`).
   Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
 - **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
   `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by

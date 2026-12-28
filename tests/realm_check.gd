@@ -196,6 +196,7 @@ func _run() -> void:
 			worst_v = absf(a3 - b3)
 			worst_vz = zv
 		zv += 5.0
+	_ok(absf(vale.to_global(Vector3(0, 0, 180)).x - edge_x) < 0.01, "the Vale's own south side, with its gatehouse, faces the Mire")
 	for at in [Vector3(-150, 0, 58), Vector3(-75, 0, 5), Vector3(100, 0, -100), Vector3(60, 0, 90)]:
 		var w3 := vale.to_global(at)
 		ground_off = maxf(ground_off, absf(_terrain_hit(space, w3) - vt.ground_y(w3)))
@@ -207,13 +208,14 @@ func _run() -> void:
 	var vale_enemies := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node3D) -> bool: return vale.is_ancestor_of(e))
 	_ok(vale_enemies.size() > 55, "the Vale's enemies are there (%d)" % vale_enemies.size())
 	_clear_enemies()
-	var from := mire.to_global(Vector3(113, 0, 13))
+	var from := mire.to_global(Vector3(113, 0, 10))
 	p.global_position = Vector3(from.x, mt.ground_y(from) + 0.3, from.z)
 	p.velocity = Vector3.ZERO
 	var night_out := DayNight.away
 	var zones_v := []
 	fell = false
-	var goals := [mire.to_global(Vector3(122, 0, 9)), mire.to_global(Vector3(132, 0, 6)), vale.to_global(Vector3(-150, 0, 58))]
+	var goals := [mire.to_global(Vector3(118, 0, -18)), mire.to_global(Vector3(120, 0, -32)), mire.to_global(Vector3(126, 0, -40)),
+			mire.to_global(Vector3(134, 0, -41)), vale.to_global(Vector3(0, 0, 150))]  # up the bank and in through the gatehouse
 	Input.action_press("move_forward")
 	for i in 1800:  # up to 30 s
 		await get_tree().physics_frame

@@ -136,7 +136,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_ali7s")
 id = &"weapon_sootsteel_hooked_knife"
-display_name = "Blackened Pruning Hook"
+display_name = "Sootsteel Hooked Knife"
 visual_scene = ExtResource("3_agfx1")
 damage = 17.0
 poise_damage = 5.0

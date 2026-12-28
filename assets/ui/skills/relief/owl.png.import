@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqxliikuis6cy"
-path="res://.godot/imported/mask.png-7d5049c5311d977789840e804298dd0a.ctex"
+uid="uid://dy2xhljpgrql6"
+path="res://.godot/imported/owl.png-d6f58ed01e29b779756e2420e2d82291.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/skills/relief/mask.png"
-dest_files=["res://.godot/imported/mask.png-7d5049c5311d977789840e804298dd0a.ctex"]
+source_file="res://assets/ui/skills/relief/owl.png"
+dest_files=["res://.godot/imported/owl.png-d6f58ed01e29b779756e2420e2d82291.ctex"]
 
 [params]
 
