@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/KnightPlate/knight_spaudlers.scn" id="1_scene"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_item"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_knight_spaudlers.png" id="3_icon"]
+
+[resource]
+script = ExtResource("2_item")
+id = &"item_knight_spaudlers"
+display_name = "Knight's Spaudlers"
+flavor = "Round steel caps, with narrow plates that follow the arm."
+slot = 2
+grid_size = Vector2i(2, 2)
+weight = 3.5
+value = 120
+icon_color = Color(0.68, 0.7, 0.75, 1)
+icon = ExtResource("3_icon")
+model_scene = ExtResource("1_scene")
+required_level = 10
+tier = &"steel"
+armor = 7.0
+stats = {
+"vitality": 1
+}

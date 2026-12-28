@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/KnightPlate/knight_leg_plates.scn" id="1_scene"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_item"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_knight_leg_plates.png" id="3_icon"]
+
+[resource]
+script = ExtResource("2_item")
+id = &"item_knight_leg_plates"
+display_name = "Knight's Leg Plates"
+flavor = "Thigh, knee and shin, strapped on over mail."
+slot = 5
+grid_size = Vector2i(2, 3)
+weight = 9.5
+value = 190
+icon_color = Color(0.68, 0.7, 0.75, 1)
+icon = ExtResource("3_icon")
+model_scene = ExtResource("1_scene")
+required_level = 10
+tier = &"steel"
+armor = 16.0
+stats = {
+"vitality": 1
+}

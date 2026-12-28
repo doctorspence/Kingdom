@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/KnightPlate/knight_breastplate.scn" id="1_scene"]
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="2_item"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_knight_breastplate.png" id="3_icon"]
+
+[resource]
+script = ExtResource("2_item")
+id = &"item_knight_breastplate"
+display_name = "Knight's Breastplate"
+flavor = "A smooth steel breast and back over a long mail shirt."
+slot = 3
+grid_size = Vector2i(2, 3)
+weight = 15.0
+value = 280
+icon_color = Color(0.68, 0.7, 0.75, 1)
+icon = ExtResource("3_icon")
+model_scene = ExtResource("1_scene")
+required_level = 10
+tier = &"steel"
+armor = 30.0
+stats = {
+"strength": 1,
+"vitality": 2
+}

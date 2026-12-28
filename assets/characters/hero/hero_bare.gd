@@ -28,6 +28,7 @@ const COVERS := {
 ## ...and the extra ones hidden by armor that reaches further (by scene file name).
 const COVERS_ALSO := {
 	"chainmail_body": ["forearms"], "wizard_robe_top": ["forearms"], "mystic_robe_top": ["forearms"],
+	"knight_breastplate": ["forearms"], "norman_hauberk": ["forearms"],
 }
 
 

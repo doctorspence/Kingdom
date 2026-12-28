@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Knight's plate and 12th century mail (2026-12-28, owner: "12th century medieval armor", "Greathelm style", "all plate", later slimmer and more real;
+  branch `claude/martial-hd`):** new items `item_knight_breastplate`, `_spaudlers`, `_great_helm`, `_leg_plates` (level 10) and `item_norman_helm` (level 5);
+  Chainmail Body and Chainmail Legs keep their numbers and drops but wear the new mail (`Armor/NormanMail`). How they are made: `tools/martial/README.md`.
+  Checks: `armor_body_check`; pictures: `visual_martial <tag> stand|close|live <items>`. Bag pictures are rendered from the models (`tools/martial/plate/icons_a.py`, `icons_b.py`). **Open:** the five new items drop nowhere and no shop sells them yet, and
+  the slender body still wears the older fits. Not playtested by hand.
 - **The Martial is a new character model (2026-12-27, owner: "redo the player character model ... start with" the Martial; branch
   `claude/martial-hd`, merged into `codex/witch-atlas` 2026-12-28):** a sculpted body with a real face and hands, draped clothes in separate pieces (shirt, trousers, belt, bracers,
   boots, satchel, hood), a cloak that really swings (`game/characters/cape_sim.gd`) and painted 2K textures in the look of `DESIGN.md` 12.1.

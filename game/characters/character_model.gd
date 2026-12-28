@@ -904,6 +904,13 @@ func _middle_of(item: Node3D) -> Vector3:
 var _armor := {}  # slot key ("head", "chest", "legs", ...) -> Array[MeshInstance3D]
 
 
+## Armor without a slender fit of its own wears the nearest older piece on the slender body.
+const SLENDER_FIT := {
+	"norman_hauberk": "res://assets/equipment/Armor/Chainmail/chainmail_body_f.scn", "norman_hose": "res://assets/equipment/Armor/Chainmail/chainmail_legs_f.scn",
+	"knight_breastplate": "res://assets/equipment/Armor/Plate/platebody_f.scn", "knight_leg_plates": "res://assets/equipment/Armor/Plate/plate_legs_f.scn",
+}
+
+
 ## Wear armor in a slot (null takes it off). The armor scene holds skinned meshes built on this
 ## skeleton (assets/equipment); they are copied onto it so they move with every animation.
 func set_armor(slot: String, scene: PackedScene) -> void:
@@ -918,6 +925,7 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 	# armor is fitted to the real Outcast; the slender mannequin body wears the "<id>_f.scn" fit
 	if _body_slender and scene.resource_path.ends_with(".scn"):
 		var alt := scene.resource_path.replace(".scn", "_f.scn")
+		alt = SLENDER_FIT.get(scene.resource_path.get_file().get_basename(), alt)
 		if ResourceLoader.exists(alt):
 			scene = load(alt)
 	var inst: Node = scene.instantiate()
@@ -1106,6 +1114,55 @@ func _refresh_outfit() -> void:
 							want = StyleKit.dyed(want, _style)
 						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
+	_tuck_shafts()
+
+
+## Closed greaves and mail hose are made to the leg, not to a boot: under them boots, wraps and shins end at the ankle.
+const CLOSED_GREAVES := ["knight_leg_plates", "norman_hose"]
+const ANKLE := 0.172
+static var _low_boots := {}
+
+
+func _tuck_shafts() -> void:
+	var closed: bool = _armor.get("legs", []).any(func(n): return is_instance_valid(n) and n.get_meta(&"item", "") in CLOSED_GREAVES)
+	if closed:
+		for n in _outfit.get("leg_wraps", []):
+			if is_instance_valid(n):
+				n.visible = false
+	for group in [_armor.get("feet", []), _outfit.get("boots", []), _outfit.get("bare_shins", [])]:
+		for n in group:
+			if not is_instance_valid(n) or (not closed and not n.has_meta(&"whole")):
+				continue
+			if not n.has_meta(&"whole"):
+				n.set_meta(&"whole", n.mesh)
+			var whole: Mesh = n.get_meta(&"whole")
+			n.mesh = _below_ankle(whole) if closed else whole
+
+
+## The same mesh without the triangles that reach above the ankle (measured in the resting pose).
+static func _below_ankle(whole: Mesh) -> Mesh:
+	if _low_boots.has(whole):
+		return _low_boots[whole]
+	var out := ArrayMesh.new()
+	for s in whole.get_surface_count():
+		var a := whole.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null:
+			ix = a[Mesh.ARRAY_INDEX]
+		else:
+			ix = PackedInt32Array(range(v.size()))
+		var keep := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			if maxf(v[ix[i]].y, maxf(v[ix[i + 1]].y, v[ix[i + 2]].y)) < ANKLE:
+				keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		if keep.is_empty():
+			keep = PackedInt32Array([0, 0, 0])   # every surface stays, so material numbers still match
+		a[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, whole.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.surface_set_material(s, whole.surface_get_material(s))
+	_low_boots[whole] = out
+	return out
 
 
 # --- Tints --------------------------------------------------------------------

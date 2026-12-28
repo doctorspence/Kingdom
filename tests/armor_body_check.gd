@@ -5,10 +5,10 @@ extends Node
 ##   Godot_console --headless --path . --script res://tests/run.gd -- armor_body_check
 
 const Outcast := preload("res://assets/equipment/eq_outcast.gd")
-const CHESTS := ["", "Chainmail/chainmail_body", "Plate/platebody", "Leather/leather_body", "Wizard/wizard_robe_top", "Mystic/mystic_robe_top"]
-const LEGS := ["", "Chainmail/chainmail_legs", "Plate/plate_legs", "Leather/leather_breeches", "Wizard/wizard_robe_bottom", "Mystic/mystic_robe_skirt"]
+const CHESTS := ["", "Chainmail/chainmail_body", "Plate/platebody", "Leather/leather_body", "Wizard/wizard_robe_top", "Mystic/mystic_robe_top", "KnightPlate/knight_breastplate", "NormanMail/norman_hauberk"]
+const LEGS := ["", "Chainmail/chainmail_legs", "Plate/plate_legs", "Leather/leather_breeches", "Wizard/wizard_robe_bottom", "Mystic/mystic_robe_skirt", "KnightPlate/knight_leg_plates", "NormanMail/norman_hose"]
 const HANDS := ["", "Leather/leather_gloves"]
-const HEADS := ["", "Leather/leather_hood"]
+const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "NormanMail/norman_helm"]
 ## look -> its own pieces for each part of the body
 const OWN := {
 	"outcast": {"neck": "skin", "torso": "shirt", "hands": "hands", "legs": "trousers"},
@@ -61,7 +61,7 @@ func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, han
 	var cape := false
 	for n in cm._armor.get("head", []):
 		cape = cape or (n.has_meta("mantle") and n.visible)
-	if head != "" and cape != (chest.begins_with("Leather") or chest.begins_with("Mystic")):
+	if head.ends_with("_hood") and cape != (chest.begins_with("Leather") or chest.begins_with("Mystic")):
 		_check(tag + " the hood's shoulder cape is on only over soft armor", false)
 
 

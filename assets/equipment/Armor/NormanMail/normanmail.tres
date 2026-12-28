@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/NormanMail/normanmail_albedo.png" id="1_30jgr"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/NormanMail/normanmail_orm.png" id="2_otc5t"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/NormanMail/normanmail_normal.png" id="3_o1ytq"]
+
+[resource]
+resource_name = "normanmail"
+cull_mode = 2
+albedo_texture = ExtResource("1_30jgr")
+metallic = 1.0
+metallic_specular = 0.45
+metallic_texture = ExtResource("2_otc5t")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_otc5t")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_o1ytq")
+ao_enabled = true
+ao_light_affect = 0.25
+ao_texture = ExtResource("2_otc5t")
+texture_filter = 5

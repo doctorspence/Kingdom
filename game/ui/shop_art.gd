@@ -26,8 +26,6 @@ const REGIONS := {
 	&"item_bread": [GEAR, Rect2(1022, 560, 184, 142)],
 	&"item_leather_hood": [GEAR, Rect2(35, 752, 212, 216)],
 	&"item_leather_pauldrons": [GEAR, Rect2(273, 785, 224, 137)],
-	&"item_chainmail_body": [GEAR, Rect2(527, 753, 201, 213)],
-	&"item_chainmail_legs": [GEAR, Rect2(1034, 748, 158, 218)],
 	&"item_bone_amulet": [GEAR, Rect2(63, 995, 150, 220)],
 	&"item_iron_ring": [GEAR, Rect2(293, 1027, 173, 152)],
 	&"item_round_shield": [GEAR, Rect2(519, 998, 212, 215)],

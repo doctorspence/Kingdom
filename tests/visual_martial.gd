@@ -40,13 +40,13 @@ func _run() -> void:
 	var ids: Array = args.slice(3)
 	match sheet:
 		"stand":
-			var cm := _martial([])
+			var cm := _martial(ids)
 			await _pose(cm, &"Idle", 0.5)
 			for yaw in [0.0, 40.0, 90.0, 180.0, -40.0]:
 				await _shot(yaw, 4.6, 0.95, 26.0)
 			_save_as(tag, sheet, 5)
 		"close":
-			var cm := _martial([])
+			var cm := _martial(ids)
 			await _pose(cm, &"Idle", 0.5)
 			await _shot(12.0, 1.7, 1.62, 20.0)
 			await _shot(75.0, 1.7, 1.62, 20.0)
