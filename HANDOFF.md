@@ -12,6 +12,16 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The Great Keep's Throne Hall rebuilt (2026-12-28, owner: "completely wow me", branch `claude/great-keep`):** a star vault painted with a night sky, eight coloured
+  windows that throw their pictures on an inlaid marble floor, a crown of candles, painted walls with a candle gallery, and a throne end with a lion throne, a 4.4 m gilt
+  cross and sixteen carved knights; a great hearth faces it. All pieces are our own, sculpted and painted by `tools/keep/` (needs the PC's graphics card).
+  Code: `game/world/keep/` (one script per floor; `k4_*.gd` is the hall, `air.gd` its light and haze, `ways.gd` the walls round the stair wells). Brief, limits and
+  lessons: `docs/highcrown/great_keep/`. **Still in the old look:** the Guardroom, the Knights' Quarters, the Command Chambers, the stairs themselves and the doorways.
+  The torches, braziers and candles of all four floors have new flames. Only the floor you are on is drawn and lit (`keep_floors.gd`, `keep_flicker.gd`). Not playtested by hand.
+  - *Speed:* the hall is heavier for the graphics card than before; the numbers are in `docs/highcrown/great_keep/BRIEF.md`, "As built".
+  - *Chapel:* its craft-kit pieces (carved stone, shrine, tomb, porch, font) are in too; two places where you bumped into nothing are gone.
+  - *Checks:* `castle_sight_check` now sees repeated pieces (MultiMesh) and proves that the keep floor you stand on is drawn; `near=x,z,r` looks at one spot only.
+    `realm_check` walks the Reliquary's back stair (it turns under the moved zone border) and visits all four keep floors in the open world.
 - **Blackthorn Vale turned a quarter clockwise (2026-12-28, owner asked in chat):** you now come out of the Sallow Mire straight up to the valley's
   south gatehouse. Nothing inside the valley moved; the whole zone is turned (`Net.ZONE_YAW`). Details: `CASTLE_SWAMP_PLAN.md`, "Blackthorn Vale turned". Not playtested by hand.
 - **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"; "close the grass gap too"):** the
