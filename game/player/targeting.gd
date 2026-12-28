@@ -23,6 +23,8 @@ const GROUP := &"lock_targets"
 ## Line-of-sight checks only look at world geometry (layer 1).
 @export_flags_3d_physics var sight_mask := 1
 
+var tuning: PlayerTuning
+var _tracked := false
 var target: Node3D
 var camera: Camera3D
 
@@ -39,11 +41,11 @@ var _flick_ready := true
 
 
 func has_target() -> bool:
-	return target != null
+	return is_instance_valid(target) and target.is_inside_tree()
 
 
 func target_point() -> Vector3:
-	return target.call(&"get_lock_point") if target else Vector3.ZERO
+	return target.call(&"get_lock_point") if has_target() else Vector3.ZERO
 
 
 ## Lock on if nothing is locked, otherwise let go. Returns false if nothing was found.
@@ -59,7 +61,16 @@ func toggle() -> bool:
 
 
 func clear() -> void:
+	_tracked = false
 	_set_target(null)
+
+
+func _recover() -> void:
+	var replacement: Node3D
+	if _tracked and tuning and tuning.dynamic_camera and tuning.recover_target:
+		replacement = _best_target(true)
+	_tracked = false
+	_set_target(replacement)
 
 
 ## Switch to the next target to the right (+1) or left (-1) on screen.
@@ -102,21 +113,23 @@ func find_soft_target(direction: Vector3) -> Node3D:
 
 
 func _physics_process(delta: float) -> void:
-	if target == null:
+	if not _tracked:
 		return
 	if not is_instance_valid(target) or not target.is_inside_tree() \
 			or (target.has_method("can_be_locked") and not target.call(&"can_be_locked")):
-		clear()
+		_recover()
 		return
 	var point := target_point()
 	if _owner.global_position.distance_to(point) > break_distance:
-		clear()
+		_recover()
 		return
 	_out_of_sight = 0.0 if _can_see(point) else _out_of_sight + delta
 	if _out_of_sight > lose_sight_time:
 		clear()
 		return
 	# Right-stick flick switches targets while locked on.
+	if Net.typing or Net.in_menu:
+		return
 	var stick_x := Input.get_axis("look_left", "look_right")
 	if _flick_ready and absf(stick_x) > 0.75:
 		_flick_ready = false
@@ -143,6 +156,8 @@ func mouse_moved(relative_x: float) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Net.typing or Net.in_menu:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		mouse_moved((event as InputEventMouseMotion).relative.x)
 		return
@@ -152,7 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		switch_target(-1)
 
 
-func _best_target() -> Node3D:
+func _best_target(recovery := false) -> Node3D:
 	if camera == null:
 		return null
 	var cam_forward := -camera.global_transform.basis.z
@@ -164,6 +179,8 @@ func _best_target() -> Node3D:
 		var angle := rad_to_deg(cam_forward.angle_to(to))
 		var dist := _owner.global_position.distance_to(point)
 		# Very close targets count even if they're off to the side.
+		if recovery and (c == target or angle > 37.0 or dist > 10.0):
+			continue
 		if angle > acquire_angle and dist > 4.0:
 			continue
 		var score := angle + dist * 1.5
@@ -197,7 +214,8 @@ func _can_see(point: Vector3) -> bool:
 
 
 func _set_target(t: Node3D) -> void:
-	if t == target:
+	_tracked = is_instance_valid(t)
+	if t == target and t != null:
 		return
 	target = t
 	_out_of_sight = 0.0

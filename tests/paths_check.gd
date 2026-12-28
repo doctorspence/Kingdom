@@ -295,7 +295,7 @@ func _knight() -> void:
 	_put(enemy, Vector3(0, 0, -5))
 	_put(enemy2, Vector3(2.2, 0, -4.5))
 	_use(&"knights_charge")
-	await _seconds(0.6)
+	await _seconds(0.9)  # (the blow's pause holds the charge up a moment)
 	_check("Knight's Charge, rank 10: whoever stands by falls too (%s)" % Enemy.State.keys()[enemy2.state], enemy2.state == Enemy.State.PARRIED)
 
 

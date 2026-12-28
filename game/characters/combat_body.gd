@@ -81,6 +81,7 @@ const VARIANTS := [
 	[-10.0, 14.0, -3.0, 0.04, 17.0, -0.06],  # driving
 ]
 
+var duel: RefCounted
 var _model: Node3D
 var _anim: AnimationPlayer
 var _b := {}  # name -> bone index
@@ -100,6 +101,9 @@ var _shield_lag_v := Vector3.ZERO
 
 var _guard_w := 0.0
 var _last_vel := Vector3.ZERO
+var _last_force := Vector2.ZERO
+var _since_flesh := 100.0
+var _tell := 0.0
 var _variant := 0
 var _variant_clip := &""
 var _variant_t := 99.0   # seconds into the current swing (through its recovery clip)
@@ -156,6 +160,8 @@ func react(push: Vector3, strength: float, kind: StringName) -> void:
 		_kick_a(&"_head", BLOCK_KICK[2] * s, HEAD_SPRING)
 		_kick_v(&"_sink", BLOCK_KICK[3] * s, SINK_SPRING)
 	else:
+		_last_force = Vector2(back, side) * minf(s, 1.25)
+		_since_flesh = 0.0
 		_kick_a(&"_pitch", FLESH_KICK[0] * s * back, LEAN_SPRING)
 		_kick_a(&"_roll", FLESH_KICK[0] * s * side, LEAN_SPRING)
 		# A blow from one side turns the body away from it (and a straight one, a little either way).
@@ -168,6 +174,11 @@ func react(push: Vector3, strength: float, kind: StringName) -> void:
 
 
 ## Kick a spring so it peaks near `peak` (spring units): the impulse that does it.
+## A non-flashing warning on humanoids, shared with the existing audio cue.
+func telegraph() -> void:
+	_tell = 0.19
+
+
 func _kick_v(field: StringName, peak: float, spring: Vector2) -> void:
 	var v: Vector2 = get(field)
 	v.y += peak * spring.x / _peak_factor(spring.y)
@@ -186,7 +197,7 @@ static func _peak_factor(zeta: float) -> float:
 
 static func _step_spring(s: Vector2, spring: Vector2, delta: float, target := 0.0) -> Vector2:
 	# Semi-implicit Euler in small steps: stable at any frame rate.
-	var steps := ceili(delta / 0.005)
+	var steps := maxi(1, ceili(delta / 0.005))
 	var h := delta / float(steps)
 	for i in steps:
 		var acc := -spring.x * spring.x * (s.x - target) - 2.0 * spring.y * spring.x * s.y
@@ -343,6 +354,26 @@ func _process_modification_with_delta(delta: float) -> void:
 				if not WEAPON_GUARD.POSES.get(style, {}).has("off"):
 					arm_side += vs[5] * env
 
+	_since_flesh += dt
+	if _tell > 0.0:
+		_tell = maxf(0.0, _tell - dt)
+		var gather := sin(PI * _tell / 0.19)
+		if clip != CharacterModel.ANIM_DEATH:
+			sink += 0.032 * gather
+			pitch += deg_to_rad(4.0) * gather
+			twist -= deg_to_rad(5.0) * gather
+	if clip == CharacterModel.ANIM_DEATH and _since_flesh < 0.86:
+		var fall := smoothstep(0.0, 0.22, _since_flesh) * (1.0 - smoothstep(0.32, 0.86, _since_flesh))
+		pitch += deg_to_rad(11.0) * _last_force.x * fall
+		side_lean += deg_to_rad(14.0) * _last_force.y * fall
+		twist += deg_to_rad(9.0) * _last_force.y * fall
+	if duel:
+		pitch += duel.rotation.x
+		side_lean += duel.rotation.y
+		twist += duel.rotation.z
+		sink += duel.dip
+		hip_shift += duel.shift
+		sword_raise += duel.raise
 	var active := absf(pitch) + absf(side_lean) + absf(twist) + absf(head) + absf(head_side) \
 			+ absf(sink) * 10.0 + absf(drop) * 10.0 + absf(arm_back) * 10.0 + absf(arm_up) * 10.0 \
 			+ absf(arm_side) * 10.0 + absf(lag) + absf(sword_raise) + absf(thigh_tuck) + hip_shift.length() * 10.0

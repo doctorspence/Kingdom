@@ -37,6 +37,13 @@ func _run() -> void:
 		var e: Enemy = (load(ENEMY_SCENE) as PackedScene).instantiate()
 		_scene.get_node("Enemies").add_child(e)
 		pool.append(e)
+	# No lucky blocks or dodge rolls (they are random: a tenth of the damage, or none).
+	# Here the enemies only have to take the wave; combat_check tests reflexes.
+	for e in pool:
+		e.data = e.data.duplicate()
+		e.data.guard_after_hits = 0
+		e.data.reflex_block_chance = 0.0
+		e.data.dodge_roll_chance = 0.0
 	await _frames(5)
 	await _setup("class_lamplighter", 1)
 	ability = player.stats.class_data.abilities[0]

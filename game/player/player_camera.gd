@@ -27,6 +27,9 @@ extends Node3D
 ## How smoothly the camera glides to the new distance (higher = quicker).
 @export var zoom_sharpness := 10.0
 
+var tuning: PlayerTuning
+var _base_fov := 58.0
+var _impulse := Vector2.ZERO
 var yaw := 0.0
 var pitch := deg_to_rad(-15.0)
 var follow: Node3D
@@ -43,6 +46,7 @@ var _zoom := 3.0
 
 func _ready() -> void:
 	top_level = true
+	_base_fov = camera.fov
 	_zoom = spring_arm.spring_length
 	# The camera moves every rendered frame, not on the physics clock.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -55,6 +59,8 @@ func activate() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Net.in_menu or Net.typing:
+		return
 	if event.is_action_pressed("menu"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -87,7 +93,8 @@ func flat_basis() -> Basis:
 func _process(delta: float) -> void:
 	if follow == null:
 		return
-	if not _is_locked():
+	var dynamic := tuning != null and tuning.dynamic_camera
+	if not _is_locked() and not Net.in_menu and not Net.typing:
 		var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		if look.length_squared() > 0.0:
 			yaw -= look.x * stick_sensitivity * Prefs.look_sensitivity * delta
@@ -95,13 +102,18 @@ func _process(delta: float) -> void:
 			_recenter_yaw = NAN
 
 	var pivot := follow.get_global_transform_interpolated().origin + Vector3.UP * pivot_height
-	var t := 1.0 - exp(-lock_turn_sharpness * delta)
+	var response := tuning.lock_response if dynamic else lock_turn_sharpness
+	var t := 1.0 - exp(-response * delta)
 	if _is_locked():
 		var to_target := targeting.target_point() - pivot
 		var flat_len := Vector2(to_target.x, to_target.z).length()
 		if flat_len > 0.5:
-			yaw = lerp_angle(yaw, atan2(-to_target.x, -to_target.z), t)
+			var target_yaw := atan2(-to_target.x, -to_target.z)
+			var change := wrapf(target_yaw - yaw, -PI, PI) * t
+			yaw += clampf(change, -5.6 * delta, 5.6 * delta) if dynamic else change
 			var target_pitch := clampf(atan2(to_target.y, flat_len) - 0.18, -0.7, 0.35)
+			if dynamic:
+				target_pitch = clampf(atan2(to_target.y, flat_len + 1.4) - 0.14, -0.52, 0.3)
 			pitch = lerpf(pitch, target_pitch, t)
 	elif not is_nan(_recenter_yaw):
 		yaw = lerp_angle(yaw, _recenter_yaw, t)
@@ -112,28 +124,47 @@ func _process(delta: float) -> void:
 	rotation = Vector3(pitch, yaw, 0.0)
 
 	# Follow smoothly: quick sideways, a little softer up and down (stairs, landings).
-	var flat_t := 1.0 - exp(-follow_sharpness * delta)
+	var flat_t := 1.0 - exp(-(tuning.follow_response if dynamic else follow_sharpness) * delta)
 	var up_t := 1.0 - exp(-vertical_sharpness * delta)
 	var p := global_position
 	p.x = lerpf(p.x, pivot.x, flat_t)
 	p.z = lerpf(p.z, pivot.z, flat_t)
 	p.y = lerpf(p.y, pivot.y, up_t)
+	var goal := _zoom
+	var fov := _base_fov
+	if dynamic:
+		# Bound lag at corners so the arm origin never trails far behind.
+		p = pivot + (p - pivot).limit_length(0.48)
+		if follow is Player and (follow as Player).state == Player.State.ATTACK:
+			goal += 0.38
+		if _is_locked():
+			goal += tuning.duel_zoom
+		elif follow is Player and (follow as Player).is_sprinting:
+			fov += tuning.sprint_fov
 	global_position = p
-	spring_arm.spring_length = lerpf(spring_arm.spring_length, _zoom, 1.0 - exp(-zoom_sharpness * delta))
+	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-6.5 * delta))
+	spring_arm.spring_length = lerpf(spring_arm.spring_length, goal, 1.0 - exp(-zoom_sharpness * delta))
 	_apply_shake(delta)
 
 
 ## Shake the camera (0.1 = light tap, 0.5 = big hit). Fades out quickly.
+func kick(direction: Vector3, force: float) -> void:
+	var local := global_basis.inverse() * direction.normalized()
+	_impulse = (_impulse + Vector2(local.x, -0.4) * force * 0.038).limit_length(0.052)
+
+
 func add_shake(amount: float) -> void:
 	_shake = minf(1.0, _shake + amount)
 
 
 func _apply_shake(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.5)
-	var s := _shake * _shake
+	var scale_factor := tuning.shake_scale if tuning and tuning.contact_feedback else 1.0
+	_impulse *= exp(-16.0 * delta)
+	var s := _shake * _shake * scale_factor
 	_shake_time += delta * 40.0
-	camera.h_offset = sin(_shake_time * 1.3) * 0.12 * s
-	camera.v_offset = cos(_shake_time * 1.7) * 0.12 * s
+	camera.h_offset = sin(_shake_time * 1.3) * 0.12 * s + _impulse.x * scale_factor
+	camera.v_offset = cos(_shake_time * 1.7) * 0.12 * s + _impulse.y * scale_factor
 
 
 func _is_locked() -> bool:

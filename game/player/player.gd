@@ -111,6 +111,9 @@ var _last_block_attacker: Object
 var _last_block_attack: Object
 var _last_block_at := -99.0
 var _sprint_locked := false
+const GroundMotor := preload("res://game/player/ground_motor.gd")
+var _jump_left := 0.0
+var _leaning_on := Vector3.ZERO  # the wall or trunk touched last tick (GroundMotor.glide)
 var _off_floor_time := 0.0
 var _fall_peak_y := 0.0
 var _jumped := false
@@ -131,12 +134,21 @@ var _sprint_held := false
 var _spawn: Transform3D
 # Combat
 var _attack := AttackRunner.new()
+var _pose := preload("res://game/characters/duel_pose.gd").new()
 var _combo_index := 0
 ## A light swing just played out: a light press before this runs down carries on the combo.
 var _combo_keep := 0.0
 var _combo_next := 0
 var _charge := 0.0
 var _charging := false
+var _strike_heading := Vector3.ZERO
+var _swing_cued := false
+var _pad_id := -1
+var last_damage_dealt := 0.0
+var _counter_left := 0.0
+var _counter_strike := false
+var _perfect_guard := false
+var _counter_source: Node3D
 var _is_riposte := false
 var _riposte_victim: Node3D
 var _poise := 30.0
@@ -245,8 +257,12 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Each local test and network pawn owns its settings.
+	tuning = tuning.duplicate(true) as PlayerTuning
 	add_to_group(&"player")
-	model.combat_life = true  # guard walk, low roll, attack variants (combat_body.gd)
+	model.combat_life = true
+	if is_multiplayer_authority() and model._combat_body:
+		model._combat_body.set(&"duel", _pose)  # guard walk, low roll, attack variants (combat_body.gd)
 	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
 	model.walk_relax = tuning.walk_relax  # laid-back stroll posture (StrideScale)
 	_make_lantern()
@@ -257,6 +273,8 @@ func _ready() -> void:
 	_spawn = global_transform
 	global_basis = Basis.IDENTITY
 	camera_rig.follow = self
+	camera_rig.tuning = tuning
+	targeting.tuning = tuning
 	camera_rig.targeting = targeting
 	targeting.camera = camera_rig.camera
 	player_name = Net.name_of(get_multiplayer_authority())
@@ -283,6 +301,12 @@ func _ready() -> void:
 		explore_timer.timeout.connect(_explore)
 		add_child(explore_timer)
 		camera_rig.activate()
+		if OS.is_debug_build() and Net.mode == Net.Mode.OFFLINE:
+			var menu := preload("res://game/player/playtest_menu.gd").new()
+			menu.name = "PlaytestMenu"
+			add_child(menu)
+		if DisplayServer.get_name() != "headless":
+			add_child(preload("res://game/combat/edge_trail.gd").new())
 		_face_spawn_direction()
 		if not multiplayer.is_server():
 			# Joined a friend's game: wait for the host to say where we start.
@@ -512,6 +536,8 @@ func _begin_guard() -> void:
 	else:
 		_guard_spam = 0
 	_deflect_window = base * pow(tuning.deflect_spam_mult, _guard_spam)
+	if tuning.deliberate_combat:
+		_deflect_window *= tuning.parry_scale
 	_block_started = _clock
 	_last_guard_press = _clock
 	_try_steady()
@@ -597,8 +623,10 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			_last_deflect_at = _clock
 			CombatFx.sparks(chest + model.forward() * 0.4, to_attacker, true, 1.0 + tuning.deflect_chain_pitch * _deflect_chain)
 			_share_fx(2, chest + model.forward() * 0.4, to_attacker)
-			CombatFx.word(chest + Vector3.UP * 0.5, "Deflect!")
-			freeze(0.1)
+			_offer_counter(hit, _clock - _block_started <= tuning.perfect_parry)
+			CombatFx.word(chest + Vector3.UP * 0.5, "Perfect!" if _perfect_guard else "Deflect!")
+			_impact(to_attacker, 1.35 if _perfect_guard else 0.9)
+			freeze(0.115 if _perfect_guard else 0.1)
 			camera_rig.add_shake(0.25)
 			caster.on_blocked()
 			restore_stamina(tuning.deflect_stamina_gain)
@@ -609,11 +637,13 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 			model.play(&"ual2/Sword_Block", 0.04, 1.6, true)
 			_react(-to_attacker, 0.35, &"block")  # a clean deflect barely moves you
 			return HitInfo.Result.PARRIED
+		_offer_counter(hit, false)
 		var held := _shield_in_hand()
 		var reduction := shield.block_reduction if held else weapon.block_reduction
 		_spend_stamina(_block_hit_cost(hit, held), tuning.block_hit_regen_delay)
 		CombatFx.sparks(chest + model.forward() * 0.4, to_attacker)
 		_share_fx(1, chest + model.forward() * 0.4, to_attacker)
+		_impact(to_attacker, 0.58)
 		freeze(hit.hit_stop)
 		camera_rig.add_shake(0.2)
 		caster.on_blocked()
@@ -651,6 +681,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	_share_fx(0, wound, spurt)
 	camera_rig.add_shake(0.45 if damage >= 30.0 else 0.3)
 	freeze(hit.hit_stop)
+	_knock_back(-to_attacker, damage)
 	caster.on_hit_taken()
 	_apply_damage(damage)
 	_hurt_number(damage)
@@ -662,7 +693,11 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		CombatFx.word(chest + Vector3.UP * 0.5, "Slowed")
 	if effects.any("no_stagger"):  # Red Mist, from rank 5
 		return HitInfo.Result.HIT
-	_poise -= hit.poise_damage * effects.product("poise_taken")  # Iron Resolve
+	var armor_mult := 1.0
+	if tuning.deliberate_combat and state == State.ATTACK and weapon.two_handed \
+			and weapon.is_heavy(_attack.attack) and _attack.in_hit_window():
+		armor_mult = 0.55
+	_poise -= hit.poise_damage * effects.product("poise_taken") * armor_mult  # Iron Resolve
 	_poise_timer = tuning.poise_regen_delay
 	if _poise <= 0.0:
 		_poise = max_poise()
@@ -675,6 +710,14 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 
 
 ## The body gives with a blow (CharacterModel.react), here and on every other screen.
+func _offer_counter(hit: HitInfo, perfect: bool) -> void:
+	if not tuning.deliberate_combat:
+		return
+	_counter_source = hit.attacker
+	_counter_left = tuning.counter_window
+	_perfect_guard = perfect
+
+
 func _react(push: Vector3, strength: float, kind: StringName) -> void:
 	push.y = 0.0
 	push = push.normalized() if push.length() > 0.001 else -model.forward()
@@ -740,7 +783,47 @@ func take_damage(amount: float, ignore_iframes := false) -> void:
 
 ## Hit-stop: freeze in place for a moment on impact.
 func freeze(duration: float) -> void:
-	_hitstop = maxf(_hitstop, duration)
+	_hitstop = maxf(_hitstop, duration * (tuning.hitstop_scale if tuning.contact_feedback else 1.0))
+
+
+## A blow that gets through moves you: a short step for a light one, well over half a metre for a
+## heavy one (tuning.impact_push), whatever you were doing. Fades quickly; walls stop it.
+const KNOCK_FADE := 16.0
+var _knock := Vector3.ZERO
+
+
+func _knock_back(away: Vector3, damage: float) -> void:
+	away.y = 0.0
+	if not tuning.deliberate_combat or away.length() < 0.05 or state == State.CLIMB:
+		return
+	_knock = away.normalized() * tuning.impact_push * clampf(damage / 25.0, 0.5, 1.9)
+	# Not off a wall or a bridge: only where there is ground to land on.
+	var at := global_position + away.normalized() * (_knock.length_squared() / (2.0 * KNOCK_FADE) + 0.4) + Vector3.UP * 1.6
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 3.0, 1)
+	if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		_knock *= 0.15
+	if damage >= 30.0:
+		Audio.sfx(&"hit_thud", global_position + Vector3.UP, 0.0, 0.9)
+
+
+func _update_knock(delta: float) -> void:
+	if _knock == Vector3.ZERO:
+		return
+	if state == State.ROLL or state == State.CLIMB or state == State.DEAD:
+		_knock = Vector3.ZERO
+		return
+	if move_and_collide(_knock * delta) != null:
+		_knock *= 0.5
+	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_FADE * delta)
+
+
+func _impact(direction: Vector3, power: float) -> void:
+	if not tuning.contact_feedback:
+		return
+	camera_rig.kick(direction, power)
+	if _using_pad and _pad_id >= 0 and tuning.rumble > 0.0:
+		var strength := clampf(power * tuning.rumble, 0.0, 1.0)
+		Input.start_joy_vibration(_pad_id, strength, strength * 0.65, 0.045 + power * 0.025)
 
 
 ## Rest at a shrine: full health and flasks, cures statuses, sets your respawn point.
@@ -763,13 +846,29 @@ func rest_at(spawn_point: Transform3D, shrine_id := &"") -> void:
 
 func respawn() -> void:
 	_died_falling = false
+	_jump_left = 0.0
+	_counter_left = 0.0
+	_off_floor_time = 0.0
+	_buffered = &""
+	_combo_keep = 0.0
+	_evade_timer = 0.0
+	_dodge_held = -1.0
+	is_sprinting = false
+	model.hold(false)
 	global_position = _spawn.origin
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	health = max_health()
 	stamina = max_stamina()
 	flasks = tuning.flask_count
 	_poise = max_poise()
 	_sprint_locked = false
+	_check_exhaustion()
+	_since_roll = 99.0
+	_sprint_attack_cd = 0.0
+	_guard_react = 0.0
+	_perfect_guard = false
+	_regen_cooldown = 0.0
 	_iframe_timer = 0.0
 	_hitstop = 0.0
 	is_blocking = false
@@ -1397,7 +1496,7 @@ func can_start_ability() -> bool:
 func start_ability_strike(a: AbilityData) -> void:
 	a = caster.strike_version(a)
 	_strike_hits = 0
-	_start_attack(a.attack, _input_direction())
+	_start_attack(a.attack, _input_direction(), true, -1.0, true)
 	_ability_strike = a
 
 
@@ -1566,8 +1665,9 @@ func _state_cast(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Keyboard runs by default (shift held sprints, caps lock held walks); a gamepad stick keeps its analog walk / run.
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_pad_id = event.device
 		_using_pad = true
-	elif event is InputEventKey and event.pressed:
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
@@ -1617,6 +1717,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Remember a button press briefly, so pressing it slightly early still works.
 func _buffer(action: StringName) -> void:
+	if action == &"jump" and tuning.responsive_motion:
+		_jump_left = tuning.jump_buffer
+		return
 	_buffered = action
 	_buffer_timer = tuning.input_buffer_time
 
@@ -1634,7 +1737,7 @@ func _has_buffered(action: StringName) -> bool:
 
 ## Shift / gamepad B: a tap rolls, holding it sprints (for as long as it is held).
 func _read_dodge_button(delta: float) -> void:
-	if Input.is_action_pressed("ability_modifier"):
+	if Net.in_menu or Net.typing or Input.is_action_pressed("ability_modifier"):
 		_dodge_held = -1.0
 		_sprint_held = false
 		return
@@ -1653,7 +1756,8 @@ func _read_dodge_button(delta: float) -> void:
 func _move_input() -> Vector2:
 	if Net.typing or Net.in_menu:
 		return Vector2.ZERO
-	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back",
+			tuning.stick_deadzone if tuning.responsive_motion else -1.0)
 
 
 ## Turn stick/WASD input into a world direction, relative to the camera.
@@ -1687,7 +1791,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _placed:
 		return
+	model.blend_scale = tuning.blend_scale if tuning.layered_motion else 1.0
 	_authority_update(delta)
+	if _hitstop <= 0.0:
+		_pose.update(self, delta)
 	_write_net_state()
 
 
@@ -1736,7 +1843,15 @@ func _proxy_update(delta: float) -> void:
 
 func _authority_update(delta: float) -> void:
 	_clock += delta
-	_buffer_timer = maxf(0.0, _buffer_timer - delta)
+	if _hitstop <= 0.0 or not tuning.responsive_motion:
+		_buffer_timer = maxf(0.0, _buffer_timer - delta)
+		_jump_left = maxf(0.0, _jump_left - delta)
+	if Net.in_menu or Net.typing:
+		_jump_left = 0.0
+		_buffered = &""
+	floor_constant_speed = tuning.responsive_motion
+	floor_snap_length = tuning.floor_snap if tuning.responsive_motion else 0.5
+	floor_max_angle = deg_to_rad(tuning.slope_limit if tuning.responsive_motion else 45.0)
 	_read_dodge_button(delta)
 	if Input.is_action_just_pressed("block") and not (Net.typing or Net.in_menu):
 		_guard_pressed_at = _clock
@@ -1748,6 +1863,7 @@ func _authority_update(delta: float) -> void:
 		return
 	model.hold(false)
 
+	_counter_left = maxf(0.0, _counter_left - delta)
 	_state_time += delta
 	_since_roll += delta
 	_iframe_timer = maxf(0.0, _iframe_timer - delta)
@@ -1783,6 +1899,7 @@ func _authority_update(delta: float) -> void:
 		State.DEAD:
 			_state_dead(delta)
 
+	_update_knock(delta)
 	if state != State.MOVE and state != State.CAST and is_blocking:
 		_stop_blocking()
 	if global_position.y < KILL_HEIGHT and state != State.DEAD:
@@ -1828,6 +1945,17 @@ func _set_state(new_state: State) -> void:
 	# starts its cooldown and stamina pause.
 	if _sprint_attack and state == State.ATTACK:
 		_end_sprint_attack()
+	if new_state in [State.ROLL, State.GUARD_BREAK, State.STAGGER, State.DEAD, State.DOWNED]:
+		_counter_left = 0.0
+		_perfect_guard = false
+	if state == State.ATTACK and new_state != State.ATTACK:
+		_charging = false
+		_counter_strike = false
+		_is_riposte = false
+		_riposte_victim = null
+		_ability_strike = null
+		_air_attack = false
+		_plunging = false
 	state = new_state
 	_state_time = 0.0
 
@@ -1906,7 +2034,8 @@ func _state_move(delta: float) -> void:
 	if _consume(&"roll") and _can_roll():
 		_start_roll(dir)
 		return
-	if _consume(&"jump") and _can_jump():
+	if (_jump_left > 0.0 or _consume(&"jump")) and _can_jump():
+		_jump_left = 0.0
 		_start_jump()
 		return
 	if _has_buffered(&"light") and stamina > 0.0:
@@ -1929,7 +2058,7 @@ func _state_move(delta: float) -> void:
 			thing.call(&"interact", self)
 
 	# Blocking
-	var wants_block := Input.is_action_pressed("block") and not Net.in_menu  # LB / right-click work the menus
+	var wants_block := Input.is_action_pressed("block") and not (Net.in_menu or Net.typing)  # LB / right-click work the menus
 	if wants_block and not is_blocking:
 		# No guard on an empty (exhausted) stamina bar; it comes back as stamina refills.
 		if not exhausted and stamina > 0.0:
@@ -1951,7 +2080,7 @@ func _state_move(delta: float) -> void:
 	else:
 		is_walking = not run_wanted
 	is_sprinting = _wants_sprint() and amount > 0.3 and not overloaded and not _sprint_locked \
-			and stamina > 0.0 and not is_blocking
+			and stamina > 0.0 and not is_blocking and (not exhausted or not tuning.deliberate_combat)
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
 		is_crouching = false
 
@@ -1970,6 +2099,11 @@ func _state_move(delta: float) -> void:
 
 	# Combat stance (locked on, or guard up): the body faces the foe, or where the
 	# camera looks, and you sidestep and backpedal around that facing.
+	if tuning.responsive_motion and amount < 1.0:
+		if is_blocking or is_crouching or locked or is_sprinting:
+			speed *= pow(amount, tuning.stick_curve)
+		else:
+			speed *= GroundMotor.strength(amount, is_walking, tuning)
 	var stance := (locked or is_blocking) and not is_sprinting
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := Vector3.ZERO
@@ -1989,6 +2123,8 @@ func _state_move(delta: float) -> void:
 			target_velocity = dir.normalized() * speed
 			model.turn_smooth(dir, tuning.turn_sharpness, 180.0, delta)
 
+	if tuning.responsive_motion and is_on_floor():
+		target_velocity = GroundMotor.glide(target_velocity, _leaning_on)
 	# In stance, changing direction slows through a stop instead of swinging round.
 	horizontal = _steer(horizontal, target_velocity, target_velocity.length() if stance else speed,
 			amount > 0.0 and not is_sprinting and not stance, delta)
@@ -1996,7 +2132,17 @@ func _state_move(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity.y -= tuning.gravity * delta
+	var before := global_position
+	var grounded := is_on_floor()
 	move_and_slide()
+	_leaning_on = get_wall_normal() if is_on_wall() else Vector3.ZERO
+	if grounded and tuning.responsive_motion and is_on_wall() and is_on_floor():
+		var travel := global_position - before
+		var remaining := maxf(0.0, horizontal.length() * delta - travel.dot(horizontal.normalized()))
+		var height := global_position.y
+		GroundMotor.step_up(self, horizontal.normalized() * remaining, tuning.step_height, horizontal)
+		if global_position.y > height + 0.001:
+			_leaning_on = Vector3.ZERO  # up the step, not along it
 
 	if is_sprinting and horizontal.length() > 1.0:
 		_spend_stamina(tuning.sprint_stamina_per_second * delta)
@@ -2045,6 +2191,8 @@ func _block_speed(dir: Vector3, reference: float) -> float:
 ## Move the current velocity toward the wanted one. While walking or running,
 ## keep your speed through turns instead of slowing to a stop.
 func _steer(horizontal: Vector3, target_velocity: Vector3, speed: float, keep_speed: bool, delta: float) -> Vector3:
+	if tuning.responsive_motion:
+		return GroundMotor.steer(horizontal, target_velocity, tuning, delta)
 	if keep_speed and horizontal.length() > 0.1:
 		var cur_speed := horizontal.length()
 		var cur_dir := horizontal / cur_speed
@@ -2108,7 +2256,8 @@ func _start_heavy_attack(dir: Vector3) -> void:
 	if variant:
 		_start_attack(variant, dir)
 		return
-	_start_attack(weapon.heavy, dir)
+	if not _start_attack(weapon.heavy, dir):
+		return
 	_charging = true
 	_charge = 0.0
 
@@ -2133,11 +2282,12 @@ func _try_sprint_attack(a: AttackData, dir: Vector3, heavy: bool) -> void:
 	var base: AttackData = weapon.heavy if heavy else (weapon.light_combo[0] if not weapon.light_combo.is_empty() else a)
 	var cost := (base.stamina_cost if base else a.stamina_cost) \
 			* (tuning.sprint_heavy_stamina_mult if heavy else tuning.sprint_light_stamina_mult)
-	if not _can_afford(cost * effects.product("stamina_cost")):
+	if not tuning.deliberate_combat and not _can_afford(cost * effects.product("stamina_cost")):
 		return
 	var entry_speed := Vector3(velocity.x, 0.0, velocity.z).length()
 	# Strike the way you're running (a locked target or soft target still turns you, as usual).
-	_start_attack(a, dir if dir.length() > 0.1 else model.forward(), true, cost)
+	if not _start_attack(a, dir if dir.length() > 0.1 else model.forward(), true, cost):
+		return
 	_sprint_attack = true
 	# Slowing evenly from entry_speed to 0 over T covers entry_speed * T / 2 = the lunge distance.
 	_sprint_carry = entry_speed
@@ -2168,7 +2318,8 @@ func _try_air_attack() -> bool:
 		a = weapon.move(&"jump_heavy" if heavy else &"jump_light")
 	if a == null:
 		return false
-	_start_attack(a, dir, false)
+	if not _start_attack(a, dir, false):
+		return false
 	_air_attack = true
 	_plunging = plunge
 	return true
@@ -2181,15 +2332,30 @@ func _height_above_ground() -> float:
 
 
 ## `cost` overrides the attack's own stamina cost (sprinting attacks set it).
-func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0) -> void:
-	# Chaining straight from a sprinting attack into another swing ends it properly first.
+func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, ability := false) -> bool:
+	if a == null:
+		return false
+	var price := (a.stamina_cost if cost < 0.0 else cost) * effects.product("stamina_cost")
+	if tuning.deliberate_combat and not ability:
+		price *= tuning.attack_cost
+		if price > 0.0 and not _can_afford(price):
+			return false
+	_counter_strike = _counter_left > 0.0 and a == weapon.move(&"guard_counter")
+	_counter_left = 0.0
+	_strike_heading = Vector3.ZERO
 	if _sprint_attack:
 		_end_sprint_attack()
 	_attack_target = null
 	_reach_used = 0.0
 	if aim:
-		_aim_attack(dir)
-	_tempo_spent = (a.stamina_cost if cost < 0.0 else cost) * effects.product("stamina_cost")
+		if tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0:
+			_strike_heading = dir.normalized() if dir.length() > 0.1 else model.forward()
+			_attack_target = targeting.target if targeting.has_target() else targeting.find_soft_target(_strike_heading)
+			if is_instance_valid(_attack_target):
+				_strike_heading = _attack_target.global_position - global_position
+		else:
+			_aim_attack(dir)
+	_tempo_spent = price
 	_tempo_used = false
 	_tempo_open_at = -99.0
 	_spend_stamina(_tempo_spent)
@@ -2203,10 +2369,19 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0) -> vo
 	is_sprinting = false
 	_arrow_fired = false
 	_set_state(State.ATTACK)
-	_attack.start(a, model)
+	_swing_cued = false
+	model.audio.timed_swing = tuning.contact_feedback and not ability and a.projectile_speed <= 0.0
+	var clip := &""
+	if tuning.layered_motion and not ability and not weapon.two_handed and a.anim == &"ual2/Sword_Heavy_Combo" \
+			and (a == weapon.heavy or _counter_strike) and model.has_anim(OverheadChop.HIGH):
+		clip = OverheadChop.HIGH
+	_attack.start(a, model, clip)
+	model.audio.timed_swing = false
+	_attack.sweep = tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0
 	# Heavy swings take their time: the raise plays slower, so they hit with weight (and can be read).
 	if a == weapon.heavy and a.projectile_speed <= 0.0:
 		_attack.windup_scale = tuning.heavy_windup_scale
+	return true
 
 
 ## Turn toward the locked target, or the best nearby enemy, or where you push.
@@ -2252,14 +2427,29 @@ func _state_attack(delta: float) -> void:
 	if _charging:
 		if Input.is_action_pressed("heavy_attack") and _attack.t >= a.windup_until \
 				and _charge < weapon.heavy_charge_time:
-			_charge += delta
-			mult = 0.12
+			_charge = minf(weapon.heavy_charge_time, _charge + delta)
+			mult = 0.0 if tuning.deliberate_combat else 0.12
 		elif _attack.t >= a.windup_until:
 			_charging = false
 	if _plunging and _attack.t >= a.hit_start - 0.05:
 		mult = 0.0  # hold the raised blade until we land
-	_attack.step(delta, mult * tuning.attack_speed * effects.product("attack_speed"))
+	var pace := tuning.attack_speed * effects.product("attack_speed")
+	if _attack.sweep:
+		pace *= weapon.tempo
+		if _counter_strike:
+			pace *= 1.12
+	_attack.step(delta, mult * pace)
+	if tuning.deliberate_combat and _charging and _attack.t >= a.windup_until and Input.is_action_pressed("heavy_attack"):
+		_attack.t = a.windup_until
+		if _attack.previous < a.windup_until:
+			model.seek(a.windup_until)
+			model.set_speed(0.0)
 	# Whirlwind: spin on the spot through the hit window.
+	if tuning.contact_feedback and not _swing_cued and not _ability_strike and a.projectile_speed <= 0.0 \
+			and mult > 0.0 and _attack.t >= maxf(0.0, a.hit_start - 0.035):
+		_swing_cued = true
+		var cue := &"swing_heavy" if weapon.is_heavy(a) or _is_riposte else &"swing_light"
+		Audio.sfx(cue, global_position + Vector3.UP, 0.0, clampf(1.0 / weapon.impact, 0.85, 1.15))
 	if _ability_strike and _ability_strike.kind == AbilityData.Kind.WHIRLWIND \
 			and _attack.t >= a.hit_start - 0.1 and _attack.t <= a.hit_end + 0.1 \
 			or _ability_strike and a.arc_degrees >= 360.0 and _ability_strike.kind == AbilityData.Kind.CLEAVE \
@@ -2267,13 +2457,19 @@ func _state_attack(delta: float) -> void:
 		model.face_instantly(model.forward().rotated(Vector3.UP, TAU / 0.5 * delta * tuning.attack_speed))
 
 	# Stay locked toward the target during the wind-up.
-	if targeting.has_target() and not _attack.past(a.hit_start):
+	if _attack.sweep and not _attack.past(a.hit_start) and not _is_riposte and mult > 0.0:
+		if is_instance_valid(_attack_target):
+			_strike_heading = _attack_target.global_position - global_position
+		model.turn_toward(_strike_heading, deg_to_rad(tuning.attack_turn * weapon.tracking) * delta)
+	elif not _attack.sweep and targeting.has_target() and not _attack.past(a.hit_start) and not _is_riposte:
 		model.turn_toward(targeting.target_point() - global_position, deg_to_rad(360.0) * delta)
 
 	# Lunge forward (but don't shove through whoever you're hitting).
-	var lunge := _attack.lunge_speed() * tuning.attack_speed * effects.product("attack_speed")
+	var lunge := _attack.lunge_speed() * pace
+	if _attack.sweep:
+		lunge = _attack.drive(delta) * weapon.drive * tuning.lunge_scale
 	if not _air_attack:
-		var assist := _reach_speed(a)
+		var assist := 0.0 if mult == 0.0 else _reach_speed(a)
 		if assist > lunge:
 			_reach_used += (assist - lunge) * delta
 			lunge = assist
@@ -2299,6 +2495,8 @@ func _state_attack(delta: float) -> void:
 	move_and_slide()
 	if _air_attack and is_on_floor() and velocity.y <= 0.0:
 		_air_attack_landed()
+		if state != State.ATTACK:
+			return
 
 	if _plunging:
 		pass  # no blows until we land
@@ -2315,21 +2513,23 @@ func _state_attack(delta: float) -> void:
 				struck.resize(clampi(caster.strike_limit(_ability_strike) - _strike_hits, 0, struck.size()))
 				_strike_hits += struck.size()
 			for target in struck:
-				_land_hit(target)
+				if not _is_riposte or target == _riposte_victim:
+					_land_hit(target)
 
 	# What comes next: chain, cancel or finish.
-	if _attack.past(a.chain_time) and _has_buffered(&"light") and not _is_riposte \
+	var chain_at := a.chain_time + tuning.chain_delay
+	if _attack.past(chain_at) and _has_buffered(&"light") and not _is_riposte \
 			and a in weapon.light_combo and not _air_attack and stamina > 0.0:
 		_consume(&"light")
 		_combo_index = (weapon.light_combo.find(a) + 1) % weapon.light_combo.size()
 		_start_attack(weapon.light_combo[_combo_index], _input_direction())
 		return
 	# (Sprinting attacks don't chain: they always play out their recovery.)
-	if _attack.past(a.chain_time) and _has_buffered(&"heavy") and not _is_riposte and not _air_attack \
+	if _attack.past(chain_at) and _has_buffered(&"heavy") and not _is_riposte and not _air_attack \
 			and not _sprint_attack and stamina > 0.0:
 		_consume(&"heavy")
-		_start_attack(weapon.heavy, _input_direction())
-		_charging = true
+		if _start_attack(weapon.heavy, _input_direction()):
+			_charging = true
 		return
 	# Steady: the moment the recovery begins, a fresh tap of guard gives stamina back.
 	if _attack.past(a.cancel_time) and _tempo_open_at < 0.0 and not _tempo_used:
@@ -2507,6 +2707,10 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	var body := target.get(&"model") as CharacterModel
 	if body and shot_at.is_finite():
 		hit.trace_shot(shot_at, shot_way, body)
+	elif body and model.current_anim() == OverheadChop.HIGH:
+		var contact := target.global_position + Vector3.UP * 1.4
+		hit.trace_shot(contact, Vector3.DOWN, body)
+		hit.edge = _attack.edge_kind()
 	elif body:
 		hit.trace(model, a, _attack.t, body)
 	var dmg := weapon_damage() * a.damage_mult
@@ -2538,9 +2742,22 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 		dmg *= tuning.evade_damage_mult
 		hit.poise_damage *= tuning.evade_balance_mult
 		_evade_timer = 0.0
+	var from_ability := _ability_of(a)  # (an arrow can land after the ability is over)
+	if tuning.deliberate_combat and not _ability_strike and not from_ability:
+		dmg *= tuning.strike_damage
+		hit.poise_damage *= tuning.strike_poise
+		if _counter_strike and target == _counter_source:
+			dmg *= tuning.counter_power
+			hit.poise_damage *= 1.6 if _perfect_guard else 1.25
 	hit.damage = dmg
 	hit.hit_stop = 0.15 if hit.is_crit else a.hit_stop
-	var from_ability := _ability_of(a)
+	if tuning.deliberate_combat:
+		hit.hit_stop *= weapon.impact
+		if model.current_anim() == OverheadChop.HIGH:
+			# The legacy limb sampler replays the spinning source animation.
+			# The new high cut strikes from above, with no deferred impact.
+			hit.dir = (model.forward() * 0.35 + Vector3.DOWN).normalized()
+			hit.wait = 0.0
 	if from_ability:
 		caster.modify_strike_hit(from_ability, hit, target)
 	add_skill_status(hit)
@@ -2548,7 +2765,11 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	var shook := hit.poise_damage
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
 	if result == HitInfo.Result.HIT or result == HitInfo.Result.KILLED:
+		last_damage_dealt = hit.damage
+		_impact(global_position - target.global_position, weapon.impact * (1.4 if hit.is_crit else 0.85))
 		freeze(hit.hit_stop)
+		if hit.is_crit or weapon.is_heavy(a):
+			Audio.sfx(&"hit_thud", target.global_position + Vector3.UP * 1.2, (weapon.impact - 1.0) * 8.0, 1.0 / weapon.impact)
 		camera_rig.add_shake(0.35 if hit.is_crit else (0.25 if weapon.is_heavy(a) else 0.15))
 		caster.on_hit_landed(hit, weapon.is_heavy(a))
 		if from_ability:
@@ -2647,6 +2868,9 @@ func _find_riposte_victim() -> Node3D:
 			continue
 		var to := e.global_position - global_position
 		to.y = 0.0
+		if tuning.deliberate_combat and (absf(e.global_position.y - global_position.y) > 1.5 \
+				or model.forward().dot(to.normalized()) < 0.0 or not AttackRunner.clear_path(self, e)):
+			continue
 		if to.length() <= tuning.riposte_range:
 			return e
 	return null
@@ -2779,6 +3003,10 @@ func _start_roll(dir: Vector3) -> void:
 	_roll_duration = tuning.roll_duration[tier]
 	_roll_distance = tuning.roll_distance[tier]
 	_iframe_timer = tuning.roll_iframes[tier]
+	if tuning.responsive_motion:
+		_roll_duration /= tuning.roll_speed_scale
+		_roll_distance *= tuning.roll_range_scale
+		_iframe_timer = minf(_iframe_timer * tuning.iframe_scale, _roll_duration * 0.75)
 	_roll_backward = dir.length() <= 0.1
 	_evaded_this_roll = false
 	if _roll_backward:
@@ -2805,12 +3033,13 @@ func _state_roll(delta: float) -> void:
 		var heavy := _has_buffered(&"heavy")
 		_consume(&"heavy" if heavy else &"light")
 		_since_roll = 0.0
-		_iframe_timer = minf(_iframe_timer, 0.05)
 		if heavy:
 			_start_heavy_attack(_input_direction())
 		else:
 			_start_light_attack(_input_direction())
-		return
+		if state != State.ROLL:
+			_iframe_timer = minf(_iframe_timer, 0.05)
+			return
 	# Guard out of the end of a roll.
 	if u >= tuning.roll_guard_from and Input.is_action_pressed("block"):
 		var keep := minf(tuning.run_speed, _roll_distance / _roll_duration) * 0.4
@@ -2855,11 +3084,14 @@ func _state_roll(delta: float) -> void:
 # --- Jump, fall, land ---------------------------------------------------------
 
 func _can_jump() -> bool:
-	return stamina > 0.0 and (is_on_floor() or _off_floor_time <= tuning.coyote_time)
+	return (is_on_floor() or _off_floor_time <= tuning.coyote_time) and (\
+			_can_afford(tuning.jump_stamina) if tuning.responsive_motion else stamina > 0.0)
 
 
 func _start_jump() -> void:
 	velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height)
+	if tuning.responsive_motion:
+		velocity.y += 0.5 * tuning.gravity * get_physics_process_delta_time()
 	_iframe_timer = maxf(_iframe_timer, tuning.jump_iframes)
 	_spend_stamina(tuning.jump_stamina)
 	_enter_air(true)
@@ -2902,6 +3134,9 @@ func _state_air(delta: float) -> void:
 
 func _land() -> void:
 	last_fall_height = maxf(0.0, _fall_peak_y - global_position.y)
+	_pose.land(last_fall_height)
+	if tuning.contact_feedback and last_fall_height > 0.9 and _water_mult() >= 1.0:
+		CombatFx.dust(global_position, clampf(last_fall_height, 1.1, 2.5))
 	_off_floor_time = 0.0
 	var damage := tuning.fall_damage_fraction(last_fall_height) * max_health()
 	_died_falling = damage >= health

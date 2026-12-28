@@ -199,6 +199,20 @@ All in `game/enemies/enemy_tactics.gd` (host only; `enemy.gd` asks it). Numbers 
 - Check: `tests/tactics_check.gd`.
 - Not covered: stamina exhaustion other than a broken guard (`Player.exhausted` isn't shared over the network).
 
+**Living with each other (built 2026-12-27, owner: "the npcs should always be interacting with each other whether you are aggro or not, make them call to each other and interact while fighting you"):**
+Bandits, the Dark Ages and the White Knights only (people; not beasts, the drowned or bosses). Numbers are *(start)*, waiting for the owner's playtest. The host decides everything; friends see the same.
+- **Silent (owner, 2026-12-27: "remove the speaking"):** no voices and no words on screen. Wherever this section says they call, shout or talk, it is a silent signal: `game/enemies/enemy_voice.gd` only times it (the line lengths in `data/voice/enemy_lines.json`), and the gestures and moves remain. The recordings are in git at `9f409b2` if ever wanted.
+- **Calm** (`enemy_talk.gd`, `enemy_mind.gd`): friends standing, sitting or patrolling together hold real conversations, taking turns (14 bandit talks, 10 Knight talks). One strolls over to another for a word and walks back. Loners grumble. Only with a player within 32 m.
+- **A friend found dead:** a calm one who sees a body nobody saw fall goes to it, kneels, shouts, and everyone within 20 m searches. They see and hear 1.5 times as well for 75 s.
+- **Calls that are acted on:** every 4 to 7 s one calls the next move and the others do it: one named friend goes round behind you, all go in together, or they back off 2 s and make you come. The call always comes first (about half a second or more), so the move is never instant. Blows still take turns (`EnemyTactics`), and at most 2 swing at once.
+- **Blows:** whoever lands, misses or hits your guard has a word to say about it at times, and a friend eggs him on.
+- **Hurt (38% health):** it cries out; the nearest able friend steps between you and it for 4.5 s.
+- **Nerve (ordinary bandits):** seeing friends die, being badly hurt and being alone wear it down. When it goes, he runs to friends up to 60 m off who don't know yet and brings them back, or just runs. Caught, he begs; stand over him and he may go for you. A quarter fight on anyway. Named bandits and all Knights never run.
+- **Losing you:** they search where they last saw you, spread out, call to each other, then go home (about 9 to 13 s; they used to turn for home at once). They have to see or hear you afresh, so hiding works; one who finds you brings the others in.
+- **Weight:** a blow shoves the body it lands on by how heavy it is (about 0.2 m light, 0.6 m heavy; never off a ledge), and one thrown into a friend staggers him too. Enemy blows that get through knock the player back (never off a ledge either). Longer impact holds, more body in the swing, a low thud under heavy blows (`data/balance/player_tuning.tres`). No damage, stamina or balance numbers changed for this.
+- Checks: `mind_check calm`, `mind_check fight`, `mind_check nerve`, `net_mind_check`. Film: `tests/visual_living.gd`.
+- Not done: Hounds and their handlers, witches, bosses.
+
 ## Questions for the owner (answered above, kept for the record)
 1. **Weapons while calm:** A (sword held low, quick) or B (sword on the belt or back and drawn when the fight starts, slower to build and the draw is faked)?
 2. **Sneaking:** is it OK that sitting, working or sleeping enemies take a moment to get up, so a careful player gets a free first hit? Should hitting an unaware enemy from behind do extra damage (a backstab), or just the free hit?

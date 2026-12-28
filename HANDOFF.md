@@ -27,6 +27,18 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
   `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
 
+- **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`, merged into `codex/witch-atlas` 2026-12-28):** bandits and
+  Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
+  lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
+  **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
+  That walking made you stick to tree trunks; you slide round them again (`GroundMotor.glide`, checked in `movement_check`).
+  The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.
+- **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
+  ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
+  the HUD, your own screen only); faint when badly hurt with nobody after you; ragged breathing when out of stamina; the heartbeat pulses
+  a gamepad. Attack warnings are never muffled (new `Senses` sound group) and strong reds keep their colour. Off switch: Settings >
+  Gameplay. No rules or damage changed. 
+  Checks: `danger_check` (add `shots` for pictures), `net_stealth_check` (guest). Not playtested by hand; the sounds are made in code and nobody has listened to them.
 - **The shop is a full screen of its own (2026-12-28, owner sent a reference picture: "this is how we want the shop interface to be"; branch `claude/shop-ui`, merged into `codex/witch-atlas` 2026-12-28):**
   goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
   point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock

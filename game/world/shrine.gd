@@ -89,7 +89,7 @@ func spawn_transform() -> Transform3D:
 static func enemies_near(tree: SceneTree, where: Vector3) -> bool:
 	for n in tree.get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e and e.is_fighting() and e.global_position.distance_to(where) < UNSAFE_RANGE:
+		if e and (e.is_fighting() or e.state == Enemy.State.FLEE) and e.global_position.distance_to(where) < UNSAFE_RANGE:
 			return true
 	return false
 

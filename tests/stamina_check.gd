@@ -26,6 +26,10 @@ func _run() -> void:
 	(scene.get_node("Enemies/Marauder2") as Node3D).global_position = Vector3(60, 0, 60)
 	enemy.data.combo_chance = 0.0
 	enemy.data.delay_chance = 0.0
+	# No lucky blocks or dodge rolls: a guarded blow does a tenth of its damage and a dodged one none.
+	enemy.data.guard_after_hits = 0
+	enemy.data.reflex_block_chance = 0.0
+	enemy.data.dodge_roll_chance = 0.0
 	var t := player.tuning
 	var full := player.max_stamina()
 	print("max stamina %.0f, class %s, shield %s" % [full, player.stats.class_data.display_name,

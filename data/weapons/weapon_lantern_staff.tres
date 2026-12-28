@@ -116,6 +116,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("1_weapon")
+tempo = 1
+drive = 1.14
+impact = 0.94
+tracking = 0.84
 id = &"weapon_lantern_staff"
 display_name = "Lantern-Staff"
 visual_scene = ExtResource("3_visual")

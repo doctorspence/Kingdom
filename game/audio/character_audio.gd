@@ -16,6 +16,7 @@ var voice := &"human"
 var model: CharacterModel
 var _step_clock := 0.0
 var _dead := false
+var timed_swing := false
 
 
 func _ready() -> void:
@@ -39,7 +40,7 @@ func _process(delta: float) -> void:
 	if interval <= 0.0 or voice == &"beast":
 		_step_clock = interval * 0.5  # the first step comes quickly
 		return
-	_step_clock += delta * maxf(model.get_speed(), 0.0)
+	_step_clock += delta * absf(model.get_speed())
 	if _step_clock >= interval:
 		_step_clock = 0.0
 		Audio.sfx(&"footstep_heavy" if voice == &"boss" else &"footstep", model.global_position + Vector3.UP * 0.1)
@@ -50,6 +51,8 @@ func _at() -> Vector3:
 
 
 func _on_anim(anim: StringName) -> void:
+	if timed_swing:
+		return
 	var name := String(anim)
 	# Calling for help: a boss roars (its second phase). Knights used to blow a horn, which
 	# sounded like a honk, so now they raise the alarm silently (the camp raid horn is separate).
@@ -76,7 +79,7 @@ func _on_anim(anim: StringName) -> void:
 			Audio.sfx(&"hurt_%s" % voice, _at())
 		&"ual2/Shield_OneShot", &"cut/Guard_Shove":
 			Audio.sfx(&"shield_bash", _at())
-		&"ual2/Sword_Heavy_Combo", &"Sword_Attack":
+		&"ual2/Sword_Heavy_Combo", &"Sword_Attack", &"cut/High_Cut":
 			_swing_later(&"swing_heavy", 0.25)
 		&"cut/Jump_Slam":  # jumping heavy slam and plunge
 			_swing_later(&"swing_heavy", 0.22)

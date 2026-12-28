@@ -103,7 +103,10 @@ func _enemy_checks() -> void:
 		return
 	# A clean blow from straight in front rocks it back, then it settles.
 	var front := enemy.global_position + enemy.model.forward() * 1.5
-	enemy._show_hit(20.0, false, front)
+	var blow := HitInfo.new()
+	blow.damage = 20.0
+	blow.origin = front
+	enemy._show_hit(blow)
 	var peak := 0.0
 	for i in 20:
 		await get_tree().process_frame
