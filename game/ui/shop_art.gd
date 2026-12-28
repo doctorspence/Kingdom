@@ -151,6 +151,12 @@ static func item(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE, o
 		c.draw_rect(Rect2(r.position + offset, r.size).grow(-12), Color(base.icon_color, tint.a))
 
 
+## The dark ground behind an item in the bag and the bank, with only a breath of its rarity
+## colour (the edge shows that; owner 2026-12-28: "make the background rarity color more subtle").
+static func well(it: ItemInstance) -> Color:
+	return Color(0.065, 0.059, 0.052).lerp(it.color(), 0.0 if it.rarity == ItemInstance.Rarity.COMMON else 0.045)
+
+
 ## Like item(), for places of any shape (the bag, equipment slots, tabs): a picture lies on its
 ## side when the item does, and a long weapon leans across a place that is about square.
 static func fitted(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE) -> void:

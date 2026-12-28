@@ -17,6 +17,7 @@ var title := ""
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the item pictures are drawn small
 
 
 func set_grid(g: ItemGrid) -> void:
@@ -87,11 +88,11 @@ func _draw() -> void:
 		var it: ItemInstance = grid.items[uid]
 		var p: Vector2i = grid.positions[uid]
 		var r := Rect2(top + Vector2(p) * CELL, Vector2(grid.size_of(uid)) * CELL).grow(-3)
-		draw_rect(r, it.base.icon_color.darkened(0.6) if it.base.icon else it.base.icon_color.darkened(0.3))
-		if it.base.icon:
-			UiStyle.item_icon(self, it.base.icon, r)
+		draw_rect(r, ShopArt.well(it) if ShopArt.has_picture(it.base) else it.base.icon_color.darkened(0.3))
+		if ShopArt.has_picture(it.base):
+			ShopArt.fitted(self, it.base, r.grow(-3))
 		draw_rect(r, it.color(), false, 2.0)
-		if it.base.icon == null:
+		if not ShopArt.has_picture(it.base):
 			var short := it.display_name().get_slice(" ", it.display_name().get_slice_count(" ") - 1).left(7)
 			draw_string(font, r.position + Vector2(4, 16), short, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 6, 12, Color(1, 1, 1, 0.95))
 		if it.count > 1:
