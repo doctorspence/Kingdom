@@ -959,7 +959,7 @@ func _build() -> void:
 	root.move_child(_book, _menu.get_index())
 
 	_shop_panel = ShopPanel.new()
-	_place(_shop_panel, Control.PRESET_CENTER, Rect2(-400, -290, 800, 580))
+	_shop_panel.close_requested.connect(_close_panels)
 	root.add_child(_shop_panel)
 	_bank_panel = BankPanel.new()
 	_place(_bank_panel, Control.PRESET_CENTER, Rect2(-560, -280, 1120, 560))
