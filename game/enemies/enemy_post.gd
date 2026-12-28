@@ -84,7 +84,7 @@ func _init(e: Enemy) -> void:
 
 
 func _first_look() -> void:
-	if not is_instance_valid(enemy) or enemy.state != Enemy.State.IDLE or _set_up:
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or enemy.state != Enemy.State.IDLE or _set_up:
 		return
 	_set_up = true
 	_rescan = _rng.randf_range(2.5, 4.0)
