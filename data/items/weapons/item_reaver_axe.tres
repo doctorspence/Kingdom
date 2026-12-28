@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_4sxi2")
 id = &"item_reaver_axe"
-display_name = "Reaver's Bearded Axe"
+display_name = "Reaver's Axe"
 flavor = "The beard is for pulling shields down. The rest is for what is behind them."
 slot = 10
 grid_size = Vector2i(1, 3)

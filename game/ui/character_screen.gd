@@ -1226,11 +1226,7 @@ func _draw_grid() -> void:
 ## One item: rarity-tinted well, icon, rarity border, stack count, junk mark.
 func _draw_item(c: CanvasItem, it: ItemInstance, r: Rect2, alpha := 1.0) -> void:
 	var rc := it.color()
-	var bg := Color(0.1, 0.09, 0.08).lerp(rc, 0.0 if it.rarity == ItemInstance.Rarity.COMMON else 0.22)
-	bg = bg.darkened(0.35)
-	c.draw_rect(r, Color(bg, 0.92 * alpha))
-	# a soft lighter middle
-	c.draw_rect(r.grow(-r.size.x * 0.18), Color(1, 1, 1, 0.025 * alpha))
+	c.draw_rect(r, Color(ShopArt.well(it), 0.92 * alpha))
 	var icon_rect := r.grow(-4)
 	if ShopArt.has_picture(it.base):
 		ShopArt.fitted(c, it.base, icon_rect, Color(1, 1, 1, alpha))
@@ -1238,10 +1234,10 @@ func _draw_item(c: CanvasItem, it: ItemInstance, r: Rect2, alpha := 1.0) -> void
 		c.draw_rect(icon_rect.grow(-6), Color(it.base.icon_color, 0.6 * alpha))
 		UiStyle.text(c, Vector2(r.position.x, r.get_center().y + 6), it.display_name().get_slice(" ", 0), 15,
 				Color(UiStyle.IVORY, alpha), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var border := Color(rc, 0.95 * alpha) if it.rarity > ItemInstance.Rarity.COMMON else Color(0.55, 0.5, 0.42, 0.8 * alpha)
-	c.draw_rect(r, border, false, 2.0)
+	var edge := ShopArt.edge(it)
+	c.draw_rect(r, Color(edge, edge.a * alpha), false, 2.0)
 	if it.rarity >= ItemInstance.Rarity.RARE:
-		c.draw_rect(r.grow(-3), Color(rc, 0.25 * alpha), false, 2.0)
+		c.draw_rect(r.grow(-3), Color(rc, 0.08 * alpha), false, 2.0)
 	if it.count > 1:
 		var n := str(it.count)
 		UiStyle.text(c, Vector2(r.end.x - 6 - UiStyle.text_width(n, 22, UiStyle.serif_bold()), r.end.y - 6), n, 22,

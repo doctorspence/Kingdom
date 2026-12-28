@@ -106,18 +106,18 @@ const REGIONS := {
 	&"attack": [GOODS, Rect2(487, 491, 111, 109)],
 	&"defense": [GOODS, Rect2(687, 470, 128, 148)],
 	&"blade": [GOODS, Rect2(907, 477, 106, 132)],
-	&"item_unsworn_longsword": [TIER2, Rect2(70, 60, 116, 457)],
-	&"item_unsworn_shield": [TIER2, Rect2(284, 59, 264, 458)],
-	&"item_unsworn_greatsword": [TIER2, Rect2(632, 59, 144, 618)],
-	&"item_reaver_greataxe": [TIER2, Rect2(850, 60, 124, 617)],
-	&"item_reaver_axe": [TIER2, Rect2(1059, 59, 122, 458)],
-	&"item_reaver_maul": [TIER2, Rect2(1254, 98, 148, 540)],
+	&"item_unsworn_longsword": [TIER2, Rect2(75, 60, 106, 457)],
+	&"item_unsworn_shield": [TIER2, Rect2(278, 59, 276, 457)],
+	&"item_unsworn_greatsword": [TIER2, Rect2(632, 60, 144, 617)],
+	&"item_reaver_greataxe": [TIER2, Rect2(838, 157, 148, 423)],
+	&"item_reaver_axe": [TIER2, Rect2(1046, 92, 148, 392)],
+	&"item_reaver_maul": [TIER2, Rect2(1254, 82, 148, 572)],
 	&"item_hartshorn_longbow": [TIER2, Rect2(1581, 59, 70, 618)],
-	&"item_hartshorn_shortbow": [TIER2, Rect2(1944, 59, 80, 458)],
-	&"item_hartshorn_spear": [TIER2, Rect2(2213, 59, 119, 618)],
-	&"item_sootsteel_dagger": [TIER2, Rect2(2443, 60, 74, 297)],
-	&"item_sootsteel_hooked_knife": [TIER2, Rect2(2615, 59, 146, 298)],
-	&"item_sootsteel_shortsword": [TIER2, Rect2(2876, 60, 40, 457)],
+	&"item_hartshorn_shortbow": [TIER2, Rect2(1951, 59, 66, 458)],
+	&"item_hartshorn_spear": [TIER2, Rect2(2237, 60, 70, 617)],
+	&"item_sootsteel_dagger": [TIER2, Rect2(2445, 60, 70, 297)],
+	&"item_sootsteel_hooked_knife": [TIER2, Rect2(2633, 59, 110, 298)],
+	&"item_sootsteel_shortsword": [TIER2, Rect2(2860, 60, 72, 457)],
 }
 
 
@@ -149,6 +149,17 @@ static func item(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE, o
 		UiStyle.item_icon(c, base.icon, Rect2(r.position + offset, r.size), tint)
 	else:
 		c.draw_rect(Rect2(r.position + offset, r.size).grow(-12), Color(base.icon_color, tint.a))
+
+
+## The dark ground behind an item in the bag and the bank, with only a breath of its rarity
+## colour (owner 2026-12-28: "make the background rarity color more subtle").
+static func well(it: ItemInstance) -> Color:
+	return Color(0.065, 0.059, 0.052).lerp(it.color(), 0.0 if it.rarity == ItemInstance.Rarity.COMMON else 0.045)
+
+
+## The line around an item in the bag and the bank: its rarity, faint (owner 2026-12-28).
+static func edge(it: ItemInstance) -> Color:
+	return Color(0.55, 0.5, 0.42, 0.35) if it.rarity == ItemInstance.Rarity.COMMON else Color(it.color().lerp(Color(0.55, 0.5, 0.42), 0.15), 0.42)
 
 
 ## Like item(), for places of any shape (the bag, equipment slots, tabs): a picture lies on its

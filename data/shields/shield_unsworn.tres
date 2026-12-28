@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1_nuy5u")
 id = &"shield_unsworn"
-display_name = "Unsworn Kite Shield"
+display_name = "Unsworn Shield"
 visual_scene = ExtResource("2_wv81n")
 stamina_per_damage = 0.37

@@ -136,7 +136,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_2spag")
 id = &"weapon_sootsteel_dagger"
-display_name = "Blackened Dagger"
+display_name = "Sootsteel Dagger"
 visual_scene = ExtResource("3_unr5a")
 poise_damage = 7.0
 crit_chance = 0.15
