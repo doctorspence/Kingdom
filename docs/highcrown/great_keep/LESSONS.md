@@ -15,3 +15,8 @@
 - light: AreaLight3D costs 4 ms for two in this room; two plain omnis do the same job for nothing you can measure. A light projector only works with shadow_enabled: give it a shadow_caster_mask with nearly nothing on it.
 - light: a ReflectionProbe with ambient_mode ENVIRONMENT and interior on fills the shadows with the room's own colours (gold low, blue by the glass): the cheapest bounce light there is.
 - light: beams went from pretty to a fog bank within a factor of two. Darken the room first, then the beam needs half the strength.
+- k4-hall r3 (built, not yet seen in pictures): plain turned capitals and block billets are what gives a wall away from 3 m. One small sculpted capital (1800 triangles) and one 0.775 m vine scroll, repeated everywhere, cost less than the loose blocks they replace.
+- lead r1-r3 (throne end): figures behind an arcade need shafts under 10 cm and a dark red field behind them, or the columns swallow them. Check where the neighbour's ledges cut your top tier.
+- lead: one broad lamp straight down from the chandelier lights every fighter on the floor; without it people were black shapes in a bright room.
+- lead: what cost most was not triangles but lamps: four shadowed lamps 2.9 ms, all lamps together 5.6 of 13.5 ms. One shadowed lamp per room, and merge the small ones. `keep.py shoot ... costs` prints what each part costs.
+- lead: wear is seasoning. Above about a quarter of the paint lost, a rich wall reads as a ruin.

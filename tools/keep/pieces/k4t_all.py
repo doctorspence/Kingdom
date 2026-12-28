@@ -115,5 +115,5 @@ if go("wall"):
     edge = np.minimum(w / 2 - .09 - abs(X), 99); edge = np.where(Y > 10.9, 3.02 - np.hypot(X, Y - 10.9), edge); band = (edge < .34); zig = np.clip((.045 - abs(abs((Y * 2.6) % 1 - .5) * .44 - (edge - .06))) * 120, 0, 1); lines = np.clip((.016 - np.minimum(abs(edge - .36), abs(edge - .02))) * 160, 0, 1)
     lime = rgb("#CFC4A8"); c = red; m = np.clip(ray + dots * (~band) + hoop * (~band), 0, 1); c = paint(c, 0, 0) if False else c + (gold - c) * m[..., None]
     c = np.where(band[..., None], lime * (.8 + .3 * fine[..., None]), c); c = c + (rgb("#7E2226") - c) * (zig * band)[..., None]; c = c + (gold - c) * lines[..., None]
-    lost = step(.60, .72, age * .7 + fine * .42); c = c + (rgb("#A79C86") * (.75 + .4 * fine[..., None]) - c) * (lost * .85)[..., None]; c *= (1 - .45 * step(2.5, 0, Y) * cloud((H, W), 9, 1.8, 2))[..., None]
+    lost = step(.735, .83, age * .7 + fine * .42); c = c + (rgb("#A79C86") * (.75 + .4 * fine[..., None]) - c) * (lost * .8)[..., None]; c *= (1 - .45 * step(2.5, 0, Y) * cloud((H, W), 9, 1.8, 2))[..., None]
     save_set(OUT + "wall", np.clip(c * .9, 0, 1), .6 + .25 * fine - .3 * lost + .1 * m, metres=w, depth=.02, rough=np.where(m > .5, .42, .9), metal=(m * (1 - lost) * (~band)) * .85, ao=False)

@@ -128,6 +128,8 @@ func _run() -> void:
 		if opt.has("stats"):
 			line += " " + await _measure()
 		print(line)
+		if opt.has("costs"):
+			await _costs()
 	print("STUDIO done in %d ms" % (Time.get_ticks_msec() - t0))
 	quit()
 
@@ -153,3 +155,19 @@ func _measure() -> String:
 	root.size = was[0]
 	root.scaling_3d_scale = was[1]
 	return out
+
+
+## What each part of the picture costs: the frame time without it.
+func _costs() -> void:
+	var env: Environment = (_world.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	var omnis := _world.find_children("*", "OmniLight3D", true, false).filter(func(l: Node) -> bool: return (l as Node3D).is_visible_in_tree() and l.get_parent() != _cam)
+	var spots := _world.find_children("*", "SpotLight3D", true, false).filter(func(l: Node) -> bool: return (l as Node3D).is_visible_in_tree())
+	for part: Array in [["omni shadows", omnis, &"shadow_enabled"], ["%d omni lights" % omnis.size(), omnis, &"visible"], ["spot shadows", spots, &"shadow_enabled"], ["%d spot lights" % spots.size(), spots, &"visible"],
+			["fog", [env], &"volumetric_fog_enabled"], ["ssao", [env], &"ssao_enabled"], ["ssil", [env], &"ssil_enabled"], ["ssr", [env], &"ssr_enabled"], ["glow", [env], &"glow_enabled"]]:
+		var was := []
+		for o: Object in part[1]:
+			was.append(o.get(part[2]))
+			o.set(part[2], false)
+		print("  without %s: %s" % [part[0], await _measure()])
+		for i in was.size():
+			part[1][i].set(part[2], was[i])

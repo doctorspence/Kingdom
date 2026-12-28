@@ -212,6 +212,18 @@ func _lights() -> void:
 	# the crown's light: one low in the ring, one over it for the vault
 	d._k_lamp(Vector3(0, fy + 8.6, MID), d.K_CANDLE, 5.0, 15.0, true, 0.06, 1.1)
 	d._k_lamp(Vector3(0, fy + 12.3, MID), Color(1.0, 0.82, 0.62), 3.6, 16.0, false, 0.05, 0.95)
+	# The crown's candles from straight above: whoever stands or fights on the inlaid floor is lit, whichever way he turns.
+	var down := SpotLight3D.new()
+	down.position = Vector3(0, fy + 8.2, MID)
+	down.rotation.x = -PI * 0.5
+	down.light_color = Color(1.0, 0.74, 0.48)
+	down.light_energy = 7.0
+	down.spot_range = 13.0
+	down.spot_angle = 62.0
+	down.spot_attenuation = 0.7
+	down.spot_angle_attenuation = 0.8
+	down.light_volumetric_fog_energy = 0.15
+	root.add_child(down)
 	for s: String in ["e", "w"]:
 		for t: float in [-4.0, 4.0]:
 			var x := on_wall(s, t)

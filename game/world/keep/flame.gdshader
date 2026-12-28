@@ -67,6 +67,7 @@ void fragment() {
 	// The foot: blue and thin, the dark wick showing through a candle's.
 	float low = (1.0 - smoothstep(0.02, mix(0.30, 0.16, big), up)) * mix(1.0, 0.7, big);
 	col = mix(col, vec3(0.035, 0.11, 0.55) * 0.9, low * mix(0.92, 0.65, big));
+	col *= mix(vec3(1.0), vec3(0.78, 0.62, 0.45), big);   // a big fire is orange, not white
 	float thick = mix(0.25, 0.92, heat) * (1.0 - 0.6 * low);
 	float ring = dot(vec2(q.x * 0.143, (y - 0.5) * 0.588), vec2(q.x * 0.143, (y - 0.5) * 0.588));
 	vec3 aura = vec3(1.0, 0.36, 0.08) * 0.16 * pow(max(1.0 - ring, 0.0), 5.0) * (1.0 - smoothstep(0.0, 0.1, big));   // a candle's own small glow
