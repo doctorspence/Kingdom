@@ -21,7 +21,7 @@ const ALCOVE_X := 1465.0
 
 const MODES := ["buy", "sell", "buyback"]
 const MODE_NAMES := {"buy": "Buy", "sell": "Sell", "buyback": "Buy back"}
-const TABS := [["Everything", &"item_censors_papers"], ["Weapons", &"item_executioners_axe"],
+const TABS := [["Everything", &"item_censors_papers"], ["Weapons", &"blade"],
 		["Armor", &"item_platebody"], ["Goods", &"item_health_potion"]]
 
 const INK := Color(0.80, 0.77, 0.68)
@@ -73,6 +73,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UiStyle.theme()
 	_stage = Control.new()
+	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
 	_stage.offset_top = -STAGE.y * 0.5
