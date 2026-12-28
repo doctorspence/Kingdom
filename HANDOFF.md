@@ -29,6 +29,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
+- **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
+  `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by
+  `tests/visual_stone_kit.gd`; name tiles after `--` to photograph only those). Nothing in the game uses it yet: which pieces go where is the owner's call.
+  `castle_stone.gdshader` gained `uv_both` (off everywhere else): carved pieces carry the stone's grain in their UVs and the dirt of their cuts in COLOR.
+  Before placing many: the doorway (52,000 triangles), pillars, altar and shrine are heavy; share meshes with `C.made` and set a draw distance.
 - **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
   `claude/siege-approach`, merged into `codex/witch-atlas` 2026-12-27):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
   watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
