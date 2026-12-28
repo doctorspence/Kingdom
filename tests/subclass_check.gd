@@ -37,11 +37,11 @@ func _run() -> void:
 	for s in Subclasses.ALL:
 		if s.available:
 			var lv := s.abilities.map(func(a: AbilityData) -> int: return a.unlock_level)
-			if lv != [10, 15, 20]:
+			if lv[0] != 10 or lv[-1] != 20 or lv.size() < 3:
 				built_ok = false
 		elif not s.abilities.is_empty():
 			built_ok = false
-	_check("built subclasses have abilities at 10, 15, 20; unbuilt ones have none", built_ok)
+	_check("built subclasses have abilities from level 10 to 20; unbuilt ones have none", built_ok)
 	_check("exactly the four Martial paths, Guardian and Cleric are available", Subclasses.ALL.filter(func(s: SubclassData) -> bool: return s.available).map(func(s: SubclassData) -> StringName: return s.id) \
 			== [&"subclass_knight", &"subclass_warrior", &"subclass_ranger", &"subclass_rogue", &"subclass_guardian", &"subclass_cleric"])
 
@@ -58,8 +58,8 @@ func _run() -> void:
 	_check("a Martial has 3 abilities before choosing", stats.abilities().size() == 3)
 	var heavy_before := stats.mod_mult("heavy_damage_mult")
 	_check("choosing Warrior works", stats.choose_subclass(Subclasses.by_id(&"subclass_warrior")) == "")
-	_check("the hotbar now has the class's 3 then the subclass's 3 (%d)" % stats.abilities().size(),
-			stats.abilities().size() == 6 and stats.abilities()[0].id == &"ability_lunge" and stats.abilities()[3].id == &"ability_cleave")
+	_check("the hotbar now has the class's 3 then the subclass's 4 (%d)" % stats.abilities().size(),
+			stats.abilities().size() == 7 and stats.abilities()[0].id == &"ability_lunge" and stats.abilities()[3].id == &"ability_cleave")
 	_check("the subclass passive applies (heavy x%.2f -> x%.2f)" % [heavy_before, stats.mod_mult("heavy_damage_mult")],
 			stats.mod_mult("heavy_damage_mult") > heavy_before * 1.09)
 	_check("the choice can't be taken twice", stats.choose_subclass(Subclasses.by_id(&"subclass_warrior")) == "You already follow a path")
@@ -129,7 +129,7 @@ func _run() -> void:
 	await _setup("class_headsman", 20)
 	player.choose_subclass(&"subclass_warrior")
 	_learn_abilities()
-	player.caster.try_use(5)  # Red Mist
+	player.caster.try_use(6)  # Red Mist
 	await _seconds(0.7)
 	player.health = 50.0
 	await _tap("light_attack")
@@ -196,7 +196,7 @@ func _run() -> void:
 func _learn_abilities() -> void:
 	for n in player.stats.subclass.skills:
 		if n.ability:
-			player.stats.raise_skill(n)
+			player.stats.skills[n.id] = 1
 
 
 func _setup(class_id: String, lvl: int) -> void:

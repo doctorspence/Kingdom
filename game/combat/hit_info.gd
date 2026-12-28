@@ -50,13 +50,17 @@ var more := []
 var wait := 0.0
 ## Chance (0-1) to knock the target down (Shield Bash). Rolled by the host.
 var knockdown_chance := 0.0
+## Seconds it leaves an enemy reeling (bosses shrug it off).
+var stun := 0.0
+## Shields and raised guards don't stop it (Heartseeker).
+var through_guard := false
 
 
 ## Packed into a Dictionary to send over the network.
 func to_dict() -> Dictionary:
 	return {"d": damage, "p": poise_damage, "c": is_crit, "r": is_riposte, "o": origin,
 			"hs": hit_stop, "s": status, "sa": status_amount, "t": threat_mult,
-			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "s2": skill_status, "s2a": skill_status_amount, "bm": bleeding_mult, "kd": knockdown_chance,
+			"sl": slow, "st": slow_time, "l": attacker_level, "hx": hexed_bonus, "s2": skill_status, "s2a": skill_status_amount, "bm": bleeding_mult, "kd": knockdown_chance, "sn": stun, "tg": through_guard,
 			"pt": point, "dr": dir, "bl": blade, "ed": edge, "pa": part, "al": along, "mo": more, "wa": wait}
 
 
@@ -79,6 +83,8 @@ static func from_dict(d: Dictionary) -> HitInfo:
 	h.skill_status_amount = d.get("s2a", 0.0)
 	h.bleeding_mult = d.get("bm", 1.0)
 	h.knockdown_chance = d.get("kd", 0.0)
+	h.stun = d.get("sn", 0.0)
+	h.through_guard = d.get("tg", false)
 	h.point = d.get("pt", Vector3.INF)
 	h.dir = d.get("dr", Vector3.ZERO)
 	h.blade = d.get("bl", Vector3.ZERO)

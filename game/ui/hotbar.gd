@@ -1,11 +1,12 @@
 class_name Hotbar
 extends Control
-## The 6 ability slots: placeholder color icon, key, cooldown sweep, cost,
+## The ability slots (6, or more when a path brings more): placeholder color icon, key, cooldown sweep, cost,
 ## grayed out when locked (level) or unaffordable.
 
 const SLOT := 64.0
 const GAP := 8.0
-const KEYS := ["1", "2", "3", "4", "5", "6"]
+## As many abilities as there are keys for (3 from the class, up to 5 from the path).
+const MAX_SLOTS := 8
 
 var player: Player
 var _hover_slot := -1
@@ -25,8 +26,10 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var abilities := player.stats.abilities()
-	for i in 6:
-		var r := Rect2(Vector2(i * (SLOT + GAP), 0), Vector2(SLOT, SLOT))
+	var slots := clampi(abilities.size(), 6, MAX_SLOTS)
+	var left := (size.x - slots * (SLOT + GAP) + GAP) * 0.5  # stays in the middle
+	for i in slots:
+		var r := Rect2(Vector2(left + i * (SLOT + GAP), 0), Vector2(SLOT, SLOT))
 		draw_rect(r.grow(2), Color(0, 0, 0, 0.75))
 		if i >= abilities.size():
 			# Slots for the subclass: a quiet hint until a path is chosen.

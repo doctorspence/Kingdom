@@ -18,8 +18,8 @@ extends Control
 signal page_requested(page: String)
 signal close_requested
 
-const PAGES := ["character", "inventory", "map", "talents", "quests", "system"]
-const PAGE_TITLES := ["Character", "Inventory", "Map", "Talents", "Quests", "System"]
+const PAGES := ["character", "inventory", "map", "talents", "skills", "quests", "system"]
+const PAGE_TITLES := ["Character", "Inventory", "Map", "Talents", "Skill Tree", "Quests", "System"]
 ## Pages drawn here (the others are panels the HUD lays over the backdrop).
 const OWN_PAGES := ["character", "inventory", "quests"]
 
@@ -55,11 +55,12 @@ const FILTERS := [
 	["Junk", -2, &""],
 ]
 const HOLD_TO_MOVE := 0.4
-## Ability tiles under the stats (right panel): up to 6 (class 3 + path 3), 3 per row.
+## Ability tiles under the stats (right panel): up to 8 (class 3 + path 5), 4 per row.
 const ABILITY_TILE := 58.0
-const ABILITY_GAP := 18.0
+const ABILITY_GAP := 12.0
 const ABILITY_TOP := 798.0
-const ABILITY_SLOTS := 6
+const ABILITY_SLOTS := Hotbar.MAX_SLOTS
+const ABILITY_COLUMNS := 4
 
 var player: Player
 var page := "inventory"
@@ -69,6 +70,7 @@ var _grid: Control
 var _preview: CharacterPreview
 var _set_toggle: Control
 var _overlay: Control
+var _tab_icons := {}
 var _slots := {}  # slot name (LEFT_SLOTS / RIGHT_SLOTS) -> Control
 var _filter := 0
 var _cell := 80.0
@@ -116,6 +118,7 @@ func _ready() -> void:
 	_vignette = _radial([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.82)], 0.42)
 
 	_stage = Control.new()
+	_stage.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the stone tab strip
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
 	_stage.offset_top = -STAGE.y * 0.5
@@ -200,9 +203,9 @@ func _add_slot(slot_name: String, pos: Vector2) -> void:
 ## (keyboard / gamepad) shows it too, a click or A / Enter pins it open.
 func _add_ability_tile(i: int) -> void:
 	var c := Control.new()
-	var row_w := 3 * ABILITY_TILE + 2 * ABILITY_GAP
-	c.position = Vector2(RIGHT.get_center().x - row_w * 0.5 + (i % 3) * (ABILITY_TILE + ABILITY_GAP),
-			ABILITY_TOP + floorf(i / 3.0) * (ABILITY_TILE + ABILITY_GAP))
+	var row_w := ABILITY_COLUMNS * ABILITY_TILE + (ABILITY_COLUMNS - 1) * ABILITY_GAP
+	c.position = Vector2(RIGHT.get_center().x - row_w * 0.5 + (i % ABILITY_COLUMNS) * (ABILITY_TILE + ABILITY_GAP),
+			ABILITY_TOP + floorf(float(i) / ABILITY_COLUMNS) * (ABILITY_TILE + ABILITY_GAP))
 	c.size = Vector2(ABILITY_TILE, ABILITY_TILE)
 	c.focus_mode = Control.FOCUS_ALL
 	c.visible = false
@@ -925,20 +928,24 @@ func _draw_stage() -> void:
 
 func _draw_tabs() -> void:
 	var w := STAGE.x
-	var gap := 190.0
+	var gap := 208.0
 	var x0 := w * 0.5 - gap * (PAGES.size() - 1) * 0.5
+	StoneStyle.tab_strip(_stage, Rect2(x0 - gap * 0.5, -6, gap * PAGES.size(), 74), PAGES.size(), PAGES.find(page))
 	for i in PAGES.size():
-		var cx := x0 + gap * i
+		var cx := x0 + gap * i + 16.0  # the icon stands left of the name
 		var title: String = PAGE_TITLES[i]
 		var on: bool = PAGES[i] == page
-		var tw := UiStyle.text_width(title, 30)
+		var tw := UiStyle.text_width(title, 26)
+		if not _tab_icons.has(PAGES[i]):  # kept, or the picture is gone before it is drawn
+			_tab_icons[PAGES[i]] = load("res://assets/ui/tabs/%s.svg" % PAGES[i])
+		_stage.draw_texture_rect(_tab_icons[PAGES[i]], Rect2(cx - tw * 0.5 - 38, 15, 32, 32), false, Color.WHITE if on else Color(0.62, 0.6, 0.56))
 		if on:
 			var gs := Vector2(tw + 120, 70)
 			_stage.draw_texture_rect(_glow, Rect2(Vector2(cx, 62) - gs * 0.5, gs), false, Color(1, 0.85, 0.5, 0.55))
 			UiStyle.rule(_stage, Vector2(cx - tw * 0.5 - 26, 62), Vector2(cx + tw * 0.5 + 26, 62), UiStyle.GOLD_BRIGHT, 3.0)
 			UiStyle.diamond(_stage, Vector2(cx, 63), 5, UiStyle.GOLD_BRIGHT)
-		UiStyle.text(_stage, Vector2(cx - tw * 0.5, 42), title, 30, UiStyle.IVORY if on else UiStyle.IVORY_DIM)
-		_hits.append([Rect2(cx - gap * 0.5, 0, gap, 64), func() -> void:
+		UiStyle.text(_stage, Vector2(cx - tw * 0.5, 42), title, 26, UiStyle.IVORY if on else UiStyle.IVORY_DIM)
+		_hits.append([Rect2(x0 + gap * (i - 0.5), 0, gap, 64), func() -> void:
 			if PAGES[i] != page:
 				Audio.sfx(&"ui_click")
 				page_requested.emit(PAGES[i])])
@@ -1472,6 +1479,8 @@ func _ability_lines(i: int) -> Array:
 						break
 	if a.needs_bow:
 		L.append(["Needs a bow", 19, UiStyle.IVORY_DIM if player.weapon.is_bow() else UiStyle.BAD, ""])
+	if a.needs_two_handed:
+		L.append(["Needs a two-handed weapon", 19, UiStyle.IVORY_DIM if player.weapon.two_handed and not player.weapon.is_bow() else UiStyle.BAD, ""])
 	if not shaping.is_empty():
 		L.append(["Talents: " + ", ".join(PackedStringArray(shaping)), 18, UiStyle.GOOD, "wrap"])
 	L.append(["", 0, Color.WHITE, "rule"])

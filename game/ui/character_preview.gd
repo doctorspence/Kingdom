@@ -38,6 +38,8 @@ var _look_key := ""
 var _t := 0.0
 ## Plays the idle flourishes now and then (use_hall_framing turns it on).
 var flourishes := false
+## The skill tree's hall: grey stone, green leaded windows, a wider pedestal. Set before adding it.
+var skill_hall := false
 var _has_shield := false
 var _has_weapon := false
 var _flourish := &""        # the one playing, or ""
@@ -57,6 +59,8 @@ func _ready() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 	add_child(_vp)
 	_build_scene()
+	if skill_hall:
+		_build_skill_hall()
 
 
 func _build_scene() -> void:
@@ -207,9 +211,101 @@ func _build_scene() -> void:
 	_vp.add_child(rim)
 
 
+## Two tall green windows, round columns and a broad pedestal round the usual alcove.
+func _build_skill_hall() -> void:
+	_cam.fov = 36.0
+	_cam.position = Vector3(0, 1.62, 6.3)
+	_cam.rotation_degrees = Vector3(-4.0, 0, 0)
+	_env.ambient_light_color = Color(0.34, 0.38, 0.34)
+	_env.fog_light_color = Color(0.06, 0.075, 0.065)
+	_torch_energy = 1.5
+	for torch in _torches:  # paler than the inventory's, so the stone stays grey
+		torch.light_color = Color(1.0, 0.82, 0.62)
+	var grey := _mat(STONE, STONE_N, Vector3(1, 1.6, 1), Color(0.62, 0.64, 0.62))
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_texture = _leaded_glass()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	for side in [-1.0, 1.0]:
+		var win := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.52, 1.95)
+		win.mesh = quad
+		win.material_override = glass
+		win.position = Vector3(side * 1.5, 2.05, -1.28)
+		_vp.add_child(win)
+		for jamb in [-1.0, 1.0]:
+			_block(Vector3(0.09, 1.55, 0.16), Vector3(side * 1.5 + jamb * 0.3, 1.86, -1.24), grey)
+			var slope := _block(Vector3(0.09, 0.58, 0.16), Vector3(side * 1.5 + jamb * 0.155, 2.85, -1.24), grey)
+			slope.rotation.z = jamb * deg_to_rad(31.0)
+		_block(Vector3(0.78, 0.12, 0.26), Vector3(side * 1.5, 1.03, -1.2), grey)
+		var spill := OmniLight3D.new()
+		spill.light_color = Color(0.45, 0.95, 0.55)
+		spill.light_energy = 1.1
+		spill.omni_range = 2.6
+		spill.position = Vector3(side * 1.45, 2.0, -0.7)
+		_vp.add_child(spill)
+		# a round column with its base and capital, standing before the arch
+		for part in [[0.13, 2.2, 1.2], [0.2, 0.16, 0.08], [0.2, 0.14, 2.34]]:
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = part[0]
+			cm.bottom_radius = part[0]
+			cm.height = part[1]
+			mi.mesh = cm
+			mi.material_override = grey
+			mi.position = Vector3(side * 1.06, part[2], -1.0)
+			_vp.add_child(mi)
+	var step := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.3
+	disc.bottom_radius = 1.36
+	disc.height = 0.08
+	disc.radial_segments = 48
+	step.mesh = disc
+	step.material_override = grey
+	step.position = Vector3(0, 0.04, 0)
+	_vp.add_child(step)
+
+
+func _block(box_size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box_size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = at
+	_vp.add_child(mi)
+	return mi
+
+
+## A pointed window of small green panes set in lead, painted in code.
+static func _leaded_glass() -> ImageTexture:
+	var w := 128
+	var h := 480
+	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var u := absf(x + 0.5 - w * 0.5) / (w * 0.5)
+			var top := 115.0 * u  # the pointed head
+			if y < top:
+				continue
+			var a := (x + y * 0.62) / 30.0
+			var b := (x - y * 0.62) / 30.0
+			var edge := minf(minf(fposmod(a, 1.0), 1.0 - fposmod(a, 1.0)), minf(fposmod(b, 1.0), 1.0 - fposmod(b, 1.0)))
+			var pane := fposmod(sin(floorf(a) * 12.99 + floorf(b) * 78.23) * 43758.5, 1.0)  # each pane its own green
+			var c := Color(0.09, 0.3, 0.14).lerp(Color(0.34, 0.72, 0.36), pane) * (0.75 + 0.45 * (1.0 - float(y) / h))
+			if edge < 0.07 or u > 0.95 or y < top + 5.0 or absf(x - w * 0.5) < 2.0:
+				c = Color(0.035, 0.045, 0.04)
+			c.a = 1.0
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
+	m.albedo_texture = StoneStyle.grey(tex) if skill_hall else tex
 	m.albedo_color = tint
 	m.normal_enabled = true
 	m.normal_texture = normal

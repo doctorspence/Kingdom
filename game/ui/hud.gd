@@ -141,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				(_menu.find_child("Resume", true, false) as Button).grab_focus()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("talents") and not Net.typing and player and _book_shortcut_ok(event):
-		_toggle_book("talents")
+		_toggle_book(_skill_page())
 	elif event.is_action_pressed("inventory") and not Net.typing and player:
 		_toggle_book("inventory")
 	elif event.is_action_pressed("map") and not Net.typing and player and _book_shortcut_ok(event):
@@ -336,9 +336,9 @@ func _on_leveled_up(new_level: int) -> void:
 		if a.unlock_level == new_level:
 			text += ("\nYou can now learn %s" if player.stats.skill_for(a) else "\nNew ability: %s") % a.display_name
 	if player.stats.skill_points_total() > 0:
-		text += "\nSkill point! Press %s" % Prefs.binding_text(&"talents")
+		text += "\nSkill points! Press %s" % Prefs.binding_text(&"talents")
 	if new_level % CharacterStats.PROGRESSION.levels_per_talent_point == 0:
-		text += "\nTalent point! Press T"
+		text += "\nTalent point! See Talents in the menu"
 	if new_level == Subclasses.CHOOSE_LEVEL and player.stats.subclass == null:
 		text += "\nChoose your path: rest at any shrine"
 	_banner.text = text
@@ -350,6 +350,14 @@ func _on_leveled_up(new_level: int) -> void:
 ## Inside the book the D-pad moves the cursor, so it doesn't jump to the map or talents.
 func _book_shortcut_ok(event: InputEvent) -> bool:
 	return not (_book.visible and event is InputEventJoypadButton)
+
+
+## T opens the path's skill tree, or the class talents while there is no path to follow yet.
+## Pressed on either of the two pages, it closes the book.
+func _skill_page() -> String:
+	if _book.visible and _book.page in ["talents", "skills"]:
+		return _book.page
+	return "skills" if player.stats.level >= Subclasses.CHOOSE_LEVEL else "talents"
 
 
 func _toggle_book(page: String) -> void:
@@ -378,7 +386,9 @@ func _show_book_page(page: String) -> void:
 		_book.set_page(page)
 	match page:
 		"talents":
-			_talents.toggle()
+			_talents.open_page("class")
+		"skills":
+			_talents.open_page("path")
 		"map":
 			if player.zone():
 				_map_panel.open(player)
@@ -394,7 +404,7 @@ func _sync_book() -> void:
 	if not _book.visible:
 		return
 	match _book.page:
-		"talents":
+		"talents", "skills":
 			if not _talents.visible:
 				_book.close()
 		"map":

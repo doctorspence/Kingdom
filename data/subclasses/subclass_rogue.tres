@@ -46,7 +46,7 @@ id = &"ability_vanish"
 display_name = "Vanish"
 description = "Smoke, and you are gone: for 5 s enemies lose you (bosses do not). Your next hit is a sure critical, and an enemy that has lost you takes it as a sneak attack. Striking gives you away."
 kind = 33
-unlock_level = 15
+unlock_level = 12
 cooldown = 35.0
 icon_color = Color(0.2, 0.2, 0.24, 1)
 cast_anim = &"Spell_Simple_Shoot"
@@ -72,20 +72,22 @@ ability_range = 9.0
 status = 2
 status_amount = 40.0
 
-[sub_resource type="Resource" id="S_throat_cut"]
-script = ExtResource("3_skill")
-id = &"skill_throat_cut"
-display_name = "Throat Cut"
-description = "A quick cut for {0}x weapon damage that bleeds. From behind it deals 60% more."
-max_rank = 5
-required_level = 10
-column = 1
-row = 0
-ability = SubResource("A_throat_cut")
-mods = {
-"throat_cut_damage_mult": 0.1
-}
-amounts = Array[Vector2]([Vector2(1.3, 0.13)])
+[sub_resource type="Resource" id="A_ghost_lunge"]
+script = ExtResource("2_ability")
+id = &"ability_ghost_lunge"
+display_name = "Ghost Lunge"
+description = "Slip to the back of an enemy up to 6 m away and strike for 1.2x weapon damage."
+kind = 36
+unlock_level = 17
+cooldown = 14.0
+icon_color = Color(0.2, 0.22, 0.3, 1)
+cast_anim = &"ual2/Sword_Regular_A"
+cast_time = 0.22
+lock_time = 0.55
+power = 1.2
+ability_range = 6.0
+value = 12.0
+cast_anim_speed = 1.5
 
 [sub_resource type="Resource" id="S_assassin_light_step"]
 script = ExtResource("3_skill")
@@ -93,47 +95,81 @@ id = &"skill_assassin_light_step"
 display_name = "Light Step"
 description = "Rolling costs {0}% less stamina."
 icon = "boot"
-max_rank = 5
+max_rank = 10
 required_level = 10
-requires = &"skill_throat_cut"
-column = 0
+across = 0.2
 row = 0
 mods = {
-"roll_stamina_mult": -0.05
+"roll_stamina_mult": -0.025
 }
-amounts = Array[Vector2]([Vector2(5.0, 5.0)])
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
+
+[sub_resource type="Resource" id="S_assassin_keen_edge"]
+script = ExtResource("3_skill")
+id = &"skill_assassin_keen_edge"
+display_name = "Keen Edge"
+description = "+{0}% critical chance."
+icon = "dagger"
+max_rank = 10
+required_level = 10
+across = 0.8
+row = 0
+mods = {
+"crit_chance_add": 0.008
+}
+amounts = Array[Vector2]([Vector2(0.8, 0.8)])
+
+[sub_resource type="Resource" id="S_vanish"]
+script = ExtResource("3_skill")
+id = &"skill_vanish"
+display_name = "Vanish"
+description = "For {0} s enemies lose you (bosses do not). Your next hit is a sure critical, and a sneak attack on anything that lost you. Striking gives you away."
+max_rank = 10
+required_level = 12
+requires = Array[StringName]([&"skill_assassin_light_step"])
+across = 0.2
+row = 1
+ability = SubResource("A_vanish")
+mods = {
+"vanish_duration_add": 0.35
+}
+amounts = Array[Vector2]([Vector2(5.0, 0.35)])
+bonus_5 = "You move a quarter faster while hidden."
+bonus_10 = "Friends within 6 m are hidden too, for 3 s."
 
 [sub_resource type="Resource" id="S_assassin_backstab"]
 script = ExtResource("3_skill")
 id = &"skill_assassin_backstab"
 display_name = "Backstab"
 description = "Hits from behind deal another {0}% of your weapon damage."
-icon = "dagger"
-max_rank = 5
+icon = "twin_dagger"
+max_rank = 10
 required_level = 12
-requires = &"skill_assassin_light_step"
-column = 0
+requires = Array[StringName]([&"skill_assassin_light_step", &"skill_assassin_keen_edge"])
+across = 0.5
 row = 1
 mods = {
-"flank_damage_add": 0.04
+"flank_damage_add": 0.02
 }
-amounts = Array[Vector2]([Vector2(4.0, 4.0)])
+amounts = Array[Vector2]([Vector2(2.0, 2.0)])
 
-[sub_resource type="Resource" id="S_assassin_from_the_dark"]
+[sub_resource type="Resource" id="S_throat_cut"]
 script = ExtResource("3_skill")
-id = &"skill_assassin_from_the_dark"
-display_name = "From the Dark"
-description = "Sneak attacks deal another {0}% of your weapon damage."
-icon = "mask"
-max_rank = 5
-required_level = 15
-requires = &"skill_assassin_backstab"
-column = 0
-row = 2
+id = &"skill_throat_cut"
+display_name = "Throat Cut"
+description = "A quick cut for {0}x weapon damage that bleeds. From behind it deals 60% more."
+max_rank = 10
+required_level = 10
+requires = Array[StringName]([&"skill_assassin_keen_edge"])
+across = 0.8
+row = 1
+ability = SubResource("A_throat_cut")
 mods = {
-"sneak_damage_add": 0.15
+"throat_cut_damage_mult": 0.046
 }
-amounts = Array[Vector2]([Vector2(15.0, 15.0)])
+amounts = Array[Vector2]([Vector2(1.3, 0.06)])
+bonus_5 = "Adds twice the bleed."
+bonus_10 = "A kill lets you use it again at once."
 
 [sub_resource type="Resource" id="S_assassin_slip_away"]
 script = ExtResource("3_skill")
@@ -141,31 +177,49 @@ id = &"skill_assassin_slip_away"
 display_name = "Slip Away"
 description = "Vanish's cooldown is {0}% shorter."
 icon = "hourglass"
-max_rank = 3
-required_level = 20
-requires = &"skill_assassin_from_the_dark"
-column = 0
-row = 3
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_vanish"])
+across = 0.1
+row = 2
 mods = {
-"vanish_cooldown_mult": -0.1
+"vanish_cooldown_mult": -0.03
 }
-amounts = Array[Vector2]([Vector2(10.0, 10.0)])
+amounts = Array[Vector2]([Vector2(3.0, 3.0)])
 
-[sub_resource type="Resource" id="S_assassin_keen_edge"]
+[sub_resource type="Resource" id="S_assassin_from_the_dark"]
 script = ExtResource("3_skill")
-id = &"skill_assassin_keen_edge"
-display_name = "Keen Edge"
-description = "+{0}% critical chance."
-icon = "sword"
-max_rank = 5
-required_level = 10
-requires = &"skill_throat_cut"
-column = 2
-row = 0
+id = &"skill_assassin_from_the_dark"
+display_name = "From the Dark"
+description = "Sneak attacks deal another {0}% of your weapon damage."
+icon = "mask"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_vanish"])
+across = 0.3
+row = 2
 mods = {
-"crit_chance_add": 0.015
+"sneak_damage_add": 0.07
 }
-amounts = Array[Vector2]([Vector2(1.5, 1.5)])
+amounts = Array[Vector2]([Vector2(7.0, 7.0)])
+
+[sub_resource type="Resource" id="S_ghost_lunge"]
+script = ExtResource("3_skill")
+id = &"skill_ghost_lunge"
+display_name = "Ghost Lunge"
+description = "Slip to the back of an enemy up to 6 m away and strike for {0}x weapon damage."
+max_rank = 10
+required_level = 17
+requires = Array[StringName]([&"skill_assassin_backstab"])
+across = 0.5
+row = 2
+ability = SubResource("A_ghost_lunge")
+mods = {
+"ghost_lunge_damage_mult": 0.05
+}
+amounts = Array[Vector2]([Vector2(1.2, 0.06)])
+bonus_5 = "Reaches 9 m."
+bonus_10 = "Doesn't end Vanish."
 
 [sub_resource type="Resource" id="S_assassin_envenom"]
 script = ExtResource("3_skill")
@@ -173,15 +227,15 @@ id = &"skill_assassin_envenom"
 display_name = "Envenom"
 description = "Your blades and thrown knives add {0} poison buildup."
 icon = "poison"
-max_rank = 5
-required_level = 12
-requires = &"skill_assassin_keen_edge"
-column = 2
-row = 1
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_throat_cut"])
+across = 0.7
+row = 2
 mods = {
-"poison_per_hit": 5.0
+"poison_per_hit": 2.5
 }
-amounts = Array[Vector2]([Vector2(5.0, 5.0)])
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
 
 [sub_resource type="Resource" id="S_assassin_cruel_cuts"]
 script = ExtResource("3_skill")
@@ -189,78 +243,64 @@ id = &"skill_assassin_cruel_cuts"
 display_name = "Cruel Cuts"
 description = "Critical hits deal {0}% more of your weapon damage."
 icon = "crit"
-max_rank = 5
+max_rank = 10
 required_level = 15
-requires = &"skill_assassin_envenom"
-column = 2
+requires = Array[StringName]([&"skill_throat_cut"])
+across = 0.9
 row = 2
 mods = {
-"crit_damage_add": 0.08
+"crit_damage_add": 0.04
 }
-amounts = Array[Vector2]([Vector2(8.0, 8.0)])
-
-[sub_resource type="Resource" id="S_assassin_mercy_stroke"]
-script = ExtResource("3_skill")
-id = &"skill_assassin_mercy_stroke"
-display_name = "Mercy Stroke"
-description = "+{0}% damage to enemies under 35% health."
-icon = "skull"
-max_rank = 3
-required_level = 20
-requires = &"skill_assassin_cruel_cuts"
-column = 2
-row = 3
-mods = {
-"low_health_damage_mult": 0.08
-}
-amounts = Array[Vector2]([Vector2(8.0, 8.0)])
-
-[sub_resource type="Resource" id="S_vanish"]
-script = ExtResource("3_skill")
-id = &"skill_vanish"
-display_name = "Vanish"
-description = "For {0} s enemies lose you (bosses do not). Your next hit is a sure critical, and a sneak attack on anything that lost you. Striking gives you away."
-max_rank = 5
-required_level = 15
-requires = &"skill_throat_cut"
-column = 1
-row = 2
-ability = SubResource("A_vanish")
-mods = {
-"vanish_duration_add": 0.75
-}
-amounts = Array[Vector2]([Vector2(5.0, 0.75)])
-
-[sub_resource type="Resource" id="S_fan_of_knives"]
-script = ExtResource("3_skill")
-id = &"skill_fan_of_knives"
-display_name = "Fan of Knives"
-description = "Knives across everything within 9 m ahead: {0}x weapon damage and a good dose of poison."
-max_rank = 5
-required_level = 20
-requires = &"skill_vanish"
-column = 1
-row = 3
-ability = SubResource("A_fan_of_knives")
-mods = {
-"fan_of_knives_damage_mult": 0.1
-}
-amounts = Array[Vector2]([Vector2(1.1, 0.11)])
+amounts = Array[Vector2]([Vector2(4.0, 4.0)])
 
 [sub_resource type="Resource" id="S_assassin_killing_spree"]
 script = ExtResource("3_skill")
 id = &"skill_assassin_killing_spree"
 display_name = "Killing Spree"
 description = "Every kill takes 10 s off Vanish's cooldown."
-icon = "twin_dagger"
+icon = "skull"
 max_rank = 1
 required_level = 25
-requires = &"skill_fan_of_knives"
-column = 1
-row = 4
+requires = Array[StringName]([&"skill_ghost_lunge"])
+across = 0.5
+row = 3
 mods = {
 "vanish_on_kill": 10.0
 }
+
+[sub_resource type="Resource" id="S_fan_of_knives"]
+script = ExtResource("3_skill")
+id = &"skill_fan_of_knives"
+display_name = "Fan of Knives"
+description = "Knives at everything within 9 m ahead: {0}x weapon damage and a good dose of poison."
+max_rank = 10
+required_level = 20
+requires = Array[StringName]([&"skill_assassin_envenom"])
+across = 0.7
+row = 3
+ability = SubResource("A_fan_of_knives")
+mods = {
+"fan_of_knives_damage_mult": 0.0545
+}
+amounts = Array[Vector2]([Vector2(1.1, 0.06)])
+bonus_5 = "Throws them all around you."
+bonus_10 = "Knives go through enemies and hit those behind."
+
+[sub_resource type="Resource" id="S_assassin_mercy_stroke"]
+script = ExtResource("3_skill")
+id = &"skill_assassin_mercy_stroke"
+display_name = "Mercy Stroke"
+description = "+{0}% damage to enemies under 35% health."
+icon = "sword"
+max_rank = 10
+required_level = 18
+requires = Array[StringName]([&"skill_assassin_cruel_cuts"])
+across = 0.9
+row = 3
+mods = {
+"low_health_damage_mult": 0.025
+}
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
 
 [resource]
 script = ExtResource("1_sub")
@@ -271,13 +311,13 @@ tagline = "The Quiet Knife"
 identity = "Stealth, poison and a blade in the right place. The Assassin wins fights before they are fights, and when that fails, stops being there."
 weapon_specialties = "Daggers, short swords, throwing knives"
 progression_direction = "Getting behind things, staying unseen, and leaving before the body is found."
-abilities = Array[ExtResource("2_ability")]([SubResource("A_throat_cut"), SubResource("A_vanish"), SubResource("A_fan_of_knives")])
+abilities = Array[ExtResource("2_ability")]([SubResource("A_throat_cut"), SubResource("A_vanish"), SubResource("A_ghost_lunge"), SubResource("A_fan_of_knives")])
 passive_name = "Cutthroat"
 passive_description = "Hits from behind deal another 15% of your weapon damage."
 passive_mods = {
 "flank_damage_add": 0.15
 }
-skills = Array[ExtResource("3_skill")]([SubResource("S_throat_cut"), SubResource("S_assassin_light_step"), SubResource("S_assassin_backstab"), SubResource("S_assassin_from_the_dark"), SubResource("S_assassin_slip_away"), SubResource("S_assassin_keen_edge"), SubResource("S_assassin_envenom"), SubResource("S_assassin_cruel_cuts"), SubResource("S_assassin_mercy_stroke"), SubResource("S_vanish"), SubResource("S_fan_of_knives"), SubResource("S_assassin_killing_spree")])
+skills = Array[ExtResource("3_skill")]([SubResource("S_assassin_light_step"), SubResource("S_assassin_keen_edge"), SubResource("S_vanish"), SubResource("S_assassin_backstab"), SubResource("S_throat_cut"), SubResource("S_assassin_slip_away"), SubResource("S_assassin_from_the_dark"), SubResource("S_ghost_lunge"), SubResource("S_assassin_envenom"), SubResource("S_assassin_cruel_cuts"), SubResource("S_assassin_killing_spree"), SubResource("S_fan_of_knives"), SubResource("S_assassin_mercy_stroke")])
 available = true
 faction = &"faction_outcasts"
 initiation_title = "The Quiet Job"

@@ -12,12 +12,13 @@ extends Resource
 @export_multiline var description := ""
 ## Icon file: res://assets/ui/skills/<icon>.svg (abilities use their own icon).
 @export var icon := ""
-@export var max_rank := 5
+@export var max_rank := 10
+## Character level for the first rank. Every further rank needs one level more.
 @export var required_level := 10
-## The skill that needs at least one point first ("" = none).
-@export var requires := &""
-## Where it sits in the tree: column 0-2, row 0-4.
-@export var column := 1
+## The skills that need at least one point first (all of them; empty = a root of the tree).
+@export var requires: Array[StringName] = []
+## Where it sits in the tree: 0-1 across the page, and the row from the top.
+@export var across := 0.5
 @export var row := 0
 ## The ability it teaches, if any.
 @export var ability: AbilityData
@@ -27,6 +28,15 @@ extends Resource
 @export var mods := {}
 ## Numbers for the description: [value at rank 1, added by each further rank].
 @export var amounts: Array[Vector2] = []
+## What an ability gains at rank 5 and at rank 10 ("" = nothing). Only the words: the
+## abilities ask CharacterStats.ability_rank (game/classes/ability_caster.gd).
+@export_multiline var bonus_5 := ""
+@export_multiline var bonus_10 := ""
+
+
+## The character level the rank after `rank` needs.
+func level_for_next(rank: int) -> int:
+	return required_level + rank
 
 
 ## How many times `mods` counts at this rank.

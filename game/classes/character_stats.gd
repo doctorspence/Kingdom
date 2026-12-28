@@ -191,11 +191,15 @@ func reset_talents() -> void:
 
 # --- The path's skill tree ------------------------------------------------------
 
-## One point per level from the level the path is chosen (21 at level 30).
+## Points per level from the level the path is chosen: 2 (levels 10-14), 3 (15-19), then 4
+## (69 at level 30, about half of what a tree can take).
 func skill_points_total() -> int:
 	if subclass == null or subclass.skills.is_empty():
 		return 0
-	return maxi(0, level - Subclasses.CHOOSE_LEVEL + 1)
+	var n := 0
+	for l in range(Subclasses.CHOOSE_LEVEL, level + 1):
+		n += 2 if l < 15 else (3 if l < 20 else 4)
+	return n
 
 
 func skill_points_spent() -> int:
@@ -236,13 +240,29 @@ func why_not_raise(n: SkillData) -> String:
 		return "Not on your path"
 	if skill_rank(n.id) >= n.max_rank:
 		return "Mastered"
-	if level < n.required_level:
-		return "Needs level %d" % n.required_level
-	if n.requires != &"" and skill_rank(n.requires) < 1:
-		return "Learn %s first" % skill_by_id(n.requires).display_name
+	var missing := missing_parents(n)
+	if not missing.is_empty():
+		return "Learn %s first" % " and ".join(missing)
+	if level < n.level_for_next(skill_rank(n.id)):
+		return "Needs level %d" % n.level_for_next(skill_rank(n.id))
 	if skill_points_free() < 1:
 		return "No skill points left"
 	return ""
+
+
+## Names of the skills above this one that still have no point in them.
+func missing_parents(n: SkillData) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in n.requires:
+		if skill_rank(id) < 1:
+			out.append(skill_by_id(id).display_name)
+	return out
+
+
+## Points in the skill that teaches this ability: abilities get better at 5 and at 10.
+func ability_rank(a: AbilityData) -> int:
+	var n := skill_for(a)
+	return skill_rank(n.id) if n else 0
 
 
 func raise_skill(n: SkillData) -> bool:
@@ -265,8 +285,8 @@ func load_skills(saved: Dictionary) -> void:
 	if subclass == null:
 		return
 	for n in subclass.skills:
-		var r := clampi(int(saved.get(n.id, saved.get(String(n.id), 0))), 0, n.max_rank)
-		if r > 0 and level >= n.required_level and (n.requires == &"" or skill_rank(n.requires) > 0):
+		var r := clampi(int(saved.get(n.id, saved.get(String(n.id), 0))), 0, mini(n.max_rank, level - n.required_level + 1))
+		if r > 0 and missing_parents(n).is_empty():
 			skills[n.id] = r
 	if skill_points_free() < 0:
 		skills.clear()

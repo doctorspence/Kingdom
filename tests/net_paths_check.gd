@@ -85,8 +85,15 @@ func _did(what: String) -> void:
 				lost.append(had - f.health)
 			_res("war_cry_protects_the_joiner", lost[1] > 0.0 and absf(lost[0] / lost[1] - 0.85) < 0.04, "lost %.1f shaken, %.1f not" % lost)
 		"killed":
-			# Blood Price, first rank: 1.5% of about 180 health, paid once.
-			_res("joiner_paid_for_the_kill", enemy.state == Enemy.State.DEAD and f.health > 42.0 and f.health < 43.5, "enemy %s, health 40 -> %.1f" % [Enemy.State.keys()[enemy.state], f.health])
+			# Blood Price, first rank: 0.8% of about 180 health, paid once.
+			_res("joiner_paid_for_the_kill", enemy.state == Enemy.State.DEAD and f.health > 41.0 and f.health < 42.2, "enemy %s, health 40 -> %.1f" % [Enemy.State.keys()[enemy.state], f.health])
+		"pitch":
+			_res("pitch_arrow_burns_host_enemy", enemy.effects.has_mod(&"burning") and enemy.health < enemy.max_health, "health %.0f / %.0f" % [enemy.health, enemy.max_health])
+		"slam":
+			_res("slam_stuns_host_enemy", enemy.state in [Enemy.State.STAGGER, Enemy.State.PARRIED], Enemy.State.keys()[enemy.state])
+		"friends":
+			_res("vanish_hides_the_friend", me.effects.has_mod(&"shadowed") and me.is_hidden(), "")
+			_res("war_cry_rallies_the_friend", me.effects.has_mod(&"rally") and me.effects.product("damage_dealt") > 1.1, "x%.2f" % me.effects.product("damage_dealt"))
 		"done":
 			_quit.rpc()
 			await _seconds(0.3)
@@ -129,7 +136,7 @@ func _go() -> void:
 			await _use(4)
 			_did.rpc_id(1, "vanish")
 		3:
-			await _use(5)
+			await _use(6)
 			_did.rpc_id(1, "knives")
 		4:
 			_become(&"subclass_ranger")
@@ -156,16 +163,47 @@ func _go() -> void:
 			await _seconds(1.0)
 			_did.rpc_id(1, "killed")
 		7:
+			_become(&"subclass_ranger", 10)
+			var bow := ItemDB.make_item(ItemDB.get_item(&"item_steel_bow"), 5, 0)
+			me.inventory.add_item(bow)
+			me.inventory.equip(bow.uid, "main1")
+			me._refresh_gear()
+			await _use(5)
+			_did.rpc_id(1, "pitch")
+		8:
+			_become(&"subclass_knight", 10)
+			var got := {}
+			for id: StringName in [&"item_steel_dagger", &"item_kite_shield"]:
+				got[id] = ItemDB.make_item(ItemDB.get_item(id), 5, 0)
+				me.inventory.add_item(got[id])
+				me.inventory.equip(got[id].uid, "main1" if id == &"item_steel_dagger" else "off1")
+			me._refresh_gear()
+			me.global_position = SPOT + Vector3(0, 0.05, 1.7)
+			me.model.face_instantly(Vector3.FORWARD)
+			await _seconds(0.4)
+			print("slam: ", me.caster.try_use(4))
+			await _seconds(0.1)
+			_did.rpc_id(1, "slam")
+		9:
+			var host := get_tree().get_nodes_in_group(&"player").filter(func(x: Node) -> bool: return x != me)[0] as Player
+			for path: StringName in [&"subclass_rogue", &"subclass_warrior"]:
+				_become(path, 10)
+				me.global_position = host.global_position + Vector3(2, 0.05, 0)
+				await _seconds(0.5)
+				print("for the friend: ", me.caster.try_use(4))
+				await _seconds(0.5)
+			_did.rpc_id(1, "friends")
+		10:
 			_did.rpc_id(1, "done")
 
 
-func _become(path: StringName) -> void:
+func _become(path: StringName, rank := 1) -> void:
 	me._set_class(Classes.by_id(&"class_headsman"))
 	me.clear_subclass()
 	me.set_level(25)
 	me.choose_subclass(path)
 	for n in me.stats.subclass.skills:
-		me.stats.skills[n.id] = 1
+		me.stats.skills[n.id] = mini(rank, n.max_rank)
 	me.caster.refill()
 
 

@@ -24,19 +24,28 @@ func _run() -> void:
 	hud._close_panels()
 	for id: StringName in [&"subclass_knight", &"subclass_warrior", &"subclass_ranger", &"subclass_rogue"]:
 		player.clear_subclass()
-		player.set_level(18)
+		player.set_level(20)
 		player.choose_subclass(id)
 		var s := player.stats
-		for i in [0, 0, 0, 1, 1, 5, 2, 9]:
+		for i in [0, 1, 2, 2, 2, 2, 2, 3, 4, 4, 4, 5, 6, 7, 8, 8, 9]:
 			s.raise_skill(s.subclass.skills[i])
-		hud._show_book_page("talents")
+		hud._show_book_page("skills")
+		await _frames(12)
+		var look: String = {&"subclass_knight": "skill_answer_in_kind", &"subclass_warrior": "skill_ground_breaker",
+				&"subclass_ranger": "skill_heartseeker", &"subclass_rogue": "skill_assassin_cruel_cuts"}[id]
+		(hud._talents._canvas.get_node(look) as Button).mouse_entered.emit()
 		await _shot("tree_%s" % s.subclass.display_name.to_lower())
-		if id == &"subclass_rogue":
-			hud._talents._show_tab("class")
-			await _shot("tree_class")
+		if id == &"subclass_ranger":
 			hud._show_book_page("character")
 			await _shot("tree_sheet")
+			hud._show_book_page("talents")
+			await _shot("tree_class")
 		hud._close_panels()
+		if id == &"subclass_ranger":
+			await _shot("tree_hotbar")
+	player.clear_subclass()
+	hud._show_book_page("skills")
+	await _shot("tree_none")
 	get_tree().quit()
 
 

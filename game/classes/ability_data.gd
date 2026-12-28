@@ -17,6 +17,7 @@ enum Kind {
 	# The Martial paths (25 on): Knight, Warrior, Ranger, Assassin.
 	VALIANT_STRIKE, ANSWER_IN_KIND, KNIGHTS_CHARGE, WAR_CRY,
 	HEARTSEEKER, HUNTERS_SNARE, ARROW_STORM, THROAT_CUT, VANISH, FAN_OF_KNIVES,
+	SHIELD_SLAM, GHOST_LUNGE, GROUND_BREAKER, PITCH_ARROW, VENOM_ARROW,
 }
 
 ## Permanent ID used by saves and the network. Never change it.
@@ -33,6 +34,7 @@ enum Kind {
 @export var icon_color := Color(0.6, 0.6, 0.6)
 @export var needs_shield := false
 @export var needs_bow := false
+@export var needs_two_handed := false
 
 @export_group("Melee strike (for strike abilities)")
 ## The swing, if this ability is a weapon strike (Shield Bash, Hamstring...).

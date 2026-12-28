@@ -1,7 +1,7 @@
 class_name SubclassData
 extends Resource
 ## A subclass: chosen at level 10 within one primary class. It adds its own
-## abilities (levels 10, 15, 20 for now) and a passive on top of the class, and
+## abilities (from level 10 to 20) and a passive on top of the class, and
 ## never removes anything. Files live in data/subclasses/.
 ##
 ## Everything players read before choosing (identity, weapons, direction, the
@@ -19,7 +19,7 @@ extends Resource
 @export_multiline var progression_direction := ""
 
 @export_group("Kit")
-## Abilities this subclass adds, in hotbar order (unlock levels 10, 15, 20).
+## Abilities this subclass adds, in hotbar order (by level).
 ## They go on the hotbar after the class's own three.
 @export var abilities: Array[AbilityData] = []
 @export var passive_name := ""

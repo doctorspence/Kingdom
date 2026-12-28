@@ -185,7 +185,9 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Foundations: `SubclassData` and `FactionData` types, nine subclasses and three factions as data files (`data/subclasses/`, `data/factions/`, full lore text), a subclass on the character that adds abilities (hotbar slots 4-6) and a passive, saved with the character and synced to friends
 - [x] The level 10 choice: a banner at level 10, a **Choose your path** button in the shrine menu, a preview screen with all three paths (identity, weapons, direction, abilities, faction tie, initiation story) and a confirmation; `clear_subclass()` is the hook for a future re-pick
 - [x] First three paths playable: Warrior (Cleave, Feint, Red Mist), Guardian (Rallying Bellow, Hold the Line, Unbroken), Cleric (Snuff, Beacon, Pyre). The other six show "Coming later" and cannot be chosen. `tests/subclass_check.gd` passes
-- [x] The Martial's four paths (2026-12-27, owner): Knight, Warrior, Ranger, Assassin, each with a 12-skill tree on the Talents page (`CLASS_PLAN.md`, "The Martial paths"; checks `paths_check`, `subclass_check`)
+- [x] The Martial's four paths (2026-12-27, owner): Knight, Warrior, Ranger, Assassin, each with a skill tree (`CLASS_PLAN.md`, "The Martial paths"; checks `paths_check`, `subclass_check`)
+- [x] Skill Tree tab in the menu, hover box, stone-arch look, branching trees with rank bonuses and six new skills (2026-12-28, owner)
+- [ ] 🧪 Playtest the four trees by hand: do the new abilities feel good, are the numbers fair
 - [ ] 🧪 Play each path: choose it at a shrine at level 10, spend points (T), try its three abilities. PageUp levels you up in the editor
 - [ ] Paused: Paladin (auras), Mage, Warlock, Warden (summons); trees for Guardian and Cleric; initiation trials (need quests); path visuals
 

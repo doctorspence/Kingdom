@@ -1,24 +1,29 @@
 # CLASS_PLAN: primary classes, subclasses, factions
 
-> **Update (2026-12-27): the Martial's four paths and their skill trees are built.** See "The Martial paths" just below. It replaces the old three (Warrior / Rogue / Ranger) and the level 10/15/20 automatic abilities for the Martial. Vanguard and Mystic are unchanged.
+> **Update (2026-12-27): the Martial's four paths and their skill trees are built.** See "The Martial paths" just below. Rebuilt as branching trees on 2026-12-28. It replaces the old three (Warrior / Rogue / Ranger) and the level 10/15/20 automatic abilities for the Martial. Vanguard and Mystic are unchanged.
 
 ## The Martial paths (owner, 2026-12-27)
 **Owner's words:** "for the DPS class, the specs you can choose at lvl 10 are Knight, Warrior (like barbarian), Ranger, Assassin (stealth), create their abilities and their skill tree just like Champions of Norrath" (with two screenshots of that game's skill page). Only the way such a tree works is borrowed; names, icons, texts and the frame are ours.
 
-**How the trees work** *(numbers and rules picked by Claude Code; change any)*
-- Choosing a path at level 10 opens its tree on the Talents page (T), beside the Martial's own 12 talents, which are unchanged (1 talent point per 3 levels).
-- **1 skill point per level from 10 on: 21 at level 30.** A tree holds about 50, so nobody gets everything.
-- 12 skills a tree: 3 abilities, 8 passives, 1 last skill. Rows open at levels 10, 12, 15, 20 and 25, and each skill needs a point in the one above it.
-- **Abilities are bought, not given.** The first point of an ability teaches it (hotbar slots 4-6); four more make it stronger. Passives have 5 ranks (3 on the level 20 row), the last skill has 1.
+**How the trees work** *(rebuilt 2026-12-28 to branch like the owner's reference; tried first on `docs/skill_trees/skill_tree_tester.html`)*
+- Choosing a path at level 10 opens its tree on the menu's **Skill Tree** tab (T). The Martial's own 12 talents stay on the Talents tab, unchanged.
+- **Skill points per level: 2 (levels 10-14), 3 (15-19), 4 (20-30): 69 at level 30.** A tree holds 121-131 ranks, so a build covers about half.
+- 13 or 14 skills a tree. A skill has 10 ranks (the last one has 1) and **each rank needs one character level more** than the one before.
+- A skill needs a point in the skill above it; one skill in the middle needs both sides (or both arrows).
+- **Abilities are bought, not given**, and gain something at rank 5 and at rank 10.
 - Points come back for free at a shrine. The path itself is still permanent.
-- A Warrior made before the trees gets all the points of their level to spend.
+- Saves from before keep every rank the new tree allows; the rest comes back as points.
 
-| Path | Plays like | Abilities (level 10 / 15 / 20) | Left branch | Right branch | Last skill (25) |
-|---|---|---|---|---|---|
-| **Knight** | Armoured duellist: turn the blow, answer it | Valiant Strike / Answer in Kind / Knight's Charge | armor, balance, cheaper blocks, health | damage, deflect window, ripostes, Valiant Strike cooldown | Unbowed: survive a killing blow, every 2 min |
-| **Warrior** | Barbarian: wide swings, blood, rage | Cleave / War Cry / Red Mist | health, balance, heal on kill, damage when hurt | heavy damage, bleed, damage to bleeding, crit damage | Endless Rage: kills make Battle Fury and Red Mist last longer |
-| **Ranger** | Bow and traps, far away | Heartseeker / Hunter's Snare / Arrow Storm | cheaper rolls, stamina, long shots, ignore armor | bow damage, crit chance, crit damage, bleed | Twin Nock: light shots loose two arrows |
-| **Assassin** | Stealth, poison, from behind | Throat Cut / Vanish / Fan of Knives | cheaper rolls, backstab, sneak attack, Vanish cooldown | crit chance, poison, crit damage, finishing blows | Killing Spree: kills bring Vanish back sooner |
+| Path | Left | Middle | Right | Last skill (25) |
+|---|---|---|---|---|
+| **Knight** | Plate Drill > **Shield Slam** > Firm Footing / Shield Arm > Stand Fast | **Answer in Kind** (both sides) > **Knight's Charge** | Sword Drill > **Valiant Strike** > Practised Blow / Steady Eye > Reckoning | Unbowed |
+| **Warrior** | Brute Strength > **Cleave** > Unstoppable > **Ground Breaker** / Last Stand | **War Cry** (both sides) > Thick Skin > Rally | Savage Edge > Open Wounds > Headhunter / Blood Price > **Red Mist** | Endless Rage |
+| **Ranger** | Keen Eye > Vital Spot > Barbed Heads > Bodkin Points | Fletcher's Hand > **Heartseeker** > **Pitch Arrow** + **Venom Arrow** > **Arrow Storm** | Fleet of Foot > **Hunter's Snare** > Deep Breath > Long Shot | Twin Nock |
+| **Assassin** | Light Step > **Vanish** > Slip Away / From the Dark | Backstab (both sides) > **Ghost Lunge** | Keen Edge > **Throat Cut** > Envenom > **Fan of Knives** / Cruel Cuts > Mercy Stroke | Killing Spree |
+
+(Bold = abilities.) All numbers, texts and rank bonuses are in the `.tres` files; what a rank 5 or 10 bonus does is in `ability_caster.gd` (`_rank`).
+- "Smaller enemies" (Valiant Strike, War Cry) = not a boss and under 1.4 times normal size.
+- Rally also counts for you, not only friends, so it is worth taking when playing alone.
 
 - **Vanish and enemies:** ordinary enemies lose you at once and stand looking (or turn on a friend they can see), so your next blow is a real sneak attack (x3 with a dagger). Bosses are not fooled. Striking gives you away.
 - **In co-op** the host decides who killed what and tells the killer (`Player.killed_one`), so kill skills also count deaths by your bleed or poison.
@@ -27,7 +32,7 @@
 - Inside the code the Assassin is still `subclass_rogue`, so saves and links keep working.
 - **Knight and Vanguard** are kept apart on purpose: the Knight has no taunts, no group protection and no extra threat.
 - Lore texts for the Knight (a knight without a lord, tied to the Outcasts, "The Unsworn Oath") are **proposed**, not canon.
-- **Files:** `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (all numbers and texts), `game/classes/skill_data.gd`, `game/ui/talent_panel.gd`, icons in `assets/ui/skills/`. Check: `paths_check`; pictures: `visual_skill_tree`.
+- **Files:** `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (all numbers and texts), `game/classes/skill_data.gd`, `game/ui/talent_panel.gd` (both pages), `game/ui/stone_style.gd`, icons in `assets/ui/skills/`. Check: `paths_check`; pictures: `visual_skill_tree`.
 - **Not done:** trees for Guardian and Cleric; a real bow-drawing animation (Heartseeker uses the bow's present one); a starting bow or dagger for a new Ranger or Assassin (they need to find or buy one); balance by playing.
 
 ---

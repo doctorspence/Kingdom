@@ -659,7 +659,7 @@ func _net_hit_fx(look_: Dictionary, skip_peer: int) -> void:
 
 ## The part of a hit other screens need to draw it.
 func _hit_look(hit: HitInfo) -> Dictionary:
-	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop}
+	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop, "tg": hit.through_guard}
 
 
 func _show_hit(hit: HitInfo) -> void:
@@ -669,14 +669,15 @@ func _show_hit(hit: HitInfo) -> void:
 	var chest := global_position + Vector3.UP * 1.3 * data.scale
 	var away := global_position - origin
 	away.y = 0.0
-	if is_guarding_against(origin):
+	if is_guarding_against(origin) and not hit.through_guard:
 		# Steel on steel: the blow is caught on its guard.
 		CombatFx.sparks(chest + model.forward() * 0.45, -away)
 		CombatFx.word(chest + Vector3.UP * 0.7, "Guarded")
 		_bar_timer = HEALTH_BAR_SHOW_TIME
 		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
-	CombatFx.wound(model, hit, chest, away, not data.dry_bones)
+	if damage > 0.0:  # a shout or a whiff of poison draws no blood
+		CombatFx.wound(model, hit, chest, away, not data.dry_bones)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	model.react(away, _react_strength(damage, is_crit), &"flesh")
 
@@ -714,7 +715,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if _dodge_left > 0.0 and not hit.is_riposte:
 		return HitInfo.Result.IGNORED
 	# Reflex: caught on its feet (not swinging, not staggered), it may block, or rarely roll away.
-	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not data.boss \
+	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not hit.through_guard and not data.boss \
 			and data.keep_distance <= 0.0 and data.guard_after_hits > 0 and hit.attacker is Player:
 		var from := hit.origin - global_position
 		from.y = 0.0
@@ -730,7 +731,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 				_status_fx("Blocked", 0.0)
 				_net_status_fx.rpc("Blocked", 0.0)
 	# Shield-bearers block blows from the front when they aren't swinging.
-	if data.block_chance > 0.0 and not hit.is_riposte and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS]:
+	if data.block_chance > 0.0 and not hit.is_riposte and not hit.through_guard and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS]:
 		var from := hit.origin - global_position
 		from.y = 0.0
 		if rad_to_deg(model.forward().angle_to(from)) < 60.0 and randf() < data.block_chance:
@@ -742,7 +743,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 			model.play(&"ual2/Sword_Block", 0.05, 1.5, true)
 	# Guard raised (after a few hits in a row): blows from the front only chip it,
 	# but still wear down its balance. Two blocked blows and it strikes back.
-	var guarded := not hit.is_riposte and is_guarding_against(hit.origin)
+	var guarded := not hit.is_riposte and not hit.through_guard and is_guarding_against(hit.origin)
 	if guarded:
 		hit.damage *= 0.1
 		hit.poise_damage *= 0.75
@@ -800,6 +801,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	_poise_timer = data.poise_regen_delay
 	if _poise <= 0.0:
 		_break_balance()
+	elif hit.stun > 0.0 and not guarded:
+		_recoil(hit.stun)
 	elif guarded:
 		if _guard_hits >= 2:
 			_end_guard(true)
@@ -1049,6 +1052,10 @@ func _physics_process(delta: float) -> void:
 		var dot := effects.tick(delta)
 		if dot > 0.0:
 			health = maxf(0.0, health - max_health * dot)
+		var burn := effects.total("burn") * delta  # Pitch Arrow
+		if burn > 0.0:
+			health = maxf(0.0, health - burn)
+		if dot > 0.0 or burn > 0.0:
 			_bar_timer = HEALTH_BAR_SHOW_TIME
 			if health <= 0.0:
 				_die()

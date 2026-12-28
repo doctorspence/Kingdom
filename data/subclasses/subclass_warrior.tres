@@ -43,7 +43,7 @@ id = &"ability_war_cry"
 display_name = "War Cry"
 description = "A roar that shakes every enemy within 8 m: for 8 s they deal 15% less damage and take 12% more."
 kind = 28
-unlock_level = 15
+unlock_level = 12
 cooldown = 30.0
 icon_color = Color(0.6, 0.36, 0.12, 1)
 cast_anim = &"Spell_Simple_Shoot"
@@ -67,84 +67,22 @@ cast_anim = &"Spell_Simple_Shoot"
 cast_time = 0.2
 duration = 12.0
 
-[sub_resource type="Resource" id="S_cleave"]
-script = ExtResource("3_skill")
-id = &"skill_cleave"
-display_name = "Cleave"
-description = "A wide sweep for {0}x weapon damage, heavy on balance. Carves a notch for every enemy it hits."
-max_rank = 5
-required_level = 10
-column = 1
-row = 0
-ability = SubResource("A_cleave")
-mods = {
-"cleave_damage_mult": 0.1
-}
-amounts = Array[Vector2]([Vector2(1.1, 0.11)])
-
-[sub_resource type="Resource" id="S_warrior_thick_skin"]
-script = ExtResource("3_skill")
-id = &"skill_warrior_thick_skin"
-display_name = "Thick Skin"
-description = "+{0}% health."
-icon = "heart"
-max_rank = 5
-required_level = 10
-requires = &"skill_cleave"
-column = 0
-row = 0
-mods = {
-"max_health_mult": 0.03
-}
-amounts = Array[Vector2]([Vector2(3.0, 3.0)])
-
-[sub_resource type="Resource" id="S_warrior_unstoppable"]
-script = ExtResource("3_skill")
-id = &"skill_warrior_unstoppable"
-display_name = "Unstoppable"
-description = "+{0}% balance: harder to stagger."
-icon = "boot"
-max_rank = 5
-required_level = 12
-requires = &"skill_warrior_thick_skin"
-column = 0
-row = 1
-mods = {
-"poise_mult": 0.06
-}
-amounts = Array[Vector2]([Vector2(6.0, 6.0)])
-
-[sub_resource type="Resource" id="S_warrior_blood_price"]
-script = ExtResource("3_skill")
-id = &"skill_warrior_blood_price"
-display_name = "Blood Price"
-description = "Every kill heals {0}% of your health."
-icon = "drop"
-max_rank = 5
-required_level = 15
-requires = &"skill_warrior_unstoppable"
-column = 0
-row = 2
-mods = {
-"kill_heal": 0.015
-}
-amounts = Array[Vector2]([Vector2(1.5, 1.5)])
-
-[sub_resource type="Resource" id="S_warrior_last_stand"]
-script = ExtResource("3_skill")
-id = &"skill_warrior_last_stand"
-display_name = "Last Stand"
-description = "Below 40% health you deal {0}% more damage."
-icon = "skull"
-max_rank = 3
-required_level = 20
-requires = &"skill_warrior_blood_price"
-column = 0
-row = 3
-mods = {
-"last_stand_damage_mult": 0.08
-}
-amounts = Array[Vector2]([Vector2(8.0, 8.0)])
+[sub_resource type="Resource" id="A_ground_breaker"]
+script = ExtResource("2_ability")
+id = &"ability_ground_breaker"
+display_name = "Ground Breaker"
+description = "Smash the ground: 1.4x weapon damage to everything within 3.5 m. Needs a two-handed weapon."
+kind = 37
+unlock_level = 20
+cooldown = 16.0
+icon_color = Color(0.4, 0.27, 0.16, 1)
+needs_two_handed = true
+cast_anim = &"cut/Jump_Slam"
+cast_time = 0.42
+lock_time = 0.95
+power = 1.4
+radius = 3.5
+value = 40.0
 
 [sub_resource type="Resource" id="S_warrior_brute_strength"]
 script = ExtResource("3_skill")
@@ -152,15 +90,14 @@ id = &"skill_warrior_brute_strength"
 display_name = "Brute Strength"
 description = "Heavy attacks deal {0}% more damage."
 icon = "fist"
-max_rank = 5
+max_rank = 10
 required_level = 10
-requires = &"skill_cleave"
-column = 2
+across = 0.2
 row = 0
 mods = {
-"heavy_damage_mult": 0.03
+"heavy_damage_mult": 0.015
 }
-amounts = Array[Vector2]([Vector2(3.0, 3.0)])
+amounts = Array[Vector2]([Vector2(1.5, 1.5)])
 
 [sub_resource type="Resource" id="S_warrior_savage_edge"]
 script = ExtResource("3_skill")
@@ -168,15 +105,50 @@ id = &"skill_warrior_savage_edge"
 display_name = "Savage Edge"
 description = "Every blow you strike adds {0} bleed buildup."
 icon = "claw"
-max_rank = 5
-required_level = 12
-requires = &"skill_warrior_brute_strength"
-column = 2
-row = 1
+max_rank = 10
+required_level = 10
+across = 0.8
+row = 0
 mods = {
-"bleed_per_hit": 4.0
+"bleed_per_hit": 2.0
 }
-amounts = Array[Vector2]([Vector2(4.0, 4.0)])
+amounts = Array[Vector2]([Vector2(2.0, 2.0)])
+
+[sub_resource type="Resource" id="S_cleave"]
+script = ExtResource("3_skill")
+id = &"skill_cleave"
+display_name = "Cleave"
+description = "A wide sweep for {0}x weapon damage, heavy on balance. Carves a notch for every enemy it hits."
+max_rank = 10
+required_level = 10
+requires = Array[StringName]([&"skill_warrior_brute_strength"])
+across = 0.2
+row = 1
+ability = SubResource("A_cleave")
+mods = {
+"cleave_damage_mult": 0.0455
+}
+amounts = Array[Vector2]([Vector2(1.1, 0.05)])
+bonus_5 = "Swings all the way around you."
+bonus_10 = "A second sweep follows for half the damage."
+
+[sub_resource type="Resource" id="S_war_cry"]
+script = ExtResource("3_skill")
+id = &"skill_war_cry"
+display_name = "War Cry"
+description = "Every enemy within 8 m is shaken for 8 s: they deal 15% less damage and take {0}% more."
+max_rank = 10
+required_level = 12
+requires = Array[StringName]([&"skill_warrior_brute_strength", &"skill_warrior_savage_edge"])
+across = 0.5
+row = 1
+ability = SubResource("A_war_cry")
+mods = {
+"war_cry_fear_add": 0.01
+}
+amounts = Array[Vector2]([Vector2(12.0, 1.0)])
+bonus_5 = "Reaches 12 m."
+bonus_10 = "Smaller enemies flinch when they hear it."
 
 [sub_resource type="Resource" id="S_warrior_open_wounds"]
 script = ExtResource("3_skill")
@@ -184,15 +156,63 @@ id = &"skill_warrior_open_wounds"
 display_name = "Open Wounds"
 description = "+{0}% damage to bleeding enemies."
 icon = "wound"
-max_rank = 5
-required_level = 15
-requires = &"skill_warrior_savage_edge"
-column = 2
+max_rank = 10
+required_level = 12
+requires = Array[StringName]([&"skill_warrior_savage_edge"])
+across = 0.8
+row = 1
+mods = {
+"bleeding_target_damage_mult": 0.015
+}
+amounts = Array[Vector2]([Vector2(1.5, 1.5)])
+
+[sub_resource type="Resource" id="S_warrior_unstoppable"]
+script = ExtResource("3_skill")
+id = &"skill_warrior_unstoppable"
+display_name = "Unstoppable"
+description = "+{0}% balance: harder to stagger."
+icon = "boot"
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_cleave"])
+across = 0.1
 row = 2
 mods = {
-"bleeding_target_damage_mult": 0.03
+"poise_mult": 0.03
 }
 amounts = Array[Vector2]([Vector2(3.0, 3.0)])
+
+[sub_resource type="Resource" id="S_warrior_last_stand"]
+script = ExtResource("3_skill")
+id = &"skill_warrior_last_stand"
+display_name = "Last Stand"
+description = "Below 40% health you deal {0}% more damage."
+icon = "flame"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_cleave"])
+across = 0.3
+row = 2
+mods = {
+"last_stand_damage_mult": 0.025
+}
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
+
+[sub_resource type="Resource" id="S_warrior_thick_skin"]
+script = ExtResource("3_skill")
+id = &"skill_warrior_thick_skin"
+display_name = "Thick Skin"
+description = "+{0}% health."
+icon = "heart"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_war_cry"])
+across = 0.5
+row = 2
+mods = {
+"max_health_mult": 0.015
+}
+amounts = Array[Vector2]([Vector2(1.5, 1.5)])
 
 [sub_resource type="Resource" id="S_warrior_headhunter"]
 script = ExtResource("3_skill")
@@ -200,58 +220,94 @@ id = &"skill_warrior_headhunter"
 display_name = "Headhunter"
 description = "Critical hits deal {0}% more of your weapon damage."
 icon = "crit"
-max_rank = 3
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_warrior_open_wounds"])
+across = 0.7
+row = 2
+mods = {
+"crit_damage_add": 0.03
+}
+amounts = Array[Vector2]([Vector2(3.0, 3.0)])
+
+[sub_resource type="Resource" id="S_warrior_blood_price"]
+script = ExtResource("3_skill")
+id = &"skill_warrior_blood_price"
+display_name = "Blood Price"
+description = "Every kill heals {0}% of your health."
+icon = "drop"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_warrior_open_wounds"])
+across = 0.9
+row = 2
+mods = {
+"kill_heal": 0.008
+}
+amounts = Array[Vector2]([Vector2(0.8, 0.8)])
+
+[sub_resource type="Resource" id="S_ground_breaker"]
+script = ExtResource("3_skill")
+id = &"skill_ground_breaker"
+display_name = "Ground Breaker"
+description = "Smash the ground: {0}x weapon damage to everything within 3.5 m. Needs a two-handed weapon."
+max_rank = 10
 required_level = 20
-requires = &"skill_warrior_open_wounds"
-column = 2
+requires = Array[StringName]([&"skill_warrior_unstoppable"])
+across = 0.1
+row = 3
+ability = SubResource("A_ground_breaker")
+mods = {
+"ground_breaker_damage_mult": 0.05
+}
+amounts = Array[Vector2]([Vector2(1.4, 0.07)])
+bonus_5 = "Reaches 5 m."
+bonus_10 = "Stuns everything it hits."
+
+[sub_resource type="Resource" id="S_warrior_rally"]
+script = ExtResource("3_skill")
+id = &"skill_warrior_rally"
+display_name = "Rally"
+description = "War Cry also gives you and friends near you +{0}% damage while it lasts."
+icon = "banner"
+max_rank = 10
+required_level = 18
+requires = Array[StringName]([&"skill_warrior_thick_skin"])
+across = 0.5
 row = 3
 mods = {
-"crit_damage_add": 0.1
+"war_cry_rally": 0.015
 }
-amounts = Array[Vector2]([Vector2(10.0, 10.0)])
-
-[sub_resource type="Resource" id="S_war_cry"]
-script = ExtResource("3_skill")
-id = &"skill_war_cry"
-display_name = "War Cry"
-description = "Every enemy within 8 m is shaken for 8 s: they deal 15% less damage and take {0}% more."
-max_rank = 5
-required_level = 15
-requires = &"skill_cleave"
-column = 1
-row = 2
-ability = SubResource("A_war_cry")
-mods = {
-"war_cry_fear_add": 0.02
-}
-amounts = Array[Vector2]([Vector2(12.0, 2.0)])
+amounts = Array[Vector2]([Vector2(1.5, 1.5)])
 
 [sub_resource type="Resource" id="S_red_mist"]
 script = ExtResource("3_skill")
 id = &"skill_red_mist"
 display_name = "Red Mist"
 description = "For {0} s your attacks cost half the stamina and heal you for 5% of the damage you deal. You take 15% more damage."
-max_rank = 5
+max_rank = 10
 required_level = 20
-requires = &"skill_war_cry"
-column = 1
+requires = Array[StringName]([&"skill_warrior_blood_price"])
+across = 0.9
 row = 3
 ability = SubResource("A_red_mist")
 mods = {
-"red_mist_duration_add": 1.5
+"red_mist_duration_add": 0.7
 }
-amounts = Array[Vector2]([Vector2(12.0, 1.5)])
+amounts = Array[Vector2]([Vector2(12.0, 0.7)])
+bonus_5 = "Blows can't stagger you while it lasts."
+bonus_10 = "You no longer take the extra damage."
 
 [sub_resource type="Resource" id="S_warrior_endless_rage"]
 script = ExtResource("3_skill")
 id = &"skill_warrior_endless_rage"
 display_name = "Endless Rage"
 description = "Every kill during Battle Fury or Red Mist makes it last 2 s longer."
-icon = "flame"
+icon = "skull"
 max_rank = 1
 required_level = 25
-requires = &"skill_red_mist"
-column = 1
+requires = Array[StringName]([&"skill_warrior_rally"])
+across = 0.5
 row = 4
 mods = {
 "rage_on_kill": 2.0
@@ -266,13 +322,13 @@ tagline = "The Berserker"
 identity = "No banner, no drill, no apology. The Warrior fights with the biggest thing to hand and gets angrier the worse it goes. Wide swings, a voice that empties rooms, and a red haze where good sense used to be."
 weapon_specialties = "Greatswords, greataxes, axes, mauls"
 progression_direction = "Bigger sweeps, more blood, and rage that feeds on every kill. Less about not being hit, more about being the last one hitting."
-abilities = Array[ExtResource("2_ability")]([SubResource("A_cleave"), SubResource("A_war_cry"), SubResource("A_red_mist")])
+abilities = Array[ExtResource("2_ability")]([SubResource("A_cleave"), SubResource("A_war_cry"), SubResource("A_ground_breaker"), SubResource("A_red_mist")])
 passive_name = "Weaponmaster"
 passive_description = "Heavy attacks deal 10% more damage."
 passive_mods = {
 "heavy_damage_mult": 1.1
 }
-skills = Array[ExtResource("3_skill")]([SubResource("S_cleave"), SubResource("S_warrior_thick_skin"), SubResource("S_warrior_unstoppable"), SubResource("S_warrior_blood_price"), SubResource("S_warrior_last_stand"), SubResource("S_warrior_brute_strength"), SubResource("S_warrior_savage_edge"), SubResource("S_warrior_open_wounds"), SubResource("S_warrior_headhunter"), SubResource("S_war_cry"), SubResource("S_red_mist"), SubResource("S_warrior_endless_rage")])
+skills = Array[ExtResource("3_skill")]([SubResource("S_warrior_brute_strength"), SubResource("S_warrior_savage_edge"), SubResource("S_cleave"), SubResource("S_war_cry"), SubResource("S_warrior_open_wounds"), SubResource("S_warrior_unstoppable"), SubResource("S_warrior_last_stand"), SubResource("S_warrior_thick_skin"), SubResource("S_warrior_headhunter"), SubResource("S_warrior_blood_price"), SubResource("S_ground_breaker"), SubResource("S_warrior_rally"), SubResource("S_red_mist"), SubResource("S_warrior_endless_rage")])
 available = true
 faction = &"faction_outcasts"
 initiation_title = "A Trial of Arms"
