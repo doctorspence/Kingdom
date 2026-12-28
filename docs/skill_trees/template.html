@@ -19,7 +19,7 @@ button:hover:not(:disabled),button:focus-visible{border-color:#e0b264;outline:no
 .md{--c:var(--k);position:absolute;left:calc(var(--d)/-2);top:0;width:var(--d);height:var(--d);border-radius:50%;filter:drop-shadow(2px 3px 2px #0009)}
 .md::before{content:"";position:absolute;inset:1%;border-radius:50%;background:url(/*FIELD*/) center/100% 100%,var(--c);background-blend-mode:multiply}
 .md::after{content:"";position:absolute;inset:-14.5%;background:url(/*RIM*/) center/100% 100%}
-.md img{position:absolute;inset:5.5%;width:89%;height:89%;z-index:1}
+.md img{position:absolute;inset:8%;width:84%;height:84%;z-index:1}
 .md i{position:absolute;z-index:2;right:-16%;top:-11%;width:34%;height:34%;min-width:23px;min-height:23px;display:grid;place-items:center;border-radius:50%;border:2px solid #6b5e38;background:#040403;color:#fff;font:700 calc(8px + var(--d)*.09)/1 inherit;font-style:normal}
 .sk span{position:absolute;top:calc(var(--d) + 3px);left:0;transform:translateX(-50%);white-space:nowrap;font-size:var(--f);line-height:1.2;padding:1px 7px;border-radius:5px;color:#efe6d0;background:#080808cc}
 .stage:not(.wide) .sk span{white-space:normal;width:19vw;max-width:96px;line-height:1.05;padding:1px 2px}.sk.lock .md{--c:#2c2a24}.sk.lock .md::after{filter:brightness(.5)}.sk.lock .md img{filter:brightness(.42)}.sk.lock .md i{border-color:#33301f;color:#8a8170}.sk.lock span{color:#9a907b}
@@ -47,7 +47,7 @@ knight:{name:"Knight",tag:"The Sworn Blade",sub:"shield on the left, sword on th
 ["foot","Firm Footing","boot",0,13,"slam",10,2,"+{3,3}% balance: harder to stagger."],
 ["arm","Shield Arm","shield",0,15,"slam",30,2,"Blocking costs {3,3}% less stamina."],
 ["charge","Knight's Charge","ability_knights_charge",1,20,"answer",50,2,"Charge 9 m and hit for {1.6,.08}x weapon damage.","You can steer while charging.","Knocks down everyone near where you stop."],
-["prac","Practised Blow","hourglass",0,13,"valiant",70,2,"Valiant Strike comes back {3,3}% sooner."],
+["prac","Practised Blow","candle",0,13,"valiant",70,2,"Valiant Strike comes back {3,3}% sooner."],
 ["eye","Steady Eye","eye",0,15,"valiant",90,2,"The deflect window is {.5,.5} hundredths of a second longer."],
 ["stand","Stand Fast","heart",0,18,"arm",30,3,"+{1.2,1.2}% health."],
 ["unbowed","Unbowed","crown",0,25,"charge",50,3,"A blow that would kill you leaves you on 1 health. Once every 2 minutes.",0,0,1],
@@ -89,7 +89,7 @@ assassin:{name:"Assassin",tag:"The Quiet Knife",sub:"shadows on the left, blades
 ["back","Backstab","twin_dagger",0,12,"light edge",50,1,"Hits from behind deal another {2,2}% of your weapon damage."],
 ["throat","Throat Cut","ability_throat_cut",1,10,"edge",80,1,"A quick cut for {1.3,.06}x weapon damage that bleeds. 60% more from behind.","Bleeds twice as fast.","A kill lets you use it again at once."],
 ["slip","Slip Away","snake",0,13,"vanish",10,2,"Vanish comes back {3,3}% sooner."],
-["dark","From the Dark","mask",0,15,"vanish",30,2,"Sneak attacks deal another {7,7}% of your weapon damage."],
+["dark","From the Dark","owl",0,15,"vanish",30,2,"Sneak attacks deal another {7,7}% of your weapon damage."],
 ["ghost","Ghost Lunge","ability_ghost_lunge",1,17,"back",50,2,"Dash 6 m to the back of an enemy and strike for {1.2,.06}x weapon damage.","Reaches 9 m.","Doesn't end Vanish."],
 ["venom","Envenom","poison",0,13,"throat",70,2,"Your blades and knives add {2.5,2.5} poison buildup."],
 ["cruel","Cruel Cuts","cruel",0,15,"throat",90,2,"Critical hits deal {4,4}% more of your weapon damage."],

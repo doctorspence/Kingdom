@@ -1,4 +1,4 @@
-"""The skill and ability pictures: every subject sculpted in one pale, worn bone colour with strong light from the
+"""The skill and ability pictures, plain things of the 12th century (mail, kite shields, nasal helms, broad axes): every subject sculpted in one pale, worn bone colour with strong light from the
 upper left, so it reads like a carving set in its medal. All our own subjects. Shapes come from tools/item_icons/kit.py.
 blender -b -P skills.py -- C:/out/skills.png 24 100 [only,these,names]
 Then cut the sheet up with tools/build_skill_medals.gd (it replaces only the pictures on the sheet), let Godot import,
@@ -8,10 +8,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import kit
 from kit import *
 
-kit.SHEET_W = 13.3
+kit.SHEET_W, kit.GAP = 13.5, .5   # room round each one for tips that reach out
+kit._pen[:] = [.5, .5]
 B = mat('carved', (.30, .245, .15), (.50, .43, .29), .5, 0, (.80, .73, .55), bump=.16, noise_size=5, grime=.85)
 T = mat('carved_dark', (.10, .07, .038), (.22, .16, .09), .6, 0, (.42, .33, .20), bump=.3, noise_size=8, grime=.8)
 D = mat('hollow', (.006, .005, .004), (.014, .011, .008), .9, bump=0, grime=0)
+M = mat('carved_mail', (.24, .195, .12), (.50, .43, .29), .5, 0, None, pattern='mail', fine_=1, bump=.6, grime=.6)
 S = math.sin
 C = math.cos
 only = sys.argv[sys.argv.index('--') + 4].split(',') if len(sys.argv) - sys.argv.index('--') > 4 else None
@@ -79,23 +81,23 @@ def blade(z0, z1, w, m=B, t=.05, saw=0., y=0.):
 
 
 def sword(length=.92, w=.068, y=0.):
-    """Upright, middle at 0, point up."""
+    """Upright, middle at 0, point up: broad blade, straight cross, nut-shaped pommel."""
     top, bot = length / 2, -length / 2
     guard = bot + length * .25
-    blade(guard, top, w, y=y)
     k = w / .068
-    loft([(-.17 * k, y, guard - .025), (-.08 * k, y - .01, guard + .01), (.08 * k, y - .01, guard + .01), (.17 * k, y, guard - .025)], [.034 * k, .026 * k, .026 * k, .034 * k], .03, B, 16)
+    blade(guard, top, w, y=y)
+    box((0, y - .01, guard), (.34 * k, .06, .045 * k), B, .012)
     grip(0, bot + .05, guard, .03 * k, T, 5, y)
-    ball((0, y, bot + .035), .05 * k, B)
+    ball((0, y, bot + .035), .05 * k, B, (1.45, .8, .85))
 
 
 def dagger(length=.7, w=.07, saw=0., y=0.):
     top, bot = length / 2, -length / 2
     guard = bot + length * .33
     blade(guard, top, w, saw=saw, y=y)
-    loft([(-.12, y, guard + .01), (0, y - .01, guard - .01), (.12, y, guard + .01)], [.03, .024, .03], .028, B, 14)
+    box((0, y - .01, guard), (w * 3.0, .055, .04), B, .01)
     grip(0, bot + .03, guard, .03, T, 4, y)
-    ball((0, y, bot + .02), .042, B)
+    ball((0, y, bot + .02), .042, B, (1.35, .8, .9))
 
 
 def arrow(length=.95, y=0., k=1., head=True, barbs=False):
@@ -111,20 +113,17 @@ def arrow(length=.95, y=0., k=1., head=True, barbs=False):
         plate(q, B, .012, .02, y=y - .012, rings=8, sharp=True, prof=lambda t, x, z: .008 * S((z - abs(x)) * 150))
 
 
-def axe(length=.95, k=1., double=False):
+def axe(length=.95, k=1.):
+    """A broad axe: long haft, one wide thin blade."""
     top, bot = length / 2, -length / 2
     rod([(0, 0, bot), (.012, 0, 0), (0, 0, top)], .032, T, [1.15, 1, 1])
-    for s in ((-1, 1) if double else (-1,)):
-        c = top - .16
-        q = [(.0, c + .06), (.13, c + .075), (.24, c + .16)]
-        q += [(.24 + .135 * S(math.pi * i / 10), c + .16 - .043 * i) for i in range(1, 11)]
-        q += [(.16, c - .15), (.10, c - .07), (.0, c - .06)]
-        q = [(s * x * k, c + (z - c) * k) for x, z in q]
-        edge = lambda x, z: math.hypot((abs(x) / k - .22) / .15, ((z - c) / k + .05) / .22)
-        plate(q, B, .02, .0, (s * .21 * k, c - .03 * k), 26, lambda t, x, z: .055 * min(1, (1 - t) * 3.2) + .03 * math.exp(-((abs(x) / k - .245) / .012) ** 2), n=6, sharp=True)
-    loft([(0, 0, top - .25), (0, 0, top - .07)], .058, .075, B, 20)
-    if not double:
-        plate([(.03, top - .10), (.15, top - .07), (.15, top - .23), (.03, top - .21)], B, .06, .02, sharp=True, rings=6)
+    c = top - .15
+    q = [(.0, c + .055), (.11, c + .06), (.21, c + .20)]
+    q += [(.21 + .17 * S(math.pi * i / 12), c + .20 - .042 * i) for i in range(1, 13)]
+    q += [(.13, c - .13), (.08, c - .06), (.0, c - .055)]
+    q = [(-x * k, c + (z - c) * k) for x, z in q]
+    plate(q, B, .02, .0, (-.17 * k, c - .03 * k), 26, lambda t, x, z: .06 * min(1, (1 - t) * 3.0), n=6, sharp=True)
+    loft([(0, 0, c - .075), (0, 0, c + .075)], .055, .075, B, 20)
 
 
 def hammer(length=.95):
@@ -143,16 +142,14 @@ def bow():
     rod([(.235, .43), (.235, -.43)], .008, B)
 
 
-def heater(k=1., cross=True, boss=False):
-    q = [(-.33, .40), (0, .435), (.33, .40), (.335, .10), (.25, -.18), (.11, -.37), (0, -.46), (-.11, -.37), (-.25, -.18), (-.335, .10)]
-    q = [(x * k, z * k) for x, z in q]
-    f = (lambda s, x, z: .028 * (1 if min(abs(x) / k, abs(z / k - .12)) < .055 else 0)) if cross else None
-    plate(q, B, .03, .11, rings=44, prof=f, n=9)
-    outline_rim(q, .034 * k, B, -.03)
+def kite(cross=True, boss=False):
+    """A long shield: round at the top, running down to a point."""
+    q = [(0, .45), (.14, .425), (.245, .34), (.285, .18), (.26, -.02), (.18, -.24), (.075, -.42), (0, -.49)]
+    q += [(-x, z) for x, z in reversed(q[1:-1])]
+    plate(q, B, .03, .12, (0, .05), 44, (lambda s, x, z: .026 if min(abs(x), abs(z - .14)) < .042 else 0) if cross else None, n=9)
+    outline_rim(q, .032, B, -.03)
     if boss:
-        ball((0, -.13, .06 * k), .10 * k, B)
-    for x, z in ((-.27, .34), (.27, .34), (-.22, -.13), (.22, -.13)):
-        rivet(x * k, -.08, z * k, .024, T)
+        ball((0, -.14, .12), .09, B)
 
 
 def buckler(r=.38):
@@ -229,10 +226,10 @@ def torso(cuts=()):
 
     def f(x, z):
         a = abs(x)
-        h = two(x, z, .145, .17, .12, .085, .10) - .04 * math.exp(-(a / .018) ** 2) * (1 if z < .27 else 0)
+        h = two(x, z, .145, .17, .12, .085, .10) - .025 * math.exp(-(a / .02) ** 2) * (1 if z < .27 else 0)
         h -= .035 * math.exp(-((z - .075 - (a - .14) ** 2 * 1.5) / .018) ** 2) * (1 if .02 < a < .27 else 0)
         h += two(x, z, .36, .29, .08, .10, .08)
-        h += sum(two(x, z, .066, zz, .05, .04, .04) for zz in (-.02, -.125, -.24))
+        h += sum(two(x, z, .066, zz, .06, .045, .02) for zz in (-.03, -.17))
         h += two(x, z, .20, -.20, .05, .16, .02) - two(x, z, .135, -.16, .018, .17, .03)
         h += two(x, z, .09, .37, .07, .02, .03)
         for c in cuts:
@@ -248,19 +245,10 @@ def drop(x=0, z=0, k=1., y=0.):
     o.location, o.scale = (x, y, z), (k, k * .75, k)
 
 
-def heart(k=1., veins=True):
-    o = [loft([(-.13, 0, .20), (-.11, 0, .02), (.0, 0, -.18), (.07, 0, -.40)], [.10, .21, .17, .03], [.10, .20, .17, .03], B, 32),
-         loft([(.15, 0, .20), (.16, 0, .04), (.10, 0, -.14), (.07, 0, -.36)], [.10, .19, .16, .03], [.09, .17, .15, .03], B, 32)]
-    if veins:
-        o += [loft([(-.03, -.02, .12), (-.02, -.05, .30), (.07, -.05, .39), (.19, 0, .36)], [.085, .075, .07, .065], .07, B, 20),
-              loft([(-.16, 0, .15), (-.20, 0, .30), (-.22, 0, .41)], [.07, .055, .05], .055, B, 18),
-              loft([(.03, 0, .3), (.02, 0, .46)], [.04, .038], .04, B, 16)]
-    h = fuse(o, B, .016, 5)
-    if veins:
-        for P in ([(-.05, -.20, .10), (.02, -.21, -.02), (.0, -.20, -.14), (.05, -.12, -.28)], [(.02, -.21, -.02), (.12, -.185, -.08), (.16, -.14, -.18)], [(-.14, -.19, .06), (-.17, -.17, -.05), (-.10, -.16, -.17)]):
-            rod(P, .014, B, [1, .8, .4])
-    h.scale = (k,) * 3 if not veins else (1,) * 3
-    return h
+def heart():
+    q = [(0, .24), (.09, .355), (.22, .39), (.345, .30), (.36, .12), (.26, -.10), (.12, -.29), (0, -.43)]
+    q += [(-x, z) for x, z in reversed(q[1:-1])]
+    plate(q, B, .06, .20, (0, .04), 44, lambda s, x, z: -.05 * math.exp(-(x / .05) ** 2) * max(0, min(1, (z - .08) * 5)), n=9)
 
 
 def hand(curl=0., spread=1., thumb=1.):
@@ -277,14 +265,21 @@ def hand(curl=0., spread=1., thumb=1.):
 
 
 def fist(wrist=True):
-    o = [ball((0, .02, .03), .25, B, (1.25, .6, .95))]
-    for i, x in enumerate((-.235, -.08, .075, .22)):
-        d = (.0, .025, .015, -.02)[i]
-        o.append(loft([(x, -.05, .24 + d), (x, -.19, .19 + d), (x, -.235, .06), (x, -.17, -.07 + d * .5)], [.066, .080, .076, .06], [.06, .075, .07, .06], B, 18))
-    f = fuse(o, B, .010, 2)
-    fuse([loft([(-.33, -.02, -.10), (-.26, -.17, -.16), (-.08, -.24, -.145), (.07, -.24, -.10)], [.08, .078, .068, .055], [.07, .07, .062, .05], B, 18), ball((.07, -.24, -.10), .055, B)], B, .010, 2)
-    if wrist:
-        loft([(0, .02, -.08), (0, .02, -.24), (0, .02, -.46)], [.24, .165, .19], [.15, .13, .14], B, 28)
+    """A real clenched fist from the front, thumb on the left: each finger comes over the top, folds down and
+    tucks into the palm; the thumb grows out of its muscle and lies across the first two fingers."""
+    o = [ball((.0, .02, .06), .2, B, (1.32, .72, 1.05))]                                        # the hand itself
+    for x, lean, r, up, dn in ((-.200, -.012, .078, .245, .035), (-.063, -.004, .081, .275, .020), (.072, .006, .077, .255, .022), (.194, .020, .066, .205, .035)):
+        o.append(loft([(x * .94, .13, up - .045), (x, .00, up + .01), (x + lean, -.13, up - .008), (x + lean, -.205, up - .085), (x + lean * .6, -.20, dn + .055), (x, -.13, dn), (x, -.05, dn - .005)],
+                      [r * .9, r * .95, r * 1.05, r * 1.02, r * 1.02, r * .90, r * .8], [r * .9, r * .95, r * .98, r * 1.0, r * .92, r * .84, r * .75], B, 22, n=7))
+    o.append(loft([(.20, -.02, .05), (.205, -.075, -.07), (.13, -.04, -.22)], [.075, .098, .085], [.09, .092, .08], B, 22))    # heel under the little finger
+    o.append(loft([(-.02, -.03, .0), (.03, -.045, -.10), (.02, -.02, -.24)], .13, .085, B, 22))
+    o.append(loft([(.0, .02, -.08), (.0, .02, -.20), (.0, .02, -.33), (.0, .02, -.50)], [.22, .195, .152, .185], [.12, .115, .108, .13], B, 28))   # wrist, forearm
+    palm = fuse(o, B, .0075, 2)
+    t = [loft([(-.07, -.02, -.24), (-.15, -.065, -.15), (-.225, -.10, -.035), (-.215, -.185, .055)], [.075, .105, .092, .074], [.07, .09, .085, .07], B, 24),      # its muscle
+         loft([(-.225, -.15, .02), (-.165, -.245, .062), (-.075, -.288, .040), (.015, -.285, .000), (.055, -.27, -.018)], [.070, .073, .062, .064, .046], [.064, .060, .052, .050, .034], B, 24)]
+    fuse([palm] + t, B, .0075, 1)
+    with part(.028, -.004, 113, 1, -.325, 0, 0):                                                 # thumbnail
+        plate([(-.030, -.034), (.030, -.034), (.034, .012), (.018, .040), (-.018, .040), (-.034, .012)], B, .004, .010, rings=8, n=5)
 
 
 FLAME = [(0, -.45), (.14, -.42), (.25, -.31), (.29, -.16), (.255, -.01), (.30, .14), (.20, .08), (.165, .00), (.145, .14), (.09, .27), (.115, .47),
@@ -333,15 +328,14 @@ def hood(inside=True):
 
 
 def boot():
-    o = [loft([(-.13, 0, .40), (-.12, 0, .16), (-.14, 0, -.10), (-.15, 0, -.24)], [.155, .125, .115, .135], [.14, .12, .11, .12], B, 28),
-         loft([(-.20, 0, -.25), (.02, 0, -.235), (.20, 0, -.29), (.33, 0, -.325)], [.12, .125, .10, .06], [.11, .125, .13, .09], B, 28)]
+    """A plain ankle boot of soft leather, tied with a thong."""
+    o = [loft([(-.12, 0, .30), (-.12, 0, .14), (-.14, 0, -.06), (-.15, 0, -.20)], [.165, .145, .135, .145], [.14, .13, .12, .12], B, 28),
+         loft([(-.21, 0, -.20), (.02, 0, -.18), (.20, 0, -.245), (.36, 0, -.29)], [.125, .14, .105, .035], [.11, .13, .13, .05], B, 28)]
     fuse(o, B, .012, 4)
-    loft([(-.285, 0, -.355), (-.06, 0, -.355), (.18, 0, -.365), (.375, 0, -.365)], [.032, .03, .03, .02], [.12, .11, .14, .09], T, 16)
-    box((-.18, 0, -.395), (.20, .24, .08), T, .015)
-    loft([(-.13, 0, .33), (-.13, 0, .43)], [.165, .185], [.15, .165], B, 30)
-    for z, r in ((.10, .138), (-.08, .132)):
-        loft([(-.13, 0, z - .028), (-.13, 0, z + .028)], r, r, T, 26)
-        box((-.10, -.14, z), (.075, .03, .085), B, .012)
+    loft([(-.32, 0, -.325), (-.06, 0, -.33), (.18, 0, -.335), (.41, 0, -.315)], [.026, .026, .026, .015], [.12, .11, .14, .05], T, 16)
+    loft([(-.12, 0, .27), (-.12, 0, .35)], [.18, .188], [.155, .165], B, 30)
+    for z in (.10, .06):
+        rod([(-.265, -.02, z), (-.16, -.14, z - .012), (-.04, -.125, z - .012), (.02, -.02, z)], .014, T)
 
 
 def wing(k=1.):
@@ -377,19 +371,16 @@ def streaks(rows, x0=-.46, x1=.1, y=.08):
 # --- the skills ------------------------------------------------------------------------
 @icon
 def armor():
-    q = [(0, .30), (.09, .31), (.16, .38), (.25, .37), (.27, .22), (.33, .10), (.31, -.10), (.24, -.27), (0, -.31)]
-
-    def f(x, z):
-        a = abs(x)
-        h = .05 * math.exp(-(a / .02) ** 2) + two(x, z, .15, .10, .12, .10, .06)
-        h -= .03 * math.exp(-((z + .10 - a * .35) / .012) ** 2)
-        return h + .03 * math.exp(-((z - .27 + a * .1) / .02) ** 2) * (a < .13)
-    relief(q, f, .17, .06, rings=60)
-    for i in range(3):
-        loft([(-.24 - i * .02, -.02, -.28 - i * .06), (0, -.15 - i * .01, -.315 - i * .065), (.24 + i * .02, -.02, -.28 - i * .06)], .034, .05, B, 14)
+    """A mail shirt."""
+    loft([(0, 0, .33), (0, 0, .20), (0, 0, .0), (0, 0, -.16), (0, 0, -.46)], [.20, .275, .235, .225, .33], [.10, .16, .15, .14, .17], M, 44, uv=(10, 6))
     for s in (-1, 1):
-        for i in range(3):
-            ball((s * (.33 + i * .025), -.03 - i * .012, .27 - i * .09), .13 - i * .008, B, (.95, .8, .62))
+        loft([(s * .16, 0, .29), (s * .29, -.01, .20), (s * .40, -.02, .02), (s * .43, -.02, -.10)], [.10, .125, .115, .13], [.10, .12, .11, .12], M, 30, uv=(6, 6))
+        lathe([(.12, -.02), (.145, 0), (.12, .02)], B, 28, (s * .433, -.02, -.105), (0, -s * 14, 0))
+    lathe([(.105, .0), (.125, .02), (.105, .04)], B, 36, (0, -.02, .32), sq=.8)
+    ball((0, -.02, .34), .10, D, (1, .7, .25))
+    loft([(0, 0, -.155), (0, 0, -.115)], [.245, .245], [.16, .16], T, 40)
+    loft([(-.33, 0, -.45), (0, -.17, -.47), (.33, 0, -.45)], .018, .02, B, 10)
+    plate([(0, -.27), (.022, -.47), (-.022, -.47)], D, .01, 0, sharp=True, y=-.165, rings=4)
 
 
 @icon
@@ -400,22 +391,24 @@ def sword_():
 
 @icon
 def shield():
-    heater(1.)
+    kite()
 
 
 @icon
 def boot_():
-    boot()
+    with part(0, 0, 0, 1.12):
+        boot()
 
 
 @icon
-def hourglass():
-    lathe([(.18, -.32), (.19, -.22), (.15, -.10), (.035, -.0), (.15, .10), (.19, .22), (.18, .32)], B, 40)
-    for s in (-1, 1):
-        lathe([(.001, .05), (.26, .05), (.285, .02), (.285, -.03), (.25, -.05), (.001, -.05)], B, 48, (0, 0, s * .37), (8 * s, 0, 0))
-        rod([(s * .24, -.07, -.34), (s * .235, -.07, 0), (s * .24, -.07, .34)], .026, T, mod=lambda a, t: 1 + .3 * S(t * 26) ** 2)
-        lathe([(.18, .0), (.197, .0), (.197, .03), (.18, .03)], T, 40, (0, 0, s * .30 - .015))
-    loft([(0, -.17, -.29), (0, -.15, -.18)], [.13, .01], [.03, .01], T, 20)
+def candle():
+    """A candle marked off in hours."""
+    loft([(0, 0, -.38), (0, 0, .12)], .125, .125, B, 40)
+    for z in (-.24, -.12, 0):
+        lathe([(.118, -.012), (.130, 0), (.118, .012)], T, 40, (0, 0, z))
+    lathe([(.001, .0), (.24, .01), (.29, .06), (.265, .02), (.20, -.05), (.001, -.05)], B, 44, (0, 0, -.40))
+    rod([(0, 0, .12), (.005, 0, .20)], .012, D)
+    flame(.40, .33, 0, False)
 
 
 @icon
@@ -429,40 +422,28 @@ def eye():
     loft(up, [.012, .055, .068, .055, .012], [.012, .05, .06, .05, .012], B, 18)
     loft(low, [.01, .038, .044, .038, .01], [.01, .035, .04, .035, .01], B, 18)
     loft([(-.43, .0, .16), (-.20, -.07, .33), (.08, -.10, .36), (.42, -.02, .20)], [.02, .055, .058, .01], [.02, .05, .05, .01], B, 18, lambda a, t: 1 + .10 * S(t * 90 + a * 2))
-    loft([(-.33, .02, -.22), (0, -.05, -.32), (.33, .02, -.23)], [.006, .03, .006], [.006, .03, .006], B, 14)
 
 
 @icon
 def heart_():
-    with part(0, 0, 6):
-        heart()
+    heart()
 
 
 @icon
 def crown():
-    with part(0, -.05, 0, 1.12, 0, 12, 16):
-        n, k, v, f = 80, 10, [], []
-        for i in range(n):
-            a = TAU * i / n
-            p = abs(((i / 10) % 1) - .5) * 2
-            top = .02 + .26 * p ** 1.3
-            for j in range(k + 1):
-                z = -.20 + (top + .20) * j / k
-                r = .32 + .10 * (z + .2)
-                v.append((C(a) * r, S(a) * r, z))
-        for i in range(n):
-            for j in range(k):
-                a, b = i * (k + 1) + j, (i + 1) % n * (k + 1) + j
-                f.append((a, b, b + 1, a + 1))
-        o = fix(mesh(v, f, B))
-        s = o.modifiers.new('s', 'SOLIDIFY')
-        s.thickness = .035
-        for z, r in ((-.20, .335), (-.05, .35)):
-            lathe([(r + .026 * C(q), .03 * S(q)) for q in [TAU * i / 10 for i in range(11)]], B, 64, (0, 0, z))
+    """An open crown: a plain band with leaves standing on it."""
+    with part(0, -.06, 0, 1.15, 0, 22, 14):
+        lathe([(.33, -.20), (.355, -.20), (.365, -.02), (.34, -.02)], B, 72)
+        for z in (-.185, -.035):
+            lathe([(.345 + .024 * C(q), .024 * S(q)) for q in [TAU * i / 10 for i in range(11)]], B, 72, (0, 0, z))
         for i in range(8):
             a = TAU * i / 8
-            ball((C(a) * .365, S(a) * .365, .30), .036, B)
-            ball((C(a + TAU / 16) * .345, S(a + TAU / 16) * .345, -.125), .036, T, (1, 1, 1.2))
+            x, y = C(a) * .35, S(a) * .35
+            ball((x, y, -.11), .032, T, (1, 1, 1.2))
+            loft([(x, y, -.04), (x, y, .10), (x * 1.03, y * 1.03, .25)], [.028, .042, .006], [.022, .034, .006], B, 12)
+            for s in (-1, 1):
+                b = a + s * .16
+                loft([(x, y, .03), (C(b) * .355, S(b) * .355, .09), (C(b + s * .06) * .355, S(b + s * .06) * .355, .055)], [.018, .028, .008], [.018, .024, .008], B, 10)
 
 
 @icon
@@ -471,13 +452,11 @@ def riposte():
         sword(1.04, .09)
     with part(-.02, .02, -62, 1, .05):
         sword(1.04, .09)
-    with part(.075, .09, 0, 1, -.12):
-        spikes(8, .01, .15, 0, w=.025)
 
 
 @icon
 def fist_():
-    with part(0, .06, 0, 1.12):
+    with part(0, .06, 0, 1.12, 0, -14, 8):
         fist()
 
 
@@ -501,9 +480,10 @@ def flame_():
 
 @icon
 def crit():
-    spikes(12, .10, .48, .03, w=.062)
-    lathe([(.001, .13), (.10, .12), (.155, .07), (.17, 0)], B, 40, rot=(90, 0, 0))
-    ball((0, -.115, 0), .055, D, (1, .4, 1))
+    """A plain eight-pointed star, cut with a ridge down each point."""
+    q = [(S(TAU * i / 16) * (.48 if i % 4 == 0 else .36 if i % 2 == 0 else .16), C(TAU * i / 16) * (.48 if i % 4 == 0 else .36 if i % 2 == 0 else .16)) for i in range(16)]
+    plate(q, B, .015, .10, (0, 0), 20, sharp=True, smooth=False)
+    ball((0, -.12, 0), .06, B, (1, .6, 1))
 
 
 @icon
@@ -567,26 +547,28 @@ def twin_dagger():
 
 
 @icon
-def mask():
-    q = [(0, .22), (.12, .27), (.30, .30), (.45, .36), (.42, .12), (.32, -.08), (.18, -.15), (.07, -.10), (.045, -.20), (0, -.24)]
+def owl():
+    q = [(0, .34), (.10, .36), (.25, .46), (.305, .28), (.33, .08), (.31, -.14), (.24, -.32), (.12, -.43), (0, -.46)]
 
     def f(x, z):
         a = abs(x)
-        e = math.hypot((a - .20) / .105, (z - .085 - (a - .2) * .45) / .056)
-        return -.14 * max(0, min(1, (1 - e) * 4)) + .035 * math.exp(-((e - 1.25) / .2) ** 2) + .07 * math.exp(-(a / .04) ** 2) * (z < .2) + .012 * S((z - a * .6) * 80) * max(0, min(1, (a - .3) * 9))
-    relief(q, f, .17, .05, rings=70, n=12)
+        e = math.hypot((a - .145) / .135, (z - .13) / .135)
+        h = .05 * math.exp(-((e - 1.0) / .14) ** 2) - .05 * max(0, min(1, (1 - e) * 3))
+        if z < -.06:
+            h += .03 * abs(S((z + .02 * S(x * 40)) * 24)) * min(1, (-.06 - z) * 9)
+        return h
+    relief(q, f, .19, .07, rings=64)
     for s in (-1, 1):
-        with part(s * .205, .088, -s * 24, 1, -.125):
-            ball((0, 0, 0), .1, D, (1, .35, .52))
-        loft([(s * .43, .04, .26), (s * .44, .04, .05), (s * .36, .05, -.16), (s * .42, .05, -.38)], [.03, .035, .03, .012], .015, T, 12)
+        ball((s * .145, -.195, .13), .075, B, (1, .55, 1))
+        ball((s * .14, -.235, .13), .042, D, (1, .4, 1))
+    loft([(0, -.24, .10), (0, -.31, .02), (0, -.27, -.08)], [.03, .04, .004], [.03, .04, .004], B, 14)
 
 
 @icon
 def poison():
     lathe([(.001, -.42), (.18, -.42), (.27, -.35), (.32, -.20), (.30, -.05), (.20, .08), (.10, .15), (.09, .27), (.135, .29), (.135, .33), (.08, .335)], B, 48)
     lathe([(.075, .32), (.085, .40), (.10, .44), (.001, .45)], T, 24)
-    with part(0, -.16, 0, .46, -.22):
-        skull()
+    drop(0, -.17, .36, -.29)
 
 
 # --- new subjects, so no two skills of a path share a picture ----------------------------
@@ -627,7 +609,7 @@ def trophy():
 
 @icon
 def rage():
-    face('rage')
+    helm('rage')
 
 
 @icon
@@ -651,9 +633,9 @@ def hawk():
 
 @icon
 def winged_boot():
-    with part(.13, -.05, -6, .86):
+    with part(.10, -.08, -6, .92):
         boot()
-    with part(.0, -.04, -14, 1.12, .10):
+    with part(.0, .02, -14, 1.05, .10):
         wing()
 
 
@@ -694,8 +676,14 @@ def snake_():
 
 @icon
 def cruel():
-    with part(.0, 0, 40, 1.22):
-        dagger(.82, .10, .5)
+    """A long single-edged knife, with blood on it."""
+    with part(-.03, .02, 40, 1.15):
+        q = [(-.06, -.12), (-.065, .20), (.075, .50), (.092, .26), (.075, -.12)]
+        plate(q, B, .02, .0, (.01, .08), 26, lambda t, x, z: .05 * min(1, (1 - t) * 3), sharp=True)
+        grip(0, -.46, -.10, .038, T, 6)
+        ball((0, 0, -.46), .045, B, (1.2, .8, .9))
+    drop(.26, -.12, .24, 0)
+    drop(.10, -.30, .17, 0)
 
 
 @icon
@@ -707,7 +695,7 @@ def skulls():
 
 @icon
 def mercy():
-    with part(0, -.12, 6, .86, .06):
+    with part(0, -.14, 0, .92, .06):
         heart()
     with part(.0, .06, 180, 1, -.16):
         sword(1.0, .085)
@@ -739,16 +727,14 @@ def ability_answer_in_kind():
     with part(.0, .0, 48, 1, .14):
         sword(1.06, .075)
     with part(0, 0, -10, .74):
-        heater(1.)
+        kite()
 
 
 @icon
 def ability_arcane_bolt():
-    ball((.20, -.05, .20), .17, B)
-    spikes_at = [(-.46, -.42, .07), (-.42, -.12, .045), (-.10, -.46, .045)]
-    for x, z, w in spikes_at:
-        loft([(.20, -.02, .20), (.20 + (x - .20) * .5 + .04, -.02, .20 + (z - .20) * .5 - .03), (x, 0, z)], [.13, w, .003], [.12, w, .003], B, 18)
-    swirl(1.1, .27, .025, 2.2, .20, .20, -.05, .24)
+    ball((.20, -.05, .20), .19, B)
+    for x, z, w in ((-.46, -.42, .08), (-.42, -.10, .05), (-.10, -.46, .05)):
+        loft([(.20, -.02, .20), (.20 + (x - .20) * .5 + .04, -.02, .20 + (z - .20) * .5 - .03), (x, 0, z)], [.15, w, .003], [.14, w, .003], B, 18)
 
 
 @icon
@@ -760,9 +746,10 @@ def ability_arrow_storm():
 
 @icon
 def ability_battle_fury():
-    with part(0, .13, 0, 1, .07):
-        spikes(9, .16, .40, 0, -100, 100, .05)
-    axe(1.0, 1.15, True)
+    with part(.10, 0, -32, 1, -.05):
+        axe(1.0, 1.0)
+    with part(-.10, 0, 32, 1, .06, 180):
+        axe(1.0, 1.0)
 
 
 @icon
@@ -771,17 +758,12 @@ def ability_beacon():
     loft([(0, 0, -.46), (0, 0, -.30), (0, 0, -.13)], [.13, .05, .07], [.12, .05, .07], B, 24, lambda a, t: 1 + .06 * S(t * 30))
     lathe([(.001, .03), (.20, .03), (.21, 0), (.001, 0)], T, 30, (0, 0, -.46))
     flame(.68, .27)
-    for a in (-60, 60):
-        with part(0, .24, 0, 1, .1):
-            spikes(3, .33, .47, 0, a - 20, a + 20, .025)
 
 
 @icon
 def ability_cleave():
-    P = [(C(a) * .43, .06, S(a) * .43) for a in [2.5 - 3.6 * i / 30 for i in range(31)]]
-    loft(P, [.004, .03, .055, .03, .004], [.004, .03, .04, .03, .004], B, 14, sharp=True)
-    with part(.0, -.02, 36, 1.0, -.06):
-        axe(.98, 1., True)
+    with part(.10, -.02, 24, 1.0):
+        axe(1.02, 1.35)
 
 
 @icon
@@ -804,7 +786,7 @@ def ability_feint():
 def ability_ghost_lunge():
     with part(.05, .05, 45, 1., -.08):
         sword(1.04, .10)
-    for s, w in ((-1, .07), (1, .07), (.15, .05)):
+    for s, w in ((-1, .07), (1, .07)):
         loft([(.12 + s * .05, .05, .12 - s * .05), (-.08 + s * .16, .05, -.02 - s * .16), (-.20 + s * .06, .05, -.22 - s * .06), (-.40 + s * .12, .05, -.38 - s * .12)], [.02, w, w * .7, .004], [.02, w * .7, w * .5, .004], B, 16)
 
 
@@ -823,7 +805,7 @@ def ability_ground_breaker():
 
 @icon
 def ability_heartseeker():
-    with part(0, 0, 4, .92):
+    with part(0, 0, 0, .95):
         heart()
     with part(-.33, -.27, 52, 1, -.14):
         rod([(0, 0, -.22), (0, .10, .22)], .026, T)
@@ -846,56 +828,53 @@ def ability_hex():
 def ability_hold_the_line():
     for x, y, k in ((-.25, .06, .66), (.25, .06, .66), (0, -.06, .82)):
         with part(x, -.01, 0, k, y):
-            heater(1., k > .7)
+            kite(k > .7)
 
 
 @icon
 def ability_hunters_snare():
-    for s in (-1, 1):
-        P = [(C(a) * .40, -.05 - .03 * S(a), s * (.06 + S(a) * .30)) for a in [math.pi * i / 24 for i in range(25)]]
-        loft(P, .034, .04, B, 14, sharp=True)
-        for i in range(1, 8):
-            a = math.pi * i / 8
-            x, z = C(a) * .385, s * (.06 + S(a) * .29)
-            loft([(x, -.08, z), (x * .80, -.13, z - s * (.13 if 2 <= i <= 6 else .08))], [.036, .003], [.03, .003], B, 8, sharp=True)
-    lathe([(.001, .05), (.085, .045), (.10, .0)], T, 30, rot=(90, 0, 0))
-    for s in (-1, 1):
-        lathe([(.001, .07), (.06, .06), (.075, 0)], B, 24, (s * .42, 0, 0), (90, 0, 0))
+    """A noose of cord tied to a peg."""
+    P = [(-.05 + S(a) * .34, 0, .12 - C(a) * .32) for a in [TAU * i / 24 for i in range(25)]]
+    rope(P, .042, B, 3, 14, 4)
+    rope([(-.05, -.03, -.20), (.08, -.02, -.29), (.27, 0, -.27)], .042, B, 3, 14, 10)
+    for i in range(3):
+        loft([(-.10 + i * .045, -.0, -.27), (-.115 + i * .045, -.09, -.20), (-.10 + i * .045, -.0, -.13)], .026, .03, B, 12)
+    with part(.33, -.24, 14):
+        rod([(0, 0, -.24), (0, 0, .20)], .045, T, [.15, 1, 1, 1.1])
+        ball((0, 0, .20), .055, T, (1, 1, .5))
 
 
 @icon
 def ability_iron_resolve():
-    helm(False)
+    helm('calm')
 
 
-def helm(plume=True):
-    q = [(0, .42), (.13, .40), (.235, .31), (.275, .14), (.275, -.08), (.255, -.27), (.13, -.38), (0, -.43)]
+def coif(mood, ears=False):
+    """A face in a hood of mail."""
+    with part(0, -.03, 0, .80, -.02):
+        face(mood, False)
+    ball((0, .06, .03), .315, M, (1.0, .62, 1.25))
+    loft([(0, .06, -.10), (0, .05, -.30), (0, .05, -.49)], [.305, .265, .40], [.19, .17, .19], M, 36, uv=(9, 5))
+    P = [(C(a) * .262, -.10 - .03 * S(a) ** 2, -.03 + S(a) * .355) for a in [TAU * i / 40 for i in range(41)]]
+    loft(P, .032, .035, B, 12, None, False, sharp=True)
 
-    def f(x, z):
-        a = abs(x)
-        h = .055 * math.exp(-(a / .028) ** 2) + .032 * math.exp(-((z - .16) / .035) ** 2) + .032 * math.exp(-((z - .02) / .03) ** 2)
-        h -= .12 * (1 if abs(z - .09 - a * .06) < .026 and .035 < a < .235 else 0)
-        for i in range(3):
-            for j in range(4):
-                h -= .06 * max(0, 1 - math.hypot(a - .09 - i * .055, z + .09 + j * .06 + i * .012) / .018)
-        return h
-    relief(q, f, .23, .08, rings=90, n=16)
-    for s in (-1, 1):
-        rod([(s * .045, -.235, .093), (s * .14, -.20, .098), (s * .225, -.10, .103)], .019, D)
-    if plume:
-        for i in range(6):
-            a = -.95 + i * .28
-            loft([(0, .04, .36), (S(a) * .16 + .03, .02 - .01 * i, .46 + .02 * C(a)), (S(a) * .30 + .12, .03, .44 + .03 * C(a) - abs(a) * .1), (S(a) * .33 + .22, .04, .30 - i * .03)], [.03, .05, .045, .004], .03, B, 12)
+
+def helm(mood='calm'):
+    """A pointed iron helm with a bar over the nose, worn over the mail."""
+    with part(0, -.09, 0, .92):
+        coif(mood)
+    lathe([(.001, .53), (.03, .50), (.10, .41), (.19, .28), (.255, .15), (.282, .03)], B, 56, (0, -.02, 0), sq=.98, mod=lambda a, h: 1 + .03 * math.exp(-((math.cos(a - math.pi / 2)) / .06) ** 2))
+    lathe([(.282, .02), (.302, .03), (.306, .06), (.300, .09), (.27, .10)], B, 56, (0, -.02, 0), sq=.98)
+    plate([(-.034, .06), (.034, .06), (.032, -.10), (.045, -.19), (0, -.215), (-.045, -.19), (-.032, -.10)], B, .02, .022, y=-.325, rings=10, n=5)
 
 
 @icon
 def ability_knights_charge():
-    with part(.0, .0, 48, 1, .22):
-        rod([(0, 0, -.52), (0, 0, .34)], .03, T, [1.3, 1, .8])
-        lathe([(.045, .30), (.06, .32), (.004, .54)], B, 20)
-        lathe([(.03, -.24), (.13, -.30), (.13, -.32), (.03, -.30)], B, 30)
-    with part(.02, -.06, 0, .84):
-        helm(True)
+    with part(.0, .0, 48, 1, .24):
+        rod([(0, 0, -.56), (0, 0, .40)], .032, T, [1.2, 1, .8])
+        plate([(0, .60), (.06, .44), (.025, .36), (-.025, .36), (-.06, .44)], B, .02, .03, sharp=True, rings=8)
+    with part(-.02, -.02, 0, .84):
+        helm('calm')
 
 
 @icon
@@ -903,7 +882,7 @@ def ability_lunge():
     with part(.04, .04, 45, 1.05, -.06):
         sword(1.04, .105)
     with part(0, 0, -45):
-        streaks(((.15, .9), (-.15, .9), (.25, .5), (-.25, .5)), -.44, .12)
+        streaks(((.19, .9), (-.19, .9)), -.42, .12)
 
 
 @icon
@@ -958,7 +937,7 @@ def ability_red_mist():
 
 @icon
 def ability_shield_bash():
-    spikes(11, .25, .50, .06, w=.06)
+    spikes(8, .25, .50, .06, w=.075)
     with part(0, 0, 0, .80, -.02):
         buckler(.38)
 
@@ -966,9 +945,9 @@ def ability_shield_bash():
 @icon
 def ability_shield_slam():
     with part(.20, .06, 0, 1, .08):
-        spikes(6, .06, .34, 0, 20, 160, .055)
+        spikes(5, .06, .34, 0, 30, 150, .07)
     with part(-.09, 0, 10, .90, -.04):
-        heater(1., False, True)
+        kite(False, True)
 
 
 @icon
@@ -981,9 +960,7 @@ def ability_shield_throw():
 
 @icon
 def ability_snuff():
-    lathe([(.001, -.02), (.10, .0), (.13, .03), (.135, -.0), (.13, -.20), (.15, -.36), (.001, -.36)], B, 36, mod=lambda a, h: 1 + .05 * S(a * 5) * (h < 0))
-    for x, l in ((-.10, .16), (.05, .22), (.12, .10)):
-        loft([(x, -.10, .0), (x * 1.05, -.125, -l * .6), (x * 1.05, -.125, -l)], [.022, .02, .032], [.02, .02, .026], B, 12)
+    lathe([(.001, -.02), (.10, .0), (.13, .03), (.135, -.0), (.13, -.20), (.15, -.36), (.001, -.36)], B, 36)
     lathe([(.001, .0), (.27, .02), (.30, .06), (.28, .02), (.22, -.05), (.001, -.05)], B, 44, (0, 0, -.38))
     rod([(0, -.0, 0), (.01, 0, .07)], .014, D)
     loft([(.01, 0, .08), (-.07, 0, .17), (.06, 0, .27), (-.03, 0, .37), (.05, 0, .49)], [.01, .035, .05, .04, .003], [.01, .03, .04, .03, .003], B, 16)
@@ -1003,19 +980,18 @@ def ability_throat_cut():
 
 @icon
 def ability_unbroken():
-    with part(0, .13, 0, .98):
+    with part(0, .10, 0, 1.0, 0, -14, 8):
         fist()
-    loft([(0, .02, -.31), (0, .02, -.22)], [.20, .20], [.165, .165], T, 30)
-    for i, x in enumerate((-.42, -.28, -.14, 0, .14, .28, .42)):
-        shackle(x, -.36 + .05 * abs(i - 3) * .6, .088, 90 + (i - 3) * -9, -.13 + .02 * (i % 2), 1.4 if i in (0, 6) else 0.)
+    loft([(0, .0, -.35), (0, .0, -.24)], [.185, .185], [.15, .15], T, 34)
+    for s in (-1, 1):
+        for i, (x, z, t) in enumerate(((.24, -.31, 78), (.38, -.36, 50))):
+            shackle(s * x, z, .10, s * t, -.03 - .03 * i, 1.7 if i else 0.)
 
 
 @icon
 def ability_valiant_strike():
-    with part(0, .08, 0, 1, .07):
-        spikes(9, .16, .46, 0, -116, 116, .045)
-    with part(0, 0, 0, 1.0, -.05):
-        sword(1.06, .115)
+    lathe([(.27 + .034 * C(q), .034 * S(q)) for q in [TAU * i / 12 for i in range(13)]], B, 72, (0, .07, .10), (90, 0, 0))
+    sword(1.06, .115)
 
 
 @icon
@@ -1034,17 +1010,15 @@ def ability_venom_arrow():
 
 @icon
 def ability_war_cry():
-    with part(0, .0, 0, 1.03):
-        face('shout')
+    coif('shout')
 
 
 @icon
 def ability_whirlwind():
-    for i, (z, r, w) in enumerate(((.34, .40, .060), (.18, .32, .056), (.03, .24, .050), (-.11, .165, .044), (-.24, .105, .038), (-.36, .055, .03))):
+    for i, (z, r, w) in enumerate(((.32, .40, .075), (.11, .29, .068), (-.09, .19, .058), (-.27, .10, .046))):
         cx = (.0, .03, .03, .0, -.03, -.03)[i]
         P = [(cx + C(a) * r, S(a) * r * .8, z + S(a) * r * .26 + .02 * a / TAU) for a in [2.4 + 5.9 * j / 40 for j in range(41)]]
         loft(P, [.006, w, w, w, .006], [.006, w * .8, w * .8, w * .8, .006], B, 14, sharp=True)
-    loft([(-.03, 0, -.38), (.0, 0, -.44), (.04, 0, -.50)], [.03, .02, .003], [.03, .02, .003], B, 10)
 
 
 for name, make in ICONS.items():

@@ -40,7 +40,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
   just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
   glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
-  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
+  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"; plain 12th-century things only, and always inside the ring): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
   of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
   The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
   abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
