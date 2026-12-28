@@ -46,11 +46,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 - **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
   and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Posted on YouTube 2026-12-27 (https://youtube.com/shorts/RXvrcblsmuE, https://youtube.com/shorts/EHqvEd_wR64), not on TikTok or Instagram; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
   `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
-- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
-  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
-  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
-  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
-  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
+- **The ground fog has real depth (2026-12-28, owner: "we need to make the fog way better"; replaces the flat sheets of 2026-12-27):** the sheets
+  showed as thin streaks at eye height. Now one picture-wide pass walks along each line of sight through the fog: a heavy blanket with a rolling
+  top that hugs the land and pools in hollows, and thin veils above it on a faster wind. The sun or moon and the eight nearest fires light it, it
+  takes on the hue of each zone's air by day, and it parts round you as you walk. As before: all four zones, thicker at night and in rain, thinner in building
+  yards, none indoors or underground, the same for everyone in a shared world, looks only (enemies see as far as before). Code:
+  `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours `LIT_*` / `SHADE_*`, `FIRE_GLOW`, `WINDS`) and
+  `game/world/shaders/ground_fog.gdshader` (heights in `fog_at`, `STEPS`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`;
+  pictures: `visual_ground_fog`, `visual_vale_fog`.
 - **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
   ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
   `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk
