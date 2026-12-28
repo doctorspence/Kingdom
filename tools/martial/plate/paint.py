@@ -26,7 +26,7 @@ for i in src:
     eds={'u':X,'U':wd-X,'v':Y,'V':hd-Y}; e=np.full(X.shape,9.,np.float32)
     for q in p['edges']: e=np.minimum(e,eds[q])
     t0=p['tag']; closed=t0 in('band','belt','gorget','collar','mail','boss','cup','knee','vam','greave','ghelm','top','brow','skull','spike'); raw=np.minimum(Y,hd-Y) if closed or t0 in ("disc","knee","cap_") else np.minimum.reduce(list(eds.values()))
-    tr=p["trim"] if p['edges'] else 0; mat=p['mat']; h_=np.zeros(X.shape,np.float32); O=np.ones_like(O) if isinstance(k,tuple) else .42+.58*O; cav=1-ss(.45,.92,O)       # cav: how deep in shadow
+    tr=p["trim"] if p['edges'] else 0; mat=p['mat']; h_=np.zeros(X.shape,np.float32); O=np.ones_like(O) if isinstance(k,tuple) else .42+.58*O; O=O if mat!='suede' else np.maximum(O,.62+.30*(ss(hd*.70,hd*.88,Y) if p['tag']=='coat' else 1)); cav=1-ss(.45,.92,O)       # cav: how deep in shadow
     t=p['tag']
     if t=='band': O=.6+.4*O; cav=cav*.3
     hue=((i*37)%11-5)/5
@@ -55,6 +55,17 @@ for i in src:
             m_=ss(.0004,-.0004,e-tr); z=np.clip(e/tr,0,1); col=col*(1-.30*m_*ss(.75,1,z))[...,None]; col=mix(col,lite,m_*.28*np.exp(-((z-.45)/.24)**2)*np.clip(.6+.4*F+.25*M,0,1)*(1-cav)); rough=rough-.06*m_
     elif mat=='leather':
         col=mix(c(.105,.062,.036),c(.235,.140,.078),np.clip(.5+.2*B+.2*F+.1*N,0,1)); ed=np.exp(-raw/.004); col=mix(col,c(.40,.27,.16),.45*ed*np.clip(.6+.4*F,0,1)); st_=np.exp(-((raw-.0085)/.0010)**2)*((X/.008)%1<.62); col=mix(col,c(.42,.33,.21),.7*st_); h_+=.0004*F+.0002*N+.0006*st_; col=mix(col,c(.05,.035,.025),.7*cav); rough=.68+.06*F; metal=0*X
+    elif mat=='suede':
+        # brushed brown hide, plates riveted behind it: each row swells between two lines of rivets
+        k_=np.clip(.50+.17*B+.13*M+.10*F+.05*N,0,1); col=mix(c(.225,.135,.080),c(.470,.312,.195),k_); h_+=.00010*F+.00007*N+.00022*M; rough=.90+.03*F; metal=0*X
+        ed=np.exp(-raw/.0050)*np.clip(.65+.4*F,0,1); col=mix(col,c(.62,.44,.29),.45*ed); fold_=np.exp(-((raw-.012)/.0013)**2)*((X/.0065)%1<.6)
+        if 'rows' in p:
+            rw=p['rows']+[p['rows'][-1]+.073]
+            for a_,b_ in zip(rw[:-1],rw[1:]): z=np.clip((Y-a_)/(b_-a_),0,1); h_+=.0042*np.sin(np.pi*z)**.6; col=col*(1+.10*np.sin(np.pi*z)*(Y>a_)*(Y<b_))[...,None]
+            for a_ in rw[:-1]: col=mix(col,c(.120,.066,.038),.42*np.exp(-((Y-a_)/.0045)**2))
+            for rx_,ry_ in p['riv']: d_=np.hypot(X-rx_,Y-ry_); col=mix(col,c(.075,.048,.034),.75*ss(.0105,.0045,d_)); h_-=.0012*ss(.013,.004,d_); drip=np.exp(-((X-rx_)/.0028)**2)*np.clip(1-(ry_-Y)/.028,0,1)*(Y<ry_); col=mix(col,c(.150,.080,.045),.35*drip)
+            lo=ss(.16,0,Y); dirt=np.clip(lo*.8+.18*M+.12*F-.12,0,1); col=mix(col,c(.115,.080,.055),.55*dirt)
+        sc=np.clip(C*np.clip(.8+.5*B,0,1.4),0,1); col=mix(col,c(.60,.43,.29),.30*sc); col=mix(col,c(.060,.038,.026),.65*cav)
     elif mat=='cloth':
         # undyed linen, stuffed and sewn in upright channels
         wv=np.sin(X*2*np.pi/.0022)*np.sin(Y*2*np.pi/.0022); cw=.026; q_=np.abs(((X/cw)%1)-.5)*2; puff=np.sqrt(np.clip(1-q_**2.4,0,1)); lo=ss(.10,0,Y); seam=np.exp(-((1-q_)*cw/2/.0011)**2)
@@ -68,13 +79,15 @@ def normal(H,px,gain=1.):
     gy,gx=np.gradient(H*px*gain); n=np.stack([-gx,gy,np.ones_like(H)],-1); return n/np.linalg.norm(n,axis=-1,keepdims=True)
 os.makedirs(D_+'/ktex',exist_ok=True); sv=lambda a,f:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(D_+'/ktex/'+f)
 sv(np.clip(A,0,1),SN+'_albedo.png'); sv(normal(H,S)*.5+.5,SN+'_normal.png'); sv(np.stack([.5+.5*ao,np.clip(RO,.25,1),np.clip(ME,0,1)],-1),SN+'_orm.png')
-# ---- mail: riveted rings, 8 across the tile of 64 mm
-n=512; sup=2; yy,xx=np.mgrid[0:n*sup,0:n*sup]/(n*sup)*8; hh=np.zeros_like(xx)-1.
-for row in range(-1,18):
-    for off in(0,):
-        cy=row*.5; cx=(xx-(row%2)*.5)%1-.5; dy=yy-cy; r=np.hypot(cx,dy*1.05); ring=1-((r-.40)/.115)**2; tilt=.55*(-dy if row%2 else dy); hh=np.maximum(hh,np.where(ring>0,np.sqrt(np.clip(ring,0,1))*.55+tilt*.9,-1))
-hh=hh.reshape(n,sup,n,sup).mean((1,3)); hh=(hh+1)/1.6; nn_=noise(6,n=n)*.5+noise(20,n=n)*.5; k=ss(.45,1.,hh); col=mix(np.zeros((n,n,3),np.float32)+c(.085,.080,.077),c(.500,.510,.525)*(1+.10*nn_)[...,None],k); col=mix(col,c(.72,.73,.75),.55*ss(.92,1.12,hh)); col=mix(col,c(.22,.115,.06),.45*ss(1.,2.,nn_)*k)
-sv(col,'knightmail_albedo.png'); sv(normal(np.asarray(hh,np.float32),n/64*2.4)*.5+.5,'knightmail_normal.png'); sv(np.stack([.35+.65*k,.52+.1*(1-k),0*k+.55],-1),'knightmail_orm.png')
+# ---- mail: riveted rings linked four in one, 8 across the tile of 64 mm; rows lean one way and the other
+if SN=='knightplate':     # one mail for both sets
+    n=1024; sup=2; yy,xx=(np.mgrid[0:n*sup,0:n*sup]+.5)/(n*sup)*8; hh=np.full_like(xx,-1.); wire=np.zeros_like(xx); rid=np.zeros_like(xx); rr=np.random.default_rng(5); jt=rr.normal(size=(16,8)); top=np.zeros_like(xx)
+    for row in range(-1,18):
+        cy=row*.5; ci=np.floor(xx-(row%2)*.5).astype(int); cx=(xx-(row%2)*.5)-ci-.5; dy=yy-cy; r=np.hypot(cx,dy*1.16); d=(r-.388)/.115; on=np.abs(d)<1; lean=.62*(dy if row%2 else -dy); z=np.where(on,np.sqrt(np.clip(1-d*d,0,1))*.115,-9)+lean
+        ang=np.arctan2(dy,cx*np.where(ci%2,1,-1)); lap=np.exp(-((ang-.45)/.20)**2); z=z+np.where(on,.030*lap+.030*np.exp(-((ang-.45)/.075)**2-(d/.55)**2),0); m=on&(z>hh); hh=np.where(m,z,hh); wire=np.where(m,1-np.abs(d)**3,wire); rid=np.where(m,jt[row%16,ci%8],rid)
+    hh=np.where(hh<-.9,-.34,hh); dn=lambda q:q.reshape(n,sup,n,sup).mean((1,3)).astype(np.float32); hh,wire,rid=dn(hh),dn(wire),dn(rid); occ=np.clip(1-(G(hh,9,mode='wrap')-hh)*3.2,.12,1); nn_=noise(9,n=n)*.5+noise(34,n=n)*.5; k=np.clip(wire*1.5,0,1)
+    col=c(.560,.565,.575)*(1+.07*rid+.06*nn_)[...,None]*occ[...,None]**.8; col=mix(np.zeros((n,n,3),np.float32)+c(.050,.047,.045),col,k); col=mix(col,c(.80,.81,.83),.45*ss(.10,.26,hh)*k); col=mix(col,c(.250,.150,.090),.38*ss(1.1,2.4,nn_+.5*rid)*k)
+    sv(col,'knightmail_albedo.png'); sv(normal(np.asarray(hh,np.float32),n/8*.80)*.5+.5,'knightmail_normal.png'); sv(np.stack([(.30+.70*k)*(.4+.6*occ),.60+.32*(1-k)+.05*np.clip(nn_,-1,2),.10+.52*k],-1),'knightmail_orm.png')
 Image.fromarray((np.clip(A,0,1)**(1)*255).astype(np.uint8)).resize((1024,1024),3).save(f'r/{SN}_albedo.png')
 # ---- the bundle for tools/build_knight_plate.gd
 import json
@@ -93,5 +106,5 @@ for it in dict.fromkeys(p['item'] for p in PL):
         o=0;t=[]
         for p in q: t.append(p['t']+o); o+=len(p['v'])
         W=np.vstack([p['W'] for p in q]); ix=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,ix,1); w/=w.sum(1,keepdims=True); J['items'][it][sn]=dict(v=put(np.vstack([p['v'] for p in q]),'f'),n=put(np.vstack([p['n'] for p in q]),'f'),uv=put(np.vstack([p['tex'] for p in q]),'f'),t=put(np.vstack(t)[:,::-1],'i'),b=put(ix,'i'),w=put(w,'f'))
-        if sn=='knightmail': k_=np.hstack([p['ao'] for p in q]); J['items'][it][sn]['c']=put(np.clip(.45+.65*k_,0,1),'f')
+        if sn=='knightmail': k_=np.hstack([p['ao'] for p in q]); P_=np.vstack([p['v'] for p in q]); lu=lambda f,s:np.sin(P_[:,0]*f+s)*np.sin(P_[:,1]*f*.83+s*2.1)+np.sin(P_[:,2]*f*1.21+s*.7)*np.sin(P_[:,1]*f*.57+s); wear=.62*lu(21,1.)+.38*lu(47,2.3); J['items'][it][sn]['c']=put(np.clip((.30+.72*k_)*(.93+.17*wear),.12,1),'f')      # patchy: oiled here, dull and rusty there
 json.dump(J,open(D_+'/set.json','w')); print('painted',off)

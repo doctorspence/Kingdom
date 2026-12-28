@@ -8,10 +8,7 @@ extends "res://game/characters/weapon_guard.gd"
 ## that need it (LET_GO), and when the weapon isn't in the hand (a ladder, death).
 ## Purely visual: it runs from the clip every machine already shares, and hits don't come from the hands.
 
-## The right hand takes the haft this far up from the weapon's own grip point ...
-const CHOKE := 0.08
-## ... and the left hand this far below the right.
-const APART := 0.2
+## The right hand takes the haft WeaponData.hands_choke up from the weapon's own grip point, the left hands_apart below it.
 ## (right, up, forward) from the point between the shoulders, as in weapon_guard.gd.
 const CARRY := {"grip": Vector3(0.13, -0.40, 0.31), "blade": Vector3(-0.38, 0.86, 0.34)}
 const CARRY_CLIPS: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"Crouch_Idle",
@@ -123,7 +120,7 @@ func _axis(skeleton: Skeleton3D) -> Vector3:
 
 func _point(skeleton: Skeleton3D) -> Vector3:
 	return skeleton.get_bone_global_pose(_arms["r"][2]) * Vector3(-GripPose.GRIP.x, GripPose.GRIP.y, GripPose.GRIP.z) \
-			- _axis(skeleton) * APART
+			- _axis(skeleton) * float(_model.get(&"hands_apart"))
 
 
 ## Where the left wrist has to be for the fingers to close round that point.

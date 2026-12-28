@@ -5,7 +5,7 @@ B=np.load('plate/body.npz'); BN=[str(x) for x in B['names']]
 def lower(v,n,W,s):
     side='_l' if s>0 else '_r'; w=W[:,[i for i,b in enumerate(BN) if b.endswith(side) and any(q in b for q in('upperarm','lowerarm','hand'))]].sum(1); w=np.clip(w,0,1); a=-s*np.radians(66)*w; c=np.array([.205*s,1.435]); C,S=np.cos(a),np.sin(a)
     d=v[:,:2]-c; v=v.copy(); n=n.copy(); v[:,0]=c[0]+C*d[:,0]-S*d[:,1]; v[:,1]=c[1]+S*d[:,0]+C*d[:,1]; x,y=n[:,0].copy(),n[:,1].copy(); n[:,0]=C*x-S*y; n[:,1]=S*x+C*y; return v,n
-for d,L in(('plate',{'chest':'knight_breastplate','shoulders':'knight_spaudlers','helm':'knight_great_helm','legs':'knight_leg_plates'}),('mailset',{'chest':'chainmail_body','helm':'norman_helm','legs':'chainmail_legs'})):
+for d,L in(('plate',{'chest':'knight_breastplate','shoulders':'knight_spaudlers','helm':'knight_great_helm','legs':'knight_leg_plates'}),('mailset',{'chest':'chainmail_body','helm':'kettle_hat','legs':'chainmail_legs'})):
     PL=pickle.load(open(d+'/packed.pkl','rb'))['PL']; ma=np.load(d+'/ao_mail.npy'); o=0
     for p in PL:
         if p['mat']=='mail': p['ao']=ma[o:o+len(p['v'])]; o+=len(p['v'])

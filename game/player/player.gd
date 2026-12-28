@@ -389,6 +389,9 @@ func _apply_look() -> void:
 	_shown_look = key
 	model.clear_hands()
 	model.both_hands = weapon != null and weapon.both_hands_always
+	if weapon:
+		model.hands_choke = weapon.hands_choke
+		model.hands_apart = weapon.hands_apart
 	if weapon and weapon.visual_scene:
 		model.attach_to_hand(weapon.visual_scene.instantiate(), "r")
 	if shield and shield.visual_scene:

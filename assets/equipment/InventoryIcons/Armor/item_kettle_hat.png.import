@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpsb58gfp2mgn"
-path="res://.godot/imported/item_norman_helm.png-a49dbde9b04d8628824133e370ec360b.ctex"
+uid="uid://bwgbxdd3h7gnk"
+path="res://.godot/imported/item_kettle_hat.png-891d044fa42dda0c40c10d8ac75aa2d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/equipment/InventoryIcons/Armor/item_norman_helm.png"
-dest_files=["res://.godot/imported/item_norman_helm.png-a49dbde9b04d8628824133e370ec360b.ctex"]
+source_file="res://assets/equipment/InventoryIcons/Armor/item_kettle_hat.png"
+dest_files=["res://.godot/imported/item_kettle_hat.png-891d044fa42dda0c40c10d8ac75aa2d4.ctex"]
 
 [params]
 

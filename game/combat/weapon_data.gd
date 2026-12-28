@@ -23,6 +23,9 @@ extends Resource
 @export var two_handed := false
 ## Both hands stay on the handle all the time, not just in the guard (game/characters/two_hand_hold.gd).
 @export var both_hands_always := false
+## ... the right hand that far above the weapon's own grip point, and the left that far below the right (metres).
+@export var hands_choke := 0.08
+@export var hands_apart := 0.2
 ## Status buildup on every hit (axes: bleed).
 @export var status := Effects.Status.NONE
 @export var status_amount := 0.0

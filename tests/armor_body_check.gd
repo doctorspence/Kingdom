@@ -8,7 +8,7 @@ const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 const CHESTS := ["", "Chainmail/chainmail_body", "Plate/platebody", "Leather/leather_body", "Wizard/wizard_robe_top", "Mystic/mystic_robe_top", "KnightPlate/knight_breastplate", "NormanMail/norman_hauberk"]
 const LEGS := ["", "Chainmail/chainmail_legs", "Plate/plate_legs", "Leather/leather_breeches", "Wizard/wizard_robe_bottom", "Mystic/mystic_robe_skirt", "KnightPlate/knight_leg_plates", "NormanMail/norman_hose"]
 const HANDS := ["", "Leather/leather_gloves"]
-const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "NormanMail/norman_helm"]
+const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "NormanMail/kettle_hat"]
 ## look -> its own pieces for each part of the body
 const OWN := {
 	"outcast": {"neck": "skin", "torso": "shirt", "hands": "hands", "legs": "trousers"},

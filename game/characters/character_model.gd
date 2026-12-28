@@ -91,8 +91,15 @@ var guard_style := &""
 ## Both hands stay on the weapon all the time (WeaponData.both_hands_always, see two_hand_hold.gd).
 ## Set before attach_to_hand().
 var both_hands := false
+## Where on the handle (WeaponData.hands_choke and hands_apart).
+var hands_choke := 0.08
+var hands_apart := 0.2
 var _two_hand_hold: SkeletonModifier3D
 const TWO_HAND_HOLD := preload("res://game/characters/two_hand_hold.gd")
+
+## Shooting a bow and thrusting a spear (aim_hold.gd).
+const AIM_HOLD := preload("res://game/characters/aim_hold.gd")
+var _aim_hold: SkeletonModifier3D
 
 const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
 const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
@@ -199,6 +206,15 @@ func _ready() -> void:
 		_combat_body = body
 	else:
 		body.free()
+	var aim: SkeletonModifier3D = AIM_HOLD.new()
+	aim.name = "AimHold"
+	if aim.setup_aim(_skeleton, _anim, self):
+		_skeleton.add_child(aim)
+		_aim_hold = aim
+		if not anim_started.is_connected(_bow_to_its_hand):
+			anim_started.connect(_bow_to_its_hand)
+	else:
+		aim.free()
 	# a long weapon kept in both hands, over every arm pose above
 	var both: SkeletonModifier3D = TWO_HAND_HOLD.new()
 	both.name = "TwoHandHold"
@@ -594,6 +610,7 @@ func clear_hands() -> void:
 		if is_instance_valid(h):
 			h.queue_free()
 	_held.clear()
+	_bow_holder = null   # on its way out too: a new bow must not go into it
 	_hand_holders.clear()
 	_hand_items.clear()
 	_stow_holders.clear()
@@ -662,6 +679,7 @@ func attach_to_hand(item: Node3D, side: String) -> void:
 	if SHIELD_HOLD.is_shield(item):
 		SHIELD_HOLD.fit(item)
 	_place_in_hand(item)
+	_bow_to_its_hand(_current)
 
 
 ## How far an axe is turned round its haft in the hand so the blade leads the swing (degrees,
@@ -689,7 +707,7 @@ func _place_in_hand(item: Node3D) -> void:
 	if _is_axe(item):
 		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
 	if both_hands and mirror < 0.0:
-		item.position -= item.basis.y.normalized() * TWO_HAND_HOLD.CHOKE
+		item.position -= item.basis.y.normalized() * hands_choke
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):
@@ -702,6 +720,10 @@ func is_gripping(side: String) -> bool:
 		return true
 	if side == "l" and both_hands and _two_hand_hold and _two_hand_hold.call(&"has_left"):
 		return is_gripping("r")
+	if bow_in_left():
+		return side == "l" or (_aim_hold != null and _aim_hold.right_closed)
+	if side == "l" and _aim_hold and _aim_hold.left_closed:
+		return true
 	# the second hand on the handle while guarding with a two-handed weapon
 	if side == "l" and _current in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] and WEAPON_GUARD.POSES.get(guard_style, {}).has("off"):
 		return is_gripping("r")
@@ -709,6 +731,57 @@ func is_gripping(side: String) -> bool:
 		return false
 	var item := _hand_items[side] as Node3D
 	return is_instance_valid(item) and item.get_parent() == _hand_holders.get(side)
+
+
+var _bow_holder: BoneAttachment3D
+
+
+## "bow" or "spear" when one is in the right hand's keeping and drawn, else "" (aim_hold.gd).
+func aimed_weapon() -> StringName:
+	if _sheathed or not is_instance_valid(_hand_items.get("r")):
+		return &""
+	var item: Node3D = _hand_items["r"]
+	var called := String(item.name).to_lower()
+	if "bow" in called and not "cross" in called:
+		return &"bow"
+	return &"spear" if "spear" in called else &""
+
+
+func left_hand_free() -> bool:
+	return not is_instance_valid(_hand_items.get("l")) and not is_instance_valid(_carried.get("l"))
+
+
+func bow_item() -> Node3D:
+	return _hand_items["r"] if bow_in_left() else null
+
+
+func bow_in_left() -> bool:
+	return is_instance_valid(_bow_holder) and is_instance_valid(_hand_items.get("r")) and (_hand_items["r"] as Node3D).get_parent() == _bow_holder
+
+
+## A bow belongs in the left hand, so the right can draw it. Only for a blow with the bow itself (sword clips)
+## and the guard (weapon_guard.gd) does the right hand take it.
+func _bow_to_its_hand(clip: StringName) -> void:
+	if aimed_weapon() != &"bow" or not left_hand_free():
+		return
+	var item := _hand_items["r"] as Node3D
+	var said := String(clip)
+	var right := clip in [ANIM_BLOCK, ANIM_BLOCK_HIT, ANIM_SHOVE] or ("Sword" in said and not said.ends_with("Idle"))
+	if right:
+		if item.get_parent() == _bow_holder:
+			item.reparent(_hand_holders["r"], false)
+			_place_in_hand(item)
+		return
+	if not is_instance_valid(_bow_holder):
+		_bow_holder = BoneAttachment3D.new()
+		_bow_holder.bone_name = "hand_l"
+		_skeleton.add_child(_bow_holder)
+		_held.append(_bow_holder)
+	if item.get_parent() != _bow_holder:
+		item.reparent(_bow_holder, false)
+	# upright along the fist, the string toward the archer
+	item.position = GripPose.GRIP
+	item.basis = Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0))
 
 
 var _carried := {}  # side -> BoneAttachment3D holding a carried item
@@ -853,6 +926,7 @@ func sheathe(on: bool) -> void:
 		else:
 			item.reparent(_hand_holders[side], false)
 			_place_in_hand(item)
+			_bow_to_its_hand(_current)
 
 
 func _stow_holder(side: String) -> BoneAttachment3D:
@@ -1119,7 +1193,7 @@ func _refresh_outfit() -> void:
 
 ## Closed greaves and mail hose are made to the leg, not to a boot: under them boots, wraps and shins end at the ankle.
 const CLOSED_GREAVES := ["knight_leg_plates", "norman_hose"]
-const ANKLE := 0.172
+const ANKLE := 0.150
 static var _low_boots := {}
 
 

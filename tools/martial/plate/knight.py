@@ -36,19 +36,32 @@ def face(P,o_):                                    # turn a sheet so that it loo
 wrap=lambda a:(a+np.pi)%(2*np.pi)-np.pi
 # ================= chest: a mail shirt with a smooth round breastplate over it
 HIPW=lambda v,k=.78:(lambda q,l:(lambda W:W)(np.stack([np.where(np.arange(len(BN))==IX['pelvis'],1-a,0)+np.where(np.arange(len(BN))==IX['thigh_l'],a*b,0)+np.where(np.arange(len(BN))==IX['thigh_r'],a*(1-b),0) for a,b in zip(q,l)])))((1-ss(.80,.95,v[:,1]))*k,ss(-.055,.055,v[:,0]))
-v,u=UV(20,49); a=-np.pi+2*np.pi*u; y=.96+(1.475-.96)*v; grid(torso(y,a,.011-.013*ss(.99,1.04,y)*(1-ss(1.28,1.36,y))),mat='mail',W=C3,edges='',close=True,tag='mail'); soft()
+v,u=UV(20,49); a=-np.pi+2*np.pi*u; y=.96+(1.475-.96)*v; grid(torso(y,a,-.022*ss(1.37,1.45,y)*np.exp(-((np.abs(a)-1.0)/.45)**2)+.011-.013*ss(.99,1.04,y)*(1-ss(1.28,1.36,y))),mat='mail',W=C3,edges='',close=True,tag='mail'); soft()
 v,u=UV(11,97); a=-np.pi+2*np.pi*u; y=.760+(.985-.760)*v; q=torso(np.maximum(y,.87),a,.014+.030*(1-v)**.55+.006*np.sin(a*9)*(1-v)); y=y+(v==0)*np.where(np.arange(97)%4<2,.012,-.004)[None,:]; q[...,1]=y; grid(q,mat='mail',W=PEL,edges='',close=True,tag='mail'); PL[-1]['W']=HIPW(PL[-1]['v'])
 from quick import vn
 nb_=vn(V,T); rn_=np.hypot(V[:,0]/.074,(V[:,2]+.010)/.080); keep=(V[:,1]>1.27)&(V[:,1]<1.54)&(Wb[:,IX['Head']]<.3)&(np.abs(V[:,0])<.30)&((rn_>1)|(V[:,1]<1.47)); tk=T[keep[T].all(1)]; ix_=np.unique(tk); inv=np.full(len(V),-1); inv[ix_]=np.arange(len(ix_)); vm=V[ix_]+nb_[ix_]*(.0085-.020*ss(1.42,1.33,V[ix_,1])-.013*ss(.18,.27,np.abs(V[ix_,0])))[:,None]; an=np.arctan2(vm[:,2]+.04,vm[:,1]-1.36); 
 seam=(np.ptp(an[inv[tk]],axis=1)<2)
 PL.append(dict(v=vm,n=nb_[ix_],uv=np.c_[vm[:,0],an*.12]+2,t=inv[tk][seam],W=Wb[ix_],mat='mail',item='chest',size=(.5,.5),trim=0,edges='',tm='brass',tag='mail',surf=None))
+KV_=cKDTree(V)
+def clear(q,pts,nrm_,gap,times=5,reach=.045):
+    """moves points out until they lie `gap` outside a surface given by points and normals"""
+    sh=q.shape; q=q.reshape(-1,3).copy(); t=cKDTree(pts) if pts is not V else KV_
+    for _ in range(times):
+        d,i=t.query(q,k=4); s_=((q[:,None]-pts[i])*nrm_[i]).sum(2); near=d[:,0]<reach; m_=nrm_[i].mean(1); m_/=np.linalg.norm(m_,axis=1,keepdims=True)+1e-9; q+=m_*(np.maximum(gap-s_.min(1),0)*near)[:,None]
+    return q.reshape(sh)
 def neckline(v,f,W,item='chest'):
     """trims the neck opening of a mail shirt to a clean oval and sews a leather edge round it; moves the points of v"""
     k=np.round(v/1e-4).astype(np.int64); _,inv=np.unique(k,axis=0,return_inverse=True); inv=inv.ravel(); t=inv[f]; e=np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1); ue,c=np.unique(e,axis=0,return_counts=True); rim=np.isin(inv,np.unique(ue[c==1])); r=np.hypot(v[:,0]/.074,(v[:,2]+.010)/.080); m=rim&(r<1.75)&(v[:,1]>1.38)
-    a=np.arctan2(v[m,0]/.074,(v[m,2]+.010)/.080); R=1.10; v[m,0]=np.sin(a)*.074*R; v[m,2]=-.010+np.cos(a)*.080*R; o=np.argsort(a); A=np.linspace(-np.pi,np.pi,65); y=np.interp(A,a[o],v[m,1][o],period=2*np.pi); y=GF(np.r_[y[:-1],y[:-1],y[:-1]],3.)[64:129]; v[m,1]=np.interp(a,A,y)
-    c=np.stack([np.sin(A)*.074*R,y,-.010+np.cos(A)*.080*R],-1); tg=nrm(np.gradient(c,axis=0)); tg[0]=tg[-1]=nrm(c[1]-c[-2]); up=nrm(np.array([0,1.,0])-tg*tg[:,1:2]); sd=np.cross(tg,up); ph=np.linspace(0,2*np.pi,9); P=c[None]+.0062*(np.cos(ph)[:,None,None]*up[None]*1.25+np.sin(ph)[:,None,None]*sd[None])
+    a=np.arctan2(v[m,0]/.074,(v[m,2]+.010)/.080); R=1.10; m2=~m&(r<R)&(v[:,1]>1.38); v[m2,0]*=R/r[m2]; v[m2,2]=-.010+(v[m2,2]+.010)*R/r[m2]; v[m,0]=np.sin(a)*.074*R; v[m,2]=-.010+np.cos(a)*.080*R; o=np.argsort(a); A=np.linspace(-np.pi,np.pi,65); y=np.interp(A,a[o],v[m,1][o],period=2*np.pi); y=GF(np.r_[y[:-1],y[:-1],y[:-1]],3.)[64:129]; v[m,1]=np.interp(a,A,y)
+    hi_n=v[:,1]>1.40; v[hi_n]=clear(v[hi_n],V,nb_,.0065);
+    c=np.stack([np.sin(A)*.074*R,y,-.010+np.cos(A)*.080*R],-1); c=clear(c,V,nb_,.0070); c=np.stack([GF(np.r_[c[:-1,j],c[:-1,j],c[:-1,j]],1.5)[64:129] for j in range(3)],1); tg=nrm(np.gradient(c,axis=0)); tg[0]=tg[-1]=nrm(c[1]-c[-2]); up=nrm(np.array([0,1.,0])-tg*tg[:,1:2]); sd=np.cross(tg,up); ph=np.linspace(0,2*np.pi,9); P=c[None]+.0050*(np.cos(ph)[:,None,None]*up[None]*1.25+np.sin(ph)[:,None,None]*sd[None])
     if np.cross(P[0,1]-P[0,0],P[1,0]-P[0,0])@(P[0,0]-c[0])<0: P=P[:,::-1]
     grid(P,mat='leather',W=C3,edges='',trim=0,item=item,tag='bind'); q=PL[-1]; d,i=cKDTree(v).query(q['v'],k=6); w=1/(d+.004)**2; w/=w.sum(1,keepdims=True); q['W']=(W[i]*w[...,None]).sum(1)
+    # the quilted collar worn inside it: covers the root of the neck
+    sel=(V[:,1]>1.47)&(V[:,1]<1.60)&(np.abs(V[:,0])<.085)&(V[:,2]<.075); zc=lambda y:np.interp(y,[1.48,1.53,1.58],[-.018,-.012,-.004]); nk=tube(lambda y:np.array([0,y,zc(y)]),Y,Z,V[sel],np.linspace(1.49,1.575,10),.010,49)
+    v,u=UV(11,65); a=A[None,:]+0*v; b0=c*[.93,1,1]-[0,.010,0]; b0[:,2]=-.010+(b0[:,2]+.010)*.93; b0[:,1]+=.012*ss(.2,-.6,np.cos(A)); yt=1.536-.006*np.cos(A); y_=b0[:,1]+(yt-b0[:,1])*v; q_=nk(np.clip(y_,1.49,1.575),a,.0040); r1=np.hypot(q_[...,0],q_[...,2]-zc(y_)); r0=np.hypot(b0[:,0],b0[:,2]-zc(b0[:,1]))[None,:]; r_=np.maximum(r0+(r1[-1:]-r0)*np.minimum(v*1.25,1)**.8,np.where(y_>1.50,r1,0)); P=np.stack([np.sin(a)*r_,y_,zc(y_)+np.cos(a)*r_],-1); P=clear(P,V,nb_,.0045); P[:,-1]=P[:,0]
+    if np.cross(P[5,33]-P[5,32],P[6,32]-P[5,32])@Z<0: P=P[:,::-1]
+    grid(P,mat='cloth',W=C3,edges='',trim=0,item=item,tag='quilt',close=True,th=.003); soft(6)
 neckline(PL[-1]['v'],PL[-1]['t'],PL[-1]['W'])
 def shellplate(a0,a1,back,nu=41,nv=30):
     v,u=UV(nv,nu); m=np.pi if back else 0; s_=(u-.5)*2; bot=1.068-(.012*np.exp(-(s_/.5)**2)); top=(1.440 if back else 1.425)-.030*(1-np.abs(s_)**2)*(0 if back else 1)+.018*np.abs(s_); y=bot+(top-bot)*v
@@ -57,6 +70,10 @@ def shellplate(a0,a1,back,nu=41,nv=30):
     else: off=.014+.036*np.sin(np.clip(h*1.02,0,1)*np.pi)**.85*np.exp(-(np.abs(a)/1.05)**3)+.006*np.exp(-(a/.10)**2)*np.sin(h*np.pi)
     return grid(torso(y,a,off),W=C3,edges='uvUV',th=.004,tag='back' if back else 'breast',**E_)
 s=shellplate(0,0,False); sb=shellplate(0,0,True)
+for p in PL:                                      # the mail that the plates always cover is left out, so it cannot come through them
+    if p['mat']=='mail':
+        q=p['v']; w_=wrap(np.arctan2(q[:,0],q[:,2]-cz(q[:,1]))); H_=lambda b:np.interp(q[:,1],[1.06,1.14,1.24,1.32,1.38,1.45],[1.52,1.52,1.42,1.22,1.05,.95] if b else [1.50,1.50,1.40,1.12,.92,.84])
+        in_=(q[:,1]>1.085)&(((np.abs(w_)<H_(0)+.05)&(q[:,1]<1.420))|((np.abs(wrap(w_-np.pi))<H_(1)-.12)&(q[:,1]<1.42))); p['t']=p['t'][~in_[p['t']].all(1)]
 studs(s,[(x,.965) for x in np.linspace(.06,.94,13)]+[(x,y) for x in(.035,.965) for y in(.12,.26,.40,.54,.68,.82)],.0048,C3,'chest')
 for sg in(-1,1):                                  # leather straps over the shoulders and under the arms
     O,no=s[0],s[1]; Ob=sb[0]; j=int(round((.5+sg*.40)*(O.shape[1]-1))); jb=int(round((.5-sg*.40)*(Ob.shape[1]-1))); p0,p1=O[-3,j],Ob[-3,jb]
@@ -96,7 +113,7 @@ mirror(first)
 HD=wt(Head=1); BROW,TOP=1.716,1.856
 def shell(y,a,off=0.,keel=1.):
     t=np.clip((y-BROW)/(TOP-BROW),0,1); d=np.clip((BROW-y)/.2,0,1.2); k=np.where(y>BROW,1-.33*t**1.6,1+.075*d); f=np.cos(a); w=wrap(a); kz=.016*np.exp(-(w/.20)**2)*(1-.55*t)*keel; return np.stack([np.sin(a)*(.1035*k+off),y,.004-.010*t+f*(np.where(f>0,.133,.119)*k+off)+kz],-1)
-edge=lambda b:1.548-.040*np.exp(-(b/.62)**2)-.010*np.exp(-(b/.16)**2)-.006*ss(1.6,3.1,b)
+edge=lambda b:1.548-.040*np.exp(-(b/.62)**2)-.010*np.exp(-(b/.16)**2)-.006*ss(1.6,3.1,b)+.026*np.exp(-((b-2.2)/.42)**2)+.012*ss(2.2,3.0,b)      # cut higher behind, clear of the shoulders
 v,u=UV(20,73); a=-np.pi+2*np.pi*u; b=np.abs(a); hi=1.7225-.0155*ss(.085,.115,b)*ss(1.16,1.12,b); y=edge(b)+(hi-edge(b))*v; low_s=grid(shell(y,a),W=HD,edges='v',close=True,item='helm',th=.004,tag='ghelm',**E_)
 v,u=UV(12,49); a=-np.pi+2*np.pi*u; y=1.7165+(TOP-1.7165)*v; cr=grid(shell(y,a,.0045*(1-v)**.5),W=HD,edges='v',close=True,item='helm',tag='skull',**(E_|dict(trim=.006)))
 v,u=UV(6,49); a=-np.pi+2*np.pi*u; q=shell(np.full_like(v,TOP),a,.0015); cc=np.array([0,TOP,-.004]); q=cc+(q-cc)*(1-v)[...,None]; q[...,1]=TOP+.0035+.009*(1-(1-v)**2); grid(q,W=HD,edges='v',close=True,item='helm',tag='top',**(E_|dict(trim=.006)))
@@ -115,17 +132,18 @@ for i in range(12): R_(TOP-.010,2*np.pi*(i+.5)/12,.0040,'steel')
 for sg in(-1,1):
     for y in(1.580,1.640,1.690): R_(y,sg*1.62,.0045,'steel')
 # the collar: from the helm's lower edge over the shoulders
-KA=V[(V[:,1]>1.30)&(V[:,1]<1.52)&(np.abs(V[:,0])<.30)&(Wb[:,IX['Head']]<.15)&(np.hypot(V[:,0]/.075,(V[:,2]+.01)/.082)>1)]; ka=cKDTree(KA[:,[0,2]])
+KA=np.vstack([p['v'] for p in PL if p['item']=='chest' and p['tag'] in('mail','bind','strap','quilt') and p['v'][:,1].max()>1.40]); KA=KA[(KA[:,1]>1.30)&(np.abs(KA[:,0])<.30)]; ka=cKDTree(KA[:,[0,2]])
 v,u=UV(17,73); a=-np.pi+2*np.pi*u; b=np.abs(a); f=np.cos(a); ta=1-v; y_top=np.full_like(b,1.600); T_=shell(y_top,a,-.016,0.); rx=.142; rf=.160; rb=.158; B_=np.stack([np.sin(a)*rx,0*a,-.022+f*np.where(f>0,rf,rb)],-1); q=T_+(B_-T_)*(ss(.16,1.,ta)*.35+.65*np.clip((ta-.16)/.84,0,1))[...,None]
-ht=np.array([KA[i,1].max() if len(i) else np.nan for i in ka.query_ball_point(q[...,[0,2]].reshape(-1,2),.03)]).reshape(v.shape); hang=1.600-.215*ta-.020*np.clip(f,0,1)*ta; hh=np.where(np.isfinite(ht),ht+.019,-9); yq=np.maximum(hang,np.where(ta>.25,hh,-9)); yq=np.minimum(yq,y_top); yq=GF(np.c_[yq[:,:-1],yq[:,:-1],yq[:,:-1]],(1.1,1.6))[:,72:145]; k=ss(.0,.10,ta); q[...,1]=y_top*(1-k)+yq*k; q[...,1]+=.0045*np.sin(a*13+1)*ta**2+(v==0)*np.where(np.arange(73)%4<2,.010,-.003)[None,:]; q[:,-1]=q[:,0]
+ht=np.array([KA[i,1].max() if len(i) else np.nan for i in ka.query_ball_point(q[...,[0,2]].reshape(-1,2),.018)]).reshape(v.shape); hang=1.600-.215*ta-.020*np.clip(f,0,1)*ta; hh=np.where(np.isfinite(ht),ht+.0085,-9); yq=np.maximum(hang,np.where(ta>.25,hh,-9)); yq=np.minimum(yq,y_top); yq=GF(np.c_[yq[:,:-1],yq[:,:-1],yq[:,:-1]],(1.1,1.6))[:,72:145]; yq=np.where(ta>.25,np.maximum(yq,np.minimum(hh-.0035,y_top)),yq); k=ss(.0,.10,ta); q[...,1]=y_top*(1-k)+yq*k; q[...,1]+=.0045*np.sin(a*13+1)*ta**2+(v==0)*np.where(np.arange(73)%4<2,.005,-.002)[None,:]; q[:,-1]=q[:,0]
 tr_=torso(np.clip(q[...,1],1.30,1.50),a,0.); tr_=np.hypot(tr_[...,0],tr_[...,2]-cz(q[...,1])); r_now=np.hypot(q[...,0],q[...,2]-cz(q[...,1])); need=tr_+np.where(f>0,.056+.010*np.exp(-(a/.45)**2),.046); w_c=np.abs(f)**.7*ss(1.50,1.45,q[...,1]); up_=np.maximum(need-r_now,0)*w_c; up_=GF(np.c_[up_[:,:-1],up_[:,:-1],up_[:,:-1]],(1.,1.4))[:,72:145]; q[...,0]+=np.sin(a)*up_; q[...,2]+=f*up_
 print('hem',[(round(float(a[0,j]),2),q[0,j].round(3).tolist()) for j in range(28,46,2)])
-P=q[::1]; grid(P,mat='mail',W=HD,edges='',close=True,item='helm',tag='mail'); p=PL[-1]; yy=p['v'][:,1]; r2=np.hypot(p['v'][:,0],p['v'][:,2]); hdw=ss(1.470,1.545,yy); nk=(1-hdw)*ss(1.42,1.52,yy)*.7; sd=np.clip(ss(.13,.24,np.abs(p['v'][:,0])),0,1)*.45*(1-hdw); W_=np.zeros((len(yy),len(BN))); W_[:,IX['Head']]=hdw; W_[:,IX['neck_01']]=nk; W_[:,IX['clavicle_l']]=sd*(p['v'][:,0]>0); W_[:,IX['clavicle_r']]=sd*(p['v'][:,0]<0); W_[:,IX['spine_03']]=np.clip(1-hdw-nk-sd,0,1); W_=W_/W_.sum(1,keepdims=True); d_,i_=KB.query(p['v'],k=14); w_=1/(d_+.01)**2; w_/=w_.sum(1,keepdims=True); S_=(Wb[i_]*w_[...,None]).sum(1); S_[:,[k for k,n in enumerate(BN) if 'arm' in n]]=0; S_+=1e-6*p['W']; S_/=S_.sum(1,keepdims=True); m_=(ss(.10,.19,np.abs(p['v'][:,0]))*(1-hdw))[:,None]; p['W']=W_*(1-m_)+S_*m_
+bv_=np.vstack([p['v'] for p in PL if p['item']=='chest' and p['tag'] in('bind','mail')]); bv_=bv_[(bv_[:,1]>1.46)&(np.hypot(bv_[:,0],bv_[:,2]+.02)<.17)]; i_=T_[...,1]>0; o_=(v<.72); q[o_]=clear(q[o_],bv_,nb_[KV_.query(bv_)[1]],.0085,4,.030); q[:,-1]=q[:,0]
+P=q[::1]; grid(P,mat='mail',W=HD,edges='',close=True,item='helm',tag='mail'); p=PL[-1]; yy=p['v'][:,1]; r2=np.hypot(p['v'][:,0],p['v'][:,2]); hdw=ss(1.470,1.545,yy); nk=(1-hdw)*ss(1.42,1.52,yy)*.7; sd=np.clip(ss(.13,.24,np.abs(p['v'][:,0])),0,1)*.45*(1-hdw); W_=np.zeros((len(yy),len(BN))); W_[:,IX['Head']]=hdw; W_[:,IX['neck_01']]=nk; W_[:,IX['clavicle_l']]=sd*(p['v'][:,0]>0); W_[:,IX['clavicle_r']]=sd*(p['v'][:,0]<0); W_[:,IX['spine_03']]=np.clip(1-hdw-nk-sd,0,1); W_=W_/W_.sum(1,keepdims=True); d_,i_=KB.query(p['v'],k=14); w_=1/(d_+.01)**2; w_/=w_.sum(1,keepdims=True); S_=(Wb[i_]*w_[...,None]).sum(1); S_[:,[k for k,n in enumerate(BN) if 'arm' in n]]=0; S_+=1e-6*p['W']; S_/=S_.sum(1,keepdims=True); m_=(ss(.070,.115,np.abs(p['v'][:,0]))*(1-hdw))[:,None]; p['W']=W_*(1-m_)+S_*m_
 # ================= legs: mail breeches, long smooth thigh plates, round knees, closed greaves
 first=len(PL); isl=np.array([any(s in BN[k] for s in('thigh_l','calf_l','foot_l')) for k in w3]); LV=V[isl&(V[:,0]>.002)]; ob=np.load('../rig/armor_leather_boots.Mesh.v.npy').reshape(-1,3); ob=ob[(ob[:,0]>0)&(ob[:,1]>.14)]; print('boot cuffs',ob.min(0),ob.max(0)); LG=np.vstack([LV,bootv[(bootv[:,0]>0)&(bootv[:,1]<.165)],ob[ob[:,1]<.165]])
 lc=lambda y:np.array([np.interp(y,[.1,.53,.75,.93],[.095,.089,.092,.092]),y,np.interp(y,[.104,.35,.53,.93],[-.036,-.018,.0,.006])])
 yt=np.linspace(.45,.90,24); thf=tube(lc,Y,Z,LV,yt,slim=lambda y:np.interp(y,[.45,.55,.70,.90],[.90,.90,.875,.92])); yc=np.linspace(.13,.56,24); caf=tube(lc,Y,Z,LG,yc,slim=lambda y:np.interp(y,[.13,.18,.24,.32,.45,.56],[1.,1.,.96,.90,.875,.90])); TH=wt(thigh_l=1); CA=wt(calf_l=1); KN=wt(thigh_l=.5,calf_l=.5); K=dict(item='legs')
-out(thf,.44,.885,22,-np.pi,np.pi,33,.005,True,mat='mail',W=TH,edges='',tag='mail',**K); soft()
+out(thf,.44,.885,22,-np.pi,np.pi,33,.005,True,mat='mail',W=TH,edges='',tag='mail',**K); soft(); w_=PL[-1]['W']; w_[:,IX['thigh_l']]+=w_[:,IX['thigh_r']]; w_[:,IX['thigh_r']]=0      # never pulled by the other leg
 out(caf,.350,.500,9,-np.pi,np.pi,33,.005,True,mat='mail',W=CA,edges='',tag='mail',**K); soft()
 s=out(thf,.590,.785,20,-1.95,1.95,35,lambda v,u,a:.012+.006*np.exp(-(a/.14)**2)+.003*np.sin(v*np.pi)+.003*(1-v)**3,W=wt(thigh_l=.96,pelvis=.04),tag='cuisse',**E_,**K); studs(s,[(.05,.25),(.05,.7),(.95,.25),(.95,.7)],.0045,TH,'legs','steel')
 c=np.array([.090,.532,.020]); cup(c,[0,.03,1],[0,1,0],(.082,.068,.069),1.50,.04,KN,'legs',.007,17,33,.06,'knee'); PL[-1]['tm']='same'
@@ -138,7 +156,7 @@ v,u=UV(9,49); a=-np.pi+2*np.pi*u; y=.845+.16*v; grid(torso(y,a,.004),mat='mail',
 HID=((V[:,1]<1.545)&(V[:,1]>.16)&(np.abs(V[:,0])<.70)); np.savez('plate/seen_body.npz',v=V,t=T[~HID[T].any(1)])
 def show(PL,name,k):
     from quick import clay; from PIL import Image
-    MC={'steel':(.62,.64,.68),'brass':(.72,.52,.25),'mail':(.38,.39,.42),'leather':(.40,.25,.15),'dark':(.03,.03,.03),'cloth':(.36,.09,.07)}; o=0; v=[V];t=[T];col=[np.full((len(V),3),.55)]; o=len(V)
+    MC={'steel':(.62,.64,.68),'brass':(.72,.52,.25),'mail':(.38,.39,.42),'leather':(.40,.25,.15),'dark':(.03,.03,.03),'cloth':(.36,.09,.07),'suede':(.42,.24,.14)}; o=0; v=[V];t=[T];col=[np.full((len(V),3),.55)]; o=len(V)
     for p in PL:
         e=np.where((p['uv'][:,0]<0),9,np.minimum.reduce([np.where(np.array(c in p['edges']),d,9) for c,d in zip('uUvV',(p['uv'][:,0],p['size'][0]-p['uv'][:,0],p['uv'][:,1],p['size'][1]-p['uv'][:,1]))])) if p['trim'] else np.full(len(p['v']),9.); cc=np.where((e<p['trim'])[:,None],MC['brass'],MC[p['mat']]); v.append(p['v']);t.append(p['t']+o);col.append(cc);o+=len(p['v'])
     v=np.vstack(v);t=np.vstack(t);col=np.vstack(col); bare=t.max(1)<len(V); t=t[~bare|(~HID[np.minimum(t,len(V)-1)].any(1))]

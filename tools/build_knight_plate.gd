@@ -10,7 +10,7 @@ const SHEETS := {"knight": "knightplate", "mail": "normanmail"}
 const RIG_SCENE := "res://assets/characters/mannequin/UAL1_Standard.glb"
 const PIECES := {
 	"knight": {"chest": "knight_breastplate", "shoulders": "knight_spaudlers", "helm": "knight_great_helm", "legs": "knight_leg_plates"},
-	"mail": {"chest": "norman_hauberk", "helm": "norman_helm", "legs": "norman_hose"},
+	"mail": {"chest": "norman_hauberk", "helm": "kettle_hat", "legs": "norman_hose"},
 }
 
 var _dir := ""

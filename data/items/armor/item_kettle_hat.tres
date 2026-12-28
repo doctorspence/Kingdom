@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/equipment/Armor/NormanMail/norman_helm.scn" id="1_scene"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/NormanMail/kettle_hat.scn" id="1_scene"]
 [ext_resource type="Script" path="res://game/items/item_data.gd" id="2_item"]
-[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_norman_helm.png" id="3_icon"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_kettle_hat.png" id="3_icon"]
 
 [resource]
 script = ExtResource("2_item")
-id = &"item_norman_helm"
-display_name = "Norman Helm"
-flavor = "A pointed cap over a mail hood. The bar is there for the nose."
+id = &"item_kettle_hat"
+display_name = "Kettle Hat"
+flavor = "A broad iron brim over a mail hood. Good against rain, and most of what else falls."
 slot = 1
 grid_size = Vector2i(2, 2)
 weight = 3.0
