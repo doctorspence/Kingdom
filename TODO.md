@@ -224,6 +224,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Round 7, the opening view (2026-12-25): the castle clear on the skyline from the start, clearer daytime air, stone shrines with a living flame, pale far smoke, boots no longer sunk in the road, no silver leaves at dusk (`docs/tithelands_overhaul/STATUS.md`)
 - [x] Round 7b, the ground up close (2026-12-25): filler grass, fallen leaves, small stones, a browner stony road with two wheel tracks (`docs/tithelands_overhaul/STATUS.md`)
 - [x] Filler grass twice as thick (2026-12-26, owner picked it from pictures: `docs/tithelands_overhaul/shots/filler_grass_thickness.jpg`)
+- [x] Filler grass in Blackthorn Vale too (2026-12-27, owner said yes: `docs/witch_hunter/filler_grass.jpg`)
+- [ ] 🧪 Run through Blackthorn Vale at night and at sunrise: does the new grass look right in motion, and does the game stay smooth?
 - [ ] 🧪 Run through the first zone by day and at night: does the thicker grass look right in motion, and does the game stay smooth?
 - [ ] 🧪 Start a new game and look north: can you see the castle, does it pull you toward it, and is it too big, too small or too dark? Look at it again at night and in rain
 - [ ] Later: a walkable Highcrown (needs the zone extended north), LODs for distant trees
@@ -272,6 +274,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [ ] 🧪 Look at `docs/outpost/ls_day.jpg`, `ls_dusk.jpg`, `ls_story.jpg`
 - [x] Stage 8: the outpost placed in the Tithelands (Highcrown moved closer behind a moat and drawbridge, old checkpoint removed, zealots moved; `levels/tithelands/outpost_layout.gd`, `game/world/outpost.gd`); `zone_check` passes
 - [ ] 🧪 Play: walk the road north from Knight's Gap to the drawbridge, into the inn, the market, the forge and the stable; check the cottages south of the gap. Too crowded, too empty, anything floating or buried?
+- [x] The outpost's north gate and Highcrown's siege camp rebuilt (2026-12-27, branch `claude/siege-approach`; `HIGHCROWN_FORTRESS_PLAN.md`, last section)
+- [ ] 🧪 Walk out of the outpost's north gate and through the siege camp, by day and by night
 - [x] The outpost held hard (owner 2026-11-26): ~29 Knights, the White Knight Crossbowman, 6 crossbowmen perched on Highcrown's gatehouse and wall; `zone_check` checks them
 - [ ] 🧪 Play: try to get from Knight's Gap to the drawbridge, alone and with friends. Too hard, too easy? Are the tower bolts fair (visible, blockable)?
 - [ ] Stage 9: all checks, the 3-player check, FPS at the fixed spots, route and placement audits

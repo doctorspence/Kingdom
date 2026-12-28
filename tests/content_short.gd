@@ -12,6 +12,10 @@ extends Node
 ##   ... -- content_short brawl
 ##       White Knights and bandits fighting each other on the road, filmed from a moving
 ##       camera, then the player runs in and takes them on (driven by a simple autopilot)
+##   ... -- content_short sweep shots=C:/path/shots.txt [port=31495]
+##       camera moves from a list, for before/after Shorts: film the same list in two copies of the
+##       game and every frame matches. One move a line, open-world metres, # for a remark:
+##       name secs time  from_x,from_z,from_h to_x,to_z,to_h  look_x,look_z,look_h look2_x,look2_z,look2_h [fov]
 ## Prints "SHOT_START <name> <frame>" and "SHOT_END <name> <frame>" around each usable shot.
 ## Saves nothing: the health-bar and damage-number settings are put back before it quits,
 ## and the player is kept alive by topping up health, never by changing their character.
@@ -41,6 +45,9 @@ func _run() -> void:
 	Net.world_scene = Net.REALM_SCENE
 	Net.save_settings_enabled = false
 	Net.port = 31495  # not the checks' ports, never the live game's
+	for a in args:
+		if String(a).begins_with("port="):
+			Net.port = int(String(a).substr(5))
 	Net.host_game()
 	for i in 3000:
 		await get_tree().process_frame
@@ -73,6 +80,8 @@ func _run() -> void:
 			await _intro()
 		"brawl":
 			await _brawl(args.slice(1))
+		"sweep":
+			await _sweep(args.slice(1))
 		_:
 			push_error("content_short: unknown mode %s" % mode)
 	CombatFx.show_enemy_health_bars = _bars_before
@@ -200,6 +209,57 @@ func _intro() -> void:
 				c.visible = false
 		await get_tree().process_frame
 	_mark("END", "intro")
+
+
+# ---------------------------------------------------------------- sweep (before/after)
+
+func _sweep(args: Array) -> void:
+	var file := ""
+	for a in args:
+		if String(a).begins_with("shots="):
+			file = String(a).substr(6)
+	var text := FileAccess.get_file_as_string(file)
+	if text == "":
+		push_error("content_short: no shot list at %s" % file)
+		return
+	_day(["rain=0"])
+	var realm := get_tree().current_scene
+	var c := _own_camera()
+	var loaded := {}
+	for line: String in text.split("\n"):
+		var w := line.strip_edges().replace("\t", " ").split(" ", false)
+		if w.size() < 7 or w[0].begins_with("#"):
+			continue
+		var p: Array[Vector3] = []
+		for k in range(3, 7):
+			var b := w[k].split(",")
+			p.append(Vector3(float(b[0]), float(b[2]), float(b[1])))  # y holds the height above the ground for now
+		for id: String in Net.REALM_ZONES:  # every zone the shot can see, kept in for the whole recording
+			if not loaded.has(id) and (realm.call(&"_square", id) as Rect2).grow(60.0).has_point(Vector2(p[0].x, p[0].z)):
+				loaded[id] = true
+				realm.call(&"ensure", id, 900.0)
+				while not realm.call(&"is_loaded", id):
+					await get_tree().process_frame
+				await _secs(4.0)
+		for k in 4:
+			p[k].y += _ground(p[k].x, p[k].z)
+		_day(["time=" + w[2]])
+		c.fov = float(w[7]) if w.size() > 7 else 62.0
+		var secs := float(w[1])
+		c.global_position = p[0]
+		c.look_at(p[2], Vector3.UP)
+		await _secs(1.5)  # fog, lights and shadows settle on the new view
+		_hide_hud()
+		c.make_current()
+		_mark("START", w[0])
+		var n := int(round(secs * 30.0))
+		for i in n + 1:  # by frame, not by clock, so two recordings match exactly
+			var u := smoothstep(0.0, 1.0, float(i) / n) * 0.5 + float(i) / n * 0.5
+			c.global_position = p[0].lerp(p[1], u)
+			c.look_at(p[2].lerp(p[3], u), Vector3.UP)
+			player.health = player.max_health()
+			await get_tree().process_frame
+		_mark("END", w[0])
 
 
 # ---------------------------------------------------------------- brawl

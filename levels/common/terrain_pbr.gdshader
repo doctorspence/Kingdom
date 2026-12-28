@@ -63,6 +63,9 @@ uniform vec4 yard_rect = vec4(-136.0, -106.0, 272.0, 194.0);  // x, z, width, de
 uniform sampler2D yard_a : hint_default_black, repeat_disable, filter_linear;
 uniform sampler2D yard_b : hint_default_black, repeat_disable, filter_linear;
 uniform sampler2D yard_c : hint_default_black, repeat_disable, filter_linear;
+// The war camp before the walls (docs/highcrown/siege_ground.py): trodden earth, churned mud, ash, straw.
+uniform sampler2D siege_g : hint_default_transparent, repeat_disable, filter_linear;
+uniform vec4 siege_rect = vec4(-152.0, 88.0, 304.0, 108.0);
 uniform sampler2D cobble_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cobble_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D flag_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -210,6 +213,13 @@ void fragment() {
 		vec4 ya = texture(yard_a, yuv) * yard_in;
 		vec4 yb = texture(yard_b, yuv) * yard_in;
 		vec3 yc = texture(yard_c, yuv).rgb * yard_in;
+		vec2 suv = (zone_xz + (vec2(n3, n2) - 0.5) * 0.9 - siege_rect.xy) / siege_rect.zw;
+		vec2 in_camp = step(vec2(0.0), suv) * step(suv, vec2(1.0));
+		vec4 camp = texture(siege_g, suv) * in_camp.x * in_camp.y * (1.0 - w.z);  // the road keeps its own surface
+		ya.x += camp.x;
+		yc.x += camp.y;
+		yb.x += camp.z;
+		yb.y += camp.w;
 		float grit = texture(noise_tex, uv * 0.9).r;
 		float fine = texture(noise_tex, uv * 2.7 + vec2(0.2, 0.5)).r;
 		vec3 mud_src = texture(mud_c, uv * 0.35).rgb;
