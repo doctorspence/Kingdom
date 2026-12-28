@@ -21,6 +21,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   repository in `F:/Kingdom-Martial-source`). Checks: `cape_check`, `grip_check martial`, `armor_body_check`, `face_check`; pictures:
   `visual_martial`. **Next:** redo the armor to fit him (the old armor is worn over him for now and shows small specks of cloth here and there),
   then the Vanguard and Mystic the same way. The slender body is unchanged. Not playtested by hand.
+- **Real faces and strand hair for the Martial (2026-12-28, owner: "make them like a more real human", Dark Souls feel; same branch):** face shapes from
+  scanned people, real skin photos, strand hair, eyebrows and softer beards, all from free sets (`assets/CREDITS.md`). Hair 14-17 are new; how it is
+  made: `tools/martial/README.md`. Not merged.
 - **Customization screen and eight Martials (2026-12-27, owner asked in chat; same branch):** "Create New Character" opens a screen of its own
   (`game/ui/character_creator.gd`: Class, Face, Hair, Marks, Clothes; ready-made looks with portraits on the right). The Martial's clothes can be
   left off and dyed (`game/characters/looks/style_kit.gd`; saved as `style`, friends see it). Owner on faces: normal and natural, no

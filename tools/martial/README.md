@@ -22,3 +22,11 @@ Checks: `cape_check` (cloak), `grip_check` (fingers round a handle), `armor_body
 `visual_martial`; body showing through armor: `armor_poke_shots` + `find_pokes.py`.
 
 The bare anatomy under the sculpt is from Blender Studio's Human Base Meshes (CC0, see `assets/CREDITS.md`).
+
+## The faces and the strand hair
+
+The faces have the shape of real scanned people (USC ICT-FaceKit, MIT). `ictload.py`, `reg.py`, `reg2.py` lay the scan model on our head,
+`scan.py` picks the people (`HERO` = the default man, `WHO` = the ten head shapes) and moves our head into their shape. `mhload.py`, `mhfit.py`
+find the same places on MakeHuman's head, so its skin photos (`scan.py photo`, used by `paint.py`) and its hair and eyebrows (`mhair.py`) land right.
+`beardtex.py` draws the single hairs of the beards. `tear.py` finds every spot where the face is torn: run it after any change to a face.
+The downloads are in `F:/Kingdom-Martial-source/downloads`.

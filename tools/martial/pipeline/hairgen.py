@@ -151,10 +151,9 @@ def fringe(m,e,fl,r,n=380):
     """fine short hairs along the edge of a beard, some just outside it, so it thins out into the skin"""
     d=cKDTree(HV[m]).query(HV)[0]; y,z=HV[:,1],HV[:,2]; b=((m&(e<.0125))|((~m)&(d<.0090)))&OUT&(z>.004)&(y>1.575)&(y<1.712)&mouthout(HV)&(np.abs(HV[:,0])<.084); b&=~((y<1.655)&(np.abs(HV[:,0])<.020)); R=scatter(b,n,r)
     if len(R)<4: return None
-    P,N=grow(R,fl,r.uniform(.009,.017,len(R)),r,grav=.25,lift=.12,vol=.0022,wave=.45,layer=r.uniform(.2,1,len(R)),clump=.34,floor=.0009,M=4); return cards(P,N,r.uniform(.0018,.0032,len(R)),r,taper=(.35,1,.12),shade=(.66,.98),camber=.05,twist=.2)
-@big
+    P,N=grow(R,fl,r.uniform(.009,.017,len(R)),r,grav=.25,lift=.12,vol=.0022,wave=.45,layer=r.uniform(.2,1,len(R)),clump=.34,floor=.0009,M=4); return cards(P,N,r.uniform(.0050,.0080,len(R)),r,taper=(.8,1,.9),shade=(.66,.98),camber=.05,twist=.2)
+@fine
 def beard(style,seed=1):
-    CH['n']=.62
     r=np.random.RandomState(seed*17+3); x,y,z=HV.T; A=ang(HV); full=[[-10.3,-6.8,-5.0,-.5],[-16,-15,-12,-7]]
     B={'hero':(full,None,.90,.9,0,1.2,3.4,.5),4:(full,None,1.3,.75,0,1.4,3.6,.6),5:([full[0],[-25,-22,-14,-7]],None,1.7,.5,0,1.7,3.8,1.),6:([[-10.3,-6.8,-5,-1],[-17,-22,-12,-6]],None,1.2,1.05,1.5,1.3,3,.8),7:([[None,-7.5,-4.4,-.3],[None,-10.6,-11.6,-7.5]],None,1.7,.75,0,1.2,3.8,.8),8:([[-10.2,-9.6,None,None],[-17,-14,None,None]],None,.9,.35,0,.9,3,.9),9:([[-11.4,-10.8,-8,-1],[-15.5,-15,-13,-7]],None,1.4,.75,0,0,0,0),2:(None,None,0,0,0,1.5,3.7,.5),3:(None,None,0,0,0,2.5,4.4,2.4)}
     if style in(0,1): return None
@@ -168,7 +167,7 @@ def beard(style,seed=1):
         if style in('hero',4,5,6,7,9): m|=(np.abs(x)>.062)&(z>.010)&(z<.034)&(y<1.712)&(y>1.63)&(np.abs(x)<.084)   # sideburns, up to the hair
         if style==7: m&=(A>.55)
         if style==9: m&=(y<1.598)|(A>1.6)
-        d_=cKDTree(HV[~m&OUT]).query(HV)[0]; d_=np.where((np.abs(x)<.032)&(y<1.601)&(y>1.560),np.maximum(d_,.022),d_); e=np.where(m,d_,-1); n_={'hero':430,4:380,5:420,6:390,7:260,8:130,9:290}[style]; R=scatter(m,n_,r); a=ang(R); low=np.interp(a,[0,1,2,3],Yk([(x_ if x_ is not None else -11) for x_ in bd[1]])); L=np.clip((R[:,1]-low)*1.02,.016,.16)*r.uniform(.85,1.1,len(R))
+        d_=cKDTree(HV[~m&OUT]).query(HV)[0]; d_=np.where((np.abs(x)<.032)&(y<1.601)&(y>1.560),np.maximum(d_,.022),d_); e=np.where(m,d_,-1); n_={'hero':900,4:900,5:900,6:860,7:560,8:300,9:620}[style]; R=scatter(m,n_,r); a=ang(R); low=np.interp(a,[0,1,2,3],Yk([(x_ if x_ is not None else -11) for x_ in bd[1]])); L=np.clip((R[:,1]-low)*1.02,.016,.16)*r.uniform(.85,1.1,len(R))
         if style=='hero': L=r.uniform(.022,.036,len(R))*np.interp(a,[0,1.5,3],[1.25,1.0,.62])
         tp=taper
         def fl(p,n):
@@ -178,7 +177,7 @@ def beard(style,seed=1):
         P,N=grow(R,fl,L,r,grav=.35,lift=.60 if style!='hero' else .45,vol=.0065*vol if style!='hero' else .0056,wave=.32,layer=r.uniform(.2,1,len(R)),clump=.20,floor=.0008,M=7 if style in(5,6) else 5); 
         if style in(5,6,8): # below the chin the hair hangs together instead of following the throat
             pass
-        np.save('beardzone.npy',HV[m]) if style=='hero' else None; parts+=[cap(m,(e-.0035)*1.15,.0009,.55),cards(P,N,r.uniform(.0072,.0120,len(R)) if style!='hero' else r.uniform(.0048,.0084,len(R)),r,taper=(.62,1,.22),shade=(.60,1.05),camber=.22 if style!='hero' else .08,twist=.35)]
+        np.save('beardzone.npy',HV[m]) if style=='hero' else None; parts+=[cap(m,(e-.0035)*1.15,.0009,.55),cards(P,N,r.uniform(.0070,.0110,len(R)),r,taper=(.8,1,.9),shade=(.66,1.0),camber=.10,twist=.45)]
         parts+=[fringe(m,e,fl,r)]
     if mous>0:
         t=np.linspace(-1,1,92 if mous<2 else 110); R=[]
@@ -188,7 +187,7 @@ def beard(style,seed=1):
         for _ in range(6): s_,n_=surf(R); R=R-n_*s_[:,None]
         L=(.010+.0060*mous*np.clip(np.abs(R[:,0])/.024,.35,1)+.0085*mdrop*np.clip(np.abs(R[:,0])/.024-.3,0,1)+.0022*mlen*np.clip(np.abs(R[:,0])/.024,0,1))*r.uniform(.85,1.12,len(R)); sx=np.sign(R[:,0]+r.normal(0,.0006,len(R)))
         def fm(p,n): return nrm(np.c_[sx*(.95-.25*min(mdrop,2)),np.full(len(p),-.62-.30*mdrop),np.full(len(p),.10)])
-        P,N=grow(R,fm,L,r,grav=.18+.12*mdrop,lift=.8,vol=.0036*mous,wave=.22,layer=r.uniform(.2,1,len(R)),clump=.20,floor=.0008,M=5); parts.append(cards(P,N,r.uniform(.0034,.0060,len(R)),r,taper=(.7,1,.22),shade=(.62,1.0),camber=.10))
+        P,N=grow(R,fm,L,r,grav=.18+.12*mdrop,lift=.8,vol=.0036*mous,wave=.22,layer=r.uniform(.2,1,len(R)),clump=.20,floor=.0008,M=5); parts.append(cards(P,N,r.uniform(.0050,.0080,len(R)),r,taper=(.8,1,.8),shade=(.62,1.0),camber=.10))
     return merge(*parts)
 def brows(seed=2):
     """eyebrows, with their own movements for each slider (skin movement is added on top)"""
@@ -199,12 +198,12 @@ def brows(seed=2):
     for _ in range(4): arch[1:-1]=(arch[:-2]+2*arch[1:-1]+arch[2:])/4
     midy=lambda u:np.interp(u,ux,arch[:,1]); midx=lambda u:np.interp(u,ux,arch[:,0]); hgt=lambda u:.0043*np.interp(u,[0,.10,.35,.7,1],[.34,.74,.92,.58,.20])
     for sg_ in (1,-1):
-        for i in range(118):
-            u=(i+r.uniform(-.5,.5))/117*.97; vv=np.clip(r.normal(0,.55),-1,1); x=midx(u); y=midy(u)+vv*hgt(u); ln=np.interp(u,[0,.25,1],[.0070,.0105,.0080])*r.uniform(.75,1.2); dirx=np.interp(u,[0,.22,.6,1],[.30,.85,1,1])+r.normal(0,.10); diry=np.interp(u,[0,.22,.6,1],[.95,.45,.02,-.38])-.42*vv+r.normal(0,.10); t=np.linspace(0,1,M)
+        for i in range(250):
+            u=np.clip((i+r.uniform(-.5,.5))/249,0,1)**.92*.97; vv=np.clip(r.normal(0,.55),-1,1); x=midx(u); y=midy(u)+vv*hgt(u); ln=np.interp(u,[0,.25,1],[.0060,.0092,.0076])*r.uniform(.75,1.2); dirx=np.interp(u,[0,.22,.6,1],[.30,.85,1,1])+r.normal(0,.10); diry=np.interp(u,[0,.22,.6,1],[.95,.45,.02,-.38])-.42*vv+r.normal(0,.10); t=np.linspace(0,1,M)
             P.append((np.array([x,y,.11])+np.c_[dirx*t*ln,diry*t*ln,0*t])*[sg_,1,1]); U.append(u); Vv.append(vv); Sg.append(sg_)
     P=np.array(P); sh_=P.shape; Q=P.reshape(-1,3)
     for _ in range(12): s_,n_=surf(Q); Q[:,2]-=np.clip(s_/np.maximum(n_[:,2],.35),-.02,.02)
-    s_,n_=surf(Q); t=np.tile(np.linspace(0,1,M),sh_[0]); lay=np.repeat(r.uniform(.3,1,sh_[0]),M); Q=Q+n_*(.0004+.0011*lay*np.sin(t*np.pi*.75))[:,None]; P=Q.reshape(sh_); N=n_.reshape(sh_); h=cards(P,N,r.uniform(.0016,.0030,sh_[0]),r,taper=(.6,1,.18),shade=(.66,.92),camber=.05,twist=.10)
+    s_,n_=surf(Q); t=np.tile(np.linspace(0,1,M),sh_[0]); lay=np.repeat(r.uniform(.3,1,sh_[0]),M); Q=Q+n_*(.0004+.0011*lay*np.sin(t*np.pi*.75))[:,None]; P=Q.reshape(sh_); N=n_.reshape(sh_); h=cards(P,N,r.uniform(.0007,.0013,sh_[0]),r,taper=(.8,1,.12),shade=(.72,1.0),camber=.05,twist=.10)
     rep=lambda a:np.repeat(np.array(a),M*3); u=rep(U); s=rep(Sg); v=h['v']; mid=midy(u); z0=np.zeros(len(v)); mk=lambda a=0,b=0,c=0:np.stack(np.broadcast_arrays(z0+a,z0+b,z0+c),-1); wi=np.clip(1-u*2.2,0,1); wo=np.clip(u*2.2-1.2,0,1); wm=1-wi-wo
     d,i_=KD.query(v,k=1); n=HN[SK[i_]]
     X={'bIn':mk(0,.0032*wi),'bMid':mk(0,.0032*wm),'bOut':mk(0,.0032*wo),'aB':mk(0,.0030*(s>0)),'bW':mk(0,(v[:,1]-mid)*(1-.6*u))+n*.0008,'bW2':mk(0,(v[:,1]-mid)*.6*u)+n*.0004,'bLen':mk(s*.0080*np.clip(u,0,2)**1.5),'bGap':mk(s*.0085*(1-u)**2),'bT':n*.0022}

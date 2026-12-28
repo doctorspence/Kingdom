@@ -38,21 +38,21 @@ const BARES := {"shirt": ["bare_chest", "bare_upper_arms", "bare_neck"], "leg_wr
 
 ## The Martial's other selves: [name, a line about them, clothes (what differs from the first of each list), face code].
 const VERSIONS := [
-	["The Wanderer", "Slept in more ditches than beds.", {}, [0, 1, {"hair": 13, "beard": 10}]],
+	["The Wanderer", "Slept in more ditches than beds.", {}, [0, 1, {"hair": 14, "beard": 1}]],
 	["Black Road", "Nobody asks what he was paid for.", {"cloak_dye": 11, "shirt_dye": 9, "sash_dye": 2, "trousers_dye": 11, "leather_dye": 1},
-			[0, 0, {"hair": 1, "beard": 4, "marks": 1, "brow": 9, "nose": 3, "shape": 3}]],
+			[0, 0, {"shape": 3, "hair": 1, "beard": 4, "marks": 1}]],
 	["Pit Fighter", "Forty bouts. Lost two teeth and no wagers.", {"cloak": 2, "shirt": 1, "kit": 1, "sash_dye": 4, "trousers_dye": 10, "leather_dye": 3},
-			[2, 0, {"hair": 9, "beard": 1, "nose": 6, "marks": 2, "shape": 3, "ears": 4}]],
+			[2, 0, {"shape": 7, "hair": 15, "beard": 1, "nose": 3, "marks": 2}]],
 	["Grey Veteran", "Outlived three lords and their wars.", {"cloak_dye": 9, "shirt_dye": 5, "sash_dye": 7, "trousers_dye": 6, "leather_dye": 4},
-			[1, 5, {"hair": 4, "beard": 5, "marks": 3, "brow": 2}]],
+			[1, 5, {"shape": 1, "hair": 13, "beard": 4, "marks": 3}]],
 	["Rust Reaver", "Came down from the hills and stayed.", {"cloak": 1, "arms": 1, "kit": 1, "cloak_dye": 3, "shirt_dye": 10, "sash_dye": 11, "trousers_dye": 10, "leather_dye": 2},
-			[0, 3, {"hair": 7, "beard": 6, "nose": 3}]],
+			[0, 3, {"shape": 5, "hair": 17, "beard": 10}]],
 	["Night Rider", "Carried letters. Read most of them.", {"cloak_dye": 7, "shirt_dye": 9, "sash_dye": 4, "trousers_dye": 11, "leather_dye": 1},
-			[1, 4, {"hair": 8, "beard": 8, "nose": 11}]],
+			[1, 4, {"shape": 9, "hair": 14, "beard": 0}]],
 	["Marsh Hunter", "Knows which ground will hold him.", {"cloak": 1, "cloak_dye": 10, "shirt_dye": 1, "sash_dye": 3, "trousers_dye": 1, "leather_dye": 5},
-			[2, 1, {"hair": 6, "beard": 1, "shape": 6, "nose": 7, "marks": 8}]],
+			[2, 1, {"shape": 6, "hair": 16, "beard": 1, "marks": 8}]],
 	["Oath-Breaker", "Swore once. It did not take.", {"cloak_dye": 2, "shirt_dye": 11, "sash_dye": 5, "trousers_dye": 9, "leather_dye": 1},
-			[4, 0, {"hair": 0, "beard": 9, "brow": 3, "nose": 7, "chin": 4, "marks": 4}]],
+			[4, 0, {"shape": 10, "hair": 15, "beard": 10, "marks": 4}]],
 ]
 
 static var _made := {}

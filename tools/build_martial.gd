@@ -145,7 +145,7 @@ func _textures(from: String) -> bool:
 			wait = true
 		var cfg := ConfigFile.new()
 		cfg.load(DIR + f + ".import")
-		var want := {"compress/mode": 2, "mipmaps/generate": true, "detect_3d/compress_to": 0, "compress/high_quality": f.contains("hair") or f.contains("skin_albedo"), "process/fix_alpha_border": not (f.contains("marks") or f.contains("dye")), "compress/normal_map": 1 if f.ends_with("normal.png") or f.ends_with("_n.png") else 2}
+		var want := {"compress/mode": 2, "mipmaps/generate": true, "detect_3d/compress_to": 0, "compress/high_quality": f.contains("hair") or f.contains("strands") or f.contains("brow") or f.contains("beard") or f.contains("skin_albedo"), "process/fix_alpha_border": not (f.contains("marks") or f.contains("dye")), "compress/normal_map": 1 if f.ends_with("normal.png") or f.ends_with("_n.png") else 2}
 		var changed := false
 		for k: String in want:
 			if not cfg.has_section_key("params", k) or cfg.get_value("params", k) != want[k]:

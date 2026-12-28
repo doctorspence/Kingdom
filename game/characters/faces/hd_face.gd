@@ -9,6 +9,7 @@ const Parts := preload("res://game/characters/faces/face_parts.gd")
 const DIR := "res://assets/characters/hero/martial/"
 const DATA := DIR + "martial_face.res"
 const SKIN_SHADER := preload("res://assets/characters/hero/martial/face_skin.gdshader")
+const STRANDS_SHADER := preload("res://assets/characters/hero/martial/strands.gdshader")
 const HAIR_SHADER := preload("res://assets/characters/hero/martial/hair.gdshader")
 const EYE_SHADER := preload("res://assets/characters/hero/martial/eye.gdshader")
 ## The skin colour the texture is painted in (same as face_kit.gd skin_material).
@@ -40,13 +41,14 @@ static func meshes(code: String) -> Dictionary:
 	if _cache.has(code):
 		return _cache[code]
 	var choice := Kit.decode(code)
-	var own := choice.is_empty()
-	var p := Kit.params(Kit.default_choice() if own else choice)
+	if choice.is_empty():
+		choice = Kit.default_choice().merged({"hair": 14, "beard": 1}, true)
+	var p := Kit.params(choice)
 	var look := _materials(p)
-	var hair := "hero" if own or int(choice.hair) == 13 else str(int(choice.hair))
-	var beard := "hero" if own or int(choice.beard) == 10 else str(int(choice.beard))
+	var hair := "hero" if int(choice.hair) == 13 else str(int(choice.hair))
+	var beard := "hero" if int(choice.beard) == 10 else str(int(choice.beard))
 	var open := _build(p, beard, look, false, "")
-	var bald := not own and int(choice.hair) == 1
+	var bald := int(choice.hair) == 1
 	# the head to wear under a helmet is made when the first helmet goes on (make_helm)
 	var helm := ArrayMesh.new()
 	helm.set_meta(&"later", [p, beard, look, "" if bald else "cap"])
@@ -67,7 +69,7 @@ static func make_helm(mesh: Mesh) -> void:
 
 ## Face-kit numbers -> how far each sculpted slider goes.
 static func sliders(p: Dictionary, helmet: bool) -> Dictionary:
-	var open: float = (p.eH - 1.0) * 0.33 - (p.lid - 0.25) * 0.50
+	var open: float = (p.eH - 1.0) * 0.33 - (p.lid - 0.25) * 0.50 - 0.19
 	var s := {
 		"w": (p.w - 1.0) * 0.8, "d": p.d - 1.0, "crown": (p.crown - 1.0) * 0.55, "long": (p.long - 1.0) * 0.6, "jaw": (p.jaw - 1.0) * 0.7,
 		"cheek": p.cheek * 0.6, "temple": p.temple * 0.55, "slope": p.slope * 0.8, "ridge": (p.ridge - 1.0) * 0.7, "fat": p.fat * 0.7, "dbl": p.dbl * 0.8,
@@ -77,11 +79,16 @@ static func sliders(p: Dictionary, helmet: bool) -> Dictionary:
 		"eW": (p.eW - 1.0) * 0.5, "eX": (p.eX - 3.2) * 0.6, "eT": p.eT, "bag": p.bag - 0.25,
 		"nTop": p.nTop, "nLen": (p.nLen - 6.3) * 0.6, "nOut": (p.nOut - 2.0) * 0.6, "nW": (p.nW - 2.0) * 0.55, "nB": p.nB - 0.5, "hump": p.hump * 0.65,
 		"tip": p.tip - 0.5, "nDrop": p.nDrop * 0.65, "bent": p.bent * 0.7,
-		"mW": (p.mW - 2.5) * 0.2, "mC": p.mC * 0.8, "mS": p.mS * 0.8, "lU": p.lU - 0.5, "lL": p.lL - 0.65, "lOut": p.lOut - 0.45, "mO": p.mO,
+		"mW": (p.mW - 2.5) * 0.2, "mC": p.mC * 0.8, "mS": p.mS * 0.8, "lU": p.lU - 0.5, "lL": p.lL - 0.65, "lOut": p.lOut - 0.45, "mO": p.mO - 0.07,
 		"ear": p.ear - 1.0, "earOut": p.earOut * 0.6, "earBad": p.earBad, "tuck": 1.0 if helmet else 0.0,
 		# only the eyebrow hair has these
 		"bW": p.bW - 1.0, "bW2": p.bW2 - 0.7, "bLen": (p.bLen - 6.0) * 0.8, "bGap": p.bGap - 0.9, "bT": p.bT - 0.7,
 	}
+	var who := int(p.get("who", 0))
+	if who > 0:   # a head shape is a person of their own (tools/martial/pipeline/scan.py); the old numbers only push it a little
+		for k: String in ["w", "d", "crown", "long", "jaw", "cheek", "temple", "slope", "ridge", "fat"]:
+			s[k] *= 0.35
+		s["who%d" % who] = 1.0
 	for k: String in s.keys():
 		if absf(s[k]) < 0.004:
 			s.erase(k)
@@ -156,10 +163,12 @@ static func _build(p: Dictionary, beard: String, look: Dictionary, helmet: bool,
 	arr[Mesh.ARRAY_COLOR] = colors
 	_surface(mesh, arr, look.skin)
 	_part(mesh, data["eyes"], s, moved, look.eye)
+	if data.has("lashes") and p.dark < 0.5:
+		_part(mesh, data["lashes"], s, moved, look.patch)
 	if p.bW > 0.0:
-		_part(mesh, data["brow"], s, moved, look.hair)
+		_part(mesh, data["brow"], s, moved, look.brow)
 	if data.has("beard_" + beard):
-		_part(mesh, data["beard_" + beard], s, moved, look.hair)
+		_part(mesh, data["beard_" + beard], s, moved, look[data["beard_" + beard].mat])
 	if cap != "" and data.has(cap):
 		_part(mesh, data[cap], s, moved, look.hair)
 	if p.mO > 0.12:
@@ -176,7 +185,9 @@ static func _hair(part: String, moved: PackedVector3Array, look: Dictionary) -> 
 	if not data.has(part):
 		return null
 	var mesh := ArrayMesh.new()
-	_part(mesh, data[part], {}, moved, look.cloth if data[part].mat == "cloth" else look.hair)
+	if (data[part].mat as String).begins_with("strands"):   # dark scalp under the strands
+		_part(mesh, data["cap"], {}, moved, look.hair)
+	_part(mesh, data[part], {}, moved, look[data[part].mat])
 	return mesh
 
 
@@ -255,11 +266,14 @@ static func _materials(p: Dictionary) -> Dictionary:
 	eye.shader = EYE_SHADER
 	# fair skin comes with grey-blue eyes, unless the eyes chosen have a colour of their own
 	var fair: bool = p.skin == Parts.SKINS[0] and p.iris == Parts.BASE.iris
-	eye.set_shader_parameter("iris", _linear(Color("4f6878") if fair else p.iris))
+	eye.set_shader_parameter("iris", _linear(Color("48565c") if fair else p.iris))
 	eye.set_shader_parameter("dark", p.dark)
 	eye.set_shader_parameter("blind", p.blind)
 	eye.set_shader_parameter("look_aside", p.look)
-	return {"skin": skin, "eye": eye, "hair": _hair_material(p.hc), "cloth": _plain_material(p.cloth if p.cloth != null else Color.WHITE, 0.95),
+	return {"skin": skin, "eye": eye, "hair": _hair_material(p.hc),
+		"strands1": _strands_material(p.hc, "strands1"), "strands2": _strands_material(p.hc, "strands2"),
+		"strands3": _strands_material(p.hc, "strands3"), "strands4": _strands_material(p.hc, "strands4"),
+		"brow": _strands_material(p.hc, "brow"), "beard": _strands_material(p.hc, "beard"), "cloth": _plain_material(p.cloth if p.cloth != null else Color.WHITE, 0.95),
 		"teeth": _plain_material(Color.WHITE, 0.45), "patch": _plain_material(Color(0.115, 0.080, 0.058), 0.7),
 		"wart": _plain_material((p.skin as Color).lerp(Color(0.45, 0.20, 0.16), 0.45), 0.6)}
 
@@ -272,6 +286,23 @@ static func _hair_material(c: Color) -> ShaderMaterial:
 		m.shader = HAIR_SHADER
 		m.set_shader_parameter("tex_strands", load(DIR + "martial_hair.png"))
 		m.set_shader_parameter("tex_normal", load(DIR + "martial_hair_n.png"))
+		m.set_shader_parameter("tint", _linear(c))
+		_plain[key] = m
+	return _plain[key]
+
+
+## Single hairs with soft ends: the ready-made hair and eyebrows (tools/martial/pipeline/mhair.py) and the beards.
+static func _strands_material(c: Color, set_name: String) -> ShaderMaterial:
+	var key := set_name + c.to_html()
+	if not _plain.has(key):
+		var m := ShaderMaterial.new()
+		m.resource_name = "martial_" + set_name
+		m.shader = STRANDS_SHADER
+		m.set_shader_parameter("tex_strands", load(DIR + "martial_%s.png" % set_name))
+		if set_name == "beard":
+			m.set_shader_parameter("tex_normal", load(DIR + "martial_beard_n.png"))
+			m.set_shader_parameter("relief", 0.8)
+			m.set_shader_parameter("solid", 1.0)
 		m.set_shader_parameter("tint", _linear(c))
 		_plain[key] = m
 	return _plain[key]

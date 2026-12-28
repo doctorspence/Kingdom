@@ -77,20 +77,6 @@ def shapes(p,n,low=None,ear=None):
     hr=er; D['tuck']=mk(-S*np.clip(ax-.0745,0,1)*.80*hr)+D['crown']*-.03
     return D
 def rugged(p,n):
-    """The default face: a natural, well-built man of about thirty-five. Strong but ordinary: a firm brow, a nose once broken, a square chin, light lines."""
-    D=shapes(p,n); d=.62*D['ridge']+.05*D['jaw']+.08*D['cheek']+.12*D['temple']+.34*D['chin']+.30*D['chinW']+.26*D['hump']+.16*D['bent']-.42*D['nW']-.02*D['lidU']+.22*D['bag']-.36*D['lU']-.30*D['lL']-.02*D['mC']+.34*D['nTop']-.20*D['tip']-.16*D['mW']-.05*D['nB']-.06*D['bIn']
-    x,y,z=p.T; ax=np.abs(x); S=sg(p)
-    def mk(k,a): return k[:,None]*a
-    k=G(p,(.047,1.638,.072),(.018,.024,.034)); d=d-mk(k*.0009,n)                         # a little less flesh under the cheekbone
-    k=G(p,(.030,1.7015,.090),(.016,.0050,.020)); d=d-mk(k*.0007,n)                       # the eyes lie under the brow
-    k=G(p,(.060,1.592,.030),(.020,.014,.030)); d=d+mk(k*.0014,n)                         # corner of the jaw
-    # fold from nose wing to mouth corner
-    t=np.clip((1.650-y)/.034,0,1); fx=.0205+.0125*t; f_=sst(1.610,1.626,y)*sst(1.656,1.643,y)*(z>.07); k=np.exp(-((ax-fx)/.0034)**2)*f_; d=d-mk(k*.0008,n); k=np.exp(-((ax-fx-.0078)/.0060)**2)*f_; d=d+mk(k*.0005,n)
-    # faint frown and forehead lines
-    k=np.exp(-((ax-.0068-.06*(y-1.708)-.0008*np.sign(x))/.0013)**2)*G(p,(.0065,1.7125,.10),(.01,.0080,.03)); d=d-mk(k*.0006,n)
-    for y0,a in ((1.7275,.00014),(1.7378,.00020),(1.7492,.00011)): u=y-y0-.0026*np.cos(ax*95+y0*50)-.0010*np.sin(x*160+y0*900)-.0005*np.sin(x*390+y0*300); e=sst(.052,.022,np.abs(x-.004*np.sin(y0*900)))*(z>.05)*(.62+.38*np.sin(x*120+y0*2100)); d=d-mk(np.exp(-(u/.0014)**2)*e*a,n)
-    for i in range(3): yy=1.6895+(i-1.0)*(.0030+.24*np.clip(ax-.050,0,1)); k=np.exp(-((y-yy)/.0008)**2)*sst(.0480,.0515,ax)*sst(.0640,.0560,ax)*(z>.040); d=d-mk(k*.0003,n)   # crow's feet
-    k=np.exp(-((y-yline(x))/.0018)**2)*sst(.030,.026,ax)*(z>.088); d=d+mk(k*(yline(x)-y)*.75,np.array([0,1.,0]))      # the lips meet
-    k=G(p,(0,1.5975,.105),(.018,.0032,.02),False); d=d-mk(k*.0010,n)                     # under the lip
-    k=G(p,(0,1.6965,.098),(.0125,.0095,.022),False); d=d+mk(k,np.array([0,0,.0044]))      # the root of the nose is not a deep notch
-    return d
+    """The default face: a believable man made from the scanned people of USC ICT-FaceKit (scan.py)."""
+    from scan import worn
+    return worn(p,n)

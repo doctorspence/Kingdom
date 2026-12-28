@@ -55,7 +55,7 @@ VS=gaussian_filter1d(V,5,axis=1,mode='nearest'); CP=np.array([[at(VS,u,v) for u 
 jx=np.clip(np.interp(uvg[:,0],cu,np.arange(NC)),0,NC-1.0001); iy=np.clip(np.interp(uvg[:,1],cv,np.arange(NR)),0,NR-1.0001); j0=jx.astype(int); i0=iy.astype(int); a=jx-j0; b=iy-i0; sm=lambda x:x*x*(3-2*x)*.5+x*.5; a,b=sm(a),sm(b); B=np.stack([i0*NC+j0,i0*NC+j0+1,(i0+1)*NC+j0,(i0+1)*NC+j0+1],1); Wv=np.stack([(1-a)*(1-b),a*(1-b),(1-a)*b,a*b],1); Wfull=np.zeros((len(B),NC*NR)); np.put_along_axis(Wfull,B,Wv,1)
 wi,ww=top4iw(CW.reshape(-1,CW.shape[-1])); J['cape']=dict(cols=NC,rows=NR,points=CP.reshape(-1,3).round(5).tolist(),aim=AIM.reshape(-1,3).round(5).tolist(),bones=wi.tolist(),weights=ww.round(4).tolist(),**surface(f['vr'],f['nr'],UVF(f['uv']),f['t'],Wfull))
 # ---- the head with every slider of the character creator
-ear=EAR; D=shapes(V0,N0,LOW,ear); D={k:v*sst(1.522,1.562,V0[:,1]+.25*np.clip(-V0[:,2],0,.08))[:,None] for k,v in D.items()}
+ear=EAR; D=shapes(V0,N0,LOW,ear); from scan import people,EYE0,ER0; D.update(people()); D={k:v*sst(1.522,1.562,V0[:,1]+.25*np.clip(-V0[:,2],0,.08))[:,None] for k,v in D.items()}
 hm=sec=='head'; f=[x for x in F if x['piece']=='head'][0]; src=f['src']; base=HVs; HEADI={int(s):i for i,s in enumerate(src)}
 def sparse(dv):
     m=np.abs(dv).max(1)>1e-4; return [put(np.where(m)[0],'i'),put(dv[m],'f')]
@@ -75,19 +75,21 @@ def hw(v,long=False):
 def quadt(q): t=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); return t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]
 def hairpart(name,mat,h,extra=None,long=False):
     d,i=KD.query(h['v'],k=4); w=1/(d+.004); w/=w.sum(1,keepdims=True); i=SK[i]; idx=np.array([[first.get(int(x),-1) for x in r] for r in i]); w=np.where(idx<0,0,w); idx=np.maximum(idx,0); v,n=h['v'],h['n']
-    facepart(name,mat,v,n,h['uv'],quadt(h['q']),hw(v,long),np.c_[np.repeat(np.clip(h['c'],0,1.2)[:,None]/1.2,3,1),h['a']],extra,(idx,w))
+    facepart(name,mat,v,n,h['uv'],(h['t'] if 't' in h else quadt(h['q'])),hw(v,long),np.c_[np.repeat(np.clip(h['c'],0,1.2)[:,None]/1.2,3,1),h['a']],extra,(idx,w))
 for fn in sorted(glob.glob('hair_[hb]*.npz')):
     k=fn[5:-4]
     if k=='brow': continue
-    hairpart(('hair_' if k[0]=='h' else 'beard_')+k[1:],'hair',dict(np.load(fn)),None,k in('h6','h10'))
-b=dict(np.load('hair_brow.npz')); hairpart('brow','hair',{k:v for k,v in b.items() if k[:2]!='x_'},{k[2:]:v for k,v in b.items() if k[:2]=='x_'})
+    hairpart(('hair_' if k[0]=='h' else 'beard_')+k[1:],'hair' if k[0]=='h' else 'beard',dict(np.load(fn)),None,k in('h6','h10'))
+b=dict(np.load('m_brow.npz')); hairpart('brow','brow',{k:v for k,v in b.items() if k[:2]!='x_'},{k[2:]:v for k,v in b.items() if k[:2]=='x_'})
+for fn in sorted(glob.glob('m_hair*.npz')):   # real strand hair, mhair.py
+    h=dict(np.load(fn)); hairpart(fn[2:-4],'strands%d'%int(h.pop('tex')),h,None,'hair_17' in fn)
 for k in(11,12): hairpart(f'hair_{k}','cloth',dict(np.load(f'cloth_h{k}.npz')))
-m,e=roots(None); hairpart('cap','hair',cap(m,e,.0009))
+m,e=roots(None); e=np.minimum(e,np.where(np.abs(HV[:,0])>.055,HV[:,1]-1.732,1)); m=e>0; hairpart('cap','hair',cap(m,e,.0009))
 # eyes: the front of each ball; the pupil is drawn by the shader
 def ball():
     vs=[];ns=[];ts=[];uv=[];o=0
     for s in(1,-1):
-        th=np.linspace(0,1.55,11); ph=np.linspace(0,2*np.pi,21); d=np.stack([np.outer(np.sin(th),np.cos(ph)),np.outer(np.sin(th),np.sin(ph)),np.outer(np.cos(th),np.ones(21))],-1); I=np.arange(11*21).reshape(11,21); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); vs.append((EC*[s,1,1]+d*.01205).reshape(-1,3)); ns.append(d.reshape(-1,3)); uv.append(d[...,:2].reshape(-1,2)*.5+.5); ts.append(quadt(q)+o); o+=231
+        th=np.linspace(0,1.55,11); ph=np.linspace(0,2*np.pi,21); d=np.stack([np.outer(np.sin(th),np.cos(ph)),np.outer(np.sin(th),np.sin(ph)),np.outer(np.cos(th),np.ones(21))],-1); I=np.arange(11*21).reshape(11,21); q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4); vs.append((EYE0*[s,1,1]+d*(ER0-.0004)).reshape(-1,3)); ns.append(d.reshape(-1,3)); uv.append(d[...,:2].reshape(-1,2)*.5+.5); ts.append(quadt(q)+o); o+=231
     return np.vstack(vs),np.vstack(ns),np.vstack(uv),np.vstack(ts)
 v,n,uv,t=ball(); side=np.where(v[:,0]>0,1.,0.); q=np.array([.0339,1.69,.0804]); near=np.where((np.linalg.norm(V0*[1,1,1]-q,axis=1)<.0150)&(V0[:,2]>.080))[0]; es={}
 for k in('w','d','eX','fat','long','crown','ridge','slope','temple','cheek'):
@@ -97,6 +99,17 @@ for k in('w','d','eX','fat','long','crown','ridge','slope','temple','cheek'):
 fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); 
 if (fn*n[t[:,0]]).sum()<0: t=t[:,::-1]
 facepart('eyes','eye',v,n,uv,t,hw(v),np.c_[side,side*0,side*0,side*0+1],es)
+# eyelashes: thin curved spikes along the edge of each lid
+def lashes():
+    r=np.random.default_rng(3); vs=[];ns=[];ts=[];o=0; oth=[k for k in np.unique(fs)]; fv=lambda k:np.unique(li[np.isin(fs[qv],k)])
+    for k,s in((2,1),(3,-1)):
+        e=np.intersect1d(fv([k]),fv([j for j in oth if j!=k])); P=HV[e]; c=np.array([(P[:,0].min()+P[:,0].max())/2,(P[:,1].min()+P[:,1].max())/2]); a=np.arctan2((P[:,1]-c[1])*2.0,(P[:,0]-c[0])*s); q=np.argsort(a); at=lambda x:np.stack([np.interp(x,a[q],P[q,i],period=2*np.pi) for i in range(3)],-1); C=EYE0*[s,1,1]
+        for up,N_,L_ in((1,54,.0074),(0,30,.0040)):
+            for i in range(N_):
+                x=(i+.5+r.uniform(-.35,.35))/N_; t=(.06+.90*x)*np.pi if up else -(.10+.72*x)*np.pi; b=at(t); out=nrm(b-C); side=np.cos(t)*s; out=nrm(out+[side*.55,.18 if up else -.45,.25]); ln=L_*(.72+.28*np.sin(np.pi*min(1,.25+.75*(1-x))))*r.uniform(.8,1.1); w=.00026 if up else .00018; ac=nrm(np.cross(out,[0,1.,0])); curl=np.array([0,.62 if up else -.20,0])
+                p=[b-out*.0006]+[b+out*ln*u+curl*ln*u*u for u in(.35,.7,1.)]; W_=[w,w*.85,w*.5,0]; v=np.vstack([np.stack([x_-ac*y_,x_+ac*y_]) for x_,y_ in zip(p,W_)]); I=np.arange(8).reshape(4,2); vs.append(v); ns.append(np.repeat(nrm(out+[0,.6,.4])[None],8,0)); ts.append(np.stack([I[:-1,0],I[1:,0],I[1:,1],I[:-1,1]],1)+o); o+=8
+    v=np.vstack(vs); return dict(v=v,n=np.vstack(ns),uv=np.zeros((len(v),2)),q=np.vstack(ts),c=np.full(len(v),.42),a=np.ones(len(v)),root=v)
+hairpart('lashes','patch',lashes())
 # teeth: two rows following the jaw
 MI=np.unique(li[np.isin(fs[qv],[7,8])]); KM=cKDTree(V0[MI])
 def teeth(up,gap):
