@@ -25,7 +25,7 @@ const GORGE_HEAD := Vector2(114.0, 6.15)
 var noise: FastNoiseLite
 
 var river := {
-	"points": PackedVector2Array([Vector2(L.RIVER_X, -207), Vector2(L.RIVER_X + 3.6, -108), Vector2(L.RIVER_X - 1.8, -18),
+	"points": PackedVector2Array([Vector2(L.RIVER_X + 3.6, -104), Vector2(L.RIVER_X + 2.0, -60), Vector2(L.RIVER_X - 1.8, -18),
 		Vector2(L.RIVER_X + 2.7, 54), Vector2(L.RIVER_X - 0.9, 126), Vector2(L.RIVER_X + 3.6, 230)]),
 	"half_widths": PackedFloat32Array([4.5, 5.0, 5.0, 5.5, 5.0, 5.0]),
 	"depths": PackedFloat32Array([1.0, 1.1, 1.2, 1.2, 1.1, 1.0]),
@@ -43,7 +43,7 @@ var clearings: PackedVector3Array = L.CLEARINGS
 var keep_clear := PackedVector3Array()
 ## Overlooks (TERRAIN_IMPROVEMENT_PLAN.md P1, game/world/overlook_views.gd): [x, z, yaw, half angle, length, eye].
 var view_wedges := [
-	[36.0, -118.0, 0.0, 35.0, 40.0, 1.8],  # outside the North Postern, the head of the stair down to the Mire
+	[36.0, -108.0, 0.0, 35.0, 40.0, 1.8],  # outside the North Postern, over the Mire
 ]
 var holes: Array = []
 var _quiet: Array = []   # [x0, z0, x1, z1] rects with no noise
@@ -63,15 +63,12 @@ func _out(x: float, z: float, x0: float, z0: float, x1: float, z1: float) -> flo
 ## The designed ground without noise (also used to find where tunnels break the surface).
 func base(x: float, z: float) -> float:
 	var h := 8.0
-	# The west hill and the far edges rise; the north falls gently towards the mire.
+	# The west hill and the far edges rise; the north is level with the inner castle.
 	h += 22.0 * smoothstep(-135.0, -180.0, x)
 	# (From the inner castle's level outside the north wall, so no ditch is left at its foot.)
 	if z < -100.0:
-		# The back slope: a short bank from the inner castle's level to the edge at z -134, where the
-		# Mire begins (it carries on down; trimmed 2026-12-26, it was 125 m of bare slope).
-		var tn := clampf((-104.4 - z) / 29.6, 0.0, 1.0)
-		var north := lerpf(L.INNER_Y, L.NORTH_EDGE_Y, 0.5 * tn + 0.5 * smoothstep(0.0, 1.0, tn))
-		h = lerpf(h, north, smoothstep(-100.0, -104.4, z))
+		# The Mire begins at z -118, right behind the wall (2026-12-28; there was a bare slope down to it).
+		h = lerpf(h, L.NORTH_EDGE_Y, smoothstep(-100.0, -104.4, z))
 	for t: Array in L.TERRACES:
 		var d := _out(x, z, t[0], t[1], t[2], t[3])
 		h = lerpf(h, t[4], 1.0 - smoothstep(0.0, t[5], d))
@@ -109,13 +106,16 @@ func base(x: float, z: float) -> float:
 	var rd := maxf(maxf((rv[0] - x) / rv[5], (x - rv[2]) / rv[6]), maxf((rv[1] - z) / rv[7], (z - rv[3]) / rv[8]))
 	if rd < 1.0:
 		h = lerpf(h, rv[4], 1.0 - smoothstep(0.0, 1.0, maxf(rd, 0.0)))
-	return h
+	# The gorge and the ravine end in a bank too steep to climb, under the Mire (which lies level with the castle).
+	return lerpf(h, maxf(h, L.NORTH_EDGE_Y), smoothstep(-110.0, -118.0, z))
 
 
 func natural(x: float, z: float) -> float:
 	var h := base(x, z)
 	var inside := _out(x, z, -136.8, -104.4, 136.8, 99.0) < 0.5
 	var amp := 0.04 if inside else 1.4
+	if z < -104.0:   # behind the castle: even ground, a little above the Mire's water, so no pool ends at the border
+		amp = lerpf(0.15, amp, smoothstep(0.0, 8.0, maxf(-92.0 - x, x - 104.0)))
 	for q: Array in _quiet:
 		var d := _out(x, z, q[0], q[1], q[2], q[3])
 		if d < 3.0:
@@ -206,7 +206,7 @@ func forest(x: float, z: float) -> float:
 	f = maxf(f, 0.75 * smoothstep(-144.0, -166.5, x))
 	f = maxf(f, 0.6 * smoothstep(L.RIVER_X + 9.0, L.RIVER_X + 27.0, x))
 	f = maxf(f, 0.5 * smoothstep(180.0, 193.5, z))
-	f = maxf(f, 0.4 * smoothstep(-112.5, -135.0, z))
+	f = maxf(f, 0.5 * smoothstep(-108.0, -112.0, z))
 	if absf(x - L.RIVER_X) < 8.1:
 		f = 0.0
 	if _on_gorge_path(x, z, 4.0):
@@ -326,7 +326,7 @@ func mood(x: float, z: float) -> Vector3:
 var mist_spots := [
 	[-54.0, 145.8, 20.0, 3.0, 0.02], [54.0, 145.8, 20.0, 3.0, 0.02],
 	[L.RIVER_X, 54.0, 13.0, 4.0, 0.07], [L.RIVER_X, -36.0, 13.0, 4.0, 0.07], [L.RIVER_X, 126.0, 13.0, 4.0, 0.06],
-	[0.0, 68.4, 12.6, 3.0, 0.05], [0.0, -135.0, 27.0, 4.0, 0.06],
+	[0.0, 68.4, 12.6, 3.0, 0.05], [0.0, -112.0, 27.0, 4.0, 0.06],
 ]
 
 

@@ -31,8 +31,8 @@ const ZONE_NAMES := {
 ## Net.ZONE_ORIGINS (the Tithelands' village road runs straight on into Highcrown's
 ## war camp; the Mire lies north beyond the North Postern).
 const REALM := {
-	"sallow_mire": [38.0, -650.0, 400.0],
-	"witch_hunter": [350.0, -690.0, 360.0],
+	"sallow_mire": [38.0, -634.0, 400.0],
+	"witch_hunter": [350.0, -675.0, 360.0],
 	"highcrown": [0.0, -376.0, 460.0],
 	"tithelands": [0.0, 0.0, 364.0],
 }
@@ -40,7 +40,7 @@ const REALM := {
 ## trim so that they touch (ZoneTerrain.trim_*; the zone next door is there instead).
 const REALM_TRIM := {
 	"sallow_mire": [0.0, 0.0, 68.0, 60.0],
-	"highcrown": [0.0, 96.0, 0.0, 36.0],
+	"highcrown": [0.0, 112.0, 0.0, 36.0],
 }
 const REALM_VIEW := ""
 ## Unexplored ground is hidden completely: a zone's map is only what you've uncovered,

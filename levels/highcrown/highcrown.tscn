@@ -114,7 +114,7 @@ pad_root = NodePath("../Places")
 zone_id = &"highcrown"
 zone_name = "Highcrown"
 size = 460.0
-trim_north = 96.0
+trim_north = 112.0
 trim_south = 36.0
 cell = 1.0
 river = PackedVector2Array(-260, -30, -150, -15, -60, -8, 0, -5, 80, 5, 170, -10, 260, 15)
@@ -221,19 +221,19 @@ script = ExtResource("7_3sk7x")
 terrain = NodePath("../../Terrain")
 
 [node name="A0" type="Marker3D" parent="Arrivals/from_sallow_mire" unique_id=1249172832]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -113)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -106.5)
 metadata/y_offset = 0.1
 
 [node name="A1" type="Marker3D" parent="Arrivals/from_sallow_mire" unique_id=221169242]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.4, 0, -115)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.4, 0, -107.5)
 metadata/y_offset = 0.1
 
 [node name="A2" type="Marker3D" parent="Arrivals/from_sallow_mire" unique_id=1225102152]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.6, 0, -115)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.6, 0, -107.5)
 metadata/y_offset = 0.1
 
 [node name="A3" type="Marker3D" parent="Arrivals/from_sallow_mire" unique_id=595181812]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -117)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -108.5)
 metadata/y_offset = 0.1
 
 [node name="GameSession" type="Node" parent="." unique_id=312507869 node_paths=PackedStringArray("spawn_points", "players_root")]
@@ -1367,7 +1367,7 @@ snap_to_terrain = false
 post = "watch"
 
 [node name="EdgeN" type="StaticBody3D" parent="." unique_id=1471869417 groups=["see_through"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -129)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -113)
 
 [node name="Shape" type="CollisionShape3D" parent="EdgeN" unique_id=573056385]
 shape = SubResource("BoxShape3D_qtw0q")
@@ -1523,12 +1523,12 @@ place_name = "the Tithelands (the village gate)"
 size = Vector3(16, 5, 4)
 
 [node name="ToSallowMire" type="Node3D" parent="Exits" unique_id=1534037199]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -125.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -111.5)
 script = ExtResource("61_j5mq5")
 to_zone = "sallow_mire"
 arrival = "from_highcrown"
 place_name = "the Sallow Mire"
-size = Vector3(8, 5, 4)
+size = Vector3(8, 5, 3)
 
 [node name="GateYardArena" type="Node3D" parent="." unique_id=970584881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 69.3)

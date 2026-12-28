@@ -33,8 +33,8 @@ const NORTH_Z := -102.6
 const RULE_Z := -5.4
 const KEEP := Vector2(0, -84.5)   # its corner turrets clear the north wall walk
 const POSTERN_X := 36.0
-## Ground height where the back slope reaches the Mire (z -134, the trimmed north edge).
-const NORTH_EDGE_Y := 17.0
+## Ground height where the Mire begins (z -118, the trimmed north edge): level with the inner castle.
+const NORTH_EDGE_Y := 24.0
 
 ## Level ground, applied in order (later wins): [x0, z0, x1, z1, height, blend m].
 static var TERRACES := [
@@ -83,6 +83,7 @@ static var BANKS := [
 ## across the way round (the west hill to the north slope). It runs to the map's west edge (and
 ## past it) so there is no ledge to walk round its end; its floor is the Midden's, so the only
 ## way into it is the Midden. Its east face is the cliff under the inner castle's NW tower.
+## Since 2026-12-28 the zone ends at z -118: the land's steep bank (z -110 to -118) is its north side there.
 static var RAVINE := [-250.0, -128.0, -96.0, -104.6, 8.0, 5.0, 5.0, 5.0, 2.5]
 
 ## Streets (painted, they follow the ground): the King's Way and the yards' paths.
@@ -93,8 +94,8 @@ static var ROADS := [
 		"width": 6.0, "shoulder": 3.0, "ditch": 0.0, "smooth": 3},
 	{"points": PackedVector2Array([Vector2(0, 54), Vector2(0, 36), Vector2(0, 9), Vector2(0, -7.2), Vector2(0, -25.2)]),
 		"width": 6.0, "shoulder": 2.0, "ditch": 0.0, "smooth": 3},
-	# Out of the North Postern to the top of the Postern Stair, down into the Sallow Mire (the open
-	# world joins it on at the north edge, x 36 here is the Mire's x 0).
+	# Out of the North Postern into the Sallow Mire (the open world joins it on at the north edge,
+	# x 36 here is the Mire's x -2).
 	{"points": PackedVector2Array([Vector2(36, -110), Vector2(36, -140), Vector2(36, -180), Vector2(36, -229)]),
 		"width": 4.0, "shoulder": 2.0, "ditch": 0.0, "smooth": 5},
 ]
@@ -508,11 +509,11 @@ static var BIG := []
 ## From the Tithelands: on the road at the south edge, just past the village's north gate, facing the castle.
 static var ARRIVE_TITHELANDS := [Vector2(0, 176), Vector2(-3, 178), Vector2(3, 178), Vector2(0, 180)]
 const ARRIVE_TITHELANDS_YAW := 0.0
-static var ARRIVE_MIRE := [Vector2(36, -113), Vector2(33.4, -115), Vector2(38.6, -115), Vector2(36, -117)]
+static var ARRIVE_MIRE := [Vector2(36, -106.5), Vector2(33.4, -107.5), Vector2(38.6, -107.5), Vector2(36, -108.5)]
 ## Exits: [name, to zone, arrival, place name, x, z, size].
 static var EXITS := [
 	["ToTithelands", "tithelands", "from_highcrown", "the Tithelands (the village gate)", 0.0, 185.5, Vector3(16, 5, 4)],  # in front of the south edge wall (z 189)
-	["ToSallowMire", "sallow_mire", "from_highcrown", "the Sallow Mire", 36.0, -125.5, Vector3(8, 5, 4)],
+	["ToSallowMire", "sallow_mire", "from_highcrown", "the Sallow Mire", 36.0, -111.5, Vector3(8, 5, 3)],
 ]
 ## Shrines: [node, title, id, x, z, yaw, y (NAN = on the ground)].
 static var SHRINES := [

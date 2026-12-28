@@ -77,5 +77,10 @@ The owner found the walk from the North Postern to the Mire too long and the bac
 - The Vale's `FarMoor` sheet and its painted mountains no longer reach over Highcrown and the Tithelands (`tools/build_vale.gd`, `OTHERS_X`).
 - A picture of the whole realm from above: `tests/visual_realm_photo.gd` (windowed); before and after in `docs/realm/`.
 
+**The swamp starts behind the castle (2026-12-28, owner: "close the grass gap too"):** the 30 m slope behind Highcrown is gone. Origins now: Mire (38, 37, -634), the Vale (350, 35, -675); Highcrown loses 112 m in the north, so its edge is z -118, about 14 m behind the back wall (`NORTH_EDGE_Y` 24).
+- The Mire lies level with the ground under the back wall: out of the North Postern you walk straight in, with no slope. The Stairfoot Shrine and every place in the Mire keep their own spots.
+- The river gorge and the North Ravine end in banks too steep to climb (z -110 to -118, `highcrown_land.gd` `base`), and the border stays walled there (`KEEP_CLOSED`: x 95 and east, x -88 and west). `highcrown_outside_loop_check` shows nobody can walk round the castle.
+- The river now comes out from under the swamp at the head of the gorge.
+
 ## East track to Blackthorn Vale (2026-12-20)
 Owner: zone 4, the witch hunters' valley, lies east of the Mire. A new east track leaves the cutters' track at (112, 14), passes south of the raiders' war camp and climbs out through a cut in the east rim to the exit `Exits/ToBlackthornVale` at (188, 2) (own map, loading screen); the way back arrives at `Arrivals/from_witch_hunter`. See `levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md` and its `WORK_LOG.md`.

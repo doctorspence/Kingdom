@@ -36,9 +36,9 @@ func _run() -> void:
 	await _view(p, o + Vector3(131, 0, 7), o + Vector3(112, 0, 11), "mire_looking_back")
 	# The way down from Highcrown: out of the North Postern, the border, and back up from the swamp.
 	var h: Vector3 = Net.ZONE_ORIGINS["highcrown"]
-	await _view(p, h + Vector3(36, 0, -107), h + Vector3(36, 0, -150), "postern_down")
-	await _view(p, h + Vector3(36, 0, -126), h + Vector3(37, 0, -160), "postern_border")
-	await _view(p, h + Vector3(38, 0, -150), h + Vector3(36, 0, -110), "postern_back_up")
+	await _view(p, h + Vector3(36, 0, -105), h + Vector3(36, 0, -140), "postern_down")
+	await _view(p, h + Vector3(36, 0, -114), h + Vector3(37, 0, -150), "postern_border")
+	await _view(p, h + Vector3(38, 0, -138), h + Vector3(36, 0, -110), "postern_back_up")
 	get_tree().quit()
 
 

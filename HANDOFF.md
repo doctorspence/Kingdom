@@ -12,10 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
-- **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"):** the
-  Mire stands 7 m higher, so its pools start where Highcrown's back slope ends, and the Vale is 12 m closer. Origins: Mire (38, 30, -650), Vale
-  (350, 28, -690). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
-  `docs/realm/`; made by `tests/visual_realm_photo.gd`. Details: `CASTLE_SWAMP_PLAN.md`, "No dead space". Not playtested by hand.
+- **No dead space between the zones (2026-12-27, owner: "there should be no dead space or transition zone, it should just continue"; "close the grass gap too"):** the
+  swamp starts about 14 m behind Highcrown's back wall, level with it (the back slope is gone, 2026-12-28), and the Vale is 12 m closer to the Mire.
+  Origins: Mire (38, 37, -634), Vale (350, 35, -675). The Vale's far ground sheet no longer covers low ground in Highcrown and the Tithelands. Map of the realm, before and after:
+  `docs/realm/`; made by `tests/visual_realm_photo.gd`. Details: `CASTLE_SWAMP_PLAN.md`, "No dead space" and "The swamp starts behind the castle". Not playtested by hand.
 - **Failing automated checks looked into (2026-12-26, branch `claude/four-checks-fix`, on top of `claude/yards-chase-fix`):** three real game faults and three check faults.
   - *Game:* the bandits sneaking out of the outpost's break ran into the Knights' road picket, because Highcrown moved 36 m closer (b0bf1ea). Their route now bends east: out through the gap, to (91, -208) and back, 20 m or more from the picket (it was 30 m before the move). `outpost_breach_check` now also measures that distance.
   - *Game:* an enemy walking home pushed against a crate or the campfire until a 20-second rescue put it back. It now walks round, the same way as when it chases you. That, and a "getting up" timer that ran on the PC's clock instead of game time, were behind the `draw_rest_check` failures.

@@ -10,7 +10,7 @@ extends SceneTree
 const EN := "res://game/enemies/"
 const SP := "res://data/spawns/"
 ## Metres left off a zone's sides (ZoneTerrain.trim_*) and, where it isn't 5, how far inside the edge its wall stands.
-const TRIMS := {"highcrown": {"north": 96.0, "south": 36.0}, "sallow_mire": {"south": 60.0, "east": 68.0}}
+const TRIMS := {"highcrown": {"north": 112.0, "south": 36.0}, "sallow_mire": {"south": 60.0, "east": 68.0}}
 const TRIM_WALL := {"sallow_mireeast": 2.0}
 
 var _root: Node3D
