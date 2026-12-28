@@ -1,6 +1,7 @@
 extends Node3D
 ## Blackthorn Vale (working name), zone 4 of the open world (levels/realm/realm.gd): the Sallow Mire's east
-## track runs straight on into its west track, with no loading (owner, 2026-12-26). Its people, lore, shrines and
+## track runs straight on into its south gate, with no loading (owner, 2026-12-26 and 2026-12-28: the valley stands
+## turned a quarter clockwise in the realm, Net.ZONE_YAW; "south" and the like below are its own directions). Its people, lore, shrines and
 ## boss are in ENEMIES_AND_LORE_PLAN.md.
 ##
 ## The ground is Terrain3D, made for the zone's one spot in the realm (Net.ZONE_ORIGINS) and kept by the realm
@@ -19,7 +20,7 @@ const WEATHER_SCRIPT := preload("res://levels/witch_hunter/witch_hunter_weather.
 const NATURE_SCRIPT := preload("res://levels/witch_hunter/witch_hunter_nature.gd")
 const SCENERY := "res://levels/witch_hunter/vale_scenery.scn"
 const EDGE := 178.0
-## The way in from the Sallow Mire: the end of the west track, on the valley's west edge.
+## Where a jump from another zone puts you: the quiet end of the west track, by its shrine, out of the gate guards' sight.
 const WEST_ARRIVAL := [Vector2(6, 132.5), Vector2(8, 130), Vector2(9, 134.5), Vector2(11, 132)]
 ## Where the arrivals face (east along the track, towards Marshwatch and the town road).
 const WEST_LOOK := Vector2(28, 126)
@@ -42,9 +43,9 @@ const ARENA_GATES := [
 const UNDERCROFT := Vector2(229.4, 273.0)
 
 const POSTS := [
-	# Southern Exit: the far gate, held from the inside.
-	{"node": "GateGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(180.2, 13.5), "look": Vector2(178, 30), "post": "watch"},
-	{"node": "GateWallBow", "who": "wh_crossbowman", "at": Vector2(168.5, 4.5), "up": 6.5, "look": Vector2(174, 30)},
+	# The south gate, the way in from the Sallow Mire: its men watch the road up from the swamp.
+	{"node": "GateGuard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(180.2, 13.5), "look": Vector2(180, 0), "post": "watch"},
+	{"node": "GateWallBow", "who": "wh_crossbowman", "at": Vector2(168.5, 4.5), "up": 6.5, "look": Vector2(171, -12)},
 	# Marshwatch: the watch over the west track and the mire road.
 	{"node": "MarshYard", "who": "wh_hunter", "count": Vector2(2, 2), "at": Vector2(36.5, 100.5), "look": Vector2(46, 94)},
 	{"node": "MarshRoad", "who": "wh_hunter", "at": Vector2(47.5, 95.5), "look": Vector2(56, 90), "post": "watch"},

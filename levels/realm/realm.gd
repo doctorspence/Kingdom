@@ -37,11 +37,11 @@ const STAND_INS := [["tithelands", "Highcrown", "highcrown"]]
 ## earlier zone's metres. Highcrown's river gorge (x 95 and east) and its North Ravine (x -88 and west)
 ## end in steep banks under the Mire: open, you could walk round the castle to the North Postern
 ## without facing Aubrecht. The ground still meets there (no gap); only the walking is stopped.
-## The Mire opens onto Blackthorn Vale (z along its east edge) round the east track; north of that the valley's
-## ridge stands over the swamp as cliffs. The Vale's corner behind Highcrown is cliff and gorge: all closed.
+## The Mire opens onto Blackthorn Vale (z along its east edge) only at the valley's gatehouse; on both sides of it the
+## valley's banks stand over the swamp. The Vale's corner behind Highcrown is cliff and gorge: all closed.
 const KEEP_CLOSED := {
 	"highcrown|sallow_mire": [Vector2(-1000.0, -88.0), Vector2(95.0, 1000.0)],
-	"sallow_mire|witch_hunter": [Vector2(-1000.0, -92.0), Vector2(26.0, 1000.0)],
+	"sallow_mire|witch_hunter": [Vector2(-1000.0, -60.0), Vector2(-22.0, 1000.0)],
 	"highcrown|witch_hunter": [Vector2(-1000.0, 1000.0)],
 }
 ## Ground that can't blend itself to its neighbour (Blackthorn Vale's Terrain3D): the zone named first blends to it instead.
@@ -146,7 +146,7 @@ func _read_ahead() -> void:
 
 func _instance(id: String) -> Node3D:
 	var root: Node3D = (load(Net.ZONES[id]) as PackedScene).instantiate()
-	root.position = Net.ZONE_ORIGINS[id]
+	root.transform = Net.zone_place(id)
 	for n: String in SHARED:
 		_drop(root, n)
 	for j: Array in JOINED_OUT:
@@ -204,6 +204,30 @@ func _square(id: String) -> Rect2:
 	return Rect2(r.position + Vector2(o.x, o.z), r.size)
 
 
+## A point given from a zone's middle in the realm's directions, in the zone's own metres (they differ for a turned zone).
+func _own(id: String, x: float, z: float) -> Vector2:
+	var p := Vector3(x, 0, z).rotated(Vector3.UP, -float(Net.ZONE_YAW.get(id, 0.0)))
+	return Vector2(p.x, p.z)
+
+
+## The realm's `edge` of a zone, by the zone's own name for it, and the open stretches along it in its own metres.
+func _own_edge(id: String, edge: String, opens: Array[Vector2]) -> Array:
+	if not Net.ZONE_YAW.has(id):
+		return [edge, opens]
+	var out: Vector2 = {"EdgeN": Vector2(0, -1), "EdgeS": Vector2(0, 1), "EdgeE": Vector2(1, 0), "EdgeW": Vector2(-1, 0)}[edge]
+	var side := out.x != 0.0
+	var own := _own(id, out.x, out.y)
+	var own_side := absf(own.x) > 0.5
+	var turned: Array[Vector2] = []
+	for o in opens:
+		var a := _own(id, 0.0, o.x) if side else _own(id, o.x, 0.0)
+		var b := _own(id, 0.0, o.y) if side else _own(id, o.y, 0.0)
+		var from := a.y if own_side else a.x
+		var to := b.y if own_side else b.x
+		turned.append(Vector2(minf(from, to), maxf(from, to)))
+	return [("EdgeE" if own.x > 0.0 else "EdgeW") if own_side else ("EdgeS" if own.y > 0.0 else "EdgeN"), turned]
+
+
 ## How a pair of zones meets: {} if their squares don't touch, else the earlier zone's edge ("EdgeN"...), the
 ## later's, the open stretches in each one's metres (x along a north or south edge, z along an east or west one), and the seam.
 func _meeting(a_id: String, b_id: String) -> Dictionary:
@@ -241,11 +265,11 @@ func _meeting(a_id: String, b_id: String) -> Dictionary:
 	var opens_b: Array[Vector2] = []
 	for o in opens:
 		opens_b.append(o - Vector2(off.z, off.z) if side else o - Vector2(off.x, off.x))
-	if side:
-		return {"edge_a": "EdgeE" if east else "EdgeW", "edge_b": "EdgeW" if east else "EdgeE",
-			"opens_a": opens, "opens_b": opens_b, "off": off, "east": east, "x0": x0, "x1": x1}
-	return {"edge_a": "EdgeN" if north else "EdgeS", "edge_b": "EdgeS" if north else "EdgeN",
-		"opens_a": opens, "opens_b": opens_b, "off": off, "north": north, "x0": x0, "x1": x1}
+	var of_a := _own_edge(a_id, ("EdgeE" if east else "EdgeW") if side else ("EdgeN" if north else "EdgeS"), opens)
+	var of_b := _own_edge(b_id, ("EdgeW" if east else "EdgeE") if side else ("EdgeS" if north else "EdgeN"), opens_b)
+	var meets := {"edge_a": of_a[0], "edge_b": of_b[0], "opens_a": of_a[1], "opens_b": of_b[1], "off": off, "x0": x0, "x1": x1}
+	meets["east" if side else "north"] = east if side else north
+	return meets
 
 
 ## A zone's ground: every other zone's square (its backdrop gives way) and, from each earlier zone
@@ -289,7 +313,9 @@ func _setup_ground(id: String, root: Node3D) -> void:
 			var off: Vector3 = m.off
 			var edge_x := tb.rect().position.x if m.east else tb.rect().end.x
 			seams.append({"side": "east" if m.east else "west", "x0": m.x0, "x1": m.x1, "band": SEAM_BAND,
-				"height": func(z: float) -> float: return tb.height_at(edge_x, z - off.z) + off.y})
+				"height": func(z: float) -> float:
+					var p := _own(b, edge_x, z - off.z)
+					return tb.height_at(p.x, p.y) + off.y})
 	t.set("seams", seams)
 
 

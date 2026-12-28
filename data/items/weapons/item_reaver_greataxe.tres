@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1_lvuq0")
 id = &"item_reaver_greataxe"
-display_name = "Reaver's Broad Axe"
-flavor = "A thin blade on a long haft. It goes through a horse if it has to."
+display_name = "Reaver's Greataxe"
+flavor = "It was not made to be put down gently."
 slot = 12
 grid_size = Vector2i(1, 4)
 weight = 9.0
