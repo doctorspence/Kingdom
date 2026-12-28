@@ -61,8 +61,7 @@ elif m == "import":
     l = lock("render", 1500); godot(["--headless", "--import"], 280, 12)
 elif m == "check":
     l = lock("small", 700)
-    for s in a: godot(["--headless", "--check-only", "--script", s], 60, 15)
-    print("checked")
+    godot(["--headless", "--script", "res://tests/keep_check.gd", "--"] + a, 90, 30)
 elif m == "py":
     l = lock("sculpt", 1500); e = dict(os.environ, PYTHONPATH="F:/Kingdom-Keep/tools/keep", PYTHONUTF8="1", NUMBA_CACHE_DIR="F:/kingdom_keep_queue/numba", OMP_NUM_THREADS="6", OPENBLAS_NUM_THREADS="6")
     try:
