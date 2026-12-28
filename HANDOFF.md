@@ -20,6 +20,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 - **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
   and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Posted on YouTube 2026-12-27 (https://youtube.com/shorts/RXvrcblsmuE, https://youtube.com/shorts/EHqvEd_wR64), not on TikTok or Instagram; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
   `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
+  **Wrong format, remade 2026-12-28 (owner):** "Opus 5.5 vs 5.6" split screen, camera circling, old on top, new below, clickbait thumbnail: `KINGDOM_SiegeCamp_Opus55_vs_56_9x16.mp4`,
+  `KINGDOM_OutpostGate_Opus55_vs_56_9x16.mp4`. Not posted. How: `tools/content/edit_split.py`, `split_siege.txt`; texts in `content/queue/2026-W52.md`.
 - **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
   about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
   zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.

@@ -16,6 +16,11 @@ extends Node
 ##       camera moves from a list, for before/after Shorts: film the same list in two copies of the
 ##       game and every frame matches. One move a line, open-world metres, # for a remark:
 ##       name secs time  from_x,from_z,from_h to_x,to_z,to_h  look_x,look_z,look_h look2_x,look2_z,look2_h [fov]
+##       or a circle round a spot, at heights above the ground in its middle:
+##       orbit name secs time  x,z  radius,radius2 height,height2  from_deg,turn_deg  look_height fov
+##       from_deg 0 = the camera starts south of the spot (+z), 90 = east. Add stills=1 for five stills of each circle and no video,
+##       shift=x,z to move every circle (the castle sat 36 m further north before 23 Dec: shift=0,-36), clear=1 for
+##       clear air (no rolling fog, thin haze) and bright=1.8 for a brighter exposure: use the same in both copies.
 ## Prints "SHOT_START <name> <frame>" and "SHOT_END <name> <frame>" around each usable shot.
 ## Saves nothing: the health-bar and damage-number settings are put back before it quits,
 ## and the player is kept alive by topping up health, never by changing their character.
@@ -30,6 +35,8 @@ const BANDITS := ["marauder", "da_berserker", "bandit_sword", "da_raider", "mara
 
 var player: Player
 var cam: Camera3D
+var _shift := Vector2.ZERO  # moves every circle of a sweep (shift=x,z): a zone can sit elsewhere in an older version
+var _clear := false  # clear=1: thin haze and no rolling fog
 var _bars_before := true
 var _numbers_before := true
 var _spawned: Array[Enemy] = []
@@ -215,9 +222,21 @@ func _intro() -> void:
 
 func _sweep(args: Array) -> void:
 	var file := ""
+	var stills := false
 	for a in args:
 		if String(a).begins_with("shots="):
 			file = String(a).substr(6)
+		elif String(a) == "stills=1":
+			stills = true
+		elif String(a).begins_with("shift="):
+			var b := String(a).substr(6).split_floats(",")
+			_shift = Vector2(b[0], b[1])
+		elif String(a) == "clear=1":
+			_clear = true
+		elif String(a).begins_with("bright="):
+			var look := CameraAttributesPractical.new()
+			look.exposure_multiplier = float(String(a).substr(7))
+			_own_camera().attributes = look
 	var text := FileAccess.get_file_as_string(file)
 	if text == "":
 		push_error("content_short: no shot list at %s" % file)
@@ -230,17 +249,14 @@ func _sweep(args: Array) -> void:
 		var w := line.strip_edges().replace("\t", " ").split(" ", false)
 		if w.size() < 7 or w[0].begins_with("#"):
 			continue
+		if w[0] == "orbit" and w.size() >= 10:
+			await _sweep_orbit(c, realm, loaded, w, stills)
+			continue
 		var p: Array[Vector3] = []
 		for k in range(3, 7):
 			var b := w[k].split(",")
 			p.append(Vector3(float(b[0]), float(b[2]), float(b[1])))  # y holds the height above the ground for now
-		for id: String in Net.REALM_ZONES:  # every zone the shot can see, kept in for the whole recording
-			if not loaded.has(id) and (realm.call(&"_square", id) as Rect2).grow(60.0).has_point(Vector2(p[0].x, p[0].z)):
-				loaded[id] = true
-				realm.call(&"ensure", id, 900.0)
-				while not realm.call(&"is_loaded", id):
-					await get_tree().process_frame
-				await _secs(4.0)
+		await _keep_zones(realm, loaded, Vector2(p[0].x, p[0].z))
 		for k in 4:
 			p[k].y += _ground(p[k].x, p[k].z)
 		_day(["time=" + w[2]])
@@ -260,6 +276,60 @@ func _sweep(args: Array) -> void:
 			player.health = player.max_health()
 			await get_tree().process_frame
 		_mark("END", w[0])
+
+
+## Every zone a shot can see, kept in for the whole recording.
+func _keep_zones(realm: Node, loaded: Dictionary, at: Vector2) -> void:
+	for id: String in Net.REALM_ZONES:
+		if not loaded.has(id) and (realm.call(&"_square", id) as Rect2).grow(60.0).has_point(at):
+			loaded[id] = true
+			realm.call(&"ensure", id, 900.0)
+			while not realm.call(&"is_loaded", id):
+				await get_tree().process_frame
+			await _secs(4.0)
+
+
+## The camera circles a spot, for the split-screen Shorts. Its height is over the ground in the middle, not under
+## the camera, so it glides level and the two halves line up.
+func _sweep_orbit(c: Camera3D, realm: Node, loaded: Dictionary, w: PackedStringArray, stills: bool) -> void:
+	var mid := w[4].split_floats(",")
+	mid[0] += _shift.x
+	mid[1] += _shift.y
+	var r := w[5].split_floats(",")
+	var h := w[6].split_floats(",")
+	var turn := w[7].split_floats(",")
+	await _keep_zones(realm, loaded, Vector2(mid[0], mid[1]))
+	var base := _ground(mid[0], mid[1])
+	print("GROUND %s %.2f" % [w[1], base])
+	var look := Vector3(mid[0], base + float(w[8]), mid[1])
+	_day(["time=" + w[3]])
+	c.fov = float(w[9])
+	var place := func(u: float) -> void:
+		var a := deg_to_rad(turn[0] + turn[1] * u)
+		var d := lerpf(r[0], r[1], u)
+		c.global_position = Vector3(mid[0] + sin(a) * d, base + lerpf(h[0], h[1], u), mid[1] + cos(a) * d)
+		c.look_at(look, Vector3.UP)
+	place.call(0.0)
+	await _secs(1.5)
+	_hide_hud()
+	c.make_current()
+	if stills:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
+		var tag := OS.get_environment("SHORT_LABEL")
+		for i in 5:
+			place.call(i / 4.0)
+			player.health = player.max_health()
+			await _secs(0.6)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("user://shots/orbit_%s_%s_%d.jpg" % [tag, w[1], i])
+		return
+	_mark("START", w[1])
+	var n := int(round(float(w[2]) * 30.0))
+	for i in n + 1:
+		place.call(float(i) / n)
+		player.health = player.max_health()
+		await get_tree().process_frame
+	_mark("END", w[1])
 
 
 # ---------------------------------------------------------------- brawl
@@ -392,6 +462,14 @@ func _hero(c: Camera3D, e: Enemy, shot: String, secs: float) -> void:
 ## beam) is hidden, and so is the flat red "unblockable" glow, which reads as a glitch in a
 ## clip with no HUD around it.
 func _tidy() -> void:
+	if _clear:
+		var env := get_viewport().find_world_3d().environment if get_viewport().find_world_3d() else null
+		if env:
+			env.fog_density = minf(env.fog_density, 0.002)
+			env.fog_height_density = 0.0
+			env.volumetric_fog_density = minf(env.volumetric_fog_density, 0.004)
+		for f in get_tree().root.find_children("GroundFog*", "MultiMeshInstance3D", true, false):
+			(f as Node3D).visible = false
 	for n in get_tree().get_nodes_in_group(&"interactables"):
 		if n is Node3D and n.get_script() and String((n.get_script() as Script).resource_path).ends_with("loot_drop.gd"):
 			(n as Node3D).visible = false

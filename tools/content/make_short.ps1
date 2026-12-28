@@ -19,6 +19,7 @@ param(
     [string]$WorkDir = $(if (Test-Path "F:\") { "F:\KingdomCapture\short_work" } else { Join-Path $env:TEMP "kingdom_short_work" }),
     [string]$Label = "",  # put in front of the file names (before / after)
     [string]$Project = "",  # another checkout of the game to film (an older version, for a before/after)
+    [int]$Height = 1920,  # 960 films one half of a split-screen Short
     [switch]$KeepRaw
 )
 
@@ -38,9 +39,9 @@ $portrait = @"
 [display]
 
 window/size/viewport_width=1080
-window/size/viewport_height=1920
+window/size/viewport_height=$Height
 window/size/window_width_override=540
-window/size/window_height_override=960
+window/size/window_height_override=$([int]($Height / 2))
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 "@

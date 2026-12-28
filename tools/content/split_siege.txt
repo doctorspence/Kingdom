@@ -1,0 +1,11 @@
+# Camera circles for the "Opus 5.5 vs 5.6" split-screen Shorts of the siege camp and the outpost gate (content_short sweep).
+# orbit name secs time  x,z  radius,radius2 height,height2  from_deg,turn_deg  look_height fov
+# Film with -Height 960 and "clear=1 bright=3"; the old build (eb6a6ef) also needs shift=0,-36 for the camp.
+orbit gate_wide  8  0.35  0,-176  26,21  11,8  60,-120  4 55
+orbit gate_close 6  0.35  0,-176  17,15  5,4  28,-56  5.5 62
+orbit gate_ring  11 0.35  0,-176  20,20  10,10  40,360  4 60
+orbit camp_treb  6  0.35  -63,-199.6  15,12.5  6,5  78,150  3.4 60
+orbit camp_line  5.5 0.35  -50,-236  17,15  8,6  0,112  1 60
+orbit camp_bal   5.5 0.35  30.6,-250  11,9  5,4  25,160  1.5 60
+orbit camp_east  5.5 0.35  31,-199  15,13  7,5  20,150  1.5 60
+orbit camp_wide  7.5 0.35  -8,-226  46,38  24,15  30,130  1 60
