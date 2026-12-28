@@ -73,7 +73,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
   Item pictures (redone 2026-12-28, the owner hated the first ones: "they look like chatgpt icons"; about the new ones: "i fucking love these icons"):
   all 90 items are modelled in code and rendered in Blender by `tools/item_icons/` (worn steel, real wood, plain wool; no gold trim, no black outlines, no image generator).
-  Every new item needs one there; `shop_check` fails without it.
+  Every new item needs one there; `shop_check` fails without it. The inventory screen uses the same pictures since 2026-12-28 (owner asked in chat; `ShopArt.fitted`); the bank still shows the old ones.
   Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
 - **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
   `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by

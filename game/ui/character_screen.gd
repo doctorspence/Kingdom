@@ -49,7 +49,7 @@ const FILTERS := [
 	["All Items", -1, &""],
 	["Weapons", ItemData.Category.WEAPON, &"item_bronze_sword"],
 	["Off Hand", ItemData.Category.OFF_HAND, &"item_kite_shield"],
-	["Armor", ItemData.Category.ARMOR, &"item_chainmail_body"],
+	["Armor", ItemData.Category.ARMOR, &"item_platebody"],
 	["Jewelry", ItemData.Category.JEWELRY, &"item_iron_ring"],
 	["Consumables", ItemData.Category.CONSUMABLE, &"item_health_potion"],
 	["Junk", -2, &""],
@@ -118,6 +118,7 @@ func _ready() -> void:
 	_vignette = _radial([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.82)], 0.42)
 
 	_stage = Control.new()
+	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the item pictures are drawn small
 	_stage.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the stone tab strip
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
@@ -977,8 +978,8 @@ func _draw_inventory_frame() -> void:
 		var icon_id: StringName = FILTERS[i][2]
 		var item := ItemDB.get_item(icon_id) if icon_id != &"" else null
 		var col := Color(1, 1, 1) if on else Color(0.85, 0.8, 0.72, 0.85)
-		if item and item.icon:
-			UiStyle.item_icon(_stage, item.icon, r.grow(-8), col)
+		if item:
+			ShopArt.fitted(_stage, item, r.grow(-6), col)
 		else:
 			var label := "All" if FILTERS[i][1] == -1 else "Junk"
 			UiStyle.text(_stage, Vector2(r.position.x, r.get_center().y + 9), label, 24,
@@ -1231,8 +1232,8 @@ func _draw_item(c: CanvasItem, it: ItemInstance, r: Rect2, alpha := 1.0) -> void
 	# a soft lighter middle
 	c.draw_rect(r.grow(-r.size.x * 0.18), Color(1, 1, 1, 0.025 * alpha))
 	var icon_rect := r.grow(-4)
-	if it.base.icon:
-		UiStyle.item_icon(c, it.base.icon, icon_rect, Color(1, 1, 1, alpha))
+	if ShopArt.has_picture(it.base):
+		ShopArt.fitted(c, it.base, icon_rect, Color(1, 1, 1, alpha))
 	else:
 		c.draw_rect(icon_rect.grow(-6), Color(it.base.icon_color, 0.6 * alpha))
 		UiStyle.text(c, Vector2(r.position.x, r.get_center().y + 6), it.display_name().get_slice(" ", 0), 15,
@@ -1265,8 +1266,8 @@ func _draw_slot(slot_name: String, c: Control) -> void:
 		_draw_item(c, it, r.grow(-4), 0.3)
 	else:
 		var ghost := ItemDB.get_item(EMPTY_ICONS.get(slot_name, &""))
-		if ghost and ghost.icon:
-			UiStyle.item_icon(c, ghost.icon, r.grow(-10), Color(0.55, 0.48, 0.38, 0.28))
+		if ghost:
+			ShopArt.fitted(c, ghost, r.grow(-10), Color(0.55, 0.48, 0.38, 0.28))
 		else:
 			UiStyle.text(c, Vector2(0, r.get_center().y + 6), SLOT_NAMES[slot_name], 13, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if valid:

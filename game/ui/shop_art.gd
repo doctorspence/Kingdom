@@ -149,3 +149,26 @@ static func item(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE, o
 		UiStyle.item_icon(c, base.icon, Rect2(r.position + offset, r.size), tint)
 	else:
 		c.draw_rect(Rect2(r.position + offset, r.size).grow(-12), Color(base.icon_color, tint.a))
+
+
+## Like item(), for places of any shape (the bag, equipment slots, tabs): a picture lies on its
+## side when the item does, and a long weapon leans across a place that is about square.
+static func fitted(c: CanvasItem, base: ItemData, r: Rect2, tint := Color.WHITE) -> void:
+	var entry := region(base.id)
+	if entry.is_empty():
+		item(c, base, r, tint)
+		return
+	var src: Vector2 = entry[1].size
+	var shape := r.size.x / r.size.y
+	var angle := 0.0
+	var room := r.size
+	if base.grid_size.y > base.grid_size.x and shape > 1.4:
+		angle = PI * 0.5
+		room = Vector2(r.size.y, r.size.x)
+	elif base.weapon and src.y > src.x * 1.8 and shape > 0.7:
+		angle = PI * 0.25
+		# the largest size whose turned corners stay inside
+		room = src * minf(r.size.x, r.size.y) * sqrt(2.0) / (src.x + src.y)
+	c.draw_set_transform(r.get_center(), angle)
+	draw(c, base.id, Rect2(-room * 0.5, room), tint)
+	c.draw_set_transform(Vector2.ZERO)
