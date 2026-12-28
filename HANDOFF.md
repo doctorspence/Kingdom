@@ -29,6 +29,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
+- **The shop is a full screen of its own (2026-12-28, owner sent a reference picture: "this is how we want the shop interface to be"; branch `claude/shop-ui`, merged into `codex/witch-atlas` 2026-12-28):**
+  goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
+  point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
+  are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
+  The painted item pictures come from the unfinished inventory art in `assets/ui/armory`. Seven crafting materials have no picture yet and show their name.
+  Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
 - **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
   `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by
   `tests/visual_stone_kit.gd`; name tiles after `--` to photograph only those). Nothing in the game uses it yet: which pieces go where is the owner's call.
