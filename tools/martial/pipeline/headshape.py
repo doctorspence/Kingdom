@@ -37,7 +37,7 @@ def shapes(p,n,low=None,ear=None):
     D['w']=mk(x*nf); D['d']=mk(0,0,(z-.0)*nf); D['crown']=mk(0,(y-1.69)*sst(1.685,1.75,y))
     ln=np.where(y<1.69,-(1.69-np.maximum(y,1.572)),0)*np.where(y<1.572,sst(1.50,1.572,y),1); D['long']=mk(0,ln*fr)
     lo=1-sst(1.60,1.675,y); D['jaw']=mk(x*lo*under(p)*sst(-.075,-.02,z)*sst(1.53,1.57,y))
-    k=G(p,(.060,1.664,.058),(.020,.017,.032)); D['cheek']=mk(S*.0085*k,.001*k,.004*k)
+    k=G(p,(.058,1.662,.056),(.026,.023,.038)); D['cheek']=mk(S*.0062*k,.0006*k,.0026*k)
     k=G(p,(.068,1.733,.045),(.022,.026,.040)); D['temple']=mk(-S*.0085*k,0,-.002*k)
     k=sst(1.712,1.80,y)*sst(-.02,.055,z); D['slope']=mk(0,-.002*k,-.026*k)
     k=G(p,(.023,1.7085,.098),(.021,.0085,.030))+.55*G(p,(0,1.7075,.103),(.010,.008,.02),False); D['ridge']=mk(S*.0010*k,-.0028*k,.0062*k)
@@ -77,17 +77,20 @@ def shapes(p,n,low=None,ear=None):
     hr=er; D['tuck']=mk(-S*np.clip(ax-.0745,0,1)*.80*hr)+D['crown']*-.03
     return D
 def rugged(p,n):
-    """The default face: heavier brow, once-broken nose, hollow cheeks, square jaw, weathered folds."""
-    D=shapes(p,n); d=1.05*D['ridge']+.055*D['jaw']+.45*D['cheek']+.30*D['temple']+.42*D['chin']+.40*D['chinW']+.45*D['hump']+.32*D['bent']-.20*D['nW']-.075*D['lidU']+.55*D['bag']-.18*D['lU']-.10*D['lL']-.22*D['mC']+.35*D['nTop']-.12*D['tip']+.06*D['mW']
+    """The default face: a natural, well-built man of about thirty-five. Strong but ordinary: a firm brow, a nose once broken, a square chin, light lines."""
+    D=shapes(p,n); d=.62*D['ridge']+.05*D['jaw']+.08*D['cheek']+.12*D['temple']+.34*D['chin']+.30*D['chinW']+.26*D['hump']+.16*D['bent']-.42*D['nW']-.02*D['lidU']+.22*D['bag']-.36*D['lU']-.30*D['lL']-.02*D['mC']+.34*D['nTop']-.20*D['tip']-.16*D['mW']-.05*D['nB']-.06*D['bIn']
     x,y,z=p.T; ax=np.abs(x); S=sg(p)
     def mk(k,a): return k[:,None]*a
-    k=G(p,(.047,1.640,.072),(.014,.018,.03)); d=d-mk(k*.0030,n)                         # hollow cheeks
+    k=G(p,(.047,1.638,.072),(.018,.024,.034)); d=d-mk(k*.0009,n)                         # a little less flesh under the cheekbone
+    k=G(p,(.030,1.7015,.090),(.016,.0050,.020)); d=d-mk(k*.0007,n)                       # the eyes lie under the brow
+    k=G(p,(.060,1.592,.030),(.020,.014,.030)); d=d+mk(k*.0014,n)                         # corner of the jaw
     # fold from nose wing to mouth corner
-    t=np.clip((1.650-y)/.034,0,1); fx=.0205+.0125*t; k=np.exp(-((ax-fx)/.0030)**2)*sst(1.612,1.624,y)*sst(1.655,1.645,y)*(z>.07); d=d-mk(k*.0011,n); k=np.exp(-((ax-fx-.0070)/.0050)**2)*sst(1.612,1.624,y)*sst(1.655,1.645,y)*(z>.07); d=d+mk(k*.0012,n)
-    # frown lines and forehead lines
-    k=np.exp(-((ax-.0065-.05*(y-1.708))/.0010)**2)*G(p,(.0065,1.7105,.10),(.01,.0075,.03)); d=d-mk(k*.0012,n)
-    for y0,a in ((1.7285,.0004),(1.7385,.0005),(1.7485,.0003)): k=np.exp(-((y-y0-.0022*np.cos(ax*95+y0*50))/.0011)**2)*sst(.050,.030,ax)*(z>.05); d=d-mk(k*a,n)
-    for i in range(3): yy=1.6905+(i-1)*(.0030+.22*np.clip(ax-.050,0,1)); k=np.exp(-((y-yy)/.0007)**2)*sst(.0485,.0510,ax)*sst(.0630,.0560,ax)*(z>.045); d=d-mk(k*.0006,n)   # crow's feet
-    k=G(p,(0,1.5975,.105),(.016,.0024,.02),False); d=d-mk(k*.0012,n)                     # under the lip
-    k=G(p,(0,1.6965,.098),(.0125,.0095,.022),False); d=d+mk(k,np.array([0,0,.0046]))      # the root of the nose is not a deep notch
+    t=np.clip((1.650-y)/.034,0,1); fx=.0205+.0125*t; f_=sst(1.610,1.626,y)*sst(1.656,1.643,y)*(z>.07); k=np.exp(-((ax-fx)/.0034)**2)*f_; d=d-mk(k*.0008,n); k=np.exp(-((ax-fx-.0078)/.0060)**2)*f_; d=d+mk(k*.0005,n)
+    # faint frown and forehead lines
+    k=np.exp(-((ax-.0068-.06*(y-1.708)-.0008*np.sign(x))/.0013)**2)*G(p,(.0065,1.7125,.10),(.01,.0080,.03)); d=d-mk(k*.0006,n)
+    for y0,a in ((1.7275,.00014),(1.7378,.00020),(1.7492,.00011)): u=y-y0-.0026*np.cos(ax*95+y0*50)-.0010*np.sin(x*160+y0*900)-.0005*np.sin(x*390+y0*300); e=sst(.052,.022,np.abs(x-.004*np.sin(y0*900)))*(z>.05)*(.62+.38*np.sin(x*120+y0*2100)); d=d-mk(np.exp(-(u/.0014)**2)*e*a,n)
+    for i in range(3): yy=1.6895+(i-1.0)*(.0030+.24*np.clip(ax-.050,0,1)); k=np.exp(-((y-yy)/.0008)**2)*sst(.0480,.0515,ax)*sst(.0640,.0560,ax)*(z>.040); d=d-mk(k*.0003,n)   # crow's feet
+    k=np.exp(-((y-yline(x))/.0018)**2)*sst(.030,.026,ax)*(z>.088); d=d+mk(k*(yline(x)-y)*.75,np.array([0,1.,0]))      # the lips meet
+    k=G(p,(0,1.5975,.105),(.018,.0032,.02),False); d=d-mk(k*.0010,n)                     # under the lip
+    k=G(p,(0,1.6965,.098),(.0125,.0095,.022),False); d=d+mk(k,np.array([0,0,.0044]))      # the root of the nose is not a deep notch
     return d

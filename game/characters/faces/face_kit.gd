@@ -23,7 +23,7 @@ static var _headless := {}
 # ------------------------------------------------------------------ codes
 
 static func default_choice() -> Dictionary:
-	var o := {"skin": 1, "hair_color": 1}
+	var o := {"skin": 0, "hair_color": 1}
 	for k in Parts.ORDER:
 		o[k] = 0
 	return o

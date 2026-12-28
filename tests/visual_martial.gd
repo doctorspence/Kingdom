@@ -1,7 +1,7 @@
 extends "res://tests/visual_vanguard.gd"
 ## Pictures of the Martial (class_headsman): its own clothes, every armor and every weapon. Not a pass/fail check.
 ## Run windowed: Godot_console.exe --path . --resolution 1280x720 --script res://tests/run.gd -- visual_martial <tag> <sheet> [ids...]
-## Sheets: stand (all sides), close (face, chest, hands, boots), face (ids = face codes), move, live (moving for real, ids = armor), weapons (ids = weapon files), armor (ids = armor sets by "+")
+## Sheets: stand (all sides), close (face, chest, hands, boots), portrait (the head, big), versions (his ready-made selves), face (ids = face codes), move, live (moving for real, ids = armor), weapons (ids = weapon files), armor (ids = armor sets by "+")
 ## Pictures: user://shots/martial_<tag>_<sheet>.png
 
 const MARTIAL := preload("res://data/classes/class_headsman.tres")
@@ -66,6 +66,40 @@ func _run() -> void:
 				cm.queue_free()
 				await _frames(2)
 			_save_as(tag, sheet, 4)
+		"versions":   # his ready-made selves (style_kit.gd VERSIONS), front and back, two sheets of heads
+			var Kit := preload("res://game/characters/looks/style_kit.gd")
+			var some: Array = ids.map(func(i): return int(i)) if not ids.is_empty() else range(Kit.VERSIONS.size())
+			for i: int in some:
+				OS.set_environment("KINGDOM_FACE", Kit.version_face(i))
+				OS.set_environment("KINGDOM_STYLE", Kit.version_style(i))
+				var cm := _martial([])
+				await _pose(cm, &"Idle", 0.5)
+				await _shot(20.0, 4.4, 0.95, 26.0)
+				await _shot(200.0, 4.4, 0.95, 26.0)
+				await _shot(14.0, 1.9, 1.60, 20.0)
+				cm.queue_free()
+				await _frames(2)
+			_save_as(tag, sheet, 6)
+		"portrait":   # the head big, one picture per view and light. ids = face codes
+			var i := 0
+			for code: String in (ids if not ids.is_empty() else [""]):
+				OS.set_environment("KINGDOM_FACE", code)
+				var cm := _martial([])
+				await _pose(cm, &"Idle", 0.5)
+				var at: Vector3 = cm._skeleton.global_transform * cm._skeleton.get_bone_global_pose(cm._skeleton.find_bone("Head")).origin + Vector3(0, 0.085, 0.03)
+				for yaw in [10.0, 48.0, 90.0]:
+					var a := deg_to_rad(yaw)
+					cam.fov = 15.0
+					cam.look_at_from_position(at + Vector3(sin(a), 0.06, cos(a)) * 1.45, at)
+					await _frames(4)
+					await RenderingServer.frame_post_draw
+					var img := get_viewport().get_texture().get_image()
+					img.convert(Image.FORMAT_RGB8)
+					var w := mini(img.get_width(), int(img.get_height() * 0.80))
+					img.get_region(Rect2i((img.get_width() - w) / 2, 0, w, img.get_height())).save_png("user://shots/portrait_%s_%d.png" % [tag, i])
+					i += 1
+				cm.queue_free()
+				await _frames(2)
 		"game":   # the over-the-shoulder distance the player sees all day
 			var cm := _martial([])
 			cm.attach_to_hand(MARTIAL.weapon.visual_scene.instantiate(), "r")
@@ -259,6 +293,7 @@ func _martial(armor: Array) -> CharacterModel:
 	var face := OS.get_environment("KINGDOM_FACE")
 	if face != "":
 		cm.set_face(face)
+	cm.set_style(OS.get_environment("KINGDOM_STYLE"))
 	cm.set_outfit(true, false, preload("res://assets/equipment/eq_outcast.gd").look_for(MARTIAL.id))
 	for id: String in armor:
 		var item: ItemData = load("res://data/items/armor/item_%s.tres" % id)

@@ -4,6 +4,9 @@ extends SubViewportContainer
 ## inventory screen. Shows the same gear other players see on you. Drag with the
 ## mouse (or the right stick) to turn it.
 
+## The mouse wheel over the picture: +1 = closer.
+signal zoomed(by: int)
+
 const MANNEQUIN := preload("res://assets/characters/mannequin/UAL1_Standard.glb")
 const STONE := preload("res://assets/textures_painted/stonewall/color.png")
 const STONE_N := preload("res://assets/textures_painted/stonewall/normal.png")
@@ -25,8 +28,11 @@ var _flames: Array[MeshInstance3D] = []
 var _cam: Camera3D
 ## Where the main menu's camera stands, and where it goes for the face.
 const HALL_CAM := Vector3(0, 1.18, 6.4)
-const FACE_CAM := Vector3(0, 1.93, 1.75)
-var _face_view := false
+## how close -> [camera, tilt]. "hall" is the menu itself, the others are the customization screen.
+const VIEWS := {&"hall": [HALL_CAM, -2.0], &"whole": [Vector3(0, 1.24, 5.15), -1.6], &"chest": [Vector3(0, 1.74, 2.75), -2.0], &"face": [Vector3(0, 1.88, 1.62), 0.0]}
+var _view := &"hall"
+## Off = only the clothes under the gear, empty-handed (the customization screen).
+var _gear := true
 var _cam_tween: Tween
 var _fill_light: OmniLight3D
 var _env: Environment
@@ -223,13 +229,13 @@ func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> Standa
 func show_player(player: Player) -> void:
 	if player == null or player.inventory == null:
 		return
-	_dress(player.inventory, player.net_body, player.net_color, player.stats.class_data.id if player.stats and player.stats.class_data else &"", player.net_face)
+	_dress(player.inventory, player.net_body, player.net_color, player.stats.class_data.id if player.stats and player.stats.class_data else &"", player.net_face, player.net_style)
 
 
 ## Dress the model from saved data, no live player needed (the main menu).
 ## class_id: the character's class; inventory_dict: the save's "inventory" (empty
 ## = a brand-new character, shown in that class's starting gear).
-func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dictionary, face := "") -> void:
+func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dictionary, face := "", style := "") -> void:
 	var inv := Inventory.new()
 	if inventory_dict.is_empty():
 		for base in Classes.by_id(class_id).starting_items:
@@ -238,26 +244,36 @@ func show_look(class_id: StringName, body: int, color: int, inventory_dict: Dict
 			inv.equip(it.uid)
 	else:
 		inv.load_dict(inventory_dict)
-	_dress(inv, body, color, class_id, face)
+	_dress(inv, body, color, class_id, face, style)
 
 
-## Move in on the face (character creation), or back out to the whole hero. Any helmet comes off
-## while the camera is on the face.
-func look_at_face(on: bool) -> void:
-	if on == _face_view:
+## Move the camera to one of VIEWS. Away from the hall the hero stands still, in better light.
+func look(view: StringName) -> void:
+	if view == _view:
 		return
-	_face_view = on
-	if on:
-		_yaw = deg_to_rad(22.0)
+	if _view == &"hall":
+		_yaw = deg_to_rad(20.0)
 		_flourish = &""
 		if _model:
 			_model.play(&"Idle", 0.3)
-	_fill_light.visible = on
+	elif view == &"hall":
+		_flourish_wait = 0.8
+	_view = view
+	_fill_light.visible = view != &"hall"
+	var near := view == &"face"
+	_fill_light.position = Vector3(-0.7, 2.1, 1.5) if near else Vector3(-1.1, 2.2, 3.0)
+	_fill_light.omni_range = 3.0 if near else 6.0
+	_fill_light.light_energy = 0.55 if near else 1.5
 	if _cam_tween:
 		_cam_tween.kill()
 	_cam_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_cam_tween.tween_property(_cam, "position", FACE_CAM if on else HALL_CAM, 0.7)
-	_cam_tween.tween_property(_cam, "rotation_degrees:x", 0.0 if on else -2.0, 0.7)
+	_cam_tween.tween_property(_cam, "position", VIEWS[view][0], 0.7)
+	_cam_tween.tween_property(_cam, "rotation_degrees:x", VIEWS[view][1], 0.7)
+
+
+## With or without armor and weapon, from the next show_look on.
+func show_gear(on: bool) -> void:
+	_gear = on
 
 
 
@@ -300,7 +316,7 @@ func use_hall_framing() -> void:
 		_vp.add_child(sconce)
 
 
-func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face := "") -> void:
+func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face := "", style := "") -> void:
 	var look: String = preload("res://assets/equipment/eq_outcast.gd").look_for(class_id)
 	var main := inv.main_hand()
 	var off := inv.off_hand()
@@ -310,9 +326,14 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	for s in ["head", "shoulders", "chest", "legs", "hands", "feet", "cloak"]:
 		var it: ItemInstance = inv.equipped.get(s)
 		armor[s] = it.base.model_scene if it and it.base.model_scene else null
-	if _face_view:
-		armor["head"] = null
-	var key := "%s/%s/%d/%d/%s/%s/%s" % [look, face, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
+		if not _gear:
+			armor[s] = null
+	if not _gear:
+		weapon = null
+		shield = null
+	if _view == &"face":
+		armor["head"] = null   # any helmet comes off while the camera is on the face
+	var key := "%s/%s/%s/%d/%d/%s/%s/%s" % [look, face, style, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
 	if key == _look_key and _model:
 		return
 	_look_key = key
@@ -331,6 +352,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	if shield and shield.visual_scene:
 		_model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	_model.set_face(face)
+	_model.set_style(style)
 	_model.set_body(net_body == 1)
 	_model.set_outfit(true, net_body == 1, look)
 	for s in armor:
@@ -338,7 +360,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	_model.set_tint(Classes.body_color(net_color, face))
 	_has_shield = shield != null and weapon != null
 	_has_weapon = weapon != null and not weapon.id == &"weapon_fists"
-	if _face_view:
+	if _view != &"hall":
 		return
 	_flourish = &""
 	_model.play(&"Idle", 0.2)
@@ -417,7 +439,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
-	if flourishes and not _face_view:
+	if flourishes and _view == &"hall":
 		_update_flourish(delta)
 	# Right stick turns the character.
 	var stick := Input.get_axis("look_left", "look_right")
@@ -433,6 +455,8 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_drag = event.pressed
 		accept_event()
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		zoomed.emit(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 	elif event is InputEventMouseMotion and _drag:
 		_yaw += event.relative.x * 0.012
 		accept_event()

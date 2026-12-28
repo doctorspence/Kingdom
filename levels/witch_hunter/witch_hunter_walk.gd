@@ -34,9 +34,9 @@ func _enter_tree() -> void:
 	# Borrow the look of your saved character (read only), then stop all saving.
 	var saved := SaveSystem.load_character(Net.player_name)
 	var choice := Net.character.duplicate()
-	for key in ["class", "body", "color"]:
+	for key in ["class", "body", "color", "face", "style"]:
 		if saved.has(key):
-			choice[key] = StringName(saved[key]) if key == "class" else int(saved[key])
+			choice[key] = StringName(saved[key]) if key == "class" else (str(saved[key]) if key in ["face", "style"] else int(saved[key]))
 	Net.character = choice
 	Net.save_settings_enabled = false
 	Net.world_scene = scene_file_path

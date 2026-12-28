@@ -11,23 +11,38 @@ float grain(float a) {
 	return 0.5 + 0.5 * sin(a * 23.0 + 1.7 * sin(a * 7.0)) * sin(a * 11.0 + 0.6);
 }
 
+float fibre(float a, float r) {
+	return 0.5 + 0.5 * sin(a * 61.0 + 2.3 * sin(a * 9.0) + r * 9.0);
+}
+
 void fragment() {
 	vec2 d = UV * 2.0 - 1.0;
 	d.x -= look_aside * 0.35;
 	float r = length(d);
 	float a = atan(d.y, d.x);
-	vec3 white = mix(vec3(0.52, 0.46, 0.38), vec3(0.42, 0.20, 0.15), smoothstep(0.55, 0.95, r) * 0.7);
-	vec3 ir = iris * (1.35 + 1.5 * grain(a) * smoothstep(0.16, 0.34, r)) + iris * 1.2 * smoothstep(0.3, 0.18, r);
-	ir = mix(ir, iris * 0.18, smoothstep(0.34, 0.455, r));
-	vec3 pupil = vec3(0.003);
 	float is_blind = COLOR.r > 0.5 ? 0.0 : blind;   // the scarred side
+	// the white: ivory in the middle, red and thin-veined toward the corners
+	float corner = smoothstep(0.50, 1.0, abs(d.x));
+	float vein = smoothstep(0.88, 1.0, abs(sin(d.y * 19.0 + 2.6 * sin(d.x * 8.0) + 1.3 * sin(d.x * 21.0)))) * smoothstep(0.52, 0.80, r);
+	vec3 white = mix(vec3(0.56, 0.50, 0.42), vec3(0.45, 0.24, 0.18), corner * 0.75);
+	white = mix(white, vec3(0.42, 0.10, 0.07), vein * 0.40);
+	// the iris: threads round the pupil, a paler ring inside, lit from above so the lower half glows, a soft dark rim
+	float ring = smoothstep(0.17, 0.25, r) * smoothstep(0.36, 0.26, r);
+	vec3 ir = iris * (0.95 + 1.1 * grain(a) * fibre(a, r) + 1.3 * ring);
+	ir += iris * vec3(1.35, 1.15, 0.85) * 1.7 * smoothstep(0.10, -0.38, d.y) * smoothstep(0.46, 0.28, r);
+	ir = mix(ir, iris * 0.10, smoothstep(0.33, 0.45, r));
 	ir = mix(ir, vec3(0.36, 0.41, 0.40) * (0.85 + 0.2 * grain(a)), is_blind * 0.9);
-	pupil = mix(pupil, vec3(0.30, 0.34, 0.34), is_blind * 0.9);
-	vec3 c = mix(ir, pupil, 1.0 - smoothstep(0.165, 0.195, r));
-	c = mix(c, white, smoothstep(0.455, 0.50, r));
+	vec3 pupil = mix(vec3(0.002), vec3(0.30, 0.34, 0.34), is_blind * 0.9);
+	vec3 c = mix(ir, pupil, 1.0 - smoothstep(0.165, 0.205, r));
+	c = mix(c, white, smoothstep(0.435, 0.505, r));
 	c = mix(c, vec3(0.010, 0.007, 0.006), dark);
-	c *= mix(0.42, 1.0, smoothstep(0.42, 0.02, d.y));   // the upper lid's shadow
+	// the ball turns away under the lids: darkest beneath the upper one
+	c *= mix(0.22, 1.0, smoothstep(0.46, -0.04, d.y));
+	c *= mix(0.62, 1.0, smoothstep(1.0, 0.55, abs(d.x)));
+	// a painted spark on the edge of the pupil: it keeps the eye alive under a heavy brow
+	float spark = smoothstep(0.098, 0.050, length((d - vec2(0.150, 0.105)) * vec2(1.0, 1.15)));
+	c = mix(c, vec3(1.0, 0.97, 0.90), spark * 0.90 * (1.0 - is_blind * 0.7) * (1.0 - dark * 0.5));
 	ALBEDO = c;
-	ROUGHNESS = 0.10;
-	SPECULAR = 0.5;
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.6;
 }

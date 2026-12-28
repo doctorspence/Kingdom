@@ -7,7 +7,7 @@ kept outside the repository: `F:/Kingdom-Martial-source/work`.
 
 The scripts run in this order after a change to the clothes: `kit.py`, `legs.py`, `rig.py`, `final.py`, then `bl.sh bake.py -- cloth` (or `gear`, `skin`),
 `paint.py cloth` (or `gear`, `skin`), `export_game.py`. After changing the head or hair: `head0.py`, `hairgen.py`,
-`final.py`, bake and paint `skin`, `export_game.py`.
+`final.py`, bake and paint `skin`, `export_game.py`. For hair alone: `hairtex.py`, `hairgen.py`, `export_game.py`. `dye.py` makes the maps that say which cloth takes which dye.
 
 Then pack it for the game (run twice, with a Godot import between, when textures changed):
 

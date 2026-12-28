@@ -7,6 +7,8 @@ extends Control
 ## Mouse: click a character, drag the hero to turn it.
 ## Keyboard / gamepad: arrows / D-pad move; Enter / A picks; Q E / LB RB change
 ##   character; [ ] / LT RT turn the hero; Esc / B goes back; Start enters the world.
+##
+## "Create New Character" opens the customization screen (character_creator.gd) in the same hall.
 
 const STAGE := Vector2(1920, 1080)
 const ROSTER := Rect2(48, 196, 500, 714)
@@ -17,7 +19,8 @@ const ENTER := Rect2(740, 952, 440, 88)
 const CARD := Vector2(424, 100)
 const TILE := 58.0
 const FaceKit := preload("res://game/characters/faces/face_kit.gd")
-const FacePanel := preload("res://game/ui/face_panel.gd")
+const StyleKit := preload("res://game/characters/looks/style_kit.gd")
+const Creator := preload("res://game/ui/character_creator.gd")
 const PROGRESSION: ProgressionData = preload("res://data/balance/progression.tres")
 const TEST_MAP := "res://levels/witch_hunter/witch_hunter_landscape_walk.tscn"
 ## The dressed zone (trees, graves, camp, mire, night sky).
@@ -38,10 +41,12 @@ var _name_edit: LineEdit
 var _name_note: Label
 var _class_buttons: Array[Button] = []
 var _body_buttons: Array[Button] = []
-var _face_button: Button
-var _face_panel: FacePanel
+var _custom_button: Button
+## Everything of the menu that steps aside for the customization screen.
+var _home: Control
+var _creator: Creator
+var _customizing := false
 var _roster_scroll: ScrollContainer
-var _shaping := false
 var _host_tab: Button
 var _join_tab: Button
 var _world_edit: LineEdit
@@ -61,13 +66,16 @@ var _saves: Array = []
 var _sel := -1
 ## The save that was chosen before "Create New Character" (Back returns to it).
 var _last_sel := -1
-var _class_id := &"class_bulwark"
+var _class_id := &"class_headsman"
 var _body := 0
 var _color := 0
 ## The face-kit code of the hero on show ("" = made before the kit).
 var _face := ""
-## The face of the character being created, kept while you look at others.
+## The style-kit code of their clothes ("" = as the class look is made).
+var _style := ""
+## The face and clothes of the character being created, kept while you look at others.
 var _new_face := ""
+var _new_style := ""
 var _host_mode := true
 var _busy := false
 var _pad := ""
@@ -101,7 +109,10 @@ func _ready() -> void:
 	_select(start)
 	if _sel < 0:
 		_name_edit.text = Net.player_name if Net.player_name != "Wanderer" else ""
-		_name_edit.grab_focus.call_deferred()
+		# nobody saved yet: straight to making someone
+		var straight_in := func(a: String) -> bool: return a == "--host" or a.begins_with("--join=")
+		if not Array(OS.get_cmdline_user_args()).any(straight_in):
+			_customize(true)
 	else:
 		_enter.grab_focus.call_deferred()
 	Net.connection_failed.connect(_show_error)
@@ -132,10 +143,10 @@ func _load_roster() -> void:
 			b.pressed.connect(func() -> void:
 				Audio.sfx(&"ui_click")
 				_select(-1)
-				_name_edit.grab_focus())
+				_customize(true))
 			b.mouse_entered.connect(b.queue_redraw)
 			b.mouse_exited.connect(b.queue_redraw)
-			_stage.add_child(b)
+			_home.add_child(b)
 			_cards.append(b)
 			continue
 		b.draw.connect(_draw_card.bind(b, index))
@@ -152,7 +163,7 @@ func _load_roster() -> void:
 
 func _select(index: int) -> void:
 	if index >= 0:
-		_shape_face(false)
+		_customize(false)
 	if index >= 0 and _sel != index:
 		_last_sel = index
 	_sel = index
@@ -162,35 +173,60 @@ func _select(index: int) -> void:
 		_body = int(c.get("body", 0))
 		_color = int(c.get("color", 0))
 		_face = str(c.get("face", ""))
+		_style = str(c.get("style", ""))
 	else:
 		if _new_face == "":
-			_new_face = FaceKit.encode(FaceKit.random_choice())
+			_new_face = StyleKit.version_face(0)
 		_face = _new_face
+		_style = _new_style
 	_show_hero()
 	_refresh()
 
 
 func _show_hero() -> void:
 	var inv: Dictionary = _saves[_sel].get("inventory", {}) if _sel >= 0 else {}
-	_hero.show_look(_class_id, _body, _color, inv, _face)
+	_hero.show_look(_class_id, _body, _color, inv, _face, _style)
 
 
-## Open or close the face shaper: it takes the roster's place, and the camera moves in.
-func _shape_face(on: bool) -> void:
-	if on == _shaping:
+## Open or close the customization screen. The menu steps aside and the camera moves in.
+func _customize(on: bool) -> void:
+	if on == _customizing:
 		return
-	_shaping = on
-	_hero.look_at_face(on)
-	_face_panel.visible = on
-	_roster_scroll.visible = not on
-	for b in _cards:
-		b.visible = not on
+	_customizing = on
+	_home.visible = not on
+	_creator.visible = on
+	if on:
+		_hero.show_gear(_creator.gear_shown())
+		_creator.open(_class_id, _body, _face, _style, _name_edit.text)
+	else:
+		_hero.show_gear(true)
+		_hero.look(&"hall")
 	_show_hero()
 	_refresh()
-	if on:
-		_face_panel.open(_face)
-	else:
-		_face_button.grab_focus()
+	if not on:
+		(_custom_button if _name_problem() == "" else _name_edit).grab_focus()
+
+
+## The customization screen changed something.
+func _take_look() -> void:
+	_class_id = _creator.class_id
+	_body = _creator.body
+	_new_face = _creator.face_code()
+	_new_style = _creator.style_code()
+	_face = _new_face
+	_style = _new_style
+	_show_hero()
+
+
+## "Continue" on the customization screen: back to the menu, ready to enter the world.
+func _finish_customizing() -> void:
+	var why := _name_problem()
+	_creator.say(why)
+	if why != "":
+		_creator.name_edit.grab_focus()
+		return
+	_customize(false)
+	_enter.grab_focus()
 
 
 func _cycle(step: int) -> void:
@@ -206,8 +242,8 @@ func _cycle(step: int) -> void:
 func _go_back() -> void:
 	if _busy:
 		return
-	if _shaping:
-		_shape_face(false)
+	if _customizing:
+		_customize(false)
 		return
 	if _sel < 0 and _last_sel >= 0 and _last_sel < _saves.size():
 		_select(_last_sel)
@@ -232,6 +268,14 @@ func _name_problem() -> String:
 
 # --- Entering the world ------------------------------------------------------------------
 
+## The big button at the bottom.
+func _on_enter() -> void:
+	if _customizing:
+		_finish_customizing()
+	else:
+		_enter_world()
+
+
 func _enter_world() -> void:
 	if _busy:
 		return
@@ -246,7 +290,7 @@ func _enter_world() -> void:
 			return
 		who = _typed_name()
 	Net.player_name = who
-	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face}
+	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face, "style": _style}
 	if _host_mode:
 		var w := _world_edit.text.strip_edges()
 		Net.world_name = w if w != "" else "World"
@@ -276,7 +320,7 @@ func _enter_test_map(map := TEST_MAP) -> void:
 	_busy = true
 	Audio.sfx(&"ui_click")
 	Net.player_name = str(_saves[_sel].get("name", "Wanderer")) if _sel >= 0 else Net.player_name
-	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face}
+	Net.character = {"class": _class_id, "body": _body, "color": _color, "face": _face, "style": _style}
 	_set_status("Loading the Witch-Hunter Zone...")
 	_refresh()
 	# Let the message show: building the zone takes a few seconds.
@@ -309,7 +353,6 @@ func _refresh() -> void:
 		b.button_pressed = b.get_meta("id") == _class_id
 	for i in _body_buttons.size():
 		_body_buttons[i].button_pressed = i == _body
-	_face_button.button_pressed = _shaping
 	_desc.text = c.description
 	_passive.text = "%s — %s" % [c.passive_name, c.passive_description] if c.passive_name != "" else ""
 	for t in _ability_row.get_children():
@@ -327,8 +370,13 @@ func _refresh() -> void:
 	var ips := Net.local_addresses()
 	_world_hint.text = ("Friends join you at %s (port %d)." % [", ".join(ips) if not ips.is_empty() else "your IP address", Net.PORT]) if _host_mode \
 			else "The address your friend gave you, or a Tailscale / ZeroTier / Radmin address."
+	_creator.set_keys(_key("prev"), _key("next"))
+	for b in [_test_button, _dressed_button]:
+		if b:
+			b.visible = not _customizing
 	_back.queue_redraw()
 	_enter.queue_redraw()
+	_home.queue_redraw()
 	for b in _cards:
 		b.queue_redraw()
 	_stage.queue_redraw()
@@ -365,16 +413,22 @@ func _input(event: InputEvent) -> void:
 		return
 	var typing := get_viewport().gui_get_focus_owner() is LineEdit
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
-		_enter_world()
+		_on_enter()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		_go_back()
 		get_viewport().set_input_as_handled()
-	elif not typing and not _shaping and event.is_action_pressed("menu_tab_prev"):
-		_cycle(-1)
+	elif not typing and event.is_action_pressed("menu_tab_prev"):
+		if _customizing:
+			_creator.turn_page(-1)
+		else:
+			_cycle(-1)
 		get_viewport().set_input_as_handled()
-	elif not typing and not _shaping and event.is_action_pressed("menu_tab_next"):
-		_cycle(1)
+	elif not typing and event.is_action_pressed("menu_tab_next"):
+		if _customizing:
+			_creator.turn_page(1)
+		else:
+			_cycle(1)
 		get_viewport().set_input_as_handled()
 
 
@@ -429,8 +483,13 @@ func _build() -> void:
 	_stage.offset_right = STAGE.x * 0.5
 	_stage.offset_bottom = STAGE.y * 0.5
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.draw.connect(_draw_stage)
+	_stage.draw.connect(_draw_turn_hint)
 	add_child(_stage)
+	_home = Control.new()
+	_home.size = STAGE
+	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home.draw.connect(_draw_stage)
+	_stage.add_child(_home)
 
 	# Clicks on a frame stay on the frame (elsewhere they turn the hero).
 	for r in [ROSTER, RIGHT]:
@@ -438,7 +497,7 @@ func _build() -> void:
 		block.position = r.position
 		block.size = r.size
 		block.mouse_filter = Control.MOUSE_FILTER_STOP
-		_stage.add_child(block)
+		_home.add_child(block)
 
 	# Left: the roster.
 	var scroll := ScrollContainer.new()
@@ -447,30 +506,39 @@ func _build() -> void:
 	scroll.size = Vector2(ROSTER.size.x - 64, ROSTER.size.y - 268)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
-	_stage.add_child(scroll)
+	_home.add_child(scroll)
 	_roster_box = VBoxContainer.new()
 	_roster_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_roster_box.add_theme_constant_override("separation", 12)
 	scroll.add_child(_roster_box)
 
-	# The face shaper, in the same frame.
-	_face_panel = FacePanel.new()
-	_face_panel.position = ROSTER.position + Vector2(30, 92)
-	_face_panel.size = Vector2(ROSTER.size.x - 60, ROSTER.size.y - 110)
-	_face_panel.visible = false
-	_face_panel.changed.connect(func(code: String) -> void:
-		_new_face = code
-		_face = code
+	# The customization screen, in place of all this.
+	_creator = Creator.new()
+	_creator.ability_tile = _ability_tile
+	_creator.visible = false
+	_creator.changed.connect(_take_look)
+	_creator.view_wanted.connect(func(kind: StringName) -> void:
+		if _customizing:
+			_hero.look(kind)
+			_show_hero())
+	_creator.gear_wanted.connect(func(on: bool) -> void:
+		_hero.show_gear(on)
 		_show_hero())
-	_face_panel.done.connect(_shape_face.bind(false))
-	_stage.add_child(_face_panel)
+	_stage.add_child(_creator)
+	_creator.name_edit.text_changed.connect(func(t: String) -> void:
+		_name_edit.text = t
+		_creator.say(_name_problem() if _typed_name() != "" else ""))
+	_creator.name_edit.text_submitted.connect(func(_t: String) -> void: _finish_customizing())
+	_hero.zoomed.connect(func(by: int) -> void:
+		if _customizing:
+			_creator.zoom(by))
 
 	# Right: the character (drawn above), class text, abilities; or the creator.
 	_info = VBoxContainer.new()
 	_info.position = RIGHT.position + Vector2(36, 32)
 	_info.size = Vector2(RIGHT.size.x - 72, WORLD_Y - 50)
 	_info.add_theme_constant_override("separation", 10)
-	_stage.add_child(_info)
+	_home.add_child(_info)
 	_top_gap = Control.new()
 	_top_gap.custom_minimum_size = Vector2(0, 150)
 	_info.add_child(_top_gap)
@@ -492,7 +560,7 @@ func _build() -> void:
 	world.position = RIGHT.position + Vector2(36, WORLD_Y + 60)
 	world.size = Vector2(RIGHT.size.x - 72, RIGHT.size.y - WORLD_Y - 80)
 	world.add_theme_constant_override("separation", 8)
-	_stage.add_child(world)
+	_home.add_child(world)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
 	world.add_child(tabs)
@@ -536,7 +604,7 @@ func _build() -> void:
 	# Footer: Back and Settings on the left, Enter World in the middle.
 	_back = _flat_button(Vector2(150, 48))
 	_back.position = Vector2(60, 972)
-	_back.draw.connect(func() -> void: _draw_prompt(_back, _key("back"), "Back" if _shaping or (_sel < 0 and _last_sel >= 0) else "Quit"))
+	_back.draw.connect(func() -> void: _draw_prompt(_back, _key("back"), "Back" if _customizing or (_sel < 0 and _last_sel >= 0) else "Quit"))
 	_back.pressed.connect(_go_back)
 	_stage.add_child(_back)
 	_settings = SettingsPanel.new()
@@ -548,7 +616,7 @@ func _build() -> void:
 	_enter = _flat_button(ENTER.size)
 	_enter.position = ENTER.position
 	_enter.draw.connect(_draw_enter)
-	_enter.pressed.connect(_enter_world)
+	_enter.pressed.connect(_on_enter)
 	_stage.add_child(_enter)
 	# A way into maps still being built. Only in the editor and debug runs, never in a release.
 	if OS.is_debug_build() and ResourceLoader.exists(TEST_MAP):
@@ -614,11 +682,15 @@ func _build_creator() -> void:
 		b.custom_minimum_size = Vector2(96, 38)
 		look_row.add_child(b)
 		_body_buttons.append(b)
-	_face_button = _toggle("Shape Face", func() -> void: _shape_face(not _shaping))
-	_face_button.custom_minimum_size = Vector2(150, 38)
-	_face_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_face_button.tooltip_text = "Choose the head, brows, eyes, nose, hair and more"
-	look_row.add_child(_face_button)
+	_custom_button = Button.new()
+	_custom_button.text = "Customize"
+	_custom_button.custom_minimum_size = Vector2(150, 38)
+	_custom_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_custom_button.tooltip_text = "Choose the face, hair, marks and clothes"
+	_custom_button.pressed.connect(func() -> void:
+		Audio.sfx(&"ui_click")
+		_customize(true))
+	look_row.add_child(_custom_button)
 
 
 ## A button that draws itself (its draw signal), with the focus frame left to us.
@@ -658,7 +730,7 @@ func _label(text: String, size: int, color: Color) -> Label:
 # --- Drawing ------------------------------------------------------------------------------
 
 func _draw_stage() -> void:
-	var s := _stage
+	var s := _home
 	# Title with a small crown.
 	var cx := ROSTER.get_center().x
 	_crown(s, Vector2(cx, 44))
@@ -668,12 +740,22 @@ func _draw_stage() -> void:
 
 	# Left frame.
 	UiStyle.frame(s, ROSTER, false)
-	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.position.y + 62), "Shape Your Face" if _shaping else "Characters", 36, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x, UiStyle.serif_bold())
+	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.position.y + 62), "Characters", 36, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x, UiStyle.serif_bold())
 	UiStyle.rule(s, Vector2(ROSTER.position.x + 40, ROSTER.position.y + 82), Vector2(ROSTER.end.x - 40, ROSTER.position.y + 82))
 	var hint := "%s / %s  change character" % [_key("prev"), _key("next")]
-	if not _shaping:
-		UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.end.y - 14), hint, 16, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x)
+	UiStyle.text(s, Vector2(ROSTER.position.x, ROSTER.end.y - 14), hint, 16, UiStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, ROSTER.size.x)
 
+	# Right frame: the character, then the world.
+	UiStyle.frame(s, RIGHT, false)
+	if _sel >= 0:
+		_draw_character_head(s, _saves[_sel])
+	var wy := RIGHT.position.y + WORLD_Y
+	UiStyle.rule(s, Vector2(RIGHT.position.x + 24, wy), Vector2(RIGHT.end.x - 24, wy))
+	UiStyle.text(s, Vector2(RIGHT.position.x, wy + 44), "World", 32, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x, UiStyle.serif_bold())
+
+
+func _draw_turn_hint() -> void:
+	var s := _stage
 	# Under the hero: how to turn it.
 	var tx := STAGE.x * 0.5
 	var turn_text := "Rotate"
@@ -685,14 +767,6 @@ func _draw_stage() -> void:
 	UiStyle.badge(s, Vector2(tx + tw * 0.5 + 18, 893), br, 15)
 	UiStyle.diamond(s, Vector2(tx - tw * 0.5 - 76, 906), 4, UiStyle.GOLD)
 	UiStyle.diamond(s, Vector2(tx + tw * 0.5 + 76, 906), 4, UiStyle.GOLD)
-
-	# Right frame: the character, then the world.
-	UiStyle.frame(s, RIGHT, false)
-	if _sel >= 0:
-		_draw_character_head(s, _saves[_sel])
-	var wy := RIGHT.position.y + WORLD_Y
-	UiStyle.rule(s, Vector2(RIGHT.position.x + 24, wy), Vector2(RIGHT.end.x - 24, wy))
-	UiStyle.text(s, Vector2(RIGHT.position.x, wy + 44), "World", 32, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x, UiStyle.serif_bold())
 
 
 func _draw_character_head(s: CanvasItem, c: Dictionary) -> void:
@@ -774,7 +848,7 @@ func _draw_enter() -> void:
 		var gs := Vector2(r.size.x * 1.5, r.size.y * 3.0)
 		b.draw_texture_rect(_glow, Rect2(r.get_center() - gs * 0.5, gs), false, Color(1, 0.85, 0.5, 0.25 + 0.25 * pulse + (0.2 if lit else 0.0)))
 	UiStyle.frame(b, r, true, Color(0.13, 0.105, 0.075, 0.98) if lit else Color(0.09, 0.075, 0.06, 0.97))
-	var word := "Entering..." if _busy else "Enter World"
+	var word := "Entering..." if _busy else ("Continue" if _customizing else "Enter World")
 	var key := _key("accept")
 	var fs := 40
 	var ww := UiStyle.text_width(word, fs, UiStyle.serif_bold())

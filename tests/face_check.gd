@@ -5,6 +5,7 @@ extends Node
 
 const Kit := preload("res://game/characters/faces/face_kit.gd")
 const Presets := preload("res://game/characters/faces/face_presets.gd")
+const Style := preload("res://game/characters/looks/style_kit.gd")
 const Bandits := preload("res://game/characters/faces/bandit_faces.gd")
 const HELM := "Leather/leather_hood"
 var bad := 0
@@ -98,25 +99,58 @@ func _run() -> void:
 	await _frames(10)
 	menu._select(-1)
 	_check(not Kit.decode(menu._face).is_empty(), "a new character starts with a face")
-	menu._shape_face(true)
+	menu._customize(true)
+	var creator: Control = menu._creator
+	creator.open_page(&"face")
 	await _frames(3)
 	var before: String = menu._face
-	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	_check(menu._face != before and Kit.decode(menu._face).shape == Kit.decode(before).shape, "down, right changes the brows only")
 	await _key(KEY_ENTER)
-	_check(Net.mode == Net.Mode.OFFLINE and menu._shaping, "Enter changes a part, it does not start the game")
-	menu._face_panel._go_undo()
-	menu._face_panel._go_undo()
+	_check(Net.mode == Net.Mode.OFFLINE and menu._customizing, "Enter changes a part, it does not start the game")
+	creator.undo()
+	creator.undo()
 	_check(menu._face == before, "Undo goes back")
-	menu._face_panel._rows[0].grab_focus()
-	await _key(KEY_RIGHT)
-	_check(Presets.find(menu._face) == 0, "the Preset row puts on a ready-made face")
-	await _key(KEY_LEFT)
-	_check(Presets.find(menu._face) == Presets.ALL.size() - 1, "...and goes round to the last one")
+	await _key(KEY_E)
+	_check(creator.page == &"hair", "E turns the page")
+	await _key(KEY_Q)
+	_check(creator.page == &"face", "...and Q turns it back")
+	# Clothes: only for looks made for it, and they reach the hero
+	menu._customize(false)
+	menu._class_id = &"class_headsman"
+	menu._body = 0
+	menu._customize(true)
+	creator.open_page(&"clothes")
+	_check(creator.page == &"clothes" and creator._cards.size() == Style.VERSIONS.size() + Presets.ALL.size(), "the Martial has clothes to choose and %d ready-made looks" % creator._cards.size())
+	creator._cards[2].pressed.emit()
+	await _frames(3)
+	_check(menu._style == Style.version_style(2) and menu._face == Style.version_face(2), "a ready-made look puts on its face and clothes")
+	var hero: CharacterModel = menu._hero._model
+	_check(not _shown(hero, "cloak") and _shown(hero, "bare_chest"), "bare-chested, without the cloak")
+	creator.surprise()
+	_check(not Kit.decode(menu._face).is_empty() and Style.encode(Style.decode(menu._style)) == menu._style, "Surprise Me makes a sound look")
+	creator._class_cards[1].pressed.emit()
+	_check(not creator._tabs[&"clothes"].visible and menu._class_id == Classes.ALL[1].id, "a class without its own clothes has no Clothes page")
+	creator.name_edit.text = ""
+	creator.name_edit.text_changed.emit("")
+	menu._on_enter()
+	_check(menu._customizing and creator._note.text != "", "Continue asks for a name")
+	creator.name_edit.text = "Face Check"
+	creator.name_edit.text_changed.emit("Face Check")
+	menu._on_enter()
+	_check(not menu._customizing and menu._home.visible and menu._name_edit.text == "Face Check", "with a name, Continue goes back to the menu")
+	menu._customize(true)
 	await _key(KEY_ESCAPE)
-	_check(not menu._shaping and menu._roster_scroll.visible, "Esc closes the face shaper")
+	_check(not menu._customizing and menu._roster_scroll.is_visible_in_tree(), "Esc closes the customization screen")
+	# Clothes codes: the same care as face codes
+	for k in 50:
+		var c := Style.random_choice()
+		if Style.decode(Style.encode(c)) != c:
+			_check(false, "clothes round trip %s" % c)
+	for junk in ["", "hello", "1.2", "9".repeat(5000), "99.99.99.99.99.99.99.99.99.99", "-1.-1.-1.-1.-1.-1.-1.-1.-1.-1"]:
+		var c := Style.decode(junk)
+		_check(Style.ORDER.all(func(k: String) -> bool: return int(c[k]) >= 0 and int(c[k]) < Style.options(k).size()), "nonsense clothes are made safe: '%s'" % junk.left(16))
 	print("FACE CHECK: ", "PASS" if bad == 0 else "FAIL (%d)" % bad)
 	get_tree().quit(0 if bad == 0 else 1)
 

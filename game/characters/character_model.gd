@@ -965,6 +965,9 @@ const CapeSim := preload("res://game/characters/cape_sim.gd")
 ## The face-kit code (face_kit.gd), "" = the outfit's own painted head.
 var _face := ""
 var _face_worn := ""
+const StyleKit := preload("res://game/characters/looks/style_kit.gd")
+## The clothes chosen at character creation (style_kit.gd), for looks that have a choice.
+var _style := StyleKit.default_choice()
 ## Pieces of bare skin that take the face's skin colour.
 const SKIN_PIECES := ["skin", "arms", "hands", "bare_upper", "bare_hands"]
 
@@ -972,6 +975,11 @@ const SKIN_PIECES := ["skin", "arms", "hands", "bare_upper", "bare_hands"]
 ## Wear a face from the face kit. Call before set_outfit(), which puts it on.
 func set_face(code: String) -> void:
 	_face = code if not FaceKit.decode(code).is_empty() else ""
+
+
+## Choose the clothes under the armor (a style_kit.gd code). Call before set_outfit(), which puts them on.
+func set_style(code: String) -> void:
+	_style = StyleKit.decode(code)
 
 
 ## The plain slender body has a head of its own: it comes off while a kit face is worn.
@@ -1068,8 +1076,11 @@ func _refresh_outfit() -> void:
 	for n in _armor.get("head", []):
 		if is_instance_valid(n) and n.has_meta(&"mantle"):
 			n.visible = _outfit.is_empty() or soft
+	var styled := StyleKit.has_style(_outfit_look, _outfit_female)
+	var off := StyleKit.left_off(_style) if styled else []
+	var bared := StyleKit.bared(off)
 	for piece in _outfit:
-		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look)
+		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look, off, bared)
 		if String(piece).begins_with("kit_"):
 			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
 			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
@@ -1077,15 +1088,18 @@ func _refresh_outfit() -> void:
 			if helm and piece == "kit_helm":
 				for n: MeshInstance3D in _outfit[piece]:
 					HdFace.make_helm(n.mesh)
-		var tuck: Dictionary = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look)
+		var tuck: Dictionary = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look, off)
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
-				if not tuck.is_empty() or n.has_meta(&"tucked"):
+				if not tuck.is_empty() or n.has_meta(&"tucked") or (styled and not String(piece).begins_with("kit_")):
 					for i in n.mesh.get_surface_count():
 						var own: Material = n.mesh.surface_get_material(i)
 						var swap: String = tuck.get(own.resource_name, "") if own else ""
-						n.set_surface_override_material(i, load(swap) if swap != "" else null)
+						var want: Material = load(swap) if swap != "" else own
+						if styled and want:
+							want = StyleKit.dyed(want, _style)
+						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
 
 

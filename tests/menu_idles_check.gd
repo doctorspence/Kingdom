@@ -12,6 +12,7 @@ func _run() -> void:
 	var problems := 0
 	var menu: Control = load("res://game/ui/main_menu.tscn").instantiate()
 	get_tree().root.add_child(menu)
+	menu._customize(false)   # with nobody saved the menu opens on the customization screen
 	var hero: CharacterPreview = menu._hero
 	if not hero.flourishes:
 		print("FAIL: flourishes are off in the main menu")

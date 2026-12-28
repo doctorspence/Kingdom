@@ -128,12 +128,12 @@ static func _with_bare(pieces: Dictionary) -> Dictionary:
 
 ## A bare section shows where armor has taken the clothes off and does not cover the section itself
 ## (set_armor notes what it covers in the meta "covers").
-static func _bare_hidden(section: String, worn: Dictionary, builder: GDScript) -> bool:
+static func _bare_hidden(section: String, worn: Dictionary, builder: GDScript, bared := false) -> bool:
 	for slot in worn:
 		for n in worn[slot]:
 			if is_instance_valid(n) and section in n.get_meta("covers", []):
 				return true
-	if section in builder.get_script_constant_map().get("ALWAYS", []):
+	if bared or section in builder.get_script_constant_map().get("ALWAYS", []):
 		return false
 	for slot: String in builder.BARE.get(Bare.PIECES[section], []):
 		if worn.has(slot):
@@ -141,13 +141,16 @@ static func _bare_hidden(section: String, worn: Dictionary, builder: GDScript) -
 	return true
 
 
-## Whether an outfit piece is hidden while the armor slots in `worn` are filled.
-static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "outcast") -> bool:
+## Whether an outfit piece is hidden while the armor slots in `worn` are filled. `off` = pieces this character goes
+## without, `bared` = bare skin that shows for it (game/characters/looks/style_kit.gd).
+static func is_hidden(piece: String, female: bool, worn: Dictionary, look := "outcast", off := [], bared := []) -> bool:
+	if piece in off:
+		return true
 	look = _worn_look(look, female)
 	if look != "outcast" or has_hero(female):
 		var map: Dictionary = HeroParts.PIECES
 		if piece.begins_with("bare_"):
-			return _bare_hidden(piece.trim_prefix("bare_"), worn, load(LOOKS[look][1]) if look != "outcast" else HeroParts)
+			return _bare_hidden(piece.trim_prefix("bare_"), worn, load(LOOKS[look][1]) if look != "outcast" else HeroParts, piece in bared)
 		if look != "outcast":
 			var builder: GDScript = load(LOOKS[look][1])
 			map = builder.PIECES
@@ -172,13 +175,13 @@ static func thumb_path(look: String, female: bool) -> Array:
 
 ## The materials for a piece lying under another one of the same look (hero_martial.gd TUCKED), by the name of the
 ## material each stands in for; empty = its own.
-static func tucked(piece: String, female: bool, worn: Dictionary, look := "outcast") -> Dictionary:
+static func tucked(piece: String, female: bool, worn: Dictionary, look := "outcast", off := []) -> Dictionary:
 	look = _worn_look(look, female)
 	if look == "outcast":
 		return {}
 	var said: Dictionary = (load(LOOKS[look][1]) as GDScript).get_script_constant_map()
 	for over: String in said.get("TUCKED", {}).get(piece, []):
-		if (worn.has(over) and not _worn_inside(worn[over], said.get("INSIDE", {}).get(piece, []))) or (said.PIECES.has(over) and not is_hidden(over, female, worn, look)):
+		if (worn.has(over) and not _worn_inside(worn[over], said.get("INSIDE", {}).get(piece, []))) or (said.PIECES.has(over) and not is_hidden(over, female, worn, look, off)):
 			return said.TUCK
 	return {}
 

@@ -21,6 +21,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   repository in `F:/Kingdom-Martial-source`). Checks: `cape_check`, `grip_check martial`, `armor_body_check`, `face_check`; pictures:
   `visual_martial`. **Next:** redo the armor to fit him (the old armor is worn over him for now and shows small specks of cloth here and there),
   then the Vanguard and Mystic the same way. The slender body is unchanged. Not playtested by hand.
+- **Customization screen and eight Martials (2026-12-27, owner asked in chat; same branch):** "Create New Character" opens a screen of its own
+  (`game/ui/character_creator.gd`: Class, Face, Hair, Marks, Clothes; ready-made looks with portraits on the right). The Martial's clothes can be
+  left off and dyed (`game/characters/looks/style_kit.gd`; saved as `style`, friends see it). Owner on faces: normal and natural, no
+  exaggerated cheekbones; the default is a fair-skinned British man; hair like other RPGs (big clean locks). It replaces `game/ui/face_panel.gd`.
+  Checks: `face_check`, `net_face_check`; pictures: `visual_face_menu`, `visual_martial <tag> versions`.
 - **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
   about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
   zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
@@ -171,8 +176,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   built by `game/characters/faces/face_kit.gd` (parts in `face_parts.gd`; add new parts at the END, saves store their place).
   **Bandits** (`bandit_faces.gd`; 35 baked heads, 4 to 8 per kind, Rook has one): one family look (heavy low brow, narrowed
   eyes, bent nose) with small differences. After changing it, run `tools/build_bandit_faces.gd`. Hobb, Harl and the
-  marauders keep their old heads. **Character creation**: "Shape Face" replaces the 5 colour swatches (11 part rows, skin,
-  hair colour, Surprise Me, Undo). Faces are saved and friends see them; characters made earlier keep their old head
+  marauders keep their old heads. **Character creation**: see the customization screen above (it replaced "Shape Face"). Faces are saved and friends see them; characters made earlier keep their old head
   (owner: new characters only). A **Preset** row holds 40 ready-made faces (`face_presets.gd`, pictures `docs/faces/presets_*.jpg`).
   Checks: `face_check`, `net_face_check`. Pictures: `docs/faces/`. 🧪 Waiting for the owner's playtest. Part names are labels, not canon.
 

@@ -37,7 +37,8 @@ var names := {}
 var typing := false
 ## True while a menu (inventory, shop, bank...) is open: the character stands still.
 var in_menu := false
-## Your character choice from the creator: {"class": id, "body": 0/1, "color": index, "face": face-kit code}.
+## Your character choice from the creator: {"class": id, "body": 0/1, "color": index, "face": face-kit code,
+## "style": style-kit code}.
 var character := {}
 
 

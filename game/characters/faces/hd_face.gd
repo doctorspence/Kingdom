@@ -70,13 +70,13 @@ static func sliders(p: Dictionary, helmet: bool) -> Dictionary:
 	var open: float = (p.eH - 1.0) * 0.33 - (p.lid - 0.25) * 0.50
 	var s := {
 		"w": (p.w - 1.0) * 0.8, "d": p.d - 1.0, "crown": (p.crown - 1.0) * 0.55, "long": (p.long - 1.0) * 0.6, "jaw": (p.jaw - 1.0) * 0.7,
-		"cheek": p.cheek * 0.8, "temple": p.temple * 0.8, "slope": p.slope, "ridge": p.ridge - 1.0, "fat": p.fat * 0.8, "dbl": p.dbl * 0.8,
+		"cheek": p.cheek * 0.6, "temple": p.temple * 0.55, "slope": p.slope * 0.8, "ridge": (p.ridge - 1.0) * 0.7, "fat": p.fat * 0.7, "dbl": p.dbl * 0.8,
 		"chin": p.chin * 0.7, "chinW": p.chinW * 0.6, "drop": p.drop * 0.6, "cleft": p.cleft,
 		"bIn": p.bIn - 0.4, "bMid": p.bMid - 0.9, "bOut": p.bOut - 0.4, "aB": p.aB * 0.8,
 		"lidU": clampf(open, -0.42, 0.34), "lidL": clampf(-open * 0.4, -0.12, 0.16), "aE": clampf((1.0 - p.aE) * 0.55, 0.0, 0.36),
 		"eW": (p.eW - 1.0) * 0.5, "eX": (p.eX - 3.2) * 0.6, "eT": p.eT, "bag": p.bag - 0.25,
-		"nTop": p.nTop, "nLen": (p.nLen - 6.3) * 0.6, "nOut": (p.nOut - 2.0) * 0.6, "nW": (p.nW - 2.0) * 0.55, "nB": p.nB - 0.5, "hump": p.hump * 0.85,
-		"tip": p.tip - 0.5, "nDrop": p.nDrop * 0.65, "bent": p.bent * 0.85,
+		"nTop": p.nTop, "nLen": (p.nLen - 6.3) * 0.6, "nOut": (p.nOut - 2.0) * 0.6, "nW": (p.nW - 2.0) * 0.55, "nB": p.nB - 0.5, "hump": p.hump * 0.65,
+		"tip": p.tip - 0.5, "nDrop": p.nDrop * 0.65, "bent": p.bent * 0.7,
 		"mW": (p.mW - 2.5) * 0.2, "mC": p.mC * 0.8, "mS": p.mS * 0.8, "lU": p.lU - 0.5, "lL": p.lL - 0.65, "lOut": p.lOut - 0.45, "mO": p.mO,
 		"ear": p.ear - 1.0, "earOut": p.earOut * 0.6, "earBad": p.earBad, "tuck": 1.0 if helmet else 0.0,
 		# only the eyebrow hair has these
@@ -253,7 +253,9 @@ static func _materials(p: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("pale", p.pale)
 	var eye := ShaderMaterial.new()
 	eye.shader = EYE_SHADER
-	eye.set_shader_parameter("iris", _linear(p.iris))
+	# fair skin comes with grey-blue eyes, unless the eyes chosen have a colour of their own
+	var fair: bool = p.skin == Parts.SKINS[0] and p.iris == Parts.BASE.iris
+	eye.set_shader_parameter("iris", _linear(Color("4f6878") if fair else p.iris))
 	eye.set_shader_parameter("dark", p.dark)
 	eye.set_shader_parameter("blind", p.blind)
 	eye.set_shader_parameter("look_aside", p.look)

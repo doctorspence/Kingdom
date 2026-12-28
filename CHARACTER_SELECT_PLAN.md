@@ -57,7 +57,17 @@ Follows the owner's mockup:
 - **Footer:** Back and Settings badges on the left (same look as the `CharacterScreen` footer), and a large framed **Enter World** button in the middle: the dominant control, crest on top, A-badge, gold-bright text, slow glow pulse when ready, dim when not.
 - Stats shown must be **real values the game has** (from a save: level, XP to next, class resource, armor/weapon damage if computable from the saved gear). Don't invent Health/Mana numbers that aren't in the save; if a value needs a live `Player`, leave it out or compute it the same way `CharacterStats` does.
 
-### Create New Character (same screen, right frame changes)
+### Create New Character: the customization screen (built 2026-12-27)
+
+The owner asked for a screen of its own ("custom character custom screen for character creation"), in place of the plan further down. "Create New
+Character" (or "Customize") opens `game/ui/character_creator.gd` over the same hall; the roster and world frames step aside and come back on "Continue".
+- **Left, five pages** (Q E / LB RB): Class (class, body, what it does), Face, Hair, Marks, Clothes. Clothes shows only for a class look that has them
+  (`STYLED` in its `hero_*.gd`; now the Martial, broad body): five garments that can be left off or changed and five dyes (`game/characters/looks/style_kit.gd`).
+- **Middle:** the hero, whole / chest / face, without armor unless "Starting gear" is on.
+- **Right:** ready-made looks with portraits (`game/ui/portrait_studio.gd`), the eight Martials first, then the face presets; under them the name.
+- Saved as codes, `face` and `style`, in the save and over the network. Checks: `face_check`, `net_face_check`; pictures: `visual_face_menu`.
+
+The first plan for this:
 
 Choosing "Create New Character" keeps the left roster and the hero. The right frame's character half turns into the creator: name field, three class cards (each with its own crest/accent: Martial steel and crossed blades, Vanguard iron and shield, Mystic violet/arcane star), body (Broad/Slender), skin-tone swatches, then the chosen class's description, passive and starting abilities. Every change updates the hero immediately. The World section stays where it is. Enter World becomes "Create Character" until saved, then Enter World.
 
@@ -121,7 +131,7 @@ Rules:
 5. **Polish:** portraits, class crests, banners, transitions, sounds, full gamepad pass. *(Done early, owner asked 2026-12-10: the hero's idle flourishes, see `game/characters/idle_flourishes.gd`.)*
 6. **Optional, ask first:** LAN discovery so friends' hosted games appear in Join.
 
-Don't build: online accounts, internet server browsers, appearance options beyond body and skin until the owner approves more.
+Don't build: online accounts, internet server browsers, appearance options beyond body, face, hair and the Martial's clothes until the owner approves more.
 
 ## 8. Done when
 

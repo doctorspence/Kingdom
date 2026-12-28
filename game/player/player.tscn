@@ -96,6 +96,9 @@ properties/25/replication_mode = 2
 properties/26/path = NodePath(".:net_face")
 properties/26/spawn = true
 properties/26/replication_mode = 2
+properties/27/path = NodePath(".:net_style")
+properties/27/spawn = true
+properties/27/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
