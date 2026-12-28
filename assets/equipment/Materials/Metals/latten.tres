@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/bronze_color.png" id="1_xlhvr"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/bronze_normal.png" id="2_jvmsg"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Materials/tex/bronze_rough.png" id="3_hhxnt"]
+
+[resource]
+resource_name = "latten"
+albedo_color = Color(0.72, 0.66, 0.55, 1)
+albedo_texture = ExtResource("1_xlhvr")
+metallic = 0.6
+roughness_texture = ExtResource("3_hhxnt")
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2_jvmsg")
+uv1_scale = Vector3(2.857143, 2.857143, 2.857143)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0

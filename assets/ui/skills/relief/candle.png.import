@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqxliikuis6cy"
-path="res://.godot/imported/mask.png-7d5049c5311d977789840e804298dd0a.ctex"
+uid="uid://dg8enlgnttyxn"
+path="res://.godot/imported/candle.png-f3f77b957fca7764de0fd1e1036a8587.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/skills/relief/mask.png"
-dest_files=["res://.godot/imported/mask.png-7d5049c5311d977789840e804298dd0a.ctex"]
+source_file="res://assets/ui/skills/relief/candle.png"
+dest_files=["res://.godot/imported/candle.png-f3f77b957fca7764de0fd1e1036a8587.ctex"]
 
 [params]
 

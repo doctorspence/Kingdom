@@ -18,7 +18,7 @@ const DISC := 98.0
 const TABS_END := 71.0  # the tab strip ends here on the 1920 x 1080 stage
 const BOX_WIDTH := 430.0
 ## Which drawing a class talent gets, from what it changes (first match wins).
-const TALENT_ICONS := [["bleed", "claw"], ["crit", "crit"], ["cooldown", "hourglass"], ["duration", "hourglass"],
+const TALENT_ICONS := [["bleed", "claw"], ["crit", "crit"], ["cooldown", "candle"], ["duration", "candle"],
 		["stamina", "wind"], ["health", "heart"], ["heal", "heart"], ["armor", "armor"], ["reduction", "armor"],
 		["poise", "boot"], ["distance", "boot"], ["block", "shield"], ["parry", "shield"], ["threat", "skull"],
 		["fury", "flame"], ["heavy", "fist"], ["range", "eye"], ["damage", "sword"]]
@@ -419,7 +419,7 @@ func _draw_medallion(m: Medallion) -> void:
 	StoneStyle.medal(m, c, r + 1.0, fill, rank > 0 or ready_now, lit)
 	var tex := AbilityIcons.get_icon(ability) if ability else _icon(e)
 	if tex:
-		var s := r * 1.78
+		var s := r * 1.68  # the picture's circle takes 0.86 of this, so it clears the rim (0.83 r)
 		m.draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false,
 				Color.WHITE if rank > 0 or lit else Color(0.72, 0.72, 0.7) if ready_now else Color(0.42, 0.42, 0.4))
 	# the name, on a plate so the bar down to the next skill doesn't run through it

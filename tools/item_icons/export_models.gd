@@ -6,6 +6,7 @@ const Spec := preload("res://assets/equipment/eq_spec_weapons.gd")
 
 
 func _initialize() -> void:
+	quit.call_deferred()
 	var out: String = OS.get_cmdline_user_args()[0]
 	for e: Dictionary in Spec.entries():
 		var id := String(e.id).trim_prefix("item_")
@@ -24,4 +25,3 @@ func _initialize() -> void:
 		if err == OK:
 			err = doc.write_to_filesystem(state, "%s/item_%s.glb" % [out, id])
 		print(id, " err=", err)
-	quit()

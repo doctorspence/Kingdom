@@ -31,9 +31,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
-- **Tier 2 weapons for the Martial's four paths (2026-12-28; restyled the same day, owner: "make the weapons more 12th century medieval. we doing low fantasy"):** 12 weapons, level 12, in real
-  12th-century shapes: Knight "Unsworn" (sword, kite shield, war sword), Warrior/Barbarian "Reaver's" (broad axe, bearded axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin
-  "Blackened" (dagger, pruning hook, seax; the ids still say `sootsteel`). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd`
+- **Tier 2 weapons for the Martial's four paths (2026-12-28; restyled the same day, owner: "make the weapons more 12th century medieval. we doing low fantasy", then "you can make them more cool"):** 12 weapons,
+  level 12, modelled on the showpiece arms of the 12th century: Knight "Unsworn" (sword, kite shield, war sword), Warrior/Barbarian "Reaver's" (broad axe, bearded axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin
+  "Blackened" (dagger, billhook, seax; the ids still say `sootsteel`). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd`
   (`tools/build_equipment.gd`, then `render_equipment_icons.gd`); shop and bag pictures: `tools/item_icons/tier2.py`, made from the same models. **They will drop from tier-two enemies who carry them (owner); those
   enemies aren't built yet, so nothing drops them today.** To try them: F12 in a solo debug game, the "gear" buttons. Check: `spec_weapons_check`. Numbers are first guesses. Not playtested by hand.
 - **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
@@ -42,7 +42,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
   just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
   glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; every picture is sculpted in Blender in one pale bone
-  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
+  colour, like an old carving (owner: "make ours more like the icon images", "cool and ancient"; plain 12th-century things only, and always inside the ring): `tools/skill_icons/skills.py`, then `tools/build_skill_medals.gd`; no two skills
   of a path share a picture, and the hotbar uses the same ones). The tab strip is stone with icons.
   The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
   abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there

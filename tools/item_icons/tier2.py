@@ -7,7 +7,7 @@ import bmesh
 
 SIZES = {  # item: cells wide, cells high
     'item_unsworn_longsword': (1, 3), 'item_unsworn_shield': (2, 3), 'item_unsworn_greatsword': (1, 4),
-    'item_reaver_greataxe': (2, 4), 'item_reaver_axe': (1, 3), 'item_reaver_maul': (2, 4),
+    'item_reaver_greataxe': (1, 4), 'item_reaver_axe': (1, 3), 'item_reaver_maul': (1, 4),
     'item_hartshorn_longbow': (2, 4), 'item_hartshorn_shortbow': (2, 3), 'item_hartshorn_spear': (1, 4),
     'item_sootsteel_dagger': (1, 2), 'item_sootsteel_hooked_knife': (1, 2), 'item_sootsteel_shortsword': (1, 3)}
 
@@ -19,7 +19,13 @@ BARE = mat('bare', (.085, .062, .036), (.19, .145, .09), .8, 0, grain=(7, 7, .9)
 EDGE = mat('edge', (.30, .305, .30), (.52, .52, .50), .3, .9, (.80, .79, .74), scratch=.3, bump=.08)
 FIELD = mat('field', (.030, .042, .055), (.075, .098, .118), .7, 0, (.20, .17, .12), grain=(6, 6, .8), bump=.5, scratch=.3)
 STAIN = mat('stain', (.018, .018, .008), (.045, .043, .02), .35, 0, bump=.3)
-LOOK = {'cold_steel': STEEL, 'honed_edge': EDGE, 'worn_edge': WORN, 'dark_steel': IRON, 'reaver_iron': IRON, 'soot_steel': SOOT,
+INLAY = mat('inlay', (.36, .35, .31), (.60, .58, .51), .4, .75, (.85, .82, .72), scratch=.3, bump=.15)
+FADED = mat('faded', (.075, .050, .020), (.19, .135, .062), .92, 0, bump=.6, noise_size=16)
+BARK = mat('bark', (.085, .022, .013), (.20, .062, .036), .55, 0, (.32, .16, .09), scratch=.3, bump=.4)
+HORN = mat('horn', (.018, .013, .010), (.065, .048, .034), .35, 0, (.16, .12, .08), bump=.3)
+PALE = mat('pale', (.17, .145, .10), (.33, .29, .21), .75, 0, (.22, .15, .09), grain=(6, 6, .8), bump=.5, scratch=.3)
+LOOK = {'inlay': INLAY, 'latten': BRASS, 'cloth_faded': FADED, 'bark_red': BARK, 'horn_dark': HORN, 'shield_field_pale': PALE,
+        'cold_steel': STEEL, 'honed_edge': EDGE, 'worn_edge': WORN, 'dark_steel': IRON, 'reaver_iron': IRON, 'soot_steel': SOOT,
         'leather_dark': DARK_LEATHER, 'leather': LEATHER, 'rawhide': LEATHER, 'ash_wood': PALE_WOOD, 'wood_dark': WOOD, 'oak_block': WOOD,
         'wood_scraped': BARE, 'yew_sap': SAP, 'yew_heart': YEW, 'antler': BONE, 'sinew': CORD, 'shield_field': FIELD, 'venom_stain': STAIN}
 
