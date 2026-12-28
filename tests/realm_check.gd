@@ -146,6 +146,8 @@ func _run() -> void:
 	var gq := PhysicsRayQueryParameters3D.create(hc.to_global(Vector3(130, 26, -108)), hc.to_global(Vector3(130, 26, -128)), 1)
 	gq.exclude = [p.get_rid()]
 	_ok(not space.intersect_ray(gq).is_empty(), "the border by Highcrown's gorge stays walled (no way round the castle)")
+	var stuck := await _walk_back_stair(hc)
+	_ok(stuck == "", "the Reliquary's back stair, which turns under the border, can be walked up and down%s" % stuck)
 	_clear_enemies()
 	p.global_position = Vector3(start.x, ht.ground_y(start) + 0.3, start.z)
 	p.velocity = Vector3.ZERO
@@ -279,6 +281,55 @@ func _until_loaded(realm: Node, id: String, limit: float) -> float:
 		await _secs(0.1)
 		t += 0.1
 	return -1.0
+
+
+## A body the player's size walks the Reliquary's back stair to its top and down again: "" or where it stuck.
+func _walk_back_stair(hc: Node3D) -> String:
+	var way: Array = []
+	for t: Array in load("res://levels/highcrown/highcrown_layout.gd").TUNNELS:
+		if t[0] == "ReliquaryStair":
+			way = (t[1] as Array).slice(1)   # from behind the Reliquary's back door, which opens as a shortcut
+	if way.is_empty():
+		return ": no such stair"
+	var body := CharacterBody3D.new()
+	body.collision_layer = 0
+	body.collision_mask = 5
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.4
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	body.add_child(cs)
+	body.floor_snap_length = 0.5
+	hc.add_child(body)
+	body.position = (way[0] as Vector3) + Vector3(0, 0.2, 0)
+	var back := way.duplicate()
+	back.reverse()
+	var stuck := ""
+	for goal: Vector3 in way + back:
+		var best := INF
+		var still := 0
+		while still < 60:
+			var to := goal - body.position
+			var flat := Vector2(to.x, to.z)
+			if flat.length() < 0.3:
+				break
+			if flat.length() < best - 0.01:
+				best = flat.length()
+				still = 0
+			still += 1
+			var v := flat.normalized() * 5.0
+			body.velocity = Vector3(v.x, 0.0 if body.is_on_floor() else body.velocity.y - 0.4, v.y)
+			body.move_and_slide()
+			if Engine.get_physics_frames() % 2 == 0 and still % 6 == 0:
+				await get_tree().physics_frame
+		if still >= 60 or absf(body.position.y - goal.y) > 1.2:
+			var hit := body.get_last_slide_collision()
+			stuck = ": stuck at %s on the way to %s (%s)" % [body.position.snappedf(0.1), goal, (hit.get_collider() as Node).name if hit and hit.get_collider() else "nothing"]
+			break
+	body.queue_free()
+	return stuck
 
 
 ## The ground itself at a spot (Terrain3D), under whatever stands there.

@@ -1,6 +1,6 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_c.png" id="c"]
+[ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_c.webp" id="c"]
 [ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_n.png" id="n"]
 [ext_resource type="Texture2D" path="res://assets/castle/keep/k4/giants_r.png" id="r"]
 

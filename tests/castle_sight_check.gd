@@ -7,7 +7,7 @@ extends "res://tests/fortress_walk_check.gd"
 ##  - "ghost": a drawn face within 2.5 m, at body height, that you can walk through.
 ## Problems close together are counted once. Prints PASS or FAIL (floors and walls only;
 ## ghosts are listed, since small dressing is often not solid on purpose).
-##   Godot_console --headless --path . --script res://tests/run.gd -- castle_sight_check [part=1/3]
+##   Godot_console --headless --path . --script res://tests/run.gd -- castle_sight_check [part=1/3] [near=x,z,r]
 ## part=1/3 looks from every third place; parts 1/3, 2/3 and 3/3 run side by side cover exactly the same places as a whole run.
 
 const SOLID := 5                 # the layers the player collides with
@@ -33,6 +33,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	terrain = scene.get_node(^"Terrain")
 	castle = scene.get_node(^"Castle")
+	_open_border()
 	for n in scene.find_children("*", "", true, false):
 		var s: Script = n.get_script()
 		if s and s.resource_path.get_file() in ["fog_gate.gd", "shortcut_gate.gd", "secret_wall.gd"]:
@@ -44,6 +45,12 @@ func _run() -> void:
 		await get_tree().physics_frame
 	space = castle.get_world_3d().direct_space_state
 	_make_body()
+	# The keep draws only the floor the camera is on (keep_floors.gd). Here the camera is far off, so draw all four, and prove below that
+	# whoever stands on a floor has it drawn.
+	for f in scene.find_children("KeepFloors", "", true, false):
+		f.set_process(false)
+		for c in f.get_children():
+			(c as Node3D).visible = true
 	print("  drawn meshes: ", _build_drawn())
 	for i in 5:
 		await get_tree().physics_frame
@@ -57,60 +64,109 @@ func _run() -> void:
 		if a.begins_with("part="):
 			part = a.trim_prefix("part=").get_slice("/", 0).to_int() - 1
 			parts = a.get_slice("/", 1).to_int()
+		elif a.begins_with("near="):   # near=x,z,r: only the places round one spot, for a quick second look
+			var v := a.trim_prefix("near=").split_floats(",")
+			spots = spots.filter(func(q: Vector3) -> bool: return Vector2(q.x - v[0], q.z - v[1]).length() < v[2])
 	for k in range(part, spots.size(), parts):
 		_look(spots[k])
 		rays += 1
 	print("  places looked from: ", rays)
+	var hidden := _hidden_floors(spots)
 	_print_found()
 	var bad: int = (found.get("unseen floor", []) as Array).size() + (found.get("unseen wall", []) as Array).size()
+	bad += hidden
 	if not controls_ok:
 		bad += 1
 	print("%s: %d unseen floor or wall area(s)" % ["PASS" if bad == 0 else "FAIL", bad])
 	get_tree().quit(0 if bad == 0 else 1)
 
 
+## Places in the Great Keep where the floor underfoot would not be drawn, from the camera at any side of the body and from the eyes.
+func _hidden_floors(spots: Array) -> int:
+	var floors: Script = load("res://game/world/keep/keep_floors.gd")
+	var bad := 0
+	var tried := 0
+	for p: Vector3 in spots:
+		if not (floors.ROOM as Rect2).has_point(Vector2(p.x, p.z)):
+			continue
+		for n in 4:
+			if absf(p.y - float(floors.FLOORS[n])) > 0.6:
+				continue
+			tried += 1
+			var ok: bool = floors.shown(p + Vector3(0, 1.7, 0), n)
+			for k in 8:
+				ok = ok and floors.shown(p + Vector3(0, 1.9, 0) + Vector3(3.5, 0, 0).rotated(Vector3.UP, k * TAU / 8.0), n)
+			if not ok:
+				bad += 1
+				if bad < 6:
+					print("  HIDDEN FLOOR %d for a body at %s" % [n, p])
+	print("  keep floors: %d places stood on, %d with the floor not drawn" % [tried, bad])
+	return bad + (1 if tried == 0 and not " ".join(OS.get_cmdline_user_args()).contains("near=") else 0)
+
+
 ## A collision copy of every drawn mesh, one-sided like the picture (two-sided only where
 ## the material is), on its own layer.
 func _build_drawn() -> int:
 	var count := 0
-	for n in scene.find_children("*", "MeshInstance3D", true, false):
+	for n: GeometryInstance3D in scene.find_children("*", "MeshInstance3D", true, false) + scene.find_children("*", "MultiMeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.mesh == null:
+		var mm: MultiMesh = null if mi else (n as MultiMeshInstance3D).multimesh
+		var mesh: Mesh = mi.mesh if mi else (mm.mesh if mm else null)
+		if mesh == null:
 			continue
-		var path := String(scene.get_path_to(mi))
+		var path := String(scene.get_path_to(n))
 		if path.contains("Water") or path.contains("Mist") or path.contains("Player"):
 			continue
-		if not mi.is_in_group(CastleWorks.UG_GROUP) and not mi.is_visible_in_tree():
+		if not n.is_in_group(CastleWorks.UG_GROUP) and not n.is_visible_in_tree():
 			continue
-		for si in mi.mesh.get_surface_count():
-			var mat: Material = mi.get_active_material(si)
+		var at: Array[Transform3D] = []
+		if mi:
+			at.append(mi.global_transform)
+		elif not path.begins_with("Dressing"):
+			continue   # grass, trees and stones by the thousand: the ground's own scatter is not what this check is about
+		else:
+			var rows := mm.buffer   # (single transforms can't be read back headless)
+			var wide := rows.size() / maxi(mm.instance_count, 1)
+			for i in (mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count):
+				if wide < 12:
+					break
+				var o := i * wide
+				at.append(n.global_transform * Transform3D(Vector3(rows[o], rows[o + 4], rows[o + 8]), Vector3(rows[o + 1], rows[o + 5], rows[o + 9]),
+						Vector3(rows[o + 2], rows[o + 6], rows[o + 10]), Vector3(rows[o + 3], rows[o + 7], rows[o + 11])))
+		for si in mesh.get_surface_count():
+			var mat: Material = mi.get_active_material(si) if mi else (n.material_override if n.material_override else mesh.surface_get_material(si))
+			if mesh.surface_get_primitive_type(si) != Mesh.PRIMITIVE_TRIANGLES if mesh is ArrayMesh else false:
+				continue
 			var two_sided := mat is BaseMaterial3D and (mat as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED
 			if mat is ShaderMaterial and (mat as ShaderMaterial).shader and (mat as ShaderMaterial).shader.code.contains("cull_disabled"):
 				two_sided = true
-			var arr := mi.mesh.surface_get_arrays(si)
+			var arr := mesh.surface_get_arrays(si)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var idx: Variant = arr[Mesh.ARRAY_INDEX]
-			var faces := PackedVector3Array()
+			var own := PackedVector3Array()
 			if idx != null and (idx as PackedInt32Array).size() > 0:
+				own.resize((idx as PackedInt32Array).size())
+				var k := 0
 				for i: int in idx:
-					faces.append(mi.global_transform * v[i])
+					own[k] = v[i]
+					k += 1
 			else:
-				for p in v:
-					faces.append(mi.global_transform * p)
-			if faces.size() < 3:
+				own = v
+			if own.size() < 3:
 				continue
-			var shape := ConcavePolygonShape3D.new()
-			shape.set_faces(faces)
-			shape.backface_collision = two_sided
-			var body_ := StaticBody3D.new()
-			body_.collision_layer = DRAWN
-			body_.collision_mask = 0
-			var cs := CollisionShape3D.new()
-			cs.shape = shape
-			body_.add_child(cs)
-			get_tree().root.add_child(body_)
-			_names[body_] = path
-			count += 1
+			for t in at:
+				var shape := ConcavePolygonShape3D.new()
+				shape.set_faces(t * own)
+				shape.backface_collision = two_sided
+				var body_ := StaticBody3D.new()
+				body_.collision_layer = DRAWN
+				body_.collision_mask = 0
+				var cs := CollisionShape3D.new()
+				cs.shape = shape
+				body_.add_child(cs)
+				get_tree().root.add_child(body_)
+				_names[body_] = path
+				count += 1
 	return count
 
 

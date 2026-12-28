@@ -48,8 +48,11 @@ func many(m: Mesh, xfs: Array, mat: Material = null, reach := 0.0, shadow := tru
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = m
 	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
+	var rows := PackedFloat32Array()   # set as one buffer: kept even where nothing is drawn (the headless checks read it back)
+	for xf: Transform3D in xfs:
+		for r in 3:
+			rows.append_array([xf.basis.x[r], xf.basis.y[r], xf.basis.z[r], xf.origin[r]])
+	mm.buffer = rows
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat

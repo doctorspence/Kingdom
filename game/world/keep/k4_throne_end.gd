@@ -50,7 +50,7 @@ func _dais(z0: float) -> void:
 	d._k_lamp(Vector3(0, fy + 3.4, z0 + 3.0), Color(1.0, 0.68, 0.38), 1.7, 5.0, false, 0.12, 1.2)
 	for sx: float in [-1.0, 1.0]:
 		d._k_candelabra(Vector3(sx * 2.05, fy + 0.56, z0 + 0.72), 2.7)
-		d._k_brazier(Vector3(sx * 3.45, fy + 0.28, z0 + 1.35), true, 2.6, 11.0)
+		d._k_brazier(Vector3(sx * 3.45, fy + 0.28, z0 + 1.35), true, 2.8, 8.5)
 
 
 ## Two ranks of helmed knights on either side, each man under his own arch.
@@ -78,7 +78,7 @@ func _ranks(z0: float) -> void:
 				men[(k + t) % 2].append(facing(Vector3(sx * 5.42 + x, fy + y + 0.14, z0 + 0.32), Vector2(-sx * 0.10, 1.0), 0.98))
 		b.block(pale, Vector3(0, 5.66, 0.39), Vector3(4.0, 0.12, 0.80), Basis.IDENTITY, 0.04)
 		put(b.to_mesh(), Transform3D(Basis(), Vector3(sx * 5.42, fy, z0)))
-		solid(Transform3D(Basis(), Vector3(sx * 5.42, fy + 2.86, z0 + 0.38)), Vector3(3.95, 5.72, 0.76))
+		solid(Transform3D(Basis(), Vector3(sx * 5.42, fy + 2.86, z0 + 0.31)), Vector3(3.95, 5.72, 0.62))
 		d._k_lamp(Vector3(sx * 5.3, fy + 2.6, z0 + 2.6), Color(1.0, 0.64, 0.34), 2.8, 5.5, false, 0.16, 1.2)
 	var look := {"tint": STONE * 1.12, "paint_a": Color(0.36, 0.03, 0.035), "paint_b": Color(0.60, 0.56, 0.46), "gilt": Color(0.88, 0.62, 0.27), "paint_left": 0.72, "dirt": 0.7}
 	carved_many(K4T + "knight_sword", men[0], look)
@@ -90,10 +90,11 @@ func _hearth(z1: float) -> void:
 	var b := Basis(Vector3.UP, PI)
 	put(MASON.fireplace(), Transform3D(b.scaled(Vector3.ONE * 1.8), Vector3(0, fy, z1 + 0.12)))
 	for sx: float in [-1.0, 1.0]:
-		solid(Transform3D(Basis(), Vector3(sx * 1.95, fy + 1.7, z1 - 0.55)), Vector3(0.72, 3.4, 1.3))
-	solid(Transform3D(Basis(), Vector3(0, fy + 1.4, z1 - 0.35)), Vector3(3.4, 2.8, 0.7))   # the fire itself: nobody walks in
+		solid(Transform3D(Basis(), Vector3(sx * 1.95, fy + 1.7, z1 - 0.38)), Vector3(0.64, 3.4, 0.76))
+	solid(Transform3D(Basis(), Vector3(0, fy + 1.4, z1 - 0.2)), Vector3(3.4, 2.8, 0.4))
+	solid(Transform3D(Basis(), Vector3(0, fy + 0.3, z1 - 0.55)), Vector3(2.5, 0.6, 0.8))   # the logs: nobody walks into the fire
 	solid(Transform3D(Basis(), Vector3(0, fy + 4.6, z1 - 0.55)), Vector3(4.9, 3.6, 1.2))
-	d._k_log_fire(Vector3(0, fy + 0.2, z1 - 0.55), b, 2.5, 1.5, 0.8, 7.0, 14.0)
+	d._k_log_fire(Vector3(0, fy + 0.2, z1 - 0.55), b, 2.5, 1.5, 0.8, 7.0, 11.0)
 	var q := QuadMesh.new()   # the same painted wall inside the hall's southern arch, the banner over its rays
 	q.size = Vector2(6.2, 8.4)   # its upper part only: under it the hearth's own stones
 	var m := (load(K4T + "wall.tres") as StandardMaterial3D).duplicate() as StandardMaterial3D

@@ -123,11 +123,7 @@ func _great_windows() -> void:
 		m.set_shader_parameter(&"light", sky)
 		m.set_shader_parameter(&"sun", _v(sun) * float(q[1]) * 1.25)
 		m.set_shader_parameter(&"ray", q[0])
-	for n: Node3D in _k4:   # TEST
-		var off := OS.get_environment("KEEP_OFF")   # TEST
-		if (n.name == "K4Beams" and "beams" in off) or (n.name == "K4Motes" and "motes" in off) or (n.has_meta("win") and "spots" in off) or (n.has_meta("sky") and "area" in off):   # TEST
-			n.visible = false   # TEST
-			continue   # TEST
+	for n: Node3D in _k4:
 		var l := n as Light3D
 		if l == null:
 			continue

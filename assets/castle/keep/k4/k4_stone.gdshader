@@ -1,8 +1,8 @@
 shader_type spatial;
 // The Throne Hall's masonry (game/world/keep/k4_make.gd builds the shapes). One material for all of it: UV in metres, and per point
 // COLOR = old paint (a: 0 bare stone, 0.5 paint, 1 gilding), UV2.x = how clean the stone is there (0 deep in a cut .. 1),
-// UV2.y = what the face is: 0 one stone, 1 stones set along UV.y (ribs, arches, shafts), 2 squared blocks, 3 limewash with red
-// masonry lines, 4 the gallery's back wall, lit by the candle at UV (0, 0).
+// UV2.y = what the face is: 0 one stone, 1 stones set along UV.y (ribs, arches, shafts), 2 squared blocks, 3 limewash sown
+// with painted flowers, 4 the gallery's back wall, lit by the candle at UV (0, 0).
 
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stone_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -45,8 +45,12 @@ void fragment() {
 		who = h1(vec2(floor(c), 3.0));
 	} else if (mode == 2.0 || mode == 3.0) {
 		vec2 s = vec2(0.92, 0.40);
-		float row = floor(p.y / s.y);
-		vec2 q = vec2(p.x / s.x + h1(vec2(row, 7.0)), p.y / s.y);
+		// Courses of different heights and stones of different lengths, as they came from the quarry.
+		float up = p.y + 0.085 * sin(p.y * 4.7) + 0.05 * sin(p.y * 7.9 + 1.7);
+		float row = floor(up / s.y);
+		s.x *= mix(0.62, 1.38, h1(vec2(row, 19.0)));
+		vec2 q = vec2(p.x / s.x + h1(vec2(row, 7.0)), up / s.y);
+		q.x += 0.17 * sin(floor(q.x) * 2.4 + row) * smoothstep(0.0, 0.5, fract(q.x)) * smoothstep(1.0, 0.5, fract(q.x));
 		vec2 f = fract(q);
 		vec2 e = min(f, 1.0 - f) * s;
 		vec2 a = max(vec2(0.007), wide);
@@ -62,20 +66,20 @@ void fragment() {
 	float grey = dot(col, vec3(0.34));
 	float flake = smoothstep(-0.05, 0.10, paint_left - mix(mid.g, big.g, 0.35) + 0.12 * (1.0 - UV2.x));
 	if (mode == 3.0) {
-		// Limewash, and the masonry drawn on it in red: a double line round every block.
-		vec2 s = vec2(0.92, 0.40);
-		float row = floor(p.y / s.y);
-		vec2 q = vec2(p.x / s.x + h1(vec2(row, 7.0)), p.y / s.y);
-		vec2 f = fract(q);
-		vec2 e = min(f, 1.0 - f) * s;
-		vec2 a = max(vec2(0.004), wide * 0.8);
-		vec2 l1 = (1.0 - smoothstep(vec2(0.009), vec2(0.009) + a, abs(e - 0.016))) * clamp(0.02 / wide, 0.0, 1.0);
-		float red = max(l1.x * step(e.x, e.y + 0.3), l1.y);
-		vec3 lime = vec3(0.60, 0.545, 0.42) * mix(0.82, 1.1, mid.r);
-		lime = mix(lime, vec3(0.30, 0.045, 0.035), red * 0.85);
+		// Limewash sown with small painted flowers, red and ochre by turns; the wall's own stones ghost through it.
+		vec2 g = p / vec2(0.62, 0.56);
+		g.x += 0.5 * mod(floor(g.y), 2.0);
+		vec2 o = (fract(g) - 0.5) * vec2(0.62, 0.56);
+		float r = length(o);
+		float petal = 0.088 * (0.52 + 0.48 * abs(cos(atan(o.y, o.x) * 3.0)));
+		float soft = max(0.004, wide.x + wide.y);
+		float leaf = (1.0 - smoothstep(petal - soft, petal + soft, r)) * smoothstep(0.016 - soft, 0.016 + soft, r);
+		vec3 lime = vec3(0.58, 0.53, 0.42) * mix(0.80, 1.1, mid.r) * mix(0.9, 1.06, who);
+		vec3 dye = mod(floor(g.y), 2.0) < 0.5 ? vec3(0.30, 0.045, 0.035) : vec3(0.42, 0.22, 0.06);
+		lime = mix(lime, dye, leaf * 0.88);
 		col = mix(col * 0.85, lime, flake * 0.95);
-		joint *= 1.0 - flake * 0.8;
-		lip *= 1.0 - flake * 0.7;
+		joint *= 1.0 - flake * 0.62;
+		lip *= 1.0 - flake * 0.5;
 	}
 	float gilt = 0.0;
 	if (kind > 0.25) {

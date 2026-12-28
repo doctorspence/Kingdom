@@ -2091,7 +2091,8 @@ func _chapel(h: Array) -> void:
 	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.45, z0 + 3.0)), Vector3(2.5, 0.9, 1.16))
 	_craft("shrine_stand", MASON.shrine_stand, [], Vector3(c.x - 4.0, fy, z0 + 0.75))
 	_craft("shrine", MASON.shrine, [0.7], Vector3(c.x - 4.0, fy + 1.1, z0 + 0.75))
-	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.9, z0 + 0.75)), Vector3(1.4, 1.8, 0.86))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.55, z0 + 0.75)), Vector3(1.4, 1.1, 0.86))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 1.5, z0 + 0.75)), Vector3(1.02, 0.8, 0.5))
 	_craft("lectern", MASON.lectern, [], Vector3(c.x + 5.5, fy, za - 2.4), Basis(Vector3.UP, PI))
 	_collision_box(Transform3D(Basis(), Vector3(c.x + 5.5, fy + 0.7, za - 2.4)), Vector3(0.95, 1.4, 0.85))
 	for dr: Array in h[7]:
@@ -2100,7 +2101,7 @@ func _chapel(h: Array) -> void:
 		_craft("church_porch", MASON.church_door, [float(dr[2]), CastleWorks.DOOR_H, 0.7, false], Vector3(x1 + 1.36, fy, dz), Basis(Vector3.UP, PI * 0.5))
 		for e: float in [-1.0, 1.0]:
 			_collision_box(Transform3D(Basis(), Vector3(x1 - 0.15, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.2))), Vector3(0.34, 4.0, 0.36))
-			_collision_box(Transform3D(Basis(), Vector3(x1 + 1.36, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.38))), Vector3(0.75, 4.0, 0.72))
+			_collision_box(Transform3D(Basis(), Vector3(x1 + 1.36, fy + 2.0, dz + e * (float(dr[2]) * 0.5 + 0.36))), Vector3(0.6, 4.0, 0.66))
 	_hanging(Vector3(c.x + 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
 	_hanging(Vector3(c.x - 4.0, fy + 4.9, z0 + 0.06), Vector2(0, 1), 3.0, 2.6)
 	for p: Vector2 in [Vector2(c.x + 2.65, z0 + 3.9), Vector2(c.x + 5.7, z0 + 3.9), Vector2(c.x - 2.7, z0 + 1.0), Vector2(c.x - 5.3, z0 + 1.0)]:
@@ -5536,23 +5537,12 @@ func _k_daylight(inner: Rect2) -> void:
 			[Vector3(-65.7, 31.9, -32.26), Vector3(-59.4, 24.0, -33.6), Color(1.0, 0.76, 0.45)], [Vector3(-56.0, 31.6, -56.7), Vector3(-55.6, 24.6, -51.9), Color(0.62, 0.72, 1.0)]]:
 		_k_spot(root, s[0], s[1], 7.5, 9.0)
 		(root.get_child(-1) as Light3D).light_color = s[2]
-	if OS.get_environment("KEEP_LIGHT_TEST") != "":
-		_k_light_test(f4)
 	root.set_meta("inside", [works.GLASS_IN, CH_STAINED])
 	root.set_meta("glass", _k_day_glass())   # the pale panes of K1 (slits), K2 and K3: ONE shared material
 	root.set_meta("stained", _k_sg.values())   # the K4 stained glass: Array of the keep's own StandardMaterial3D, one per colour
 	root.set_meta("outside", [works.GLASS, works.GLASS_DIM, works.GLASS_BRIGHT])   # the outside window glass of the keep and the halls (castle_works): dimmed by day, warm at night by keep_daylight.gd
 	root.add_to_group("keep_glass")
 	add_child(root)
-
-
-## A bench of every kind of fire, for the light artist's own pictures only.
-func _k_light_test(f4: float) -> void:
-	_k_candelabra(Vector3(-2.2, f4, -84.0), 1.9)
-	_k_brazier(Vector3(0.0, f4, -84.0), true, 5.0, 12.0)
-	_k_torch_stand(Vector3(2.0, f4, -84.0))
-	_k_lantern(Vector3(3.4, f4 + 1.9, -84.0), 6.0, 3.0, 9.0)
-	_k_log_fire(Vector3(6.6, f4 + 0.02, -84.6), Basis.IDENTITY, 2.4, 1.3, 0.8, 7.0, 15.0)
 
 
 ## True where a point lies inside the keep (its four rooms and the roof walk) or the Spire Stair's turret.

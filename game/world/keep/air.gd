@@ -80,7 +80,6 @@ func _process(dt: float) -> void:
 		_let_go()
 	# The reflections are taken anew when the light has changed enough to see.
 	var probe := _probes.get(at) as ReflectionProbe
-	if "probe" in OS.get_environment("KEEP_OFF"): at = -1   # TEST
 	for i: int in _probes:
 		(_probes[i] as ReflectionProbe).visible = i == at
 	if probe:
@@ -102,7 +101,6 @@ func _bend(env: Environment) -> void:
 			if night.has(k):
 				v = lerp(v, night[k], DayNight.night)
 			want[k] = [v, _w[i]]
-	if "ssr" in OS.get_environment("KEEP_OFF"): want.erase(&"ssr_enabled")   # TEST
 	for k: StringName in want:
 		var now: Variant = env.get(k)
 		if not _last.has(k) or now != _last[k]:

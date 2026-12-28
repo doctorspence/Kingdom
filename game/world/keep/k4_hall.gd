@@ -131,6 +131,16 @@ func _walls() -> void:
 	many(W.cluster(0.0, 9.35, false), [on_wall("e", 0), on_wall("w", 0), on_wall("e", -8), on_wall("e", 8), on_wall("w", -8)], stone())
 	many(W.cluster(6.1, 9.35, false), [on_wall("w", 8), on_wall("n", -8), on_wall("n", 8), on_wall("s", -8), on_wall("s", 8)], stone())
 	_capitals(great)
+	# the west wall's lining stops where the stair comes up: a pier closes its open end
+	var pier := MASON._new(7741, 0.6)
+	for y in 10:
+		pier.block(MASON.mat(&"stone"), Vector3(0, 0.3 + y * 0.6, 0.39), Vector3(0.60 if y % 2 else 0.56, 0.592, 0.80), Basis.IDENTITY, 0.02)
+	pier.block(MASON.mat(&"stone"), Vector3(0, 0.27, 0.53), Vector3(0.62, 0.54, 1.06), Basis.IDENTITY, 0.03)
+	put(pier.to_mesh(), on_wall("w", 7.82), null)
+	pier = MASON._new(7742, 0.6)   # and the south wall's, beside the same stair
+	for y in 10:
+		pier.block(MASON.mat(&"stone"), Vector3(0, 0.3 + y * 0.6, 0.24), Vector3(0.24 if y % 2 else 0.21, 0.592, 0.50), Basis.IDENTITY, 0.02)
+	put(pier.to_mesh(), on_wall("s", -7.64), null)
 	# solid: the skin, the bench and the great shafts
 	for s: String in ["e", "w"]:
 		for t: Array in ([[-10.95, 11.2]] if s == "e" else [[-10.95, 8.1]]):
@@ -141,7 +151,7 @@ func _walls() -> void:
 		for t: float in [-8.0, -4.0, 0.0, 4.0, 8.0]:
 			if s == "e" or t < 8.0:
 				solid(on_wall(s, t).translated_local(Vector3(0, 3.0, 0.59)), Vector3(1.1 if absf(t) == 4.0 else 0.82, 6.0, 1.18))
-	for q: Array in [["n", -9.5, 2.0], ["n", 9.5, 2.0], ["s", 9.5, 2.0], ["s", -6.0, 3.1], ["s", 6.0, 3.1]]:
+	for q: Array in [["n", -9.5, 2.0], ["n", 9.5, 2.0], ["s", 9.5, 2.0], ["s", -6.0, 3.04], ["s", 6.0, 3.04]]:
 		solid(on_wall(q[0], q[1]).translated_local(Vector3(0, 3.0, 0.23)), Vector3(q[2], 6.0, 0.46))
 
 

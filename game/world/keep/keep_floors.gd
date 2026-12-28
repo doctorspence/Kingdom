@@ -17,18 +17,20 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var p := cam.global_position
+	for i in get_child_count():
+		var c := get_child(i) as Node3D
+		var show := shown(cam.global_position, int(c.get_meta(&"floor", i)))
+		if c.visible != show:
+			c.visible = show
+
+
+## Is floor n drawn for a camera at p (castle metres)? tests/castle_sight_check.gd asks this too.
+static func shown(p: Vector3, n: int) -> bool:
 	var flat := Vector2(p.x, p.z)
-	var near := ROOM.grow(1.6).has_point(flat) and p.y > 22.0 and p.y < 76.0
+	if not (ROOM.grow(1.6).has_point(flat) and p.y > 22.0 and p.y < 76.0):
+		return flat.distance_to(ROOM.get_center()) < 90.0
 	var at := 0
 	for i in 4:
 		if p.y > float(FLOORS[i]) - 1.0:
 			at = i
-	for i in get_child_count():
-		var c := get_child(i) as Node3D
-		var n := int(c.get_meta(&"floor", i))
-		var show := flat.distance_to(ROOM.get_center()) < 90.0
-		if near:
-			show = n == at or (absi(n - at) == 1 and (WELLS[mini(n, at)] as Rect2).grow(5.0).has_point(flat))
-		if c.visible != show:
-			c.visible = show
+	return n == at or (absi(n - at) == 1 and (WELLS[mini(n, at)] as Rect2).grow(5.0).has_point(flat))
