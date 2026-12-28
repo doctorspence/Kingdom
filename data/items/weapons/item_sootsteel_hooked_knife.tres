@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1_4315s")
 id = &"item_sootsteel_hooked_knife"
-display_name = "Blackened Pruning Hook"
-flavor = "It cut vines once. What is dried on it now is not sap."
+display_name = "Blackened Billhook"
+flavor = "It cut hedges once. What is dried on it now is not sap."
 slot = 10
 grid_size = Vector2i(1, 2)
 value = 170
