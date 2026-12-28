@@ -13,7 +13,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 ## Where we are
 
 - **The Martial is a new character model (2026-12-27, owner: "redo the player character model ... start with" the Martial; branch
-  `claude/martial-hd`, not merged):** a sculpted body with a real face and hands, draped clothes in separate pieces (shirt, trousers, belt, bracers,
+  `claude/martial-hd`, merged into `codex/witch-atlas` 2026-12-28):** a sculpted body with a real face and hands, draped clothes in separate pieces (shirt, trousers, belt, bracers,
   boots, satchel, hood), a cloak that really swings (`game/characters/cape_sim.gd`) and painted 2K textures in the look of `DESIGN.md` 12.1.
   Same skeleton, so all animations, weapons and armor work as before. All rows of the face panel work on his new head
   (`game/characters/faces/hd_face.gd`; two new choices: hair "Swept back", beard "Trimmed beard"). Pieces, what armor hides and the grip:
@@ -23,17 +23,51 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   then the Vanguard and Mystic the same way. The slender body is unchanged. Not playtested by hand.
 - **Real faces and strand hair for the Martial (2026-12-28, owner: "make them like a more real human", Dark Souls feel; same branch):** face shapes from
   scanned people, real skin photos, strand hair, eyebrows and softer beards, all from free sets (`assets/CREDITS.md`). Hair 14-17 are new; how it is
-  made: `tools/martial/README.md`. Not merged.
+  made: `tools/martial/README.md`. Not playtested by hand.
 - **Customization screen and eight Martials (2026-12-27, owner asked in chat; same branch):** "Create New Character" opens a screen of its own
   (`game/ui/character_creator.gd`: Class, Face, Hair, Marks, Clothes; ready-made looks with portraits on the right). The Martial's clothes can be
   left off and dyed (`game/characters/looks/style_kit.gd`; saved as `style`, friends see it). Owner on faces: normal and natural, no
   exaggerated cheekbones; the default is a fair-skinned British man; hair like other RPGs (big clean locks). It replaces `game/ui/face_panel.gd`.
   Checks: `face_check`, `net_face_check`; pictures: `visual_face_menu`, `visual_martial <tag> versions`.
-- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
-  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
-  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
-  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
-  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
+- **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`, merged into `codex/witch-atlas` 2026-12-28):** bandits and
+  Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
+  lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
+  **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
+  That walking made you stick to tree trunks; you slide round them again (`GroundMotor.glide`, checked in `movement_check`).
+  The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.
+- **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
+  ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
+  the HUD, your own screen only); faint when badly hurt with nobody after you; ragged breathing when out of stamina; the heartbeat pulses
+  a gamepad. Attack warnings are never muffled (new `Senses` sound group) and strong reds keep their colour. Off switch: Settings >
+  Gameplay. No rules or damage changed. 
+  Checks: `danger_check` (add `shots` for pictures), `net_stealth_check` (guest). Not playtested by hand; the sounds are made in code and nobody has listened to them.
+- **The shop is a full screen of its own (2026-12-28, owner sent a reference picture: "this is how we want the shop interface to be"; branch `claude/shop-ui`, merged into `codex/witch-atlas` 2026-12-28):**
+  goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
+  point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
+  are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
+  The painted item pictures come from the unfinished inventory art in `assets/ui/armory`. Seven crafting materials have no picture yet and show their name.
+  Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
+- **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
+  `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by
+  `tests/visual_stone_kit.gd`; name tiles after `--` to photograph only those). Nothing in the game uses it yet: which pieces go where is the owner's call.
+  `castle_stone.gdshader` gained `uv_both` (off everywhere else): carved pieces carry the stone's grain in their UVs and the dirt of their cuts in COLOR.
+  Before placing many: the doorway (52,000 triangles), pillars, altar and shrine are heavy; share meshes with `C.made` and set a draw distance.
+- **The siege camp and the outpost's north gate rebuilt (2026-12-27, owner: "improve the outpost and siege approach of the castle"; branch
+  `claude/siege-approach`, merged into `codex/witch-atlas` 2026-12-27):** Highcrown's Siege Lines are a working war camp (pavilion, tents, cookfires, horse lines, wagons,
+  watchtowers, stakes, boarded trenches), every engine faces the open field, and the pale blocks are gone. The village's north gate is a real
+  timber gatehouse. Routes and enemy packs are unchanged; the new tents, watchtowers, notice boards, benches and hearths are solid too, plank bridges cross the trenches at x ±44 and ±60, and a striped pole closes the left half of the road at z 164 (the right half is open). How it is built:
+  `HIGHCROWN_FORTRESS_PLAN.md`, last section. PASS: `fortress_walk_check`, `highcrown_routes`, `highcrown_outside_loop_check`, `highcrown_map_check`, `realm_check`, `outpost_check`. FAIL: `outpost_breach_check` (3), `zone_travel_check` (1), `yards_chase_check` (9 stuck); all three fail the same way on the version before this work, and `claude/four-checks-fix` has fixes for them. `zone_check` fails only its 15 s load limit: 18.7 s both before and after, side by side on a busy PC; not timed on a quiet one. Speed, old and new by turns on a busy PC, second round: siege_lines 69 -> 76 FPS, gate_approach 57 -> 59 FPS (graphics card 3.3 -> 5.0 and 5.6 -> 4.9 ms a frame). No camp guard starts inside a solid object (22 checked). 🧪 Not playtested by hand.
+- **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
+  and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Posted on YouTube 2026-12-27 (https://youtube.com/shorts/RXvrcblsmuE, https://youtube.com/shorts/EHqvEd_wR64), not on TikTok or Instagram; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
+  `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
+- **The ground fog has real depth (2026-12-28, owner: "we need to make the fog way better"; replaces the flat sheets of 2026-12-27):** the sheets
+  showed as thin streaks at eye height. Now one picture-wide pass walks along each line of sight through the fog: a heavy blanket with a rolling
+  top that hugs the land and pools in hollows, and thin veils above it on a faster wind. The sun or moon and the eight nearest fires light it, it
+  takes on the hue of each zone's air by day, and it parts round you as you walk. As before: all four zones, thicker at night and in rain, thinner in building
+  yards, none indoors or underground, the same for everyone in a shared world, looks only (enemies see as far as before). Code:
+  `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours `LIT_*` / `SHADE_*`, `FIRE_GLOW`, `WINDS`) and
+  `game/world/shaders/ground_fog.gdshader` (heights in `fog_at`, `STEPS`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`;
+  pictures: `visual_ground_fog`, `visual_vale_fog`.
 - **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
   ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
   `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk

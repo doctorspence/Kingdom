@@ -254,6 +254,8 @@ The fight is a conversation: you strike, they answer, you deflect, you strike ag
 - **Enemy names** show in text above their heads (within 30 m, when you can see them; named rares in gold).
 - **Enemy health bars** above heads appear once an enemy is hurt or targeted; once it has been hit the bar also shows its **hit points** ("162 / 200"). Toggle in settings (names stay).
 - **Loot on the ground** shows the item's own 3D model, lying where it fell, with a faint glint, a rarity light beam (Uncommon and up) and its name when you're close.
+- **Weight** *(2026-12-27, numbers are a start)*: blows shove bodies by how heavy they are, both ways; one thrown into a friend staggers him too; heavy blows hold longer on impact with a low thud (`ENEMY_LIFE_PLAN.md`, "Living with each other").
+- **Danger** *(2026-12-26, off by default since 2026-12-27; numbers are a start)*: when **one more ordinary blow** from someone fighting you nearby could kill you (after armor), your heart pounds (up to 145 beats a minute), the world's sound goes dull and its colour drains. It comes on fast and lets go slowly. Under 30% health with nobody after you it is only faint. Out of stamina you breathe hard. Attack warnings are never muffled and strong reds keep their colour. Setting: Danger effects. Numbers at the top of `game/player/danger_sense.gd`.
 
 ### 5.7 Targeting
 - **Soft target (default)**: when you attack, your character turns toward the best enemy within ~4 m in the direction you're pushing (or facing). No camera lock.

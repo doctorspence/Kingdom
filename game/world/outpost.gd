@@ -101,28 +101,14 @@ func _north_gate() -> void:
 	for s in [-1.0, 1.0]:
 		var cx: float = s * (half + 2.0)
 		var gy := _ground(cx, z)
-		for corner in [Vector2(-1.7, -1.7), Vector2(1.7, -1.7), Vector2(-1.7, 1.7), Vector2(1.7, 1.7)]:
-			b.box(oak, Vector3(cx + corner.x, gy + 3.6, z + corner.y), Vector3(0.45, 7.6, 0.45), Basis(), 0.01)
-		for lvl in [1.4, 3.0]:
-			b.box(raw, Vector3(cx, gy + lvl, z), Vector3(3.9, 1.5, 3.9), Basis(), 0.02)   # plank walls, lower storey
-		b.box(oak, Vector3(cx, gy + 5.2, z), Vector3(4.6, 0.3, 4.6))                     # the platform
-		for side in [Vector3(0, 0, -2.2), Vector3(0, 0, 2.2), Vector3(-2.2, 0, 0), Vector3(2.2, 0, 0)]:
-			var long := absf(side.z) > 0.0
-			b.box(raw, Vector3(cx, gy + 5.85, z) + side, Vector3(4.6 if long else 0.2, 1.0, 0.2 if long else 4.6))   # breastwork
-		# A pyramid roof of planks on four posts.
-		for corner in [Vector2(-2.1, -2.1), Vector2(2.1, -2.1), Vector2(-2.1, 2.1), Vector2(2.1, 2.1)]:
-			b.box(oak, Vector3(cx + corner.x, gy + 7.1, z + corner.y), Vector3(0.25, 2.6, 0.25))
-		b.cyl(K.shingles(), Vector3(cx, gy + 8.3, z), Vector3(cx, gy + 10.3, z), 3.4, 0.15, 4)
+		_gate_tower(b, Vector3(cx, gy, z), s)
 		# The Order's banner hanging on the road side.
 		b.push(Transform3D(Basis(), Vector3(cx - s * 1.5, gy + 4.95, z + 2.36)))
 		K.banner(b, K.banner_cloth(), 1.3, 2.7, "dagged", 3 + int(s), 3.0)
 		b.pop()
 		cols.append(["box", Vector3(cx, gy + 3.0, z), Vector3(4.0, 6.0, 4.0)])
-	# The walk over the road, with its rail, and the two gates folded back open against the towers.
-	b.box(oak, Vector3(0, y0 + 5.2, z), Vector3(half * 2.0 + 0.2, 0.35, 2.4))
-	for side in [-1.15, 1.15]:
-		b.box(raw, Vector3(0, y0 + 5.85, z + side), Vector3(half * 2.0, 1.0, 0.18))
-	b.box(oak, Vector3(0, y0 + 4.7, z), Vector3(half * 2.0 + 0.6, 0.5, 0.5))   # the lintel beam
+	# The walk over the road, and the two gates folded back open against the towers.
+	_gate_walk(b, Vector3(0, y0, z), half)
 	for s in [-1.0, 1.0]:
 		var hinge := Vector3(s * half, y0, z - 0.4)
 		# The best leaves the craftsman ever made, their faces to the road.
@@ -131,6 +117,115 @@ func _north_gate() -> void:
 	cols.append(["box", Vector3(0, y0 + 5.2, z), Vector3(half * 2.0, 0.4, 2.4)])
 	var node := K.asset("NorthGate", b, cols)
 	add_child(node)
+	# A lantern under the walk by each tower, lit.
+	for s in [-1.0, 1.0]:
+		var p := Vector3(s * (half - 1.0), y0 + 4.35, z + 0.9)
+		var lamp := (load("res://assets/outpost/castle_approach/CP17_iron_lantern.scn") as PackedScene).instantiate() as Node3D
+		lamp.position = p
+		add_child(lamp)
+		K.flicker_light(self, p + Vector3(0, -0.4, 0.3), 2.2, 11.0)
+
+
+## One tower of the north gate on its foot at `at` (3.9 m square, `s` -1 west of the road, 1 east): a rubble footing,
+## boarded walls between corner posts with an arrow slit each way, braces under a jettied platform, a breastwork with
+## gaps to shoot through, and a hipped shingle roof with a pennant. Its solid box is in _north_gate.
+func _gate_tower(b: HK.MB, at: Vector3, s: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 311 + int(s)
+	var oak := K.oak()
+	var raw := K.oak("weathered")
+	b.box(K.rubble(), at + Vector3(0, 0.1, 0), Vector3(4.15, 1.3, 4.15))
+	for cx: float in [-1.75, 1.75]:
+		for cz: float in [-1.75, 1.75]:
+			b.box(oak, at + Vector3(cx, 3.7, cz), Vector3(0.42, 7.4, 0.42), Basis(), 0.01)
+	for side in 4:
+		var r := Basis(Vector3.UP, side * PI * 0.5)
+		for k in 13:   # upright boards, no two the same; the middle one is cut for the slit
+			var x := (k - 6) * 0.245
+			var tone: Material = oak if rng.randf() < 0.3 else raw
+			var off := rng.randf_range(-0.012, 0.012)
+			if k == 6:
+				b.box(tone, at + r * Vector3(x, 1.55, 1.78 + off), Vector3(0.225, 1.7, 0.07), r)
+				b.box(tone, at + r * Vector3(x, 4.35, 1.78 + off), Vector3(0.225, 1.5, 0.07), r)
+			else:
+				b.box(tone, at + r * Vector3(x, 2.9, 1.78 + off), Vector3(0.225, 4.4, 0.07), r)
+		b.box(HK.iron(), at + r * Vector3(0, 3.0, 1.7), Vector3(0.3, 1.3, 0.02), r)   # dark behind the slit
+		for y: float in [0.95, 2.2, 3.8]:   # rails, nailed
+			b.box(oak, at + r * Vector3(0, y, 1.85), Vector3(3.5, 0.2, 0.09), r, 0.01)
+			for k in 6:
+				b.box(HK.iron(), at + r * Vector3((k - 2.5) * 0.6, y, 1.905), Vector3(0.05, 0.05, 0.03), r)
+		for q: float in [-1.0, 1.0]:   # braces up to the overhang
+			var p0 := at + r * Vector3(q * 1.75, 4.1, 1.95)
+			var p1 := at + r * Vector3(q * 1.75, 5.05, 2.35)
+			b.box(oak, (p0 + p1) * 0.5, Vector3(p0.distance_to(p1), 0.16, 0.16), HK.basis_x(p1 - p0))
+		b.box(oak, at + r * Vector3(0, 5.12, 2.25), Vector3(4.9, 0.26, 0.26), r, 0.01)
+		for k in 17:   # the breastwork, dipping twice for the bows
+			var h := 0.72 if k in [4, 5, 11, 12] else 1.25
+			h += rng.randf_range(-0.04, 0.04)
+			b.box(oak if rng.randf() < 0.3 else raw, at + r * Vector3((k - 8) * 0.278, 5.2 + h * 0.5, 2.3), Vector3(0.262, h, 0.065), r)
+		b.box(oak, at + r * Vector3(0, 5.75, 2.23), Vector3(4.6, 0.12, 0.09), r)
+		b.box(oak, at + r * Vector3(0, 7.45, 1.8), Vector3(4.1, 0.24, 0.24), r, 0.01)
+		# The roof: this side's slope, laid in courses, and its hip rafter.
+		var courses := 9
+		for c in courses:
+			var t0 := float(c) / courses
+			var t1 := float(c + 1) / courses
+			var w0 := lerpf(2.75, 0.06, t0)
+			var w1 := lerpf(2.75, 0.06, t1)
+			var y0 := lerpf(7.25, 9.9, t0)
+			var y1 := lerpf(7.25, 9.9, t1)
+			b.quad(K.shingles(), at + r * Vector3(-w0, y0, w0 + 0.05), at + r * Vector3(w0, y0, w0 + 0.05), at + r * Vector3(w1, y1 + 0.05, w1), at + r * Vector3(-w1, y1 + 0.05, w1), r * Vector3(0, 0.7, 0.7))
+		b.quad(raw, at + r * Vector3(-2.72, 7.2, 2.72), at + r * Vector3(2.72, 7.2, 2.72), at + r * Vector3(0.05, 9.8, 0.05), at + r * Vector3(-0.05, 9.8, 0.05), r * Vector3(0, -0.7, -0.7))
+		var h0 := at + r * Vector3(2.8, 7.22, 2.8)
+		var h1 := at + Vector3(0, 10.0, 0)
+		b.box(oak, (h0 + h1) * 0.5, Vector3(h0.distance_to(h1), 0.13, 0.13), HK.basis_x(h1 - h0))
+		b.box(oak, at + r * Vector3(0, 7.2, 2.76), Vector3(5.56, 0.15, 0.08), r)
+	for k in 17:
+		b.box(raw, at + Vector3((k - 8) * 0.278, 5.22, 0), Vector3(0.262, 0.08, 4.5))   # the deck
+	b.cyl(oak, at + Vector3(0, 9.8, 0), at + Vector3(0, 11.6, 0), 0.05, 0.035, 6)
+	b.push(Transform3D(Basis(), at + Vector3(0, 11.5, 0)))
+	K.pennant(b, K.pennant_cloth(), 1.3, 0.55, 5 + int(s))
+	b.pop()
+
+
+## The covered walk over the road between the towers (its floor 5.2 m up): great beams on braces, joists, planks, a
+## boarded breastwork either side, the Order's shields hung on the south face, a low shingle roof on posts.
+func _gate_walk(b: HK.MB, at: Vector3, half: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 977
+	var oak := K.oak()
+	var raw := K.oak("weathered")
+	var w := half * 2.0
+	for q: float in [-1.0, 1.0]:
+		b.box(oak, at + Vector3(0, 4.8, q * 1.0), Vector3(w + 0.8, 0.42, 0.36), Basis(), 0.01)
+		for s: float in [-1.0, 1.0]:   # knees against the towers
+			var p0 := at + Vector3(s * half, 3.4, q * 1.0)
+			var p1 := at + Vector3(s * (half - 1.5), 4.65, q * 1.0)
+			b.box(oak, (p0 + p1) * 0.5, Vector3(p0.distance_to(p1), 0.24, 0.24), HK.basis_x(p1 - p0))
+		var n := int(w / 0.27)
+		for k in n:
+			var h := 0.8 if k % 9 in [4, 5] else 1.2
+			h += rng.randf_range(-0.04, 0.04)
+			b.box(oak if rng.randf() < 0.3 else raw, at + Vector3((k - (n - 1) * 0.5) * 0.27, 5.1 + h * 0.5, q * 1.24), Vector3(0.255, h, 0.06))
+		b.box(oak, at + Vector3(0, 5.6, q * 1.18), Vector3(w, 0.13, 0.08))
+		b.box(oak, at + Vector3(0, 7.35, q * 1.1), Vector3(w + 0.4, 0.2, 0.18))
+		for k in 5:
+			b.box(oak, at + Vector3((k - 2) * w * 0.23, 6.3, q * 1.12), Vector3(0.17, 2.2, 0.17))
+		for c in 5:   # the roof's courses
+			var t0 := float(c) / 5.0
+			var t1 := float(c + 1) / 5.0
+			b.quad(K.shingles(), at + Vector3(-half, lerpf(7.3, 8.3, t0), q * lerpf(1.6, 0.0, t0) + q * 0.04), at + Vector3(half, lerpf(7.3, 8.3, t0), q * lerpf(1.6, 0.0, t0) + q * 0.04),
+				at + Vector3(half, lerpf(7.3, 8.3, t1) + 0.05, q * lerpf(1.6, 0.0, t1)), at + Vector3(-half, lerpf(7.3, 8.3, t1) + 0.05, q * lerpf(1.6, 0.0, t1)), Vector3(0, 0.8, q * 0.6))
+		b.quad(raw, at + Vector3(-half, 7.26, q * 1.58), at + Vector3(half, 7.26, q * 1.58), at + Vector3(half, 8.24, 0), at + Vector3(-half, 8.24, 0), Vector3(0, -0.8, -q * 0.6))
+	b.box(oak, at + Vector3(0, 8.36, 0), Vector3(w, 0.14, 0.2))
+	for k in 12:
+		b.box(oak, at + Vector3((k - 5.5) * w / 12.0, 5.06, 0), Vector3(0.16, 0.16, 2.3))
+	for k in 8:
+		b.box(raw, at + Vector3(0, 5.18, (k - 3.5) * 0.29), Vector3(w, 0.07, 0.275))
+	for x: float in [-2.4, 0.0, 2.4]:
+		b.push(Transform3D(Basis(), at + Vector3(x, 5.62, 1.34)))
+		K.heater(b, 0.62, 0.78)
+		b.pop()
 
 
 ## The bandits' way in (Layout.BREACH): the stakes in the gap snapped off near the ground, three

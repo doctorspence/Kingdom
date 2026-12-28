@@ -7,6 +7,50 @@ extends Resource
 
 enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 
+@export_group("Gameplay experiment")
+@export var responsive_motion := true
+@export var deliberate_combat := true
+@export var layered_motion := true
+@export var dynamic_camera := true
+@export var contact_feedback := true
+
+@export_group("Ground and steering")
+@export_range(0.05, 0.4) var stick_deadzone := 0.16
+@export_range(0.5, 2.0) var stick_curve := 1.12
+@export_range(0.05, 0.6) var floor_snap := 0.36
+@export_range(20.0, 55.0) var slope_limit := 46.0
+@export_range(0.0, 0.36) var step_height := 0.28
+@export_range(0.05, 0.35) var jump_buffer := 0.16
+@export_range(0.5, 1.5) var roll_speed_scale := 1.0
+@export_range(0.5, 1.5) var roll_range_scale := 1.0
+@export_range(0.3, 1.4) var iframe_scale := 1.0
+
+@export_group("Weapon handling")
+@export_range(0.5, 2.0) var strike_damage := 1.0
+@export_range(0.5, 2.0) var strike_poise := 1.0
+@export_range(0.0, 1.5) var lunge_scale := 1.0
+@export_range(0.5, 1.6) var attack_cost := 1.0
+@export_range(0.0, 0.25) var chain_delay := 0.0
+@export_range(90.0, 1080.0) var attack_turn := 620.0
+@export_range(0.5, 1.5) var parry_scale := 1.0
+@export_range(0.02, 0.12) var perfect_parry := 0.065
+@export_range(0.1, 1.2) var counter_window := 0.68
+@export_range(1.0, 2.0) var counter_power := 1.25
+@export_range(0.0, 4.0) var impact_push := 1.65
+
+@export_group("Presentation")
+@export_range(0.4, 1.6) var blend_scale := 0.8
+@export_range(0.0, 1.5) var weight_shift := 0.85
+@export_range(0.0, 1.5) var hitstop_scale := 0.85
+@export_range(0.0, 1.5) var shake_scale := 0.72
+@export_range(0.0, 1.0) var trail_strength := 0.28
+@export_range(0.0, 1.0) var rumble := 0.4
+@export_range(5.0, 35.0) var follow_response := 19.0
+@export_range(3.0, 20.0) var lock_response := 10.5
+@export_range(0.0, 8.0) var sprint_fov := 3.0
+@export_range(0.0, 1.0) var duel_zoom := 0.38
+@export var recover_target := true
+
 @export_group("Health")
 @export var max_health := 100.0
 

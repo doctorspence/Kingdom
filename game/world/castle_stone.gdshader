@@ -10,6 +10,7 @@ uniform float tile = 8.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float moss = 0.5;
 uniform bool by_uv = false;
+uniform bool uv_both = false;   // carved pieces (stone_craft.gd) carry both ways of the stone in UV, so it bends with them
 uniform float flat_from = 0.75;   // faces that look up more than this are floors; roofs pass a higher one
 uniform float rain = 1.0;   // how plain the dark streaks down the walls are (less indoors)
 uniform float chevron = 0.0;   // 1 = zigzag grooves cut round a pillar 0.7 m thick (by_uv)
@@ -33,6 +34,9 @@ void fragment() {
 		t = normalize(vec3(n.z, 0.0, -n.x));
 		b = cross(n, t);
 		p = vec2(by_uv ? UV.x : dot(op, t), -op.y / max(b.y, 0.2));   // down the slope, so courses meet round a cone
+	}
+	if (uv_both) {
+		p = UV;
 	}
 	vec3 col = texture(stone, p / tile).rgb;
 	// Far off, the same stones come round every few meters and show as a pattern: soften each stone's own tone there and
@@ -63,6 +67,9 @@ void fragment() {
 		col *= mix(0.5, 1.0, smoothstep(0.005, 0.075, a));
 		float slope = 0.75 * smoothstep(0.0, 0.02, a) * (1.0 - smoothstep(0.05, 0.085, a)) * sign(s);
 		nm = normalize(nm + vec3(-slope * sign(zig), slope, 0.0) * 0.7);
+	}
+	if (uv_both) {
+		col *= COLOR.r;   // the dirt in the deep cuts
 	}
 	ALBEDO = col * tint;
 	ROUGHNESS = 0.94;

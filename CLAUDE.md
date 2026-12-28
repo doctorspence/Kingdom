@@ -21,7 +21,7 @@ Before working on an area, read its doc:
 | The Gullet dungeon and Harl the Delver | `GULLET_DESIGN.md` + `GULLET_MAP.svg` |
 | White Knights Outpost (north end of zone 1), its asset library | `OUTPOST_PLAN.md` + `assets/outpost/MANIFEST.md` + `docs/outpost/` |
 | Martial / Vanguard / Mystic classes, subclasses, factions | `CLASS_PLAN.md` |
-| Enemy posts, idle life, alert ladder, patrols (plan, not built) | `ENEMY_LIFE_PLAN.md` |
+| Enemy posts, idle life, alert ladder, patrols, moves made together in a fight, nerve, searching (built) | `ENEMY_LIFE_PLAN.md` |
 | Enemy loot: what each enemy carries and can drop, creature materials, drop chances | `LOOT_PLAN.md` |
 | Crouch, stealth, awareness meter, sneak attack (plan, not built) | `STEALTH_PLAN.md` |
 | Art and audio shopping list | `ART_NEEDS.md` |

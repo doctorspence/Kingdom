@@ -123,6 +123,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("2_gmybc")
+tempo = 0.94
+drive = 0.94
+impact = 1.22
+tracking = 0.63
 id = &"weapon_bronze_2h_sword"
 display_name = "Bronze 2H Sword"
 visual_scene = ExtResource("3_wj7tl")

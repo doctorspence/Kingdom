@@ -101,6 +101,9 @@ func _ready() -> void:
 	while player == null:
 		await get_tree().process_frame
 		player = get_tree().get_first_node_in_group(&"local_player") as Player
+	var sense := DangerSense.new()
+	sense.player = player
+	add_child(sense)
 	player.health_changed.connect(_health_bar.set_values)
 	player.stamina_changed.connect(_stamina_bar.set_values)
 	# Out of stamina: the bar blinks with a pulsing green glow until it recovers (Player.exhausted).
@@ -236,7 +239,7 @@ func _update_eye() -> void:
 			open = maxf(open, e.awareness_of(player))
 		elif e.state in [Enemy.State.CHASE, Enemy.State.ATTACK, Enemy.State.STAGGER, Enemy.State.PARRIED, Enemy.State.RIPOSTED, Enemy.State.GUARD, Enemy.State.CALL]:
 			fighting = true
-		elif e.state == Enemy.State.SUSPICIOUS:
+		elif e.state == Enemy.State.SUSPICIOUS or e.state == Enemy.State.SEARCH:
 			open = maxf(open, 0.55)
 	_eye.set(&"openness", 1.0 if fighting else open)
 	_eye.set(&"alert", fighting)
@@ -956,7 +959,7 @@ func _build() -> void:
 	root.move_child(_book, _menu.get_index())
 
 	_shop_panel = ShopPanel.new()
-	_place(_shop_panel, Control.PRESET_CENTER, Rect2(-400, -290, 800, 580))
+	_shop_panel.close_requested.connect(_close_panels)
 	root.add_child(_shop_panel)
 	_bank_panel = BankPanel.new()
 	_place(_bank_panel, Control.PRESET_CENTER, Rect2(-560, -280, 1120, 560))

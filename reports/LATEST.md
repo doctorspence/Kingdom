@@ -1,45 +1,35 @@
 # KINGDOM game report (latest)
 
-*Made by `tools/game_report.ps1` on the owner's PC, 2026-12-13 22:49. Rules: `CHATGPT_BRIDGE.md`. Earlier reports are in this file's git history.*
+*Made by `tools/game_report.ps1` on the owner's PC, 2026-12-27 17:02. Rules: `CHATGPT_BRIDGE.md`. Earlier reports are in this file's git history.*
 
-- **Branch / last commit:** `main` / f866103 AGENTS.md start page for ChatGPT/Codex
-- **What changed / why this report:** Everything synced to main for ChatGPT; see AGENTS.md
+- **Branch / last commit:** `claude/siege-approach` / 196e160 Before/after Shorts: matched camera moves filmed in two versions of the game, and the script that cuts them; the outpost gate and siege camp Shorts
+- **Answers inbox entry:** Highcrown Siege Approach defensive encampment environmental overhaul plan
+- **What changed / why this report:** The siege camp in front of Highcrown and the outpost north gate, rebuilt (branch claude/siege-approach)
 
 ## Checks
 | Check | Result | First failures |
 |---|---|---|
-| `combat_check` (run by hand) | FAIL (2) | light attack hits the Marauder (0 damage); two blocks in a row are counted. Cause: the new enemy reflex block |
+| `outpost_check` | PASS: 0 problem(s) |  |
+| `highcrown_routes` | PASS: 0 problem(s) |  |
 
 ## Frame rate at the standard spots
-- FPS env_bandit_camp: 37 (1898 draw calls, 2294k primitives)
-- FPS env_bandit_camp_in: 37 (1352 draw calls, 2021k primitives)
-- FPS env_ford_camp: 52 (1757 draw calls, 2522k primitives)
-- FPS env_raider_camp: 47 (1356 draw calls, 3625k primitives)
-- FPS env_camp_hearth: 77 (1342 draw calls, 3448k primitives)
-- FPS env_road_crossroads: 77 (743 draw calls, 1504k primitives)
-- FPS env_river_bank: 65 (1673 draw calls, 1614k primitives)
+Not measured for this report.
 
 ## Screenshots
 Midday unless the note says otherwise. `env_*` are the standard Tithelands spots; `spot_*` are requested spots.
 
-### env_bandit_camp
-![env_bandit_camp](shots/env_bandit_camp.jpg)
+### spot_outpost_north_gate
+![spot_outpost_north_gate](shots/spot_outpost_north_gate.jpg)
 
-### env_bandit_camp_in
-![env_bandit_camp_in](shots/env_bandit_camp_in.jpg)
+### spot_siege_camp_east
+![spot_siege_camp_east](shots/spot_siege_camp_east.jpg)
 
-### env_camp_hearth
-![env_camp_hearth](shots/env_camp_hearth.jpg)
+### spot_siege_camp_pavilion
+![spot_siege_camp_pavilion](shots/spot_siege_camp_pavilion.jpg)
 
-### env_ford_camp
-![env_ford_camp](shots/env_ford_camp.jpg)
+### spot_siege_camp_road
+![spot_siege_camp_road](shots/spot_siege_camp_road.jpg)
 
-### env_raider_camp
-![env_raider_camp](shots/env_raider_camp.jpg)
-
-### env_river_bank
-![env_river_bank](shots/env_river_bank.jpg)
-
-### env_road_crossroads
-![env_road_crossroads](shots/env_road_crossroads.jpg)
+### spot_siege_camp_trebuchet
+![spot_siege_camp_trebuchet](shots/spot_siege_camp_trebuchet.jpg)
 

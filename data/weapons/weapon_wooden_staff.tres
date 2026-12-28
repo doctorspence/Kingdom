@@ -116,6 +116,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("2_1x8uh")
+tempo = 1
+drive = 1.14
+impact = 0.94
+tracking = 0.84
 id = &"weapon_wooden_staff"
 display_name = "Wooden Staff"
 visual_scene = ExtResource("3_37b4g")

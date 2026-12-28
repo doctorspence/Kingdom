@@ -2520,6 +2520,7 @@ func _drawbridge() -> void:
 
 
 func _siege() -> void:
+	_unseen = "SIEGE_LOOKS" in L and L.SIEGE_LOOKS   # drawn by levels/highcrown/highcrown_siege.gd; here only what stops a body
 	for pr: Array in L.PALISADES:
 		var a: Vector2 = pr[0]
 		var b: Vector2 = pr[1]
@@ -2549,6 +2550,7 @@ func _siege() -> void:
 		_collision_box(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(mid.x, _h(mid.x, mid.y) + 0.8, mid.y)), Vector3(1.2, 1.6, a.distance_to(b)))
 	for e: Array in L.ENGINES:
 		_engine(e[0], Vector2(e[1], e[2]), deg_to_rad(e[3]))
+	_unseen = false
 
 
 func _engine(kind: String, p: Vector2, yaw: float) -> void:

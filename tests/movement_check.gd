@@ -51,6 +51,8 @@ func _run() -> void:
 	await _seconds(2.5)
 	_check("stamina refills", player.stamina, t.max_stamina, 0.5)
 
+	await _trunk_and_wall()
+
 	# Roll: a tap of shift rolls, running or standing
 	Input.action_press("move_forward")
 	await _seconds(0.5)
@@ -258,6 +260,49 @@ func _run() -> void:
 
 	print("\n%s: %d problem(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Walking into a tree trunk off-centre slides round it (it once held you there); a wall
+## met square stops you, a wall met at a slant is followed.
+func _trunk_and_wall() -> void:
+	var home := player.global_transform
+	var rig := player.camera_rig as PlayerCamera
+	var old_yaw := rig.yaw
+	var from := Vector3(30, 0.05, 30)
+	for case in [["trunk", 0.15], ["trunk", 0.3], ["trunk", -0.3], ["trunk", 0.6], ["wall", 0.0], ["slanted wall", 0.0]]:
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		if case[0] == "trunk":
+			col.shape = CylinderShape3D.new()
+			(col.shape as CylinderShape3D).radius = 0.4
+			(col.shape as CylinderShape3D).height = 6.0
+		else:
+			col.shape = BoxShape3D.new()
+			(col.shape as BoxShape3D).size = Vector3(14, 6, 0.4)
+		body.add_child(col)
+		body.rotation.y = deg_to_rad(35.0) if case[0] == "slanted wall" else 0.0
+		get_tree().root.add_child(body)
+		body.global_position = from + Vector3(case[1], 1.5, -3.0)
+		player.global_position = from
+		player.velocity = Vector3.ZERO
+		rig.yaw = 0.0
+		await _frames(3)
+		Input.action_press("move_forward")
+		await _seconds(1.6)
+		Input.action_release("move_forward")
+		var went := player.global_position - from
+		if case[0] == "trunk":
+			_check_true("slides round a trunk %.2f m off centre (%.1f m on)" % [case[1], -went.z], -went.z > 4.0)  # (past it: it stands 3 m off)
+		elif case[0] == "wall":
+			_check_true("a wall met square stops you (%.1f m on, %.1f m aside)" % [-went.z, went.x], -went.z < 2.7 and absf(went.x) < 0.3)
+		else:
+			_check_true("a slanted wall is followed (%.1f m aside)" % absf(went.x), absf(went.x) > 2.0)
+		body.free()
+		await _seconds(0.4)
+	rig.yaw = old_yaw
+	player.global_transform = home
+	player.velocity = Vector3.ZERO
+	await _frames(3)
 
 
 func _speed() -> float:

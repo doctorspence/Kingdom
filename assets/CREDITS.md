@@ -56,3 +56,7 @@ Every downloaded or generated asset goes here, so we always know where things ca
 
 ## White Knight character
 - `assets/characters/white_knight/textures/*`: cut from the owner's own White Knight character sheet (`docs/white_knight/`, owner's AI art) by `tools/white_knight_textures.py`. Owner's art.
+
+## Shop screen
+- `assets/ui/shop/backdrop.png`, `scales.png`: original, rendered in Blender by `tools/shop_art/` from code-built shapes, the game's own props and the painted textures above (2026-12-28).
+- `assets/ui/shop/gear.png`, `clothes.png`, `weapons.png`, `symbols.png`: cleaned copies of the painted item sheets another session made for the inventory (`assets/ui/armory`, 2026-12-26).

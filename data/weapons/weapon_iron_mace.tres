@@ -122,6 +122,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("2_bq1d2")
+tempo = 0.97
+drive = 0.86
+impact = 1.17
+tracking = 0.8
 id = &"weapon_iron_mace"
 display_name = "Iron Mace"
 visual_scene = ExtResource("3_5mrkk")
