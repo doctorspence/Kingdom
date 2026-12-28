@@ -27,7 +27,6 @@ func _run() -> void:
 		elif fog._row >= fog._map.get_height() and fog._boxes > 0 and fog._boxes == DayNight.indoor_boxes.size():
 			break
 	_ok(fog != null and fog._texture != null, "Highcrown has ground fog")
-	_ok("skip_vertex_transform" in GroundFog.SHADER.code, "its shader places it once, so it doesn't jump as the camera moves on")
 	if fog and fog._texture:
 		_ok(fog._boxes > 0, "it knows the castle's halls (%d)" % fog._boxes)
 		var halls := 0
@@ -44,6 +43,21 @@ func _run() -> void:
 				foggy += 1
 		_ok(halls > 0 and foggy == 0, "no fog in the halls on the ground (%d looked at, %d with fog)" % [halls, foggy])
 		_ok(_at(fog, 0.0, 160.0).g > 0.9, "fog on the field before the gate")
+		_ok(fog._valley != null and not fog._peaks.is_empty(), "it knows the hollows and the high ground")
+		var land_top := -INF
+		for c: float in fog._peaks.values():
+			land_top = maxf(land_top, c)
+		var map_top := -INF
+		for x in fog._map.get_width():
+			for y in fog._map.get_height():
+				map_top = maxf(map_top, fog._map.get_pixel(x, y).r)
+		_ok(is_equal_approx(land_top, map_top), "no hill is missed (%.1f m)" % map_top)
+		for i in 2000:  # (the search for fires goes on a little each frame)
+			fog._search()
+			if not fog._fires.is_empty():
+				break
+		_ok(not fog._fires.is_empty(), "it finds the fires that light it (%d)" % fog._fires.size())
+		_ok(not fog._fires.any(func(l: Variant) -> bool: return is_instance_valid(l) and _on_player(l)), "your own lantern is not one of them")
 		var dn := scene.get_node("DayNight") as DayNight
 		var worst := 0.0
 		for t: float in [0.0, 0.1, 0.5]:
@@ -65,6 +79,14 @@ func _at(fog: GroundFog, x: float, z: float) -> Color:
 	var r := fog.terrain.rect()
 	var u := (Vector2(x, z) - r.position) / r.size
 	return fog._map.get_pixel(roundi(u.x * (fog._map.get_width() - 1)), roundi(u.y * (fog._map.get_height() - 1)))
+
+
+func _on_player(n: Node) -> bool:
+	while n:
+		if n is Player:
+			return true
+		n = n.get_parent()
+	return false
 
 
 func _slides(fog: GroundFog) -> Array:

@@ -1,6 +1,6 @@
 extends Node
-## Pictures of the rolling ground fog (game/world/ground_fog.gd), each spot twice, 3 s apart, to see it move.
-## visual_ground_fog [zone] [day|night|rain ...]. Saves user://shots/gfog_<zone>_<time>_<spot>_<a|b>.png. Windowed.
+## Pictures of the rolling ground fog (game/world/ground_fog.gd), with "move" each spot twice, 1.5 s apart.
+## visual_ground_fog [zone] [day|night|rain|dusk ...] [speed] [move]. Saves user://shots/gfog_<zone>_<time>_<spot>_<a|b>.png. Windowed.
 
 const SPOTS := {  # x, z, yaw, pitch
 	"tithelands": [[-70, 110, 40, 5], [42, 100, 0, 5], [148, 60, 0, 5]],
@@ -18,6 +18,12 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args().slice(1)
 	var zone := "tithelands"
 	var times := []
+	var speed := args.has("speed")  # also time the graphics card
+	if speed:
+		args.remove_at(args.find("speed"))
+	var move := args.has("move")
+	if move:
+		args.remove_at(args.find("move"))
 	for a in args:
 		if SPOTS.has(a):
 			zone = a
@@ -44,16 +50,18 @@ func _run() -> void:
 			player.global_position = Vector3(s[0], terrain.height_at(s[0], s[1]) + 0.2, s[1])
 			player.velocity = Vector3.ZERO
 			player.reset_physics_interpolation()
-			dn.set_time(dn.day_share() + 0.1 if t == "night" else 0.3)
+			dn.set_time(dn.day_share() + 0.1 if t == "night" else (dn.day_share() * 0.93 if t == "dusk" else 0.3))
 			dn.set_rain(t == "rain")
 			dn.rain_amount = 1.0 if t == "rain" else 0.0
 			player.camera_rig.yaw = deg_to_rad(s[2])
 			player.camera_rig.pitch = deg_to_rad(s[3])
-			for half: String in ["a", "b"]:
-				await get_tree().create_timer(2.0 if half == "a" else 3.0).timeout
+			for half: String in (["a", "b"] if move else ["a"]):
+				await get_tree().create_timer(1.3 if half == "a" else 1.5).timeout
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("user://shots/gfog_%s_%s_%d_%s.png" % [zone, t, n, half])
 			n += 1
+		if not speed:
+			continue
 		# What it costs the graphics card: the same view with and without it, by turns.
 		var vp := get_viewport().get_viewport_rid()
 		RenderingServer.viewport_set_measure_render_time(vp, true)
