@@ -82,7 +82,15 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(shooter):
 		skip.append(shooter.get_rid())
 	q.exclude = skip
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var space := get_world_3d().direct_space_state
+	var hit := space.intersect_ray(q)
+	# An enemy can step onto the arrow's tip between two frames; a ray that starts inside a body
+	# doesn't see it, and the arrow would fly right through.
+	q.collision_mask = 4
+	q.hit_from_inside = true
+	var inside := space.intersect_ray(q)
+	if inside and (inside.position as Vector3).is_equal_approx(from):
+		hit = inside
 	if hit:
 		global_position = hit.position
 		var target := hit.collider as Node3D
