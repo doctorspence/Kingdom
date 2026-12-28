@@ -29,6 +29,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
+- **Tier 2 weapons for the Martial's four paths (2026-12-28, owner asked in chat):** 12 new weapons, three per path, level 12: Knight "Unsworn" (longsword, shield,
+  greatsword), Warrior/Barbarian "Reaver's" (greataxe, axe, maul), Ranger/Archer "Hartshorn" (longbow, shortbow, spear), Assassin "Sootsteel" (dagger, hooked knife,
+  shortsword). Picture: `docs/weapons/tier2_weapons.png`; table: `CLASS_PLAN.md`, "Tier 2 weapons". Models: `assets/equipment/eq_spec_weapons.gd` (`tools/build_equipment.gd`,
+  then `render_equipment_icons.gd`). Anyone can use them; the card says who each is made for. **They can't be found in the game yet** (kept out of random loot and shop
+  stock): where they come from is the owner's call. To try them: F12 in a solo debug game, the "gear" buttons. Check: `spec_weapons_check` (add a folder and a path id
+  for pictures). Numbers are first guesses. Not playtested by hand.
 - **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
   the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
   black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
@@ -63,7 +69,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
   point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
   are unchanged. Right-click, double-click or Enter trades. Code: `game/ui/shop_panel.gd`, `game/ui/shop_art.gd`; the picture is made by `tools/shop_art/` (README there).
-  The painted item pictures come from the unfinished inventory art in `assets/ui/armory`. Seven crafting materials have no picture yet and show their name.
+  Item pictures (redone 2026-12-28, the owner hated the first ones: "they look like chatgpt icons"; about the new ones: "i fucking love these icons"):
+  all 90 items are modelled in code and rendered in Blender by `tools/item_icons/` (worn steel, real wood, plain wool; no gold trim, no black outlines, no image generator).
+  Every new item needs one there; `shop_check` fails without it.
   Check: `shop_check`; pictures: `visual_shop`. Not playtested by hand, and not tried with a real gamepad.
 - **The craftsman's kit for the castle and the church (2026-12-28, owner: "make a craftman kit for the castle and church kind of assets"):** 27 pieces in
   `game/world/stone_craft.gd`, on three sheets for the owner to approve: `docs/craft_kit/5_carved_stone.png`, `6_castle.png`, `7_church.png` (made by

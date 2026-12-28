@@ -9,6 +9,6 @@
 
 The cells, tabs and button bar are drawn into the picture: their positions at the top of `build_shop_art.py` must match the ones at the top of `game/ui/shop_panel.gd`.
 
-`gear.png`, `clothes.png`, `weapons.png`, `symbols.png` are cleaned copies (`clean_icons.py`) of the painted item sheets made for the inventory in `assets/ui/armory`.
+The item pictures come from `tools/item_icons/`.
 
 Checks: `shop_check` (pass/fail), `visual_shop` (pictures, needs a window).

@@ -21,7 +21,7 @@ const ALCOVE_X := 1465.0
 
 const MODES := ["buy", "sell", "buyback"]
 const MODE_NAMES := {"buy": "Buy", "sell": "Sell", "buyback": "Buy back"}
-const TABS := [["Everything", &"item_censors_papers"], ["Weapons", &"item_executioners_axe"],
+const TABS := [["Everything", &"item_censors_papers"], ["Weapons", &"blade"],
 		["Armor", &"item_platebody"], ["Goods", &"item_health_potion"]]
 
 const INK := Color(0.80, 0.77, 0.68)
@@ -73,6 +73,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UiStyle.theme()
 	_stage = Control.new()
+	_stage.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_stage.set_anchors_preset(Control.PRESET_CENTER)
 	_stage.offset_left = -STAGE.x * 0.5
 	_stage.offset_top = -STAGE.y * 0.5
@@ -746,6 +747,8 @@ func _card_lines(it: ItemInstance, worn: ItemInstance) -> Array:
 		L.append([{"cure_poison": "Cures poison", "cure_frost": "Cures frost", "heal": "Heals %d" % roundi(it.base.use_amount),
 				"heal_percent": "Heals %d%% of your health" % roundi(it.base.use_amount * 100.0)}.get(String(it.base.use_effect), "Can be used"), 26, INK, false])
 	L.append(["Required Level: %d" % it.base.required_level, 26, INK if player.stats.level >= it.base.required_level else UiStyle.BAD, false])
+	if it.base.made_for_text() != "":
+		L.append([it.base.made_for_text(), 22, INK_DIM, false])
 	if it.base.flavor != "":
 		L.append(["\"%s\"" % it.base.flavor, 20, INK_DIM, true])
 	if worn and _mode != "sell":

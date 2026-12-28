@@ -1,0 +1,137 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_2y6jg"]
+[ext_resource type="Script" path="res://game/combat/weapon_data.gd" id="2_nbrsp"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Axes/reaver_axe.scn" id="3_bosnn"]
+
+[sub_resource type="Resource" id="Resource_bxibd"]
+script = ExtResource("1_2y6jg")
+display_name = "Heavy (overhead chop)"
+anim = &"Sword_Attack"
+anim_speed = 0.9
+windup_until = 0.3
+hit_start = 0.36
+hit_end = 0.48
+chain_time = 0.9
+cancel_time = 0.85
+end_time = 1.05
+extra_hits = PackedVector2Array()
+damage_mult = 1.8
+poise_mult = 2.3
+stamina_cost = 28.0
+hit_stop = 0.09
+arc_degrees = 70.0
+lunge_distance = 0.7
+lunge_start = 0.3
+lunge_end = 0.45
+
+[sub_resource type="Resource" id="Resource_bur4t"]
+script = ExtResource("1_2y6jg")
+display_name = "Light 1 (hook)"
+anim = &"ual2/Melee_Hook"
+recovery_anim = &"ual2/Melee_Hook_Rec"
+anim_speed = 0.9
+hit_start = 0.18
+hit_end = 0.32
+end_time = 0.95
+extra_hits = PackedVector2Array()
+stamina_cost = 15.0
+hit_stop = 0.06
+reach = 2.0
+lunge_start = 0.05
+
+[sub_resource type="Resource" id="Resource_r0w6x"]
+script = ExtResource("1_2y6jg")
+display_name = "Light 2"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.95
+hit_start = 0.17
+hit_end = 0.31
+chain_time = 0.38
+cancel_time = 0.42
+end_time = 0.95
+extra_hits = PackedVector2Array()
+damage_mult = 1.05
+stamina_cost = 15.0
+hit_stop = 0.06
+reach = 2.1
+arc_degrees = 150.0
+lunge_distance = 0.6
+lunge_start = 0.05
+
+[sub_resource type="Resource" id="Resource_wd7ic"]
+script = ExtResource("1_2y6jg")
+display_name = "Riposte"
+anim = &"ual2/Sword_Regular_C"
+hit_start = 0.56
+hit_end = 0.72
+chain_time = 9.0
+cancel_time = 1.4
+end_time = 1.5
+extra_hits = PackedVector2Array()
+damage_mult = 3.0
+poise_mult = 5.0
+stamina_cost = 0.0
+hit_stop = 0.15
+reach = 2.6
+arc_degrees = 90.0
+lunge_distance = 0.0
+lunge_end = 0.0
+
+[sub_resource type="Resource" id="Resource_0i6lg"]
+script = ExtResource("1_2y6jg")
+display_name = "Rolling attack"
+anim = &"ual2/Sword_Regular_A"
+recovery_anim = &"ual2/Sword_Regular_A_Rec"
+hit_start = 0.15
+chain_time = 0.34
+cancel_time = 0.38
+end_time = 0.85
+extra_hits = PackedVector2Array()
+damage_mult = 0.9
+reach = 2.0
+arc_degrees = 150.0
+lunge_distance = 1.0
+lunge_end = 0.28
+
+[sub_resource type="Resource" id="Resource_80yh4"]
+script = ExtResource("1_2y6jg")
+display_name = "Running attack"
+anim = &"ual2/Sword_Dash"
+anim_speed = 1.15
+hit_start = 0.03
+hit_end = 0.38
+chain_time = 0.8
+cancel_time = 0.75
+end_time = 0.9
+extra_hits = PackedVector2Array()
+damage_mult = 1.3
+poise_mult = 1.5
+stamina_cost = 18.0
+hit_stop = 0.07
+reach = 2.1
+arc_degrees = 140.0
+lunge_distance = 2.0
+lunge_end = 0.35
+
+[resource]
+script = ExtResource("2_nbrsp")
+id = &"weapon_reaver_axe"
+display_name = "Reaver's Axe"
+visual_scene = ExtResource("3_bosnn")
+damage = 32.0
+poise_damage = 17.0
+scaling_strength = 0.8
+scaling_agility = 0.2
+status = 1
+status_amount = 16.0
+light_combo = Array[ExtResource("1_2y6jg")]([SubResource("Resource_bur4t"), SubResource("Resource_r0w6x")])
+heavy = SubResource("Resource_bxibd")
+running_attack = SubResource("Resource_80yh4")
+rolling_attack = SubResource("Resource_0i6lg")
+riposte = SubResource("Resource_wd7ic")
+tempo = 0.97
+drive = 0.86
+impact = 1.17
+tracking = 0.8

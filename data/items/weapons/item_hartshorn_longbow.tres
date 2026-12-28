@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_cpqlo"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_hartshorn_longbow.png" id="1_laq6q"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_hartshorn_longbow.tres" id="2_laq6q"]
+
+[resource]
+script = ExtResource("1_cpqlo")
+id = &"item_hartshorn_longbow"
+display_name = "Hartshorn Longbow"
+flavor = "Yew for the pull, horn for the tips, and patience for the rest."
+slot = 12
+grid_size = Vector2i(2, 4)
+weight = 2.8
+value = 220
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_laq6q")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_ranger"
+weapon = ExtResource("2_laq6q")

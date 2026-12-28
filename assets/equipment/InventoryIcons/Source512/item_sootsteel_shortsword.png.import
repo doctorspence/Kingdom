@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://doq2knvr8g1bj"
-path="res://.godot/imported/symbols.png-42bd1e114bab223f20c8e8fddca851e9.ctex"
+uid="uid://dg0gpjmyjm3ql"
+path="res://.godot/imported/item_sootsteel_shortsword.png-c956a80429817c10aa330d3a8e041a8d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/shop/symbols.png"
-dest_files=["res://.godot/imported/symbols.png-42bd1e114bab223f20c8e8fddca851e9.ctex"]
+source_file="res://assets/equipment/InventoryIcons/Source512/item_sootsteel_shortsword.png"
+dest_files=["res://.godot/imported/item_sootsteel_shortsword.png-c956a80429817c10aa330d3a8e041a8d.ctex"]
 
 [params]
 

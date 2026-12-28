@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_lvuq0"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_reaver_greataxe.png" id="1_vb73i"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_reaver_greataxe.tres" id="2_vb73i"]
+
+[resource]
+script = ExtResource("1_lvuq0")
+id = &"item_reaver_greataxe"
+display_name = "Reaver's Greataxe"
+flavor = "It was not made to be put down gently."
+slot = 12
+grid_size = Vector2i(1, 4)
+weight = 9.0
+value = 270
+icon_color = Color(0.5, 0.5, 0.54, 1)
+icon = ExtResource("1_vb73i")
+required_level = 12
+tier = &"tier_2"
+made_for = &"subclass_warrior"
+weapon = ExtResource("2_vb73i")

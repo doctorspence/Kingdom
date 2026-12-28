@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmikpms2w1shq"
-path="res://.godot/imported/gear.png-c8929289b8e23e1590363a0538a45459.ctex"
+uid="uid://teht2rtg2hsx"
+path="res://.godot/imported/item_reaver_greataxe.png-fc761bf13c195979904161674742d6bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/shop/gear.png"
-dest_files=["res://.godot/imported/gear.png-c8929289b8e23e1590363a0538a45459.ctex"]
+source_file="res://assets/equipment/InventoryIcons/Weapons/item_reaver_greataxe.png"
+dest_files=["res://.godot/imported/item_reaver_greataxe.png-fc761bf13c195979904161674742d6bc.ctex"]
 
 [params]
 

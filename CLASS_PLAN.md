@@ -33,6 +33,30 @@
 - **Knight and Vanguard** are kept apart on purpose: the Knight has no taunts, no group protection and no extra threat.
 - Lore texts for the Knight (a knight without a lord, tied to the Outcasts, "The Unsworn Oath") are **proposed**, not canon.
 - **Files:** `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (all numbers and texts), `game/classes/skill_data.gd`, `game/ui/talent_panel.gd` (both pages), `game/ui/stone_style.gd`, icons in `assets/ui/skills/`. Check: `paths_check`; pictures: `visual_skill_tree`.
+
+### Tier 2 weapons (owner, 2026-12-28)
+**Owner's words:** "for tier two, we need to make stuff for each spec. so for DPS we have Knight, Barbarian, Archer, and Assassin. Make weapons for each spec."
+All need level 12. Damage is at item level 1, like every item; the tier 1 steel weapon is in brackets. Picture: `docs/weapons/tier2_weapons.png`.
+
+| Path | Weapon | Damage | What it is good at |
+|---|---|---|---|
+| **Knight** | Unsworn Longsword | 37 (33) | Steadier guard than other swords (stops 70%), heavier on balance |
+| | Unsworn Shield | - | Blocking costs 0.37 stamina a point (steel 0.42) |
+| | Unsworn Greatsword | 40 (35) | Heavy on balance, guards well |
+| **Warrior** (Barbarian) | Reaver's Greataxe | 43 | Makes them bleed; both hands always on the haft |
+| | Reaver's Axe | 32 | One-handed, bleeds |
+| | Reaver's Maul | 41 | Ignores 35% of armor, the hardest on balance, slow |
+| **Ranger** (Archer) | Hartshorn Longbow | 23 (19) | Hard, slower shots |
+| | Hartshorn Shortbow | 18 (19) | Shoots about a fifth faster, 10% critical |
+| | Hartshorn Spear | 29 | Long thrusts, for when they get close |
+| **Assassin** | Sootsteel Dagger | 20 (17) | 15% critical, sneak attack x3 |
+| | Sootsteel Hooked Knife | 17 (17) | Poisons |
+| | Sootsteel Shortsword | 31 (33) | Quick, 10% critical, sneak attack x2.5 |
+
+- No path is locked to its weapons: the item card only says "Made for the ..." (`ItemData.made_for`).
+- **Open (owner):** where players get them. Until that is decided they never appear in random loot or a merchant's stock.
+- Names and item texts are **proposed**. Tier 2 armor for each path: not started.
+
 - **Not done:** trees for Guardian and Cleric; a real bow-drawing animation (Heartseeker uses the bow's present one); a starting bow or dagger for a new Ranger or Assassin (they need to find or buy one); balance by playing.
 
 ---

@@ -1586,6 +1586,8 @@ func _card_lines(it: ItemInstance, worn: ItemInstance, heading := "") -> Array:
 	L.append(["", 0, Color.WHITE, "rule"])
 	var lvl_ok := player.stats.level >= it.base.required_level
 	L.append(["Requires level %d" % it.base.required_level, 18, UiStyle.IVORY_DIM if lvl_ok else UiStyle.BAD, ""])
+	if it.base.made_for_text() != "":
+		L.append([it.base.made_for_text(), 18, UiStyle.IVORY_DIM, ""])
 	L.append(["Weight %.1f      Value %s coins%s" % [it.base.weight * it.count, _thousands(it.sell_value()), "   ×%d" % it.count if it.count > 1 else ""], 18, UiStyle.IVORY_DIM, ""])
 	if it.junk:
 		L.append(["Marked as junk", 17, Color(1, 0.65, 0.55), ""])
