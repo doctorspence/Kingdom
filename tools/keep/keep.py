@@ -4,6 +4,8 @@
   python tools/keep/keep.py import                                        after new or changed pictures
   python tools/keep/keep.py check res://game/world/keep/k1.gd ...          do these scripts parse
   python tools/keep/keep.py sheet <folder of jpgs> <out.png> [columns] [width]   all pictures of a folder on one sheet
+  python tools/keep/keep.py py <script.py> [args]                         a sculpting or surface script (tools/keep/sculpt.py, surface.py)
+  python tools/keep/keep.py piece <out.jpg> <mesh res://...obj> [more meshes] [paint_a=#A52F35] ...   carved pieces on a turntable, four sides each
   python tools/keep/keep.py run <any arguments for Godot>                 anything else, queued
 """
 import sys, os, glob, time, subprocess, ctypes, msvcrt, re
@@ -14,7 +16,7 @@ os.environ.setdefault("KINGDOM_TEST_PORT", "31660")
 P = os.environ["LOCALAPPDATA"] + "/Microsoft/WinGet/Packages/"
 G = sorted(glob.glob(P + "GodotEngine*/Godot*_console.exe"))[-1]
 FF = sorted(glob.glob(P + "Gyan.FFmpeg*/ffmpeg-*/bin/ffmpeg.exe"))[-1]
-NOISE = re.compile(r"Unreferenced static|string_name\.cpp|leaked at exit|still in use at exit|ObjectDB|Vulkan|at: cleanup|at: clear|^\s*$")
+NOISE = re.compile(r"\x1b\[|^\[|Unreferenced static|string_name\.cpp|leaked at exit|still in use at exit|ObjectDB|Vulkan|at: cleanup|at: clear|^\s*$")
 
 class Mem(ctypes.Structure):
     _fields_ = [("n", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(k, ctypes.c_ulonglong) for k in ("tot", "free", "a", "b", "c", "d", "e")]
@@ -55,6 +57,13 @@ elif m == "check":
     l = lock("small", 700)
     for s in a: godot(["--headless", "--check-only", "--script", s], 60, 15)
     print("checked")
+elif m == "py":
+    l = lock("sculpt", 1500); e = dict(os.environ, PYTHONPATH="F:/Kingdom-Keep/tools/keep", PYTHONUTF8="1", NUMBA_CACHE_DIR="F:/kingdom_keep_queue/numba", OMP_NUM_THREADS="6", OPENBLAS_NUM_THREADS="6")
+    try:
+        o = subprocess.run(["F:/AssetStudio/.venv/Scripts/python.exe", "-B"] + a, capture_output=True, encoding="utf8", errors="replace", env=e, timeout=560); print("\n".join((o.stdout + o.stderr).splitlines()[-40:]))
+    except subprocess.TimeoutExpired: print("STOPPED after 560 s")
+elif m == "piece":
+    l = lock("render", 1500); godot(["--position", "-4000,40", "--script", "res://tests/keep_piece.gd", "--"] + a, 120, 20)
 elif m == "sheet":
     fs = sorted(glob.glob(a[0] + "/*.jpg")); c = int(a[2]) if len(a) > 2 else 3; w = a[3] if len(a) > 3 else "800"
     lst = f"{Q}/list_{os.getpid()}.txt"; open(lst, "w").write("".join(f"file '{os.path.abspath(f)}'\n".replace("\\", "/") for f in fs))

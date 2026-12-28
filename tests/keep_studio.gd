@@ -1,7 +1,7 @@
 extends SceneTree
 ## A photo studio for the Great Keep: only the keep's shell, its rooms and the game's own sky, clock and haze, so a picture takes
 ## seconds instead of loading all of Highcrown. Not a pass/fail check. Windowed. Use tools/keep/keep.sh, which queues it.
-##   -- <shots.json> <out folder> [only=name1,name2] [time=0.3] [size=1280x720] [scale=1.5] [stats] [nofigure]
+##   -- <shots.json> <out folder> [only=name1,name2] [time=0.3] [size=1280x720] [scale=1.5] [stats] [nofigure] [floor=1..4: only that floor, faster]
 ## shots.json: {"shots": [["name", [camera x, y, z], [looks at x, y, z], field of view, {options}], ...]}
 ##   options: "time": 0.3 (0 dawn .. 0.667 dusk .. 1), "figure": [x, y, z, yaw degrees] puts a White Knight there for scale,
 ##   "lantern": 1 = the light the player carries, at the camera
@@ -71,6 +71,7 @@ func _run() -> void:
 	dress.layout = layout
 	dress.terrain = land
 	dress.works = works
+	dress.only = int(opt.get("floor", 0))
 	_world.add_child(dress)
 	var shrine: Node3D = load("res://game/world/shrine.tscn").instantiate()   # the Keep Shrine, as the game places it
 	shrine.position = Vector3(3.0, 46.0, -86.0)

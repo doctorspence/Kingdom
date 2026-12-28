@@ -53,6 +53,8 @@ const CH_STAINED: Material = preload("res://assets/castle/chapel/stained.tres")
 const CM_MAP: Material = preload("res://assets/castle/commandery/map.tres")   # tools/paint_commandery.gd
 const BANNER: Material = preload("res://assets/castle/hall/linen.tres")   # every hung banner in the castle
 const TRIM: Material = preload("res://assets/castle/stone/dressed.tres")
+const KEEP_ROOMS := [["res://game/world/keep/k1_guardroom.gd"], ["res://game/world/keep/k2_quarters.gd"], ["res://game/world/keep/k3_command.gd"],
+	["res://game/world/keep/k4_hall.gd", "res://game/world/keep/k4_throne_end.gd"]]   # what fills each floor of the Great Keep
 const MASON := preload("res://game/world/stone_craft.gd")   # carved stone and church pieces, made like the CRAFT oak
 const TRIM_BAND: Material = preload("res://assets/castle/stone/band.tres")
 ## Fire in that hall: a flame's yellow, not the deep orange that turned its white walls brown.
@@ -126,7 +128,8 @@ func scene_key() -> String:
 		return ""
 	return BakeCache.key(["res://game/world/castle_dressing.gd", "res://levels/highcrown/highcrown_dressing.gd",
 		"res://game/world/castle_works.gd", "res://game/world/bake_scene.gd", "res://game/world/keep_flicker.gd",
-		"res://game/world/keep_daylight.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/stone_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
+		"res://game/world/keep_daylight.gd", "res://game/world/keep/keep_room.gd", "res://game/world/keep/keep_floors.gd", "res://game/world/keep/carved.gd", "res://game/world/keep/carved.gdshader",
+		"res://game/world/keep/k1_guardroom.gd", "res://game/world/keep/k2_quarters.gd", "res://game/world/keep/k3_command.gd", "res://game/world/keep/k4_hall.gd", "res://game/world/keep/k4_throne_end.gd", "res://game/world/keep/ways.gd", "res://game/world/chest_models.gd", "res://game/world/oak_craft.gd", "res://game/world/stone_craft.gd", "res://game/world/gullet_timbers.gd", "res://assets/castle/hall/tiles.tres", "res://assets/castle/noble/boards.tres", "res://assets/castle/chapel/field.tres", "res://assets/castle/commandery/dado.tres", "res://game/world/stained_glass.gdshader", layout.resource_path], [tk, name])
 
 
 func _build() -> void:
@@ -672,15 +675,56 @@ func _keep_dressing() -> void:
 		holes.append([float(hd.y), (hd.rect as Rect2).grow(0.45)])
 	var fl: Array = L.KEEP_FLOORS
 	_k_flicker_begin()
-	_keep_guardroom(inner, float(fl[0][0]), float(fl[1][0]) - 1.0)
-	_keep_quarters(inner, float(fl[1][0]), float(fl[2][0]) - 1.0, holes)
-	_keep_command(inner, float(fl[2][0]), float(fl[3][0]) - 1.0, holes)
-	_keep_throne_hall(inner, float(fl[3][0]), float(fl[3][0]) + 18.0, holes)
+	_commit()   # what was dressed before is not the keep's
+	var floors := Node3D.new()
+	floors.name = "KeepFloors"
+	floors.set_script(load("res://game/world/keep/keep_floors.gd"))
+	for i in 4:
+		var top := float(fl[i + 1][0]) - 1.0 if i < 3 else float(fl[3][0]) + 18.0
+		_k_floor(floors, i, KEEP_ROOMS[i], inner, float(fl[i][0]), top, holes)
+	add_child(floors)
+	_k_ways(inner, holes)
 	_spire_walk(inner, kc, ks)
 	_k_inner_stairs()
 	_k_outside_lights()
 	_k_daylight(inner)
 	_lanes = []
+
+
+## One floor of the keep: its room scripts (game/world/keep/) build it, everything under a node of its own.
+func _k_floor(floors: Node3D, i: int, rooms: Array, inner: Rect2, fy: float, ceil_y: float, holes: Array) -> void:
+	_lanes = D.KEEP_LANES[int(fy)]
+	var root := Node3D.new()
+	root.name = "KeepFloor%d" % (i + 1)
+	root.set_meta(&"floor", i)
+	var had := get_child_count()
+	for path: String in rooms:
+		_k_room(path, root, inner, fy, ceil_y, holes)
+	_commit()
+	for c in get_children().slice(had):
+		if not c is OmniLight3D:   # (those join the flicker node in _k_light_pass)
+			remove_child(c)
+			root.add_child(c)
+	floors.add_child(root)
+
+
+func _k_room(path: String, root: Node3D, inner: Rect2, fy: float, ceil_y: float, holes: Array) -> void:
+	var room: RefCounted = (load(path) as GDScript).new()
+	room.d = self
+	room.root = root
+	room.inner = inner
+	room.fy = fy
+	room.ceil_y = ceil_y
+	room.holes = holes
+	room.build()
+
+
+## The keep's stairs and doorways (they belong to no one floor).
+func _k_ways(inner: Rect2, holes: Array) -> void:
+	var root := Node3D.new()
+	root.name = "KeepWays"
+	add_child(root)
+	_k_room("res://game/world/keep/ways.gd", root, inner, 24.0, 75.0, holes)
 
 
 ## A floor overlay minus the stair holes of that floor.
