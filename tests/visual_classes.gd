@@ -45,7 +45,7 @@ func _run() -> void:
 		if n is Hud:
 			hud = n
 	if hud:
-		(hud as Hud)._talents.toggle()
+		(hud as Hud)._show_book_page("talents")
 	await _frames(10)
 	await _shot("class_talents")
 	get_tree().quit()

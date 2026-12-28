@@ -203,6 +203,7 @@ var rival: Enemy:
 			_net_rival_armed.rpc(v != null)
 var _rival_armed := false  # clients: the host says it is in a rival fight (weapon out)
 var _hurt_by := {}  # network ids of players who have damaged it since it last reset
+var _last_hitter: Player  # the player whose blow it took last: the kill is theirs (Player.killed_one)
 var _rival_blow := false  # the last blow it took came from a rival, not a player
 var _alarm_time := -1.0  # noticed a player: seconds left to get ready (< 0 = not alarmed)
 var _alarm_horn := true  # when ready, a caller may still blow its horn
@@ -362,6 +363,7 @@ func _reset() -> void:
 	target = null
 	rival = null
 	_hurt_by.clear()
+	_last_hitter = null
 	_rival_blow = false
 	effects.clear_all()
 	threat.clear()
@@ -573,7 +575,7 @@ func _update_target(delta: float) -> void:
 	var best_threat := 0.0
 	for n in get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
-		if p == null or p.is_out_of_fight():
+		if p == null or p.is_out_of_fight() or (p.is_hidden() and not data.boss):
 			continue
 		var t: float = threat.get(p.get_multiplayer_authority(), 0.0)
 		if t > best_threat:
@@ -671,7 +673,7 @@ func _net_hit_fx(look_: Dictionary, skip_peer: int) -> void:
 
 ## The part of a hit other screens need to draw it.
 func _hit_look(hit: HitInfo) -> Dictionary:
-	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop}
+	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop, "tg": hit.through_guard}
 
 
 func _show_hit(hit: HitInfo) -> void:
@@ -681,14 +683,15 @@ func _show_hit(hit: HitInfo) -> void:
 	var chest := global_position + Vector3.UP * 1.3 * data.scale
 	var away := global_position - origin
 	away.y = 0.0
-	if is_guarding_against(origin):
+	if is_guarding_against(origin) and not hit.through_guard:
 		# Steel on steel: the blow is caught on its guard.
 		CombatFx.sparks(chest + model.forward() * 0.45, -away)
 		CombatFx.word(chest + Vector3.UP * 0.7, "Guarded")
 		_bar_timer = HEALTH_BAR_SHOW_TIME
 		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
-	CombatFx.wound(model, hit, chest, away, not data.dry_bones)
+	if damage > 0.0:  # a shout or a whiff of poison draws no blood
+		CombatFx.wound(model, hit, chest, away, not data.dry_bones)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	model.react(away, _react_strength(damage, is_crit), &"flesh")
 
@@ -726,7 +729,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if _dodge_left > 0.0 and not hit.is_riposte:
 		return HitInfo.Result.IGNORED
 	# Reflex: caught on its feet (not swinging, not staggered), it may block, or rarely roll away.
-	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not data.boss \
+	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not hit.through_guard and not data.boss \
 			and data.keep_distance <= 0.0 and data.guard_after_hits > 0 and hit.attacker is Player:
 		var from := hit.origin - global_position
 		from.y = 0.0
@@ -742,7 +745,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 				_status_fx("Blocked", 0.0)
 				_net_status_fx.rpc("Blocked", 0.0)
 	# Shield-bearers block blows from the front when they aren't swinging.
-	if data.block_chance > 0.0 and not hit.is_riposte and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS, State.SEARCH]:
+	if data.block_chance > 0.0 and not hit.is_riposte and not hit.through_guard and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS, State.SEARCH]:
 		var from := hit.origin - global_position
 		from.y = 0.0
 		if rad_to_deg(model.forward().angle_to(from)) < 60.0 and randf() < data.block_chance:
@@ -754,7 +757,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 			model.play(&"ual2/Sword_Block", 0.05, 1.5, true)
 	# Guard raised (after a few hits in a row): blows from the front only chip it,
 	# but still wear down its balance. Two blocked blows and it strikes back.
-	var guarded := not hit.is_riposte and is_guarding_against(hit.origin)
+	var guarded := not hit.is_riposte and not hit.through_guard and is_guarding_against(hit.origin)
 	if guarded:
 		hit.damage *= 0.1
 		hit.poise_damage *= 0.75
@@ -767,6 +770,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	# Arcane Surge: extra on a Hexed enemy (Hex only exists here on the host).
 	if hit.hexed_bonus > 0.0 and effects.has_mod(&"hex"):
 		damage *= 1.0 + hit.hexed_bonus
+	if hit.bleeding_mult != 1.0 and is_bleeding():
+		damage *= hit.bleeding_mult
 	health = maxf(0.0, health - damage)
 	_show_number(damage, hit.is_crit)
 	_net_number.rpc(damage, hit.is_crit)
@@ -776,6 +781,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.attacker is Player and damage > 0.0:
 		_hurt_by[hit.attacker.get_multiplayer_authority()] = true
 	if hit.attacker is Player:
+		_last_hitter = hit.attacker
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
 		if hit.attacker == target:
@@ -788,6 +794,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
 		_apply_status(hit.status, hit.status_amount)
+	if health > 0.0:
+		_apply_status(hit.skill_status, hit.skill_status_amount)
 	_take_shove(hit, guarded)
 	if health <= 0.0:
 		_die()
@@ -809,6 +817,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	_poise_timer = data.poise_regen_delay
 	if _poise <= 0.0:
 		_break_balance()
+	elif hit.stun > 0.0 and not guarded:
+		_recoil(hit.stun)
 	elif guarded:
 		if _guard_hits >= 2:
 			_end_guard(true)
@@ -1060,6 +1070,10 @@ func _physics_process(delta: float) -> void:
 		var dot := effects.tick(delta)
 		if dot > 0.0:
 			health = maxf(0.0, health - max_health * dot)
+		var burn := effects.total("burn") * delta  # Pitch Arrow
+		if burn > 0.0:
+			health = maxf(0.0, health - burn)
+		if dot > 0.0 or burn > 0.0:
 			_bar_timer = HEALTH_BAR_SHOW_TIME
 			if health <= 0.0:
 				_die()
@@ -1321,6 +1335,8 @@ func _sense(delta: float) -> Player:
 
 ## How fast this player fills the meter right now, per second (0 = not sensed).
 func _fill_rate(p: Player) -> float:
+	if p.is_hidden():
+		return 0.0
 	var to := p.global_position - global_position
 	var d := to.length()
 	var flat := Vector3(to.x, 0, to.z)
@@ -1528,6 +1544,9 @@ func _enrage() -> void:
 
 
 func _state_chase(delta: float) -> void:
+	if target and is_instance_valid(target) and target.is_hidden() and not data.boss:
+		_lose_sight(target)
+		return
 	if target == null or not is_instance_valid(target) or target.is_out_of_fight():
 		# Switch to another player if one is close, otherwise go home.
 		target = _find_player()
@@ -2105,7 +2124,7 @@ func _state_attack(delta: float) -> void:
 				if p.is_multiplayer_authority():
 					_on_hit_result(p.receive_hit(make_hit(index)))
 				else:
-					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position)
+					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position, effects.product("damage_dealt"))
 				if state != State.ATTACK:
 					return
 	if _attack.done():
@@ -2174,7 +2193,7 @@ func arrow_hit_player(p: Player, index: int, origin: Vector3) -> void:
 		hit.origin = origin
 		p.receive_hit(hit)
 	else:
-		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin)
+		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin, effects.product("damage_dealt"))
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -2233,6 +2252,8 @@ func _die() -> void:
 	model.play_death()
 	_bleed_out()
 	died.emit()
+	if not _rival_blow and is_instance_valid(_last_hitter):
+		_last_hitter.killed_one()
 	if data.boss:
 		_set_engaged(false)
 		Net.system_message("%s has fallen." % data.display_name)
@@ -2398,6 +2419,8 @@ func _find_player() -> Player:
 		var p := n as Player
 		if p == null or p.is_out_of_fight():
 			continue
+		if p.is_hidden() and not data.boss:
+			continue
 		if data.boss and not _in_arena(p):
 			continue  # a boss waits for you to step into his arena
 		var to := p.global_position - global_position
@@ -2433,6 +2456,26 @@ func _can_see_cached(p: Node3D) -> bool:
 	var clear := _can_see(p)
 	_los[id] = [now, clear]
 	return clear
+
+
+## The one it was fighting vanished in front of it: turn on someone else it can see,
+## or stand looking at the spot, unsure (so a blow from the dark is a sneak attack).
+func _lose_sight(p: Player) -> void:
+	threat.erase(p.get_multiplayer_authority())
+	_dodge_left = 0.0  # a roll it was in the middle of ends here, or it would stay untouchable
+	_taunt_time = 0.0
+	_unseen = 0.0
+	target = _find_player()
+	if target:
+		return
+	# The meters stood still during the fight: an old notice of a friend who has long
+	# since walked off must not send it after them.
+	_awareness.clear()
+	_quiet.clear()
+	_last_noticed = p.global_position
+	_awareness[p.get_multiplayer_authority()] = 0.9
+	_quiet[p.get_multiplayer_authority()] = 0.0
+	_become_suspicious()
 
 
 ## Chasing: true once it has gone LOSE_TRACK_TIME without seeing its target (who is

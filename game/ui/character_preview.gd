@@ -38,6 +38,17 @@ var _look_key := ""
 var _t := 0.0
 ## Plays the idle flourishes now and then (use_hall_framing turns it on).
 var flourishes := false
+## The skill tree's hall: grey stone, green leaded windows, a wider pedestal, and a long wall
+## with a torch at each end that runs on behind the tree. Set before adding it.
+var skill_hall := false
+## In the skill hall: where on this control the character stands (the wall fills the rest).
+var hall_spot := Rect2(0, 0, 534, 684):
+	set(v):
+		hall_spot = v
+		_aim_hall()
+const HALL_FOV := 36.0
+## The two wall torches, in metres from the character (chosen to flank the page).
+const WALL_TORCHES := [-9.15, 2.85]
 var _has_shield := false
 var _has_weapon := false
 var _flourish := &""        # the one playing, or ""
@@ -57,6 +68,10 @@ func _ready() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 	add_child(_vp)
 	_build_scene()
+	if skill_hall:
+		_build_skill_hall()
+		resized.connect(_aim_hall)
+		_aim_hall()
 
 
 func _build_scene() -> void:
@@ -91,8 +106,8 @@ func _build_scene() -> void:
 	var wall := CSGCombiner3D.new()
 	_vp.add_child(wall)
 	var slab := CSGBox3D.new()
-	slab.size = Vector3(8, 6, 0.6)
-	slab.position = Vector3(0, 2.6, -1.6)
+	slab.size = Vector3(44, 10, 0.6) if skill_hall else Vector3(8, 6, 0.6)
+	slab.position = Vector3(0, 4.6 if skill_hall else 2.6, -1.6)
 	slab.material = stone
 	wall.add_child(slab)
 	var cut := CSGBox3D.new()
@@ -111,7 +126,7 @@ func _build_scene() -> void:
 	arch.material = stone
 	wall.add_child(arch)
 	# The arch's dressed stones: a ring of blocks standing proud of the wall.
-	var trim := _mat(STONE, STONE_N, Vector3(1, 1, 1), Color(0.72, 0.64, 0.55))
+	var trim := _mat(STONE, STONE_N, Vector3(1, 1, 1), Color(1.0, 0.97, 0.9) if skill_hall else Color(0.72, 0.64, 0.55))
 	for i in 13:
 		var a := PI * float(i) / 12.0
 		var block := MeshInstance3D.new()
@@ -134,7 +149,7 @@ func _build_scene() -> void:
 	# Floor and the round pedestal.
 	var floor_mi := MeshInstance3D.new()
 	var fm := PlaneMesh.new()
-	fm.size = Vector2(10, 6)
+	fm.size = Vector2(44 if skill_hall else 10, 6)
 	floor_mi.mesh = fm
 	floor_mi.material_override = _mat(COBBLE, COBBLE_N, Vector3(4, 2.4, 1), Color(0.45, 0.4, 0.36))
 	floor_mi.position = Vector3(0, 0, 1.0)
@@ -207,15 +222,184 @@ func _build_scene() -> void:
 	_vp.add_child(rim)
 
 
+## Two tall green windows, round columns and a broad pedestal round the usual alcove.
+func _build_skill_hall() -> void:
+	_cam.position = Vector3(0, 1.62, 6.3)
+	_cam.rotation_degrees = Vector3(-4.0, 0, 0)
+	_env.ambient_light_color = Color(0.34, 0.38, 0.34)
+	_env.fog_light_color = Color(0.06, 0.075, 0.065)
+	_torch_energy = 1.5
+	for torch in _torches:  # paler than the inventory's, so the stone stays grey
+		torch.light_color = Color(1.0, 0.82, 0.62)
+	var grey := _mat(STONE, STONE_N, Vector3(1, 1.6, 1), Color(0.62, 0.64, 0.62))
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_texture = _leaded_glass()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	for side in [-1.0, 1.0]:
+		var win := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.52, 1.95)
+		win.mesh = quad
+		win.material_override = glass
+		win.position = Vector3(side * 1.5, 2.05, -1.28)
+		_vp.add_child(win)
+		for jamb in [-1.0, 1.0]:
+			_block(Vector3(0.09, 1.55, 0.16), Vector3(side * 1.5 + jamb * 0.3, 1.86, -1.24), grey)
+			var slope := _block(Vector3(0.09, 0.58, 0.16), Vector3(side * 1.5 + jamb * 0.155, 2.85, -1.24), grey)
+			slope.rotation.z = jamb * deg_to_rad(31.0)
+		_block(Vector3(0.78, 0.12, 0.26), Vector3(side * 1.5, 1.03, -1.2), grey)
+		var spill := OmniLight3D.new()
+		spill.light_color = Color(0.45, 0.95, 0.55)
+		spill.light_energy = 1.1
+		spill.omni_range = 2.6
+		spill.position = Vector3(side * 1.45, 2.0, -0.7)
+		_vp.add_child(spill)
+		# a round column with its base and capital, standing before the arch
+		for part in [[0.13, 2.2, 1.2], [0.2, 0.16, 0.08], [0.2, 0.14, 2.34]]:
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = part[0]
+			cm.bottom_radius = part[0]
+			cm.height = part[1]
+			mi.mesh = cm
+			mi.material_override = grey
+			mi.position = Vector3(side * 1.06, part[2], -1.0)
+			_vp.add_child(mi)
+	var step := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.3
+	disc.bottom_radius = 1.36
+	disc.height = 0.08
+	disc.radial_segments = 48
+	step.mesh = disc
+	step.material_override = grey
+	step.position = Vector3(0, 0.04, 0)
+	_vp.add_child(step)
+	for flame in _flames:  # those two hung outside the old, narrow picture
+		flame.visible = false
+	for x: float in WALL_TORCHES:
+		_wall_torch(Vector3(x, 2.35, -1.05))
+
+
+## Look straight at the character, but let the picture run on to the edges of this control: the
+## camera's view is shifted, not turned, so the wall stays flat and the character looks the same.
+func _aim_hall() -> void:
+	if not skill_hall or _cam == null or size.y < 1.0:
+		return
+	var near := 0.05
+	var per_px := 2.0 * near * tan(deg_to_rad(HALL_FOV * 0.5)) / hall_spot.size.y
+	var off := size * 0.5 - hall_spot.get_center()
+	_cam.set_frustum(per_px * size.y, Vector2(off.x, -off.y) * per_px, near, 60.0)
+
+
+## An iron cup on a bracket, its flame, and the light it throws on the wall.
+func _wall_torch(at: Vector3) -> void:
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.07, 0.065, 0.06)
+	iron.roughness = 0.65
+	iron.metallic = 0.4
+	for part in [[0.1, 0.045, 0.2, -0.12], [0.115, 0.115, 0.035, -0.02], [0.03, 0.022, 0.55, -0.45]]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = part[0]
+		cm.bottom_radius = part[1]
+		cm.height = part[2]
+		mi.mesh = cm
+		mi.material_override = iron
+		mi.position = at + Vector3(0, part[3], 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vp.add_child(mi)
+	_block(Vector3(0.05, 0.05, 0.3), at + Vector3(0, -0.4, -0.13), iron)
+	_block(Vector3(0.16, 0.36, 0.04), at + Vector3(0, -0.4, -0.26), iron)
+	var flame := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.34, 0.62)
+	quad.center_offset = Vector3(0, 0.27, 0)  # it grows and shrinks from the cup
+	flame.mesh = quad
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _flame_picture()
+	m.albedo_color = Color(1.5, 1.35, 1.2)
+	flame.material_override = m
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame.position = at + Vector3(0, -0.02, 0.02)
+	_vp.add_child(flame)
+	_flames.append(flame)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.68, 0.38)
+	light.omni_range = 9.0
+	light.omni_attenuation = 1.0
+	light.position = at + Vector3(0, 0.35, 1.1)
+	_vp.add_child(light)
+	_torches.append(light)
+
+
+## A soft teardrop of fire, painted in code.
+static func _flame_picture() -> ImageTexture:
+	var img := Image.create(64, 128, true, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 64:
+			var up := 1.0 - (y + 0.5) / 128.0
+			var half := 0.92 * pow(up, 0.45) * pow(1.0 - up, 0.85) * 1.25
+			var u := absf((x + 0.5) / 32.0 - 1.0 + 0.16 * sin(up * 5.0)) / maxf(half, 0.001)
+			var heat := clampf(1.0 - u, 0.0, 1.0)
+			var c := Color(0.85, 0.2, 0.03).lerp(Color(1.0, 0.72, 0.25), smoothstep(0.1, 0.6, heat)).lerp(Color(1.0, 0.95, 0.7), smoothstep(0.55, 1.0, heat) * (1.0 - up * 0.7))
+			c.a = smoothstep(0.0, 0.4, heat)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _block(box_size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box_size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = at
+	_vp.add_child(mi)
+	return mi
+
+
+## A pointed window of small green panes set in lead, painted in code.
+static func _leaded_glass() -> ImageTexture:
+	var w := 128
+	var h := 480
+	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var u := absf(x + 0.5 - w * 0.5) / (w * 0.5)
+			var top := 115.0 * u  # the pointed head
+			if y < top:
+				continue
+			var a := (x + y * 0.62) / 30.0
+			var b := (x - y * 0.62) / 30.0
+			var edge := minf(minf(fposmod(a, 1.0), 1.0 - fposmod(a, 1.0)), minf(fposmod(b, 1.0), 1.0 - fposmod(b, 1.0)))
+			var pane := fposmod(sin(floorf(a) * 12.99 + floorf(b) * 78.23) * 43758.5, 1.0)  # each pane its own green
+			var c := Color(0.09, 0.3, 0.14).lerp(Color(0.34, 0.72, 0.36), pane) * (0.75 + 0.45 * (1.0 - float(y) / h))
+			if edge < 0.07 or u > 0.95 or y < top + 5.0 or absf(x - w * 0.5) < 2.0:
+				c = Color(0.035, 0.045, 0.04)
+			c.a = 1.0
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _mat(tex: Texture2D, normal: Texture2D, uv: Vector3, tint: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
+	m.albedo_texture = StoneStyle.grey(tex) if skill_hall else tex
 	m.albedo_color = tint
 	m.normal_enabled = true
 	m.normal_texture = normal
 	m.roughness = 0.92
 	m.uv1_scale = uv
-	m.uv1_triplanar = false
+	m.uv1_triplanar = skill_hall  # laid over the whole hall at one size, so the blocks run on unbroken
+	if skill_hall:
+		m.uv1_world_triplanar = tint.r < 0.9  # (the arch's stones each show their own face)
+		m.uv1_scale = Vector3.ONE * (0.42 if tex == STONE else 0.6)
 	return m
 
 

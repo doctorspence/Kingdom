@@ -1,6 +1,6 @@
 class_name SubclassPanel
 extends PanelContainer
-## "Choose your path" (level 10, opened from a shrine): the three subclasses of
+## "Choose your path" (level 10, opened from a shrine): the subclasses of
 ## your class side by side, each with what it is, its weapons, where it leads,
 ## its abilities, its faction tie and its initiation story. Choosing asks for
 ## a confirmation, because the choice is meant to feel permanent.
@@ -28,7 +28,7 @@ func _ready() -> void:
 	_title.add_theme_color_override("font_color", Color(0.85, 0.8, 0.65))
 	box.add_child(_title)
 	var note := Label.new()
-	note.text = "Read all three before you choose. Your path stays with you; you keep everything you already have."
+	note.text = "Read them all before you choose. Your path stays with you; you keep everything you already have."
 	note.add_theme_color_override("font_color", Color(0.75, 0.72, 0.66))
 	box.add_child(note)
 	_cards = HBoxContainer.new()
@@ -104,7 +104,8 @@ func _rebuild() -> void:
 func _make_card(s: SubclassData) -> Control:
 	var faction := Subclasses.faction(s.faction)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(350, 0)
+	card.custom_minimum_size = Vector2(340, 0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	card.add_child(v)
@@ -112,12 +113,13 @@ func _make_card(s: SubclassData) -> Control:
 	v.add_child(_label(s.tagline, 15, Color(0.7, 0.68, 0.62)))
 	v.add_child(_label("Tied to: %s (lore only)" % faction.display_name, 14, faction.color))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(340, 440)
+	scroll.custom_minimum_size = Vector2(320, 440)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
-	body.custom_minimum_size = Vector2(325, 0)
+	body.custom_minimum_size = Vector2(305, 0)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	body.add_child(_label(s.identity, 15))
 	body.add_child(_heading("Weapons"))
@@ -129,6 +131,8 @@ func _make_card(s: SubclassData) -> Control:
 		body.add_child(_label("None built yet.", 15, Color(0.7, 0.6, 0.5)))
 	for a in s.abilities:
 		body.add_child(_label("Level %d: %s\n%s" % [a.unlock_level, a.display_name, a.description], 14))
+	if not s.skills.is_empty():
+		body.add_child(_label("Learned in a skill tree of %d skills, one point per level from %d." % [s.skills.size(), Subclasses.CHOOSE_LEVEL], 14, Color(0.7, 0.68, 0.62)))
 	if s.passive_name != "":
 		body.add_child(_label("Passive, %s: %s" % [s.passive_name, s.passive_description], 14, Color(0.8, 0.85, 0.9)))
 	if s.planned_abilities != "":
@@ -153,7 +157,7 @@ func _make_card(s: SubclassData) -> Control:
 
 func _ask(s: SubclassData) -> void:
 	_pending = s
-	_confirm_text.text = "Follow the path of the %s?\n\nThis choice is permanent for now. You keep your class abilities and gain the %s's: %s.\nThe other two paths close to you." % [
+	_confirm_text.text = "Follow the path of the %s?\n\nThis choice is permanent for now. You keep your class abilities and gain the %s's: %s.\nThe other paths close to you." % [
 			s.display_name, s.display_name, ", ".join(s.abilities.map(func(a: AbilityData) -> String: return a.display_name))]
 	_confirm.visible = true
 	(_confirm.find_child("Confirm", true, false) as Button).grab_focus()

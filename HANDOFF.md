@@ -12,6 +12,24 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
+  the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
+  black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages hang on the wall of one
+  torchlit hall that fills the screen, with the character on a pedestal under an arch between green leaded windows (owner, 28 Dec: "the skill trees background should
+  just be that brick wall w the torches on each side"; `CharacterPreview.skill_hall`). Skills are bronze medals with sculpted icons, joined by bronze rods, the chosen one
+  glows green (owner sent a picture: "make the icons and lines connecting them more like this"; `game/ui/stone_style.gd`; the pictures in `assets/ui/skills/relief/` are made by
+  `tools/build_skill_medals.gd`: rerun it after adding or changing an icon). The tab strip is stone with icons.
+  The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
+  abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
+  are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/skill_tree_tester.html` is a page for trying builds, with the same look (rebuild: `build_tester.py`; its texts are its own copy); the game's
+  numbers are in `data/subclasses/`. Checks: `paths_check` (5 parts), `net_paths_check`, `subclass_check`; pictures: `visual_skill_tree`. Not playtested by hand.
+- **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
+  Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. *(The trees themselves were replaced on 28 Dec, see above.)* The first point teaches an ability, more make it
+  stronger. Ten new abilities (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
+  Vanish, Fan of Knives). Rules, tables and what is left: `CLASS_PLAN.md`, "The Martial paths". Everything players read and every number is in
+  `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
+  `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
+
 - **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`, merged into `codex/witch-atlas` 2026-12-28):** bandits and
   Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
   lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".

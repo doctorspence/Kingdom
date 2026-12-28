@@ -18,7 +18,8 @@ const REBINDABLE := [
 	["flask", "Drink flask"], ["interact", "Interact"], ["swap_weapons", "Swap weapons"],
 	["ability_1", "Ability 1"], ["ability_2", "Ability 2"], ["ability_3", "Ability 3"],
 	["ability_4", "Ability 4"], ["ability_5", "Ability 5"], ["ability_6", "Ability 6"],
-	["inventory", "Inventory"], ["map", "Map"], ["talents", "Talents"], ["chat", "Chat"],
+	["ability_7", "Ability 7"], ["ability_8", "Ability 8"],
+	["inventory", "Inventory"], ["map", "Map"], ["talents", "Skill tree"], ["chat", "Chat"],
 ]
 
 signal changed

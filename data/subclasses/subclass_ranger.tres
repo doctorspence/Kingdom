@@ -1,6 +1,389 @@
 [gd_resource type="Resource" script_class="SubclassData" format=3]
 
 [ext_resource type="Script" path="res://game/classes/subclass_data.gd" id="1_sub"]
+[ext_resource type="Script" path="res://game/classes/ability_data.gd" id="2_ability"]
+[ext_resource type="Script" path="res://game/classes/skill_data.gd" id="3_skill"]
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="4_attack"]
+
+[sub_resource type="Resource" id="Strike_heartseeker"]
+script = ExtResource("4_attack")
+display_name = "Heartseeker"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.6
+hit_start = 0.3
+hit_end = 0.32
+chain_time = 9.0
+cancel_time = 0.55
+end_time = 0.75
+extra_hits = null
+damage_mult = 2.4
+poise_mult = 2.5
+stamina_cost = 18.0
+hit_stop = 0.1
+reach = 1.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+lunge_start = 0.0
+lunge_end = 0.0
+projectile_speed = 58.0
+projectile_range = 55.0
+windup_until = 0.2
+
+[sub_resource type="Resource" id="A_heartseeker"]
+script = ExtResource("2_ability")
+id = &"ability_heartseeker"
+display_name = "Heartseeker"
+description = "A slow, full-drawn shot: 2.4x weapon damage and hard on balance. Needs a bow."
+kind = 29
+unlock_level = 10
+cooldown = 10.0
+icon_color = Color(0.24, 0.36, 0.2, 1)
+needs_bow = true
+attack = SubResource("Strike_heartseeker")
+
+[sub_resource type="Resource" id="A_hunters_snare"]
+script = ExtResource("2_ability")
+id = &"ability_hunters_snare"
+display_name = "Hunter's Snare"
+description = "Lay iron jaws on the ground. The first enemy to step in takes 1x weapon damage, bleeds, and is held for 3 s. Waits 30 s; one at a time."
+kind = 30
+unlock_level = 12
+cooldown = 18.0
+icon_color = Color(0.34, 0.27, 0.18, 1)
+cast_anim = &"PickUp_Table"
+cast_anim_speed = 1.4
+cast_time = 0.3
+lock_time = 0.6
+power = 1.0
+duration = 30.0
+value = 0.95
+status = 1
+status_amount = 45.0
+
+[sub_resource type="Resource" id="A_arrow_storm"]
+script = ExtResource("2_ability")
+id = &"ability_arrow_storm"
+display_name = "Arrow Storm"
+description = "Arrows rain on a 4 m circle where you look, for 4 s: 0.35x weapon damage every half second. Needs a bow."
+kind = 31
+unlock_level = 20
+cooldown = 45.0
+icon_color = Color(0.2, 0.28, 0.36, 1)
+needs_bow = true
+cast_anim = &"Spell_Simple_Shoot"
+cast_time = 0.3
+lock_time = 0.7
+power = 0.35
+radius = 4.0
+ability_range = 32.0
+duration = 4.0
+value = 3.0
+
+[sub_resource type="Resource" id="Strike_pitch_arrow"]
+script = ExtResource("4_attack")
+display_name = "Pitch Arrow"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+hit_start = 0.3
+hit_end = 0.32
+chain_time = 9.0
+cancel_time = 0.5
+end_time = 0.65
+extra_hits = null
+damage_mult = 1.2
+poise_mult = 1.2
+stamina_cost = 14.0
+hit_stop = 0.09
+reach = 1.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+lunge_start = 0.0
+lunge_end = 0.0
+projectile_speed = 50.0
+projectile_range = 45.0
+windup_until = 0.2
+
+[sub_resource type="Resource" id="A_pitch_arrow"]
+script = ExtResource("2_ability")
+id = &"ability_pitch_arrow"
+display_name = "Pitch Arrow"
+description = "A burning arrow: 1.2x weapon damage, and the target burns for half as much again over 5 s. Needs a bow."
+kind = 38
+unlock_level = 13
+cooldown = 12.0
+icon_color = Color(0.5, 0.24, 0.1, 1)
+needs_bow = true
+attack = SubResource("Strike_pitch_arrow")
+value = 0.5
+duration = 5.0
+
+[sub_resource type="Resource" id="Strike_venom_arrow"]
+script = ExtResource("4_attack")
+display_name = "Venom Arrow"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+hit_start = 0.3
+hit_end = 0.32
+chain_time = 9.0
+cancel_time = 0.5
+end_time = 0.65
+extra_hits = null
+damage_mult = 0.8
+poise_mult = 1.2
+stamina_cost = 14.0
+hit_stop = 0.09
+reach = 1.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+lunge_start = 0.0
+lunge_end = 0.0
+projectile_speed = 50.0
+projectile_range = 45.0
+windup_until = 0.2
+
+[sub_resource type="Resource" id="A_venom_arrow"]
+script = ExtResource("2_ability")
+id = &"ability_venom_arrow"
+display_name = "Venom Arrow"
+description = "A shot for 0.8x weapon damage that adds 25 poison buildup. Needs a bow."
+kind = 39
+unlock_level = 13
+cooldown = 12.0
+icon_color = Color(0.24, 0.34, 0.14, 1)
+needs_bow = true
+attack = SubResource("Strike_venom_arrow")
+status = 2
+status_amount = 25.0
+
+[sub_resource type="Resource" id="S_ranger_keen_eye"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_keen_eye"
+display_name = "Keen Eye"
+description = "+{0}% critical chance."
+icon = "eye"
+max_rank = 10
+required_level = 10
+across = 0.14
+row = 0
+mods = {
+"crit_chance_add": 0.008
+}
+amounts = Array[Vector2]([Vector2(0.8, 0.8)])
+
+[sub_resource type="Resource" id="S_ranger_fletchers_hand"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_fletchers_hand"
+display_name = "Fletcher's Hand"
+description = "Bows deal {0}% more damage."
+icon = "bow"
+max_rank = 10
+required_level = 10
+across = 0.5
+row = 0
+mods = {
+"bow_damage_mult": 0.015
+}
+amounts = Array[Vector2]([Vector2(1.5, 1.5)])
+
+[sub_resource type="Resource" id="S_ranger_fleet_foot"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_fleet_foot"
+display_name = "Fleet of Foot"
+description = "Rolling costs {0}% less stamina."
+icon = "boot"
+max_rank = 10
+required_level = 10
+across = 0.86
+row = 0
+mods = {
+"roll_stamina_mult": -0.025
+}
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
+
+[sub_resource type="Resource" id="S_ranger_vital_spot"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_vital_spot"
+display_name = "Vital Spot"
+description = "Critical hits deal {0}% more of your weapon damage."
+icon = "crit"
+max_rank = 10
+required_level = 12
+requires = Array[StringName]([&"skill_ranger_keen_eye"])
+across = 0.14
+row = 1
+mods = {
+"crit_damage_add": 0.04
+}
+amounts = Array[Vector2]([Vector2(4.0, 4.0)])
+
+[sub_resource type="Resource" id="S_heartseeker"]
+script = ExtResource("3_skill")
+id = &"skill_heartseeker"
+display_name = "Heartseeker"
+description = "A slow, full-drawn shot for {0}x weapon damage, hard on balance. Needs a bow."
+max_rank = 10
+required_level = 10
+requires = Array[StringName]([&"skill_ranger_fletchers_hand"])
+across = 0.5
+row = 1
+ability = SubResource("A_heartseeker")
+mods = {
+"heartseeker_damage_mult": 0.05
+}
+amounts = Array[Vector2]([Vector2(2.4, 0.12)])
+bonus_5 = "Goes straight through shields and guards."
+bonus_10 = "Goes through the first enemy and hits the next."
+
+[sub_resource type="Resource" id="S_hunters_snare"]
+script = ExtResource("3_skill")
+id = &"skill_hunters_snare"
+display_name = "Hunter's Snare"
+description = "Lay iron jaws on the ground. The first enemy to step in is hurt, bleeds, and is held for {0} s."
+max_rank = 10
+required_level = 12
+requires = Array[StringName]([&"skill_ranger_fleet_foot"])
+across = 0.86
+row = 1
+ability = SubResource("A_hunters_snare")
+mods = {
+"hunters_snare_hold_add": 0.25
+}
+amounts = Array[Vector2]([Vector2(3.0, 0.25)])
+bonus_5 = "You can have two set at once."
+bonus_10 = "Catches everyone within 2 m."
+
+[sub_resource type="Resource" id="S_ranger_barbed_heads"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_barbed_heads"
+display_name = "Barbed Heads"
+description = "Every shot and blow adds {0} bleed buildup (not Arrow Storm)."
+icon = "claw"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_ranger_vital_spot"])
+across = 0.14
+row = 2
+mods = {
+"bleed_per_hit": 2.0
+}
+amounts = Array[Vector2]([Vector2(2.0, 2.0)])
+
+[sub_resource type="Resource" id="S_pitch_arrow"]
+script = ExtResource("3_skill")
+id = &"skill_pitch_arrow"
+display_name = "Pitch Arrow"
+description = "A burning arrow for {0}x weapon damage. The target burns for half as much again over 5 s. Needs a bow."
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_heartseeker"])
+across = 0.38
+row = 2
+ability = SubResource("A_pitch_arrow")
+mods = {
+"pitch_arrow_damage_mult": 0.0583
+}
+amounts = Array[Vector2]([Vector2(1.2, 0.07)])
+bonus_5 = "Leaves a patch of fire where it lands."
+bonus_10 = "Bursts, hitting everyone within 3 m."
+
+[sub_resource type="Resource" id="S_venom_arrow"]
+script = ExtResource("3_skill")
+id = &"skill_venom_arrow"
+display_name = "Venom Arrow"
+description = "A shot for 0.8x weapon damage that adds {0} poison buildup. Needs a bow."
+max_rank = 10
+required_level = 13
+requires = Array[StringName]([&"skill_heartseeker"])
+across = 0.62
+row = 2
+ability = SubResource("A_venom_arrow")
+mods = {
+"venom_arrow_poison_add": 4.0
+}
+amounts = Array[Vector2]([Vector2(25.0, 4.0)])
+bonus_5 = "Leaves a cloud of poison where it lands."
+bonus_10 = "The cloud is twice as wide."
+
+[sub_resource type="Resource" id="S_ranger_deep_breath"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_deep_breath"
+display_name = "Deep Breath"
+description = "Stamina refills {0}% faster."
+icon = "wind"
+max_rank = 10
+required_level = 15
+requires = Array[StringName]([&"skill_hunters_snare"])
+across = 0.86
+row = 2
+mods = {
+"stamina_regen_mult": 0.02
+}
+amounts = Array[Vector2]([Vector2(2.0, 2.0)])
+
+[sub_resource type="Resource" id="S_ranger_bodkin_points"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_bodkin_points"
+display_name = "Bodkin Points"
+description = "Your hits ignore {0}% of armor."
+icon = "arrow"
+max_rank = 10
+required_level = 18
+requires = Array[StringName]([&"skill_ranger_barbed_heads"])
+across = 0.14
+row = 3
+mods = {
+"armor_pierce_add": 0.024
+}
+amounts = Array[Vector2]([Vector2(2.4, 2.4)])
+
+[sub_resource type="Resource" id="S_arrow_storm"]
+script = ExtResource("3_skill")
+id = &"skill_arrow_storm"
+display_name = "Arrow Storm"
+description = "Arrows rain on a 4 m circle where you look, for 4 s: {0}x weapon damage every half second. Needs a bow."
+max_rank = 10
+required_level = 20
+requires = Array[StringName]([&"skill_pitch_arrow", &"skill_venom_arrow"])
+across = 0.5
+row = 3
+ability = SubResource("A_arrow_storm")
+mods = {
+"arrow_storm_damage_mult": 0.0514
+}
+amounts = Array[Vector2]([Vector2(0.35, 0.018)])
+bonus_5 = "The circle grows to 6 m."
+bonus_10 = "Lasts 6 s."
+
+[sub_resource type="Resource" id="S_ranger_long_shot"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_long_shot"
+display_name = "Long Shot"
+description = "Arrows deal {0}% more damage beyond 15 m."
+icon = "crit"
+max_rank = 10
+required_level = 18
+requires = Array[StringName]([&"skill_ranger_deep_breath"])
+across = 0.86
+row = 3
+mods = {
+"long_shot_damage_mult": 0.025
+}
+amounts = Array[Vector2]([Vector2(2.5, 2.5)])
+
+[sub_resource type="Resource" id="S_ranger_twin_nock"]
+script = ExtResource("3_skill")
+id = &"skill_ranger_twin_nock"
+display_name = "Twin Nock"
+description = "Every light bow shot looses a second arrow for half the damage."
+icon = "twin"
+max_rank = 1
+required_level = 25
+requires = Array[StringName]([&"skill_arrow_storm"])
+across = 0.5
+row = 4
+mods = {
+"twin_arrow_damage": 0.5
+}
 
 [resource]
 script = ExtResource("1_sub")
@@ -9,10 +392,16 @@ display_name = "Ranger"
 primary_class = &"class_headsman"
 tagline = "The Marksman"
 identity = "Ranged damage and precision. Traps, tracking and the patience to hit the weak spot. The Ranger fights at the distance where the arguments end."
-weapon_specialties = "Longbows, shortbows, crossbows, spears"
-progression_direction = "Precision and control: weak-point shots, traps, tracking, and keeping every fight at a very comfortable distance."
-planned_abilities = "Aimed weak-point shots, bear traps, a tracking mark, a volley."
-available = false
+weapon_specialties = "Hunting bows, longbows, with a spear or short blade for when it goes wrong"
+progression_direction = "Precision and control: weak-point shots, snares, and keeping every fight at a very comfortable distance."
+abilities = Array[ExtResource("2_ability")]([SubResource("A_heartseeker"), SubResource("A_hunters_snare"), SubResource("A_pitch_arrow"), SubResource("A_venom_arrow"), SubResource("A_arrow_storm")])
+passive_name = "Hunter's Eye"
+passive_description = "Bows deal 10% more damage."
+passive_mods = {
+"bow_damage_mult": 1.1
+}
+skills = Array[ExtResource("3_skill")]([SubResource("S_ranger_keen_eye"), SubResource("S_ranger_fletchers_hand"), SubResource("S_ranger_fleet_foot"), SubResource("S_ranger_vital_spot"), SubResource("S_heartseeker"), SubResource("S_hunters_snare"), SubResource("S_ranger_barbed_heads"), SubResource("S_pitch_arrow"), SubResource("S_venom_arrow"), SubResource("S_ranger_deep_breath"), SubResource("S_ranger_bodkin_points"), SubResource("S_arrow_storm"), SubResource("S_ranger_long_shot"), SubResource("S_ranger_twin_nock")])
+available = true
 faction = &"faction_outcasts"
 initiation_title = "The Dangerous Hunt"
 initiation_story = "Track and kill something that has been killing the people who tried before you. Bring back proof. The proof is usually heavy."

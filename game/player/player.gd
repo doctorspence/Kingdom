@@ -179,7 +179,10 @@ var _drink_heal_at := 0.9
 var _stun_time := 0.0
 # Abilities
 var _ability_strike: AbilityData
+var _strike_hits := 0  # enemies this ability's swing has hit
 var _cast: AbilityData
+var _cast_from := Vector3.ZERO
+var _charge_over := false
 var _cast_done := false
 var _cast_hits: Array[Node] = []
 var _cast_dir := Vector3.FORWARD
@@ -565,7 +568,7 @@ func _perfect_dodge(hit: HitInfo) -> void:
 		return
 	_evaded_this_roll = true
 	_evade_timer = tuning.evade_bonus_time
-	restore_stamina(tuning.roll_stamina)
+	restore_stamina(roll_cost())
 	var to_attacker := hit.origin - global_position
 	to_attacker.y = 0.0
 	var step_in := hit.unblockable and not _roll_backward and to_attacker.length() > 0.01 \
@@ -591,7 +594,8 @@ func _shield_in_hand() -> bool:
 
 ## Weapon damage after stat bonuses (before the attack's own multiplier).
 func weapon_damage() -> float:
-	return weapon.damage * (1.0 + stats.damage_bonus(weapon)) * effects.product("damage_dealt")
+	var d := weapon.damage * (1.0 + stats.damage_bonus(weapon)) * effects.product("damage_dealt") * stats.mod_mult("damage_mult")
+	return d * stats.mod_mult("bow_damage_mult") if weapon.is_bow() else d
 
 
 ## An enemy blow arrives. The player's own game decides what happened
@@ -687,6 +691,8 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.slow > 0.0:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 		CombatFx.word(chest + Vector3.UP * 0.5, "Slowed")
+	if effects.any("no_stagger"):  # Red Mist, from rank 5
+		return HitInfo.Result.HIT
 	var armor_mult := 1.0
 	if tuning.deliberate_combat and state == State.ATTACK and weapon.two_handed \
 			and weapon.is_heavy(_attack.attack) and _attack.in_hit_window():
@@ -989,7 +995,7 @@ func _on_leveled_up(new_level: int) -> void:
 	CombatFx.burst_visual(&"beacon_column", global_position, 0.8, 1.0)
 	Audio.sfx(&"level_up")
 	for a in stats.abilities():
-		if a.unlock_level == new_level:
+		if a.unlock_level == new_level and stats.skill_for(a) == null:
 			CombatFx.word(global_position + Vector3.UP * 2.8, "New ability: %s" % a.display_name)
 	leveled_up.emit(new_level)
 
@@ -1430,9 +1436,17 @@ func save_character() -> void:
 		"xp": stats.xp,
 		"talents": stats.talents.map(func(t: StringName) -> String: return String(t)),
 		"subclass": String(stats.subclass.id) if stats.subclass else "",
+		"skills": _skills_to_save(),
 		"inventory": inventory.to_dict(),
 		"worlds": exploration.to_dict(),
 	})
+
+
+func _skills_to_save() -> Dictionary:
+	var out := {}
+	for id in stats.skills:
+		out[String(id)] = int(stats.skills[id])
+	return out
 
 
 func _load_character(data: Dictionary) -> void:
@@ -1451,6 +1465,7 @@ func _load_character(data: Dictionary) -> void:
 	if saved_sub and saved_sub.primary_class == stats.class_data.id:
 		stats.set_subclass(saved_sub)
 		net_subclass = saved_sub.id
+		stats.load_skills(data.get("skills", {}))
 	_refresh_gear()
 	health = max_health()
 	stamina = max_stamina()
@@ -1479,6 +1494,8 @@ func can_start_ability() -> bool:
 
 ## A strike ability (Shield Bash, Hamstring, Behead, Cleave): a weapon swing.
 func start_ability_strike(a: AbilityData) -> void:
+	a = caster.strike_version(a)
+	_strike_hits = 0
 	_start_attack(a.attack, _input_direction(), true, -1.0, true)
 	_ability_strike = a
 
@@ -1492,9 +1509,21 @@ func start_cast(a: AbilityData) -> void:
 	_stop_blocking()
 	_aim_attack(_input_direction())
 	_cast_dir = model.forward()
+	_cast_from = global_position
+	_charge_over = false
+	if a.kind == AbilityData.Kind.GHOST_LUNGE:
+		_iframe_timer = maxf(_iframe_timer, a.cast_time + 0.05)
 	if a.kind == AbilityData.Kind.FEINT:
 		var side := _move_input().x
 		_cast_dir = model.forward().cross(Vector3.UP) * (-1.0 if side < 0.0 else 1.0)
+	if a.kind == AbilityData.Kind.KNIGHTS_CHARGE:
+		var foe := forward_target(a.ability_range + 1.0)
+		if foe:
+			var way := foe.global_position - global_position
+			way.y = 0.0
+			if way.length() > 0.1:
+				model.face_instantly(way)
+				_cast_dir = model.forward()
 	if a.kind == AbilityData.Kind.LUNGE:
 		_iframe_timer = maxf(_iframe_timer, 0.25)
 		# Lock-on: lunge straight at the targeted enemy.
@@ -1576,6 +1605,26 @@ func _state_cast(delta: float) -> void:
 		return
 	var h := Vector3.ZERO
 	match a.kind:
+		AbilityData.Kind.KNIGHTS_CHARGE:
+			if _state_time < 0.45:
+				if stats.ability_rank(a) >= 5 and _input_direction().length() > 0.2:  # steer it
+					_cast_dir = _cast_dir.slerp(_input_direction().normalized(), minf(delta * 6.0, 1.0)).normalized() \
+							if _cast_dir.dot(_input_direction().normalized()) > -0.9 else _cast_dir
+					model.face_instantly(_cast_dir)
+				h = _cast_dir * (a.ability_range / 0.45)
+				caster.dash_hit(a, _cast_hits)
+				if _something_close_in_front(0.9):
+					h = Vector3.ZERO
+			elif not _charge_over:
+				_charge_over = true
+				caster.charge_ended(a, _cast_hits)
+		AbilityData.Kind.GHOST_LUNGE:
+			var foe: Node3D = caster.ghost.get("foe") if is_instance_valid(caster.ghost.get("foe")) else null
+			if not _cast_done:
+				global_position = _cast_from.lerp(caster.ghost["to"], clampf(_state_time / a.cast_time, 0.0, 1.0))
+				velocity.y = 0.0
+			if foe:
+				model.face_instantly(foe.global_position - global_position)
 		AbilityData.Kind.SHOULDER_CHARGE, AbilityData.Kind.LUNGE:
 			var dist := a.ability_range * stats.mod_mult("charge_distance_mult" if a.kind == AbilityData.Kind.SHOULDER_CHARGE else "lunge_distance_mult")
 			var dash_time := 0.4
@@ -1622,9 +1671,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_using_pad = false
 	if Net.typing or Net.in_menu:
 		return
-	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6.
+	# Gamepad: hold LT, then A/B/X/Y/RB/RT use abilities 1-6, and D-pad down/right 7 and 8.
 	if Input.is_action_pressed("ability_modifier") and event is InputEventJoypadButton and event.pressed:
-		var map := {JOY_BUTTON_A: 0, JOY_BUTTON_B: 1, JOY_BUTTON_X: 2, JOY_BUTTON_Y: 3, JOY_BUTTON_RIGHT_SHOULDER: 4}
+		var map := {JOY_BUTTON_A: 0, JOY_BUTTON_B: 1, JOY_BUTTON_X: 2, JOY_BUTTON_Y: 3, JOY_BUTTON_RIGHT_SHOULDER: 4,
+				JOY_BUTTON_DPAD_DOWN: 6, JOY_BUTTON_DPAD_RIGHT: 7}
 		if map.has(event.button_index):
 			_buffer(StringName("ability_%d" % map[event.button_index]))
 			get_viewport().set_input_as_handled()
@@ -1632,7 +1682,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Input.is_action_pressed("ability_modifier") and event.is_action_pressed("heavy_attack"):
 		_buffer(&"ability_5")
 		return
-	for i in 6:
+	for i in Hotbar.MAX_SLOTS:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_buffer(StringName("ability_%d" % i))
 			return
@@ -1915,8 +1965,21 @@ func _can_crouch() -> bool:
 	return load_tier() != PlayerTuning.LoadTier.OVERLOADED and _water_mult() >= 1.0
 
 
-## 0 normal, 1 walking or still, 2 crouch moving, 3 crouch still, 4 loud (sprint, attack, roll).
+## Vanished (the Assassin): only bosses still see this player. Known on every machine.
+func is_hidden() -> bool:
+	return (net_stealth if not is_multiplayer_authority() else _stealth_code()) == 5
+
+
+## Striking gives you away.
+func reveal() -> void:
+	effects.remove_mod(&"vanished")
+	effects.remove_mod(&"shadowed")  # hidden by a friend
+
+
+## 0 normal, 1 walking or still, 2 crouch moving, 3 crouch still, 4 loud (sprint, attack, roll), 5 vanished.
 func _stealth_code() -> int:
+	if effects.any("hidden"):
+		return 5
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.3
 	if is_sprinting or state == State.ATTACK or state == State.ROLL:
 		return 4
@@ -1938,6 +2001,7 @@ func seen_mult() -> float:
 func heard_mult() -> float:
 	var code := net_stealth if not is_multiplayer_authority() else _stealth_code()
 	match code:
+		5: return 0.0
 		4: return tuning.loud_heard_mult
 		3: return 0.0
 		2: return tuning.crouch_heard_mult
@@ -2387,7 +2451,9 @@ func _state_attack(delta: float) -> void:
 		var cue := &"swing_heavy" if weapon.is_heavy(a) or _is_riposte else &"swing_light"
 		Audio.sfx(cue, global_position + Vector3.UP, 0.0, clampf(1.0 / weapon.impact, 0.85, 1.15))
 	if _ability_strike and _ability_strike.kind == AbilityData.Kind.WHIRLWIND \
-			and _attack.t >= a.hit_start - 0.1 and _attack.t <= a.hit_end + 0.1:
+			and _attack.t >= a.hit_start - 0.1 and _attack.t <= a.hit_end + 0.1 \
+			or _ability_strike and a.arc_degrees >= 360.0 and _ability_strike.kind == AbilityData.Kind.CLEAVE \
+			and _attack.t >= a.hit_start - 0.1 and _attack.t <= (a.extra_hits[-1].y if a.extra_hits.size() > 0 else a.hit_end):
 		model.face_instantly(model.forward().rotated(Vector3.UP, TAU / 0.5 * delta * tuning.attack_speed))
 
 	# Stay locked toward the target during the wind-up.
@@ -2440,7 +2506,13 @@ func _state_attack(delta: float) -> void:
 				_arrow_fired = true
 				_fire_arrow(a)
 		else:
-			for target in _attack.find_new_targets(self, model.forward(), &"hittable"):
+			var struck := _attack.find_new_targets(self, model.forward(), &"hittable")
+			if _ability_strike and caster.strike_limit(_ability_strike) < 999:  # only the nearest
+				struck.sort_custom(func(x: Node3D, y: Node3D) -> bool:
+					return x.global_position.distance_squared_to(global_position) < y.global_position.distance_squared_to(global_position))
+				struck.resize(clampi(caster.strike_limit(_ability_strike) - _strike_hits, 0, struck.size()))
+				_strike_hits += struck.size()
+			for target in struck:
 				if not _is_riposte or target == _riposte_victim:
 					_land_hit(target)
 
@@ -2549,15 +2621,39 @@ func _fire_arrow(a: AttackData) -> void:
 	arrow.set(&"direction", dir)
 	arrow.set(&"speed", a.projectile_speed)
 	arrow.set(&"max_range", a.projectile_range)
+	var special := _ability_of(a)
+	var look := 0
+	if special:
+		look = 1 if special.kind == AbilityData.Kind.PITCH_ARROW else (2 if special.kind == AbilityData.Kind.VENOM_ARROW else 0)
+	arrow.set(&"look", look)
+	arrow.set(&"pierce", caster.pierces(special))
 	CombatFx.world().add_child(arrow)
 	arrow.global_position = from
 	if Net.is_online():
-		_net_arrow.rpc(from, dir, a.projectile_speed, a.projectile_range)
+		_net_arrow.rpc(from, dir, a.projectile_speed, a.projectile_range, look, caster.pierces(special))
+	# Twin Nock (the Ranger's last skill): a light shot looses a second, weaker arrow.
+	var twin := stats.mod_add("twin_arrow_damage")
+	if twin > 0.0 and _ability_strike == null and not weapon.is_heavy(a):
+		var half := a.duplicate() as AttackData
+		half.damage_mult *= twin
+		half.poise_mult *= twin
+		var second: Node3D = ARROW_SCRIPT.new()
+		second.set(&"shooter", self)
+		second.set(&"attack", half)
+		second.set(&"direction", dir)
+		second.set(&"speed", a.projectile_speed * 0.92)
+		second.set(&"max_range", a.projectile_range)
+		CombatFx.world().add_child(second)
+		second.global_position = from + dir.cross(Vector3.UP).normalized() * 0.12
+		if Net.is_online():
+			_net_arrow.rpc(second.global_position, dir, a.projectile_speed * 0.92, a.projectile_range)
 
 
 @rpc("authority", "call_remote", "unreliable")
-func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: float) -> void:
+func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: float, look := 0, pierce := 0) -> void:
 	var arrow: Node3D = ARROW_SCRIPT.new()
+	arrow.set(&"look", look)
+	arrow.set(&"pierce", pierce)
 	arrow.set(&"direction", dir)
 	arrow.set(&"speed", arrow_speed)
 	arrow.set(&"max_range", arrow_range)
@@ -2568,6 +2664,26 @@ func _net_arrow(from: Vector3, dir: Vector3, arrow_speed: float, arrow_range: fl
 ## An arrow you shot reached something.
 func arrow_hit(target: Node3D, a: AttackData, charge: float, at := Vector3.INF, way := Vector3.ZERO) -> void:
 	_land_hit(target, a, charge, at, way)
+
+
+## An arrow you shot stuck in a wall or the ground.
+func arrow_landed(a: AttackData, at: Vector3) -> void:
+	caster.arrow_landed(_ability_of(a), at)
+
+
+## Is this ability's swing on its second pass (Cleave)?
+func second_sweep() -> bool:
+	return _attack._window() > 0
+
+
+## Of these, the ones this swing hasn't struck yet; from now on it counts them as struck.
+func splash_targets(struck: Node3D, near: Array[Node3D]) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for e in near:
+		if e != struck and not _attack.hit_targets.has(e):
+			_attack.hit_targets.append(e)
+			out.append(e)
+	return out
 
 
 func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := Vector3.INF, shot_way := Vector3.ZERO) -> void:
@@ -2607,21 +2723,27 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 	hit.is_crit = sneak or _is_riposte or guaranteed or randf() < stats.crit_chance(weapon)
 	if guaranteed:
 		effects.remove_mod(&"feint")
+	reveal()
 	# A sneak attack is always a crit, but its bonus replaces the crit multiplier.
 	if hit.is_crit and not _is_riposte and not sneak:
-		dmg *= weapon.crit_multiplier
+		dmg *= weapon.crit_multiplier + stats.mod_add("crit_damage_add")
 	dmg *= position_bonus(target, hit, sneak)
-	# Headsman passive: extra damage to bleeding targets.
-	if target.has_method("is_bleeding") and target.call(&"is_bleeding"):
+	dmg *= _skill_damage(target, a)
+	# Headsman passive: extra damage to bleeding targets. (A friend's machine doesn't know who
+	# bleeds, so it sends the bonus along and the host decides.)
+	if not multiplayer.is_server():
+		hit.bleeding_mult = stats.mod_mult("bleeding_target_damage_mult")
+	elif target.has_method("is_bleeding") and target.call(&"is_bleeding"):
 		dmg *= stats.mod_mult("bleeding_target_damage_mult")
 	if target.has_method("armor"):
-		dmg *= 1.0 - HitInfo.armor_reduction(float(target.call(&"armor")) * (1.0 - weapon.armor_pierce), level())
+		dmg *= 1.0 - HitInfo.armor_reduction(float(target.call(&"armor")) * (1.0 - minf(weapon.armor_pierce + stats.mod_add("armor_pierce_add"), 0.9)), level())
 	# Counter after a perfect dodge: harder, and it shakes their balance.
 	if _evade_timer > 0.0 and not _is_riposte:
 		dmg *= tuning.evade_damage_mult
 		hit.poise_damage *= tuning.evade_balance_mult
 		_evade_timer = 0.0
-	if tuning.deliberate_combat and not _ability_strike:
+	var from_ability := _ability_of(a)  # (an arrow can land after the ability is over)
+	if tuning.deliberate_combat and not _ability_strike and not from_ability:
 		dmg *= tuning.strike_damage
 		hit.poise_damage *= tuning.strike_poise
 		if _counter_strike and target == _counter_source:
@@ -2636,8 +2758,11 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 			# The new high cut strikes from above, with no deferred impact.
 			hit.dir = (model.forward() * 0.35 + Vector3.DOWN).normalized()
 			hit.wait = 0.0
-	if _ability_strike and a == _ability_strike.attack:
-		caster.modify_strike_hit(_ability_strike, hit, target)
+	if from_ability:
+		caster.modify_strike_hit(from_ability, hit, target)
+	add_skill_status(hit)
+	var dealt := hit.damage  # (a guard may take some of it off)
+	var shook := hit.poise_damage
 	var result: HitInfo.Result = target.call(&"receive_hit", hit)
 	if result == HitInfo.Result.HIT or result == HitInfo.Result.KILLED:
 		last_damage_dealt = hit.damage
@@ -2647,11 +2772,70 @@ func _land_hit(target: Node3D, a: AttackData = null, charge := -1.0, shot_at := 
 			Audio.sfx(&"hit_thud", target.global_position + Vector3.UP * 1.2, (weapon.impact - 1.0) * 8.0, 1.0 / weapon.impact)
 		camera_rig.add_shake(0.35 if hit.is_crit else (0.25 if weapon.is_heavy(a) else 0.15))
 		caster.on_hit_landed(hit, weapon.is_heavy(a))
-		if _ability_strike and a == _ability_strike.attack:
-			caster.on_strike_hit(_ability_strike)
+		if from_ability:
+			caster.on_strike_hit(from_ability, target, dealt, shook)
 		var steal := effects.total("lifesteal")
 		if steal > 0.0:
 			_receive_heal(hit.damage * steal, player_name)
+
+
+## Bleed or poison that a path skill adds to every blow (Savage Edge, Barbed Heads, Envenom),
+## on top of whatever the weapon or the ability already does.
+func add_skill_status(hit: HitInfo) -> void:
+	for grown in [["bleed_per_hit", Effects.Status.BLEED], ["poison_per_hit", Effects.Status.POISON]]:
+		var amount := stats.mod_add(grown[0])
+		if amount <= 0.0:
+			continue
+		if hit.status == Effects.Status.NONE or hit.status == grown[1]:
+			hit.status = grown[1]
+			hit.status_amount += amount
+		else:
+			hit.skill_status = grown[1]
+			hit.skill_status_amount = amount
+
+
+## Host: an enemy died by this player's hand (a blow, or the bleed or poison it left).
+## Only the host knows that for certain, so it tells the killer's own machine.
+func killed_one() -> void:
+	if is_multiplayer_authority():
+		caster.on_kill()
+	else:
+		_net_killed_one.rpc_id(get_multiplayer_authority())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_killed_one() -> void:
+	if multiplayer.get_remote_sender_id() == 1 and is_multiplayer_authority():
+		caster.on_kill()
+
+
+## The ability this swing or shot belongs to, or null. (An ability's arrow can land
+## after its swing is over, so the character's abilities are searched too.)
+func _ability_of(a: AttackData) -> AbilityData:
+	if _ability_strike and a == _ability_strike.attack:
+		return _ability_strike
+	for x in stats.abilities():
+		if x.attack and x.attack == a:
+			return x
+	return null
+
+
+## Extra damage from skills that depend on the moment: a riposte, a nearly dead
+## target, your own low health, a long shot, or a blow you just turned aside.
+func _skill_damage(target: Node3D, a: AttackData) -> float:
+	var m := 1.0
+	if _is_riposte:
+		m *= stats.mod_mult("riposte_damage_mult")
+	if target.has_method("health_ratio") and float(target.call(&"health_ratio")) < 0.35:
+		m *= stats.mod_mult("low_health_damage_mult")
+	if health < max_health() * 0.4:
+		m *= stats.mod_mult("last_stand_damage_mult")
+	if a.projectile_speed > 0.0 and target.global_position.distance_to(global_position) > 15.0:
+		m *= stats.mod_mult("long_shot_damage_mult")
+	if effects.has_mod(&"answer_ready"):
+		m *= effects.product("next_hit")
+		effects.remove_mod(&"answer_ready")
+	return m
 
 
 ## Is this a sneak attack: the target hasn't noticed you (idle or suspicious)?
@@ -2666,14 +2850,14 @@ func is_sneak_target(target: Node3D) -> bool:
 func position_bonus(target: Node3D, hit: HitInfo, sneak: bool) -> float:
 	var bonus := 1.0
 	if sneak:
-		bonus = weapon.sneak_multiplier
+		bonus = weapon.sneak_multiplier + stats.mod_add("sneak_damage_add")
 		if target.has_method("is_named") and bool(target.call(&"is_named")):
 			bonus = minf(bonus, tuning.sneak_named_cap)
 		hit.is_crit = true
 		hit.poise_damage *= tuning.sneak_poise_mult
 		CombatFx.word(target.global_position + Vector3.UP * 2.6, "Sneak attack")
 	if target.has_method("is_flanked_by") and bool(target.call(&"is_flanked_by", global_position, tuning.flank_angle)):
-		bonus = maxf(bonus, tuning.flank_damage_mult)
+		bonus = maxf(bonus, tuning.flank_damage_mult + stats.mod_add("flank_damage_add"))
 	return bonus
 
 
@@ -2806,7 +2990,12 @@ func _state_stunned(delta: float, duration: float) -> void:
 
 ## A roll needs its full stamina cost (and no exhaustion); a refused roll costs nothing.
 func _can_roll() -> bool:
-	return load_tier() != PlayerTuning.LoadTier.OVERLOADED and _can_afford(tuning.roll_stamina)
+	return load_tier() != PlayerTuning.LoadTier.OVERLOADED and _can_afford(roll_cost())
+
+
+## Stamina a roll takes (skills can make it cheaper).
+func roll_cost() -> float:
+	return tuning.roll_stamina * (stats.mod_mult("roll_stamina_mult") if stats else 1.0)
 
 
 func _start_roll(dir: Vector3) -> void:
@@ -2826,7 +3015,7 @@ func _start_roll(dir: Vector3) -> void:
 	else:
 		_roll_dir = dir.normalized()
 		model.face_instantly(_roll_dir)
-	_spend_stamina(tuning.roll_stamina, tuning.roll_regen_delay)
+	_spend_stamina(roll_cost(), tuning.roll_regen_delay)
 	is_sprinting = false
 	_set_state(State.ROLL)
 	if _roll_backward:
@@ -3077,13 +3266,14 @@ func _on_revived(reviver_name: String) -> void:
 ## The host says an enemy's blow reached this player. This player's own game
 ## decides what really happened (rolled through it? blocked? parried?).
 @rpc("any_peer", "call_remote", "reliable")
-func _net_enemy_hit(enemy_path: NodePath, attack_index: int, origin: Vector3) -> void:
+func _net_enemy_hit(enemy_path: NodePath, attack_index: int, origin: Vector3, dealt := 1.0) -> void:
 	if multiplayer.get_remote_sender_id() != 1 or not is_multiplayer_authority():
 		return
 	var enemy := get_node_or_null(enemy_path) as Enemy
 	if enemy == null:
 		return
 	var hit := enemy.make_hit(attack_index)
+	hit.damage *= dealt  # War Cry and Hex are only known on the host
 	hit.origin = origin
 	# Favor the dodger: if on our screen we're already out of reach, it missed.
 	var result := HitInfo.Result.DODGED

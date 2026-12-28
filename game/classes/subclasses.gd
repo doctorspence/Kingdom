@@ -6,9 +6,10 @@ extends RefCounted
 const CHOOSE_LEVEL := 10
 
 const ALL: Array[SubclassData] = [
+	preload("res://data/subclasses/subclass_knight.tres"),
 	preload("res://data/subclasses/subclass_warrior.tres"),
-	preload("res://data/subclasses/subclass_rogue.tres"),
 	preload("res://data/subclasses/subclass_ranger.tres"),
+	preload("res://data/subclasses/subclass_rogue.tres"),
 	preload("res://data/subclasses/subclass_guardian.tres"),
 	preload("res://data/subclasses/subclass_paladin.tres"),
 	preload("res://data/subclasses/subclass_warden.tres"),
@@ -32,7 +33,7 @@ static func by_id(id: StringName) -> SubclassData:
 	return null
 
 
-## The three subclasses of one primary class, in order.
+## The subclasses of one primary class, in order.
 static func for_class(class_id: StringName) -> Array[SubclassData]:
 	var out: Array[SubclassData] = []
 	for s in ALL:
