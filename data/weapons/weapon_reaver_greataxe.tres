@@ -124,7 +124,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_ofnwc")
 id = &"weapon_reaver_greataxe"
-display_name = "Reaver's Greataxe"
+display_name = "Reaver's Broad Axe"
 visual_scene = ExtResource("3_k7bki")
 damage = 43.0
 poise_damage = 26.0

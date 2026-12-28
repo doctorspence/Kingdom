@@ -11,3 +11,7 @@ viewer, no gold trim, no glossy outlines. They match what the item looks like in
 Draft (half size, quick): `blender -b -P weapons.py -- C:/out/weapons.png 12 50`
 Final: `blender -b -P weapons.py -- C:/out/weapons.png 40`, the same for `clothes` and `goods`, all into one folder, then
 `uv run --with pillow --with numpy python tools/item_icons/pack.py C:/out`, and let Godot import.
+
+`tier2.py` (the tier 2 weapons) works from the game's own models instead: first
+`Godot_console.exe --headless --path . --script res://tools/item_icons/export_models.gd -- C:/out`, then
+`blender -b -P tier2.py -- C:/out/tier2.png 40`, then `pack.py C:/out`. Sheets that aren't in the folder stay as they are.
