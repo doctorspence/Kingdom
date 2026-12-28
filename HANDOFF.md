@@ -12,6 +12,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **27 Dec: clickable test page for new skill trees** (`docs/skill_trees/skill_tree_tester.html`, built from `template.html` by `build_tester.py`). Proposal only, NOT in the game: branching trees like the owner's reference, 10 ranks each needing one more level, 2/3/4 points a level, bonuses at ranks 5 and 10, six new skills. Waiting for the owner's yes.
 - **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
   Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. Each has a tree of 12 skills on the Talents page (T): round medallions
   joined by lines, your character on a pedestal beside them. 1 skill point per level from 10 on; the first point teaches an ability, more make it
