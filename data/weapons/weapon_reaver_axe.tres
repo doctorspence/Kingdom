@@ -118,7 +118,7 @@ lunge_end = 0.35
 [resource]
 script = ExtResource("2_nbrsp")
 id = &"weapon_reaver_axe"
-display_name = "Reaver's Axe"
+display_name = "Reaver's Bearded Axe"
 visual_scene = ExtResource("3_bosnn")
 damage = 32.0
 poise_damage = 17.0

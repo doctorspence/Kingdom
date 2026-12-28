@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_uct25")
 id = &"item_sootsteel_shortsword"
-display_name = "Sootsteel Shortsword"
+display_name = "Blackened Seax"
 flavor = "Long enough for a fight. Short enough to avoid one."
 slot = 10
 grid_size = Vector2i(1, 3)

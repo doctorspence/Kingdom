@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_tb52m")
 id = &"item_sootsteel_dagger"
-display_name = "Sootsteel Dagger"
+display_name = "Blackened Dagger"
 flavor = "Blackened over a candle, so nothing glints but the part that matters."
 slot = 10
 grid_size = Vector2i(1, 2)
