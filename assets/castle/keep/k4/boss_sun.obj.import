@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://ddpee0lh7trg0"
+path="res://.godot/imported/boss_sun.obj-f092f7a73099e37328eedf8e96388fbf.mesh"
+
+[deps]
+
+files=["res://.godot/imported/boss_sun.obj-f092f7a73099e37328eedf8e96388fbf.mesh"]
+
+source_file="res://assets/castle/keep/k4/boss_sun.obj"
+dest_files=["res://.godot/imported/boss_sun.obj-f092f7a73099e37328eedf8e96388fbf.mesh", "res://.godot/imported/boss_sun.obj-f092f7a73099e37328eedf8e96388fbf.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
