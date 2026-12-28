@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Prefs": your settings that are not volume (volume is Audio's).
 ##
-##   Gameplay   damage numbers, enemy health bars, gore level
+##   Gameplay   damage numbers, enemy health bars, gore level, danger effects
 ##   Camera     mouse sensitivity, invert Y
 ##   Display    fullscreen, vsync
 ##   Controls   keyboard and mouse bindings (gamepad stays as designed)
@@ -18,10 +18,15 @@ const REBINDABLE := [
 	["flask", "Drink flask"], ["interact", "Interact"], ["swap_weapons", "Swap weapons"],
 	["ability_1", "Ability 1"], ["ability_2", "Ability 2"], ["ability_3", "Ability 3"],
 	["ability_4", "Ability 4"], ["ability_5", "Ability 5"], ["ability_6", "Ability 6"],
-	["inventory", "Inventory"], ["map", "Map"], ["talents", "Talents"], ["chat", "Chat"],
+	["ability_7", "Ability 7"], ["ability_8", "Ability 8"],
+	["inventory", "Inventory"], ["map", "Map"], ["talents", "Skill tree"], ["chat", "Chat"],
 ]
 
 signal changed
+
+## Heartbeat, dulled sound and draining colour when a blow could kill you (danger_sense.gd).
+var danger_effects := false
+## The words of what enemies say, over their heads.
 
 ## Camera: multiplies the mouse and stick look speed.
 var look_sensitivity := 1.0
@@ -50,6 +55,7 @@ func save() -> void:
 	cfg.set_value("gameplay", "damage_numbers", CombatFx.show_damage_numbers)
 	cfg.set_value("gameplay", "enemy_health_bars", CombatFx.show_enemy_health_bars)
 	cfg.set_value("gameplay", "gore", CombatFx.gore)
+	cfg.set_value("gameplay", "danger_effects", danger_effects)
 	cfg.set_value("camera", "look_sensitivity", look_sensitivity)
 	cfg.set_value("camera", "invert_y", invert_y)
 	cfg.set_value("display", "fullscreen", fullscreen)
@@ -70,6 +76,7 @@ func _load() -> void:
 	CombatFx.show_damage_numbers = bool(cfg.get_value("gameplay", "damage_numbers", true))
 	CombatFx.show_enemy_health_bars = bool(cfg.get_value("gameplay", "enemy_health_bars", true))
 	CombatFx.gore = clampi(int(cfg.get_value("gameplay", "gore", 2)), 0, 2)
+	danger_effects = bool(cfg.get_value("gameplay", "danger_effects", false))
 	look_sensitivity = clampf(float(cfg.get_value("camera", "look_sensitivity", 1.0)), 0.3, 3.0)
 	invert_y = bool(cfg.get_value("camera", "invert_y", false))
 	fullscreen = bool(cfg.get_value("display", "fullscreen", false))

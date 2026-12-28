@@ -135,6 +135,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("2_j7bdo")
+tempo = 1.09
+drive = 1.12
+impact = 0.78
+tracking = 1.2
 id = &"weapon_steel_dagger"
 display_name = "Steel Dagger"
 visual_scene = ExtResource("3_yetgh")

@@ -38,6 +38,10 @@ lunge_end = 0.25
 
 [resource]
 script = ExtResource("1_weapon")
+tempo = 1.09
+drive = 1.12
+impact = 0.78
+tracking = 1.2
 id = &"weapon_fists"
 display_name = "Bare hands"
 damage = 6.0

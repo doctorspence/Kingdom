@@ -123,6 +123,10 @@ lunge_end = 0.35
 
 [resource]
 script = ExtResource("1_weapon")
+tempo = 0.94
+drive = 0.94
+impact = 1.22
+tracking = 0.63
 id = &"weapon_executioner_greatsword"
 display_name = "Executioner's Greatsword"
 visual_scene = ExtResource("3_visual")

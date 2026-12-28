@@ -166,6 +166,10 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] **Pass 3:** warning sounds on white glints and red attacks; deflects in a row clang higher; **Flawless** (deflect every blow of a string, the last one hits balance twice); breaking balance cracks and jolts the screen; a clean hit during your light attack's wind-up **interrupts** it (heavies power through)
 - [x] **Pass 4:** attack reach (a swing at someone a step out of reach closes up to 1.2 m and lands); enemies read a turtle (block two blows in a row and the red or heaviest attack comes next)
 - [x] Heavy attacks wind up slower (about 0.5 s raise); jumping light and heavy attacks swing **downward** (overhead chop / overhead slam into a crouch), plunges use the slam too (owner's request 2026-11-24)
+- [x] Danger effects: heartbeat, muffled sound, colour drain, hard breathing (`game/player/danger_sense.gd`, `tests/danger_check.gd`)
+- [ ] 🧪 Get hurt by a bandit with sound on (headphones if you can): does the heartbeat start at the right moment, and is it too loud, too quiet or annoying? Empty your stamina and listen to the breathing. Can you still see and hear the attack warnings? (Off by default since 2026-12-27: turn it on in Settings > Gameplay.)
+- [x] Enemies live with each other: (silent: speaking removed at the owner's request) gestures, visits, shared moves, cover, nerve, fetching help, searching; blows shove bodies (`ENEMY_LIFE_PLAN.md`, `tests/mind_check.gd`)
+- [ ] 🧪 Watch a bandit camp from cover for a minute, then fight it. Do they seem to work together, without a word? Does a bandit running for help feel fair? Do hits feel heavier, or too sticky?
 - [ ] 🧪 Fight the Marauder and a group of bandits (with sound on): deflect a two-hit string in rhythm and listen for the rising clang, break a bandit's balance and riposte, try Steady during a combo, perfect-dodge a Captain swing. Tell me if the windows feel too tight or too loose, and whether enemies guard too often (numbers: `data/balance/player_tuning.tres` "Timing and rhythm", each enemy file "Balance and tempo")
 
 ---
@@ -185,7 +189,11 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Foundations: `SubclassData` and `FactionData` types, nine subclasses and three factions as data files (`data/subclasses/`, `data/factions/`, full lore text), a subclass on the character that adds abilities (hotbar slots 4-6) and a passive, saved with the character and synced to friends
 - [x] The level 10 choice: a banner at level 10, a **Choose your path** button in the shrine menu, a preview screen with all three paths (identity, weapons, direction, abilities, faction tie, initiation story) and a confirmation; `clear_subclass()` is the hook for a future re-pick
 - [x] First three paths playable: Warrior (Cleave, Feint, Red Mist), Guardian (Rallying Bellow, Hold the Line, Unbroken), Cleric (Snuff, Beacon, Pyre). The other six show "Coming later" and cannot be chosen. `tests/subclass_check.gd` passes
-- [ ] Paused: Paladin (auras), Mage, Rogue, Ranger, Warlock, Warden (summons); initiation trials (need quests); per-subclass talents and visuals
+- [x] The Martial's four paths (2026-12-27, owner): Knight, Warrior, Ranger, Assassin, each with a skill tree (`CLASS_PLAN.md`, "The Martial paths"; checks `paths_check`, `subclass_check`)
+- [x] Skill Tree tab in the menu, hover box, stone-arch look, branching trees with rank bonuses and six new skills (2026-12-28, owner)
+- [ ] 🧪 Playtest the four trees by hand: do the new abilities feel good, are the numbers fair
+- [ ] 🧪 Play each path: choose it at a shrine at level 10, spend points (T), try its three abilities. PageUp levels you up in the editor
+- [ ] Paused: Paladin (auras), Mage, Warlock, Warden (summons); trees for Guardian and Cleric; initiation trials (need quests); path visuals
 
 ## Phase 12: Settings menu and key rebinding ✅ (built; waiting for your test)
 - [x] `Prefs` autoload (`game/core/prefs.gd`): gameplay options, camera, display and your key bindings, all saved in `settings.cfg`

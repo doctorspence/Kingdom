@@ -95,10 +95,12 @@ func start(r: Enemy, spread: bool) -> void:
 	enemy.rival = r
 	if first:
 		enemy._alert_word("!", Color(0.95, 0.6, 0.15))
+		enemy.mind._drop_calm()
+		enemy.voice.say("spot")
 		if enemy.post:
 			enemy.post.get_up()
 	# The one it spotted fights back.
-	if r.rival == null and r.target == null and r.state in [Enemy.State.IDLE, Enemy.State.SUSPICIOUS, Enemy.State.RETURN] \
+	if r.rival == null and r.target == null and r.state in [Enemy.State.IDLE, Enemy.State.SUSPICIOUS, Enemy.State.RETURN, Enemy.State.SEARCH] \
 			and r.rivals.can_fight():
 		if r.state != Enemy.State.IDLE:
 			r._set_state(Enemy.State.IDLE)
@@ -183,6 +185,8 @@ func strike(index: int) -> void:
 		hit.trace(enemy.model, hit.attack, enemy._attack.t, e.model)
 		e.receive_hit(hit)
 		# Struck by a rival it wasn't fighting: it turns on this one.
+		if e.rival == null and e.state == Enemy.State.SEARCH:
+			e._set_state(Enemy.State.IDLE)
 		if e.state != Enemy.State.DEAD and e.rival == null and e.state == Enemy.State.IDLE:
 			e.rivals.start(enemy, true)
 
@@ -193,7 +197,7 @@ func player_close() -> Player:
 	var best_d := PLAYER_CLOSE
 	for n in enemy.get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
-		if p == null or p.is_out_of_fight():
+		if p == null or p.is_out_of_fight() or (p.is_hidden() and not enemy.data.boss):
 			continue
 		var d := p.global_position.distance_to(enemy.global_position)
 		if d <= best_d:

@@ -17,7 +17,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	DayNight.night = _night  # the test owns the clock
-	DayNight.open_night = _night  # (what enemies outside Blackthorn Vale go by)
+	DayNight.open_night = _night  # (what the camps go by: DayNight.night_at)
 
 
 func _run() -> void:

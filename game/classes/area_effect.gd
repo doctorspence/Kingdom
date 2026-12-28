@@ -3,6 +3,8 @@ extends Node3D
 ##   vigil  - Vigil Lantern: heals friends inside every second
 ##   snuff  - Snuff smoke: cures bleed/poison/frost buildup of friends inside
 ##   beacon - Beacon: after a delay, one big heal for everyone inside
+##   fire_patch   - Pitch Arrow: enemies inside burn
+##   poison_cloud - Venom Arrow: enemies inside build up poison
 ##   pyre   - Pyre: friends inside regenerate and take less damage; enemies burn
 ## Only the caster's copy ("owned") heals and hurts; everyone else's copy is
 ## just for show.
@@ -32,16 +34,22 @@ func _ready() -> void:
 			color = Color(1.0, 0.95, 0.75)
 		&"pyre":
 			color = Color(1.0, 0.45, 0.15)
+		&"fire_patch":
+			color = Color(1.0, 0.4, 0.1)
+			_flames()
+		&"poison_cloud":
+			color = Color(0.42, 0.6, 0.2)
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
-	mesh.height = 0.04 if kind != &"snuff" else 1.6
+	var cloud := kind == &"snuff" or kind == &"poison_cloud"
+	mesh.height = 1.6 if cloud else 0.04
 	mesh.radial_segments = 32
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.22 if kind != &"snuff" else 0.35)
-	mat.emission_enabled = kind != &"snuff"
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.35 if cloud else 0.22)
+	mat.emission_enabled = not cloud
 	mat.emission = color
 	mat.emission_energy_multiplier = 1.5
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -51,13 +59,39 @@ func _ready() -> void:
 	_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_disc.position.y = mesh.height * 0.5 + 0.02
 	add_child(_disc)
-	if kind != &"snuff":
+	if not cloud:
 		_light = OmniLight3D.new()
 		_light.light_color = color
 		_light.light_energy = 1.5
 		_light.omni_range = radius + 2.0
 		_light.position.y = 1.0
 		add_child(_light)
+
+
+## A few tongues of fire scattered over the patch.
+func _flames() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.55, 0.15)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.45, 0.1)
+	mat.emission_energy_multiplier = 3.0
+	for i in 14:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.09
+		cone.height = 0.45
+		cone.radial_segments = 6
+		cone.material = mat
+		var mi := MeshInstance3D.new()
+		mi.mesh = cone
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var out := Vector2.from_angle(i * 2.4) * radius * sqrt((i + 0.5) / 14.0) * 0.9
+		mi.position = Vector3(out.x, 0.2, out.y)
+		add_child(mi)
+		var t := mi.create_tween().set_loops()
+		t.tween_property(mi, "scale", Vector3(0.8, 1.5, 0.8), 0.14 + 0.02 * (i % 5))
+		t.tween_property(mi, "scale", Vector3(1.1, 0.7, 1.1), 0.17 + 0.015 * (i % 4))
 
 
 func _physics_process(delta: float) -> void:
@@ -94,6 +128,12 @@ func _apply() -> void:
 				ally.cleanse_from(caster.player.player_name)
 				if power > 0.0:
 					caster.heal_player(ally, power * TICK)
+		&"fire_patch":
+			for e in caster.enemies_in(global_position, radius):
+				caster.strike_enemy(e, power * TICK)
+		&"poison_cloud":
+			for e in caster.enemies_in(global_position, radius):
+				caster.poison_enemy(e, extra * TICK)
 		&"pyre":
 			for ally in caster.allies_in(global_position, radius):
 				caster.heal_player(ally, power * TICK)

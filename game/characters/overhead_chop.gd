@@ -14,6 +14,17 @@ extends SkeletonModifier3D
 ## matches the blow (KEYS[3]).
 
 const CLIP := &"cut/Jump_Chop"
+const HIGH := &"cut/High_Cut"
+## Rise, suspended charge, accelerating diagonal cut, low bind and return.
+const HIGH_KEYS := [
+	[0.00, 12.0, 28.0],
+	[0.22, 91.0, 24.0],
+	[0.30, 101.0, 34.0],
+	[0.46, -22.0, 4.0],
+	[0.58, -43.0, 11.0],
+	[0.76, -32.0, 15.0],
+	[1.02, 5.0, 40.0],
+]
 
 ## [time, hand angle (degrees: 0 = straight ahead of the shoulder, 90 = straight up,
 ## negative = below), blade cock (degrees the blade is tipped back past the arm)]
@@ -57,17 +68,19 @@ func setup(skeleton: Skeleton3D, anim: AnimationPlayer, model: Node3D) -> bool:
 
 
 func _process_modification_with_delta(_delta: float) -> void:
-	if _anim == null or _anim.current_animation != CLIP:
+	if _anim == null or _anim.current_animation not in [CLIP, HIGH]:
 		return
 	var skeleton := get_skeleton()
 	if skeleton == null:
 		return
 	var t := _anim.current_animation_position
 	var length := _anim.current_animation_length
-	var weight := clampf(t / BLEND_IN, 0.0, 1.0) * clampf((length - t) / maxf(length - BLEND_OUT_FROM, 0.01), 0.0, 1.0)
+	var grounded := _anim.current_animation == HIGH
+	var fade := 0.68 if grounded else BLEND_OUT_FROM
+	var weight := smoothstep(0.0, 0.14 if grounded else BLEND_IN, t) * (1.0 - smoothstep(fade, length, t))
 	if weight <= 0.001:
 		return
-	var key := _sample(t)
+	var key := _sample(t, HIGH_KEYS if grounded else KEYS)
 	var angle := deg_to_rad(key.x)
 	var cock := deg_to_rad(key.y)
 
@@ -96,6 +109,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var s := skeleton.get_bone_global_pose(_shoulder).origin
 	var down_by := clampf(inverse_lerp(90.0, -45.0, key.x), 0.0, 1.0)
 	var side := lerpf(-TOWARD_CENTER, END_OUTSIDE, down_by)
+	if grounded:
+		side = lerpf(0.09, -0.23, smoothstep(0.32, 0.52, t))
 	var target := s + right * side + (forward * cos(angle) + up * sin(angle)) * ARC_RADIUS
 	var pole := (right - up * 0.5).normalized()
 	_reach(skeleton, target, pole, weight)
@@ -109,6 +124,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# Wrist: blade (the hand's +Z) along the arc, tipped back by `cock`.
 	var blade_angle := angle + cock
 	var blade := forward * cos(blade_angle) + up * sin(blade_angle)
+	if grounded:
+		blade += right * lerpf(0.26, -0.36, smoothstep(0.32, 0.54, t))
 	var hand := skeleton.get_bone_global_pose(_hand)
 	var now := hand.basis.z.normalized()
 	var turn := Quaternion(now, blade.normalized())
@@ -154,16 +171,16 @@ func _rotate_bone(skeleton: Skeleton3D, bone: int, axis: Vector3, angle: float) 
 
 
 ## Hand angle and blade cock at clip time `t` (degrees), smoothly between the keys.
-func _sample(t: float) -> Vector2:
-	if t <= float(KEYS[0][0]):
-		return Vector2(KEYS[0][1], KEYS[0][2])
-	for i in range(1, KEYS.size()):
-		if t <= float(KEYS[i][0]):
-			var k0: Array = KEYS[i - 1]
-			var k1: Array = KEYS[i]
+func _sample(t: float, keys := KEYS) -> Vector2:
+	if t <= float(keys[0][0]):
+		return Vector2(keys[0][1], keys[0][2])
+	for i in range(1, keys.size()):
+		if t <= float(keys[i][0]):
+			var k0: Array = keys[i - 1]
+			var k1: Array = keys[i]
 			var f: float = (t - float(k0[0])) / (float(k1[0]) - float(k0[0]))
 			# The blow accelerates (ease in); everything else eases in and out.
 			f = f * f if i == 3 else smoothstep(0.0, 1.0, f)
 			return Vector2(lerpf(float(k0[1]), float(k1[1]), f), lerpf(float(k0[2]), float(k1[2]), f))
-	var last: Array = KEYS[KEYS.size() - 1]
+	var last: Array = keys[keys.size() - 1]
 	return Vector2(last[1], last[2])

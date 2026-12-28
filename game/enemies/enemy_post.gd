@@ -143,6 +143,54 @@ func tick(delta: float) -> void:
 			enemy.model.turn_toward(to, deg_to_rad(70.0) * delta)
 
 
+## Say something to a friend beside it: turn to him and talk with the hands, as long as it takes.
+func speak(to: Enemy, seconds: float) -> void:
+	if seconds <= 0.0 or enemy.state != Enemy.State.IDLE:
+		return
+	if to:
+		_look = to.global_position
+	if is_patrolling() or watching or resting:
+		return  # says it over the shoulder
+	var anim := TALK
+	if spot_kind == Spot.SIT:
+		if _phase != 2:
+			return
+		anim = &"Sitting_Talking"
+	elif spot_kind == Spot.WORK:
+		return
+	enemy.model.play(anim, 0.35, _rng.randf_range(0.95, 1.1), anim != _anim)
+	_anim = anim
+	_time_left = maxf(seconds, 0.8)
+
+
+## Listen to a friend: face him, and nod or fold the arms.
+func listen(to: Enemy, seconds: float) -> void:
+	if enemy.state != Enemy.State.IDLE:
+		return
+	_look = to.global_position
+	if is_patrolling() or watching or resting or spot_kind == Spot.WORK:
+		return
+	if spot_kind == Spot.SIT:
+		if _phase == 2:
+			enemy.model.play(&"Sitting_Idle", 0.35)
+			_anim = &"Sitting_Idle"
+			_time_left = seconds
+		return
+	if _anim == TALK or _anim == &"":
+		var pick: StringName = [&"Idle", &"ual2/Idle_FoldArms"].pick_random()
+		enemy.model.play(pick, 0.4, _rng.randf_range(0.9, 1.1))
+		_anim = pick
+	_time_left = maxf(_time_left, seconds)
+
+
+## Away from its post but standing with a friend (EnemyMind): keep the pose it is in going.
+func hold_pose(delta: float) -> void:
+	_time_left -= delta
+	if _time_left <= 0.0 and _anim != &"Idle":
+		enemy.model.play(&"Idle", 0.4)
+		_anim = &"Idle"
+
+
 ## Back on its post (start, after a fight, after a rest): start a fresh calm animation.
 ## A patroller picks its route up where its friends are.
 func resume() -> void:
@@ -987,8 +1035,8 @@ func _choose() -> void:
 		_look = speaker.global_position if _rng.randf() < 0.6 else _center()
 	else:
 		var pool := options
-		if mates.is_empty():
-			pool = options.filter(func(o: Array) -> bool: return o[0] != TALK)  # nobody to talk to
+		if mates.is_empty() or enemy.mind.enabled:
+			pool = options.filter(func(o: Array) -> bool: return o[0] != TALK)  # nobody to talk to (or real talk is EnemyTalk's)
 		pick = _pick(pool)
 		_look = _center()
 	var anim: StringName = pick[0]
@@ -1040,7 +1088,7 @@ func alert_friends(p: Player) -> void:
 	get_up()
 	for n in enemy.get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e == null or e == enemy or e.state != Enemy.State.IDLE or e.target != null or e.data.boss:
+		if e == null or e == enemy or e.state not in [Enemy.State.IDLE, Enemy.State.SEARCH] or e.target != null or e.data.boss:
 			continue
 		if EnemyRivals.hostile(enemy, e):
 			continue  # a Knight doesn't warn bandits, nor a bandit Knights

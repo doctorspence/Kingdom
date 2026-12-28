@@ -101,6 +101,9 @@ func _ready() -> void:
 	while player == null:
 		await get_tree().process_frame
 		player = get_tree().get_first_node_in_group(&"local_player") as Player
+	var sense := DangerSense.new()
+	sense.player = player
+	add_child(sense)
 	player.health_changed.connect(_health_bar.set_values)
 	player.stamina_changed.connect(_stamina_bar.set_values)
 	# Out of stamina: the bar blinks with a pulsing green glow until it recovers (Player.exhausted).
@@ -124,6 +127,8 @@ func _ready() -> void:
 	_hotbar.player = player
 	_talents.player = player
 	_resource_bar.fill_color = player.stats.class_data.resource_color
+	if player.stats.skill_points_free() > 0:
+		show_banner("%d skill points to spend: press %s" % [player.stats.skill_points_free(), Prefs.binding_text(&"talents")])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -139,7 +144,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				(_menu.find_child("Resume", true, false) as Button).grab_focus()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("talents") and not Net.typing and player and _book_shortcut_ok(event):
-		_toggle_book("talents")
+		_toggle_book(_skill_page())
 	elif event.is_action_pressed("inventory") and not Net.typing and player:
 		_toggle_book("inventory")
 	elif event.is_action_pressed("map") and not Net.typing and player and _book_shortcut_ok(event):
@@ -236,7 +241,7 @@ func _update_eye() -> void:
 			open = maxf(open, e.awareness_of(player))
 		elif e.state in [Enemy.State.CHASE, Enemy.State.ATTACK, Enemy.State.STAGGER, Enemy.State.PARRIED, Enemy.State.RIPOSTED, Enemy.State.GUARD, Enemy.State.CALL]:
 			fighting = true
-		elif e.state == Enemy.State.SUSPICIOUS:
+		elif e.state == Enemy.State.SUSPICIOUS or e.state == Enemy.State.SEARCH:
 			open = maxf(open, 0.55)
 	_eye.set(&"openness", 1.0 if fighting else open)
 	_eye.set(&"alert", fighting)
@@ -332,9 +337,11 @@ func _on_leveled_up(new_level: int) -> void:
 	var text := "Level %d" % new_level
 	for a in player.stats.abilities():
 		if a.unlock_level == new_level:
-			text += "\nNew ability: %s" % a.display_name
+			text += ("\nYou can now learn %s" if player.stats.skill_for(a) else "\nNew ability: %s") % a.display_name
+	if player.stats.skill_points_total() > 0:
+		text += "\nSkill points! Press %s" % Prefs.binding_text(&"talents")
 	if new_level % CharacterStats.PROGRESSION.levels_per_talent_point == 0:
-		text += "\nTalent point! Press T"
+		text += "\nTalent point! See Talents in the menu"
 	if new_level == Subclasses.CHOOSE_LEVEL and player.stats.subclass == null:
 		text += "\nChoose your path: rest at any shrine"
 	_banner.text = text
@@ -346,6 +353,14 @@ func _on_leveled_up(new_level: int) -> void:
 ## Inside the book the D-pad moves the cursor, so it doesn't jump to the map or talents.
 func _book_shortcut_ok(event: InputEvent) -> bool:
 	return not (_book.visible and event is InputEventJoypadButton)
+
+
+## T opens the path's skill tree, or the class talents while there is no path to follow yet.
+## Pressed on either of the two pages, it closes the book.
+func _skill_page() -> String:
+	if _book.visible and _book.page in ["talents", "skills"]:
+		return _book.page
+	return "skills" if player.stats.level >= Subclasses.CHOOSE_LEVEL else "talents"
 
 
 func _toggle_book(page: String) -> void:
@@ -374,7 +389,9 @@ func _show_book_page(page: String) -> void:
 		_book.set_page(page)
 	match page:
 		"talents":
-			_talents.toggle()
+			_talents.open_page("class")
+		"skills":
+			_talents.open_page("path")
 		"map":
 			if player.zone():
 				_map_panel.open(player)
@@ -390,7 +407,7 @@ func _sync_book() -> void:
 	if not _book.visible:
 		return
 	match _book.page:
-		"talents":
+		"talents", "skills":
 			if not _talents.visible:
 				_book.close()
 		"map":
@@ -1004,7 +1021,7 @@ func _build() -> void:
 	bars.add_child(_status_icons)
 
 	_talents = TalentPanel.new()
-	_place(_talents, Control.PRESET_CENTER, Rect2(-400, -260, 800, 520))
+	_place(_talents, Control.PRESET_CENTER, Rect2(-770, -425, 1540, 880))
 	root.add_child(_talents)
 
 	_camp_panel = CampPanel.new()
@@ -1020,9 +1037,14 @@ func _build() -> void:
 	root.add_child(_settings_panel)
 
 	_subclass_panel = SubclassPanel.new()
-	_place(_subclass_panel, Control.PRESET_CENTER, Rect2(-600, -340, 1200, 680))
+	_place(_subclass_panel, Control.PRESET_CENTER, Rect2(-760, -360, 1520, 720))
 	_subclass_panel.chosen.connect(func(_id: StringName) -> void:
-		show_banner("You follow the path of the %s\nNew abilities are on your hotbar" % player.stats.subclass.display_name))
+		var s := player.stats
+		if s.skill_points_free() > 0:
+			show_banner("You follow the path of the %s\n%d skill point%s to spend: press %s" % [s.subclass.display_name,
+					s.skill_points_free(), "" if s.skill_points_free() == 1 else "s", Prefs.binding_text(&"talents")])
+		else:
+			show_banner("You follow the path of the %s\nNew abilities are on your hotbar" % s.subclass.display_name))
 	root.add_child(_subclass_panel)
 
 	# The panels that open as book pages share the book's gold-and-serif look.

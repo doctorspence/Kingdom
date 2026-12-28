@@ -142,6 +142,7 @@ You host your world; two friends join by IP. You rest at the Crossroads shrine a
 | Drink flask | R | X |
 | Interact (shrines, doors, loot, revive) | E | Y |
 | Abilities 1–6 | 1–6 | Hold LT + A / B / X / Y / RB / RT |
+| Abilities 7–8 (paths that have them) | 7–8 | Hold LT + D-pad down / right |
 | Swap weapon set | X | D-pad right |
 | Inventory + character | I | View |
 | Map | M | D-pad up |
@@ -254,6 +255,8 @@ The fight is a conversation: you strike, they answer, you deflect, you strike ag
 - **Enemy names** show in text above their heads (within 30 m, when you can see them; named rares in gold).
 - **Enemy health bars** above heads appear once an enemy is hurt or targeted; once it has been hit the bar also shows its **hit points** ("162 / 200"). Toggle in settings (names stay).
 - **Loot on the ground** shows the item's own 3D model, lying where it fell, with a faint glint, a rarity light beam (Uncommon and up) and its name when you're close.
+- **Weight** *(2026-12-27, numbers are a start)*: blows shove bodies by how heavy they are, both ways; one thrown into a friend staggers him too; heavy blows hold longer on impact with a low thud (`ENEMY_LIFE_PLAN.md`, "Living with each other").
+- **Danger** *(2026-12-26, off by default since 2026-12-27; numbers are a start)*: when **one more ordinary blow** from someone fighting you nearby could kill you (after armor), your heart pounds (up to 145 beats a minute), the world's sound goes dull and its colour drains. It comes on fast and lets go slowly. Under 30% health with nobody after you it is only faint. Out of stamina you breathe hard. Attack warnings are never muffled and strong reds keep their colour. Setting: Danger effects. Numbers at the top of `game/player/danger_sense.gd`.
 
 ### 5.7 Targeting
 - **Soft target (default)**: when you attack, your character turns toward the best enemy within ~4 m in the direction you're pushing (or facing). No camera lock.
@@ -359,6 +362,7 @@ Three fixed classes at launch. **Names and kits are my suggestions; rename freel
 **Talent examples:** *Clean Cut* (a Behead under 30% health refunds 2 notches), *Butcher's Bill* (Cleave causes bleed), *Grim Tally* (max 6 notches).
 
 ### 6.4 Leveling & talents
+- **Skill trees (2026-12-27):** the Martial's four paths (Knight, Warrior, Ranger, Assassin) each have a branching skill tree on the menu's Skill Tree tab: 2 to 4 skill points per level from 10, 10 ranks per skill, abilities learned with points and improved at ranks 5 and 10. Rules and tables: `CLASS_PLAN.md`, "The Martial paths".
 - **XP from kills only.** Everyone in the party within ~50 m gets full XP.
 - **Level cap 30, about 30 hours to max** *(start: the XP curve is tuned with playtests)*. Each level raises health, stamina and your class's base stats.
 - **Talents**: 1 point every 3 levels (10 total). Each class has a small tree of ~12 talents in 3 rows; row 2 opens at 3 points spent, row 3 at 6. Free respec at shrines for now.

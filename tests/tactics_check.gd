@@ -128,12 +128,25 @@ func _one_goes_behind() -> void:
 		e._cooldown = 1.0e9   # they close in and surround, but don't swing
 		e._aggro(player, false)
 		gang.append(e)
-	await _seconds(9.0)
+	# (They may still rush in together on a signal, so the player is kept alive and on the spot.)
 	var furthest := 0.0
-	for e in gang:
-		var to := e.global_position - player.global_position
-		to.y = 0.0
-		furthest = maxf(furthest, rad_to_deg(player.model.forward().angle_to(to)))
+	var downed := 0
+	var lowest := player.health
+	for i in 60 * 10:
+		await get_tree().physics_frame
+		lowest = minf(lowest, player.health)
+		player._knock = Vector3.ZERO  # (being driven back has its own check: mind_check)
+		player.health = player.max_health()
+		if player.is_out_of_fight():
+			downed += 1
+		if i < 60 * 6:
+			continue
+		for e in gang:
+			var to := e.global_position - player.global_position
+			to.y = 0.0
+			if e.is_fighting() and to.length() < 4.0:
+				furthest = maxf(furthest, rad_to_deg(player.model.forward().angle_to(to)))
+	print("     lowest health in one frame %.0f of %.0f, down %d frames, player moved %.1f m" % [lowest, player.max_health(), downed, player.global_position.distance_to(C)])
 	_check("one of a group of four works round to your back (%.0f degrees from your front)" % furthest, furthest > 130.0)
 	await _reset_area()
 

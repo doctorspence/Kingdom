@@ -199,6 +199,23 @@ func make_whole(model: CharacterModel) -> void:
 
 # --- Sparks and glints --------------------------------------------------------
 
+var _dust: SphereMesh
+
+
+func dust(where: Vector3, force: float) -> void:
+	if _dust == null:
+		_dust = SphereMesh.new()
+		_dust.radius = 0.065
+		_dust.height = 0.09
+		_dust.radial_segments = 5
+		_dust.rings = 2
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.44, 0.36, 0.26, 0.22)
+		_dust.material = mat
+	_burst(where + Vector3.UP * 0.04, Vector3.UP, 9, _dust, 0.5, force, 0.32, Vector3.DOWN * 6.0)
+
+
 ## Metal sparks for blocks and parries.
 func sparks(where: Vector3, direction: Vector3, big := false, pitch := 1.0) -> void:
 	Audio.sfx(&"clang_parry" if big else &"clang_block", where, 0.0, pitch)
@@ -286,6 +303,13 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			mi.mesh = torus
 			color = Color(0.85, 0.82, 0.75)
 			where += Vector3.UP * 0.8
+		&"smoke":
+			var puff := SphereMesh.new()
+			puff.radius = radius
+			puff.height = radius * 1.6
+			mi.mesh = puff
+			color = Color(0.16, 0.16, 0.17)
+			where += Vector3.UP * 0.9
 		&"beacon_column":
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = radius
@@ -302,7 +326,7 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 			mi.mesh = sphere
 			color = Color(1.0, 0.65, 0.3) if kind == &"ember_burst" else Color(1.0, 1.0, 0.95)
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.5)
-	mat.emission_enabled = true
+	mat.emission_enabled = kind != &"smoke"
 	mat.emission = color
 	mat.emission_energy_multiplier = 4.0
 	mi.material_override = mat
@@ -311,7 +335,7 @@ func burst_visual(kind: StringName, where: Vector3, radius: float, duration: flo
 	mi.scale = start_scale
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = 8.0 if kind == &"flare" else 3.0
+	light.light_energy = 8.0 if kind == &"flare" else (0.0 if kind == &"smoke" else 3.0)
 	light.omni_range = radius + 4.0
 	mi.add_child(light)
 	var tween := mi.create_tween()

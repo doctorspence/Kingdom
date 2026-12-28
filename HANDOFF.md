@@ -29,6 +29,33 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   and courtyards beat it. An enemy that is held up now searches for the whole way round (`game/enemies/enemy_route.gd`, a small grid search
   a few cells a frame, shared by all enemies). **Hiding still works:** an ordinary enemy only looks for a way round while it sees or hears
   you, and still gives up after 6 s. The check's "OLD armoury" spot was inside solid rock; it is now inside the armoury. 🧪 Not playtested by hand.
+- **Skill Tree tab, the new branching trees and hover info (2026-12-28, owner: "need to show info on mouse over and copy this style more for in game", "skill tree should be one of the tabs on the tab menu"):**
+  the menu has its own **Skill Tree** tab beside Talents (T opens it from level 10). Pointing at a medallion, or moving to it with keys or a gamepad, opens a
+  black box: name, rank, required level (red when too low), details, next rank, what ranks 5 and 10 add, what is missing. Both pages are carved stone with
+  the character on a pedestal under an arch between green leaded windows (`game/ui/stone_style.gd`, `CharacterPreview.skill_hall`); the tab strip is stone with icons.
+  The trees from the test page are now in the game: 13-14 skills, 10 ranks (each needs one level more), 2/3/4 points a level, some skills need two others,
+  abilities gain something at ranks 5 and 10. New: Shield Slam, Ground Breaker, Rally, Pitch Arrow, Venom Arrow, Ghost Lunge. The Ranger has 8 abilities, so there
+  are keys 7 and 8 (gamepad: LT + D-pad down / right). Old saves get points back for ranks the new tree doesn't allow. `docs/skill_trees/` is only the design page now; the game's
+  numbers are in `data/subclasses/`. Checks: `paths_check` (5 parts), `net_paths_check`, `subclass_check`; pictures: `visual_skill_tree`. Not playtested by hand.
+- **The Martial's four paths and their skill trees (2026-12-27, owner asked in chat with two pictures of an old game's skill page):** at level 10 a
+  Martial chooses **Knight, Warrior (barbarian), Ranger or Assassin**. *(The trees themselves were replaced on 28 Dec, see above.)* The first point teaches an ability, more make it
+  stronger. Ten new abilities (Valiant Strike, Answer in Kind, Knight's Charge, War Cry, Heartseeker, Hunter's Snare, Arrow Storm, Throat Cut,
+  Vanish, Fan of Knives). Rules, tables and what is left: `CLASS_PLAN.md`, "The Martial paths". Everything players read and every number is in
+  `data/subclasses/subclass_{knight,warrior,ranger,rogue}.tres` (`rogue` is the Assassin). Checks: `paths_check` (add `rules`, `knight`, `warrior`,
+  `ranger` or `assassin` for one part), `subclass_check`; pictures: `visual_skill_tree`. Numbers are first guesses. Not playtested by hand.
+
+- **Enemies live with each other, and combat has weight (2026-12-27, owner asked in chat; branch `claude/gallant-kalam-6a351b`, merged into `codex/witch-atlas` 2026-12-28):** bandits and
+  Knights act together, **silently** (owner: "remove the speaking"; no voices, no words). Calm ones gesture, visit and find their dead; in a fight they flank, rush or hold together, cover the hurt,
+  lose their nerve, run for help, beg, and search for you together. Blows shove bodies. Details: `ENEMY_LIFE_PLAN.md`, "Living with each other".
+  **`experimental/gameplay-overhaul` is merged in** (weapon handling, contact timing, camera, body weight, rumble, training yard).
+  That walking made you stick to tree trunks; you slide round them again (`GroundMotor.glide`, checked in `movement_check`).
+  The danger effects below are now **off** unless turned on in Settings (owner: "i dont care about danger effects"). 🧪 Not playtested by hand.
+- **Danger you can feel (2026-12-26, owner: "work on other things in combat"; branch `claude/gallant-kalam-6a351b`):** when one more
+  ordinary blow could kill you, your heart pounds, the world goes muffled and its colour drains (`game/player/danger_sense.gd`, made by
+  the HUD, your own screen only); faint when badly hurt with nobody after you; ragged breathing when out of stamina; the heartbeat pulses
+  a gamepad. Attack warnings are never muffled (new `Senses` sound group) and strong reds keep their colour. Off switch: Settings >
+  Gameplay. No rules or damage changed. 
+  Checks: `danger_check` (add `shots` for pictures), `net_stealth_check` (guest). Not playtested by hand; the sounds are made in code and nobody has listened to them.
 - **The shop is a full screen of its own (2026-12-28, owner sent a reference picture: "this is how we want the shop interface to be"; branch `claude/shop-ui`, merged into `codex/witch-atlas` 2026-12-28):**
   goods lie on a 9 by 7 grid of cells in a bronze vine frame, with tabs (everything, weapons, armor, goods), a green glow and a black card on the item you
   point at, red cells for what you can't pay, and the merchant's alcove on the right. Buy, Sell, Buy back and Sell all junk work as before; prices and stock
@@ -48,11 +75,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 - **Before/after Shorts (2026-12-27, owner: "need to make before and after shorts of the outpost"):** `Videos\Kingdom content\KINGDOM_SiegeCamp_BeforeAfter_9x16.mp4`
   and `KINGDOM_Outpost_BeforeAfter_9x16.mp4`. Posted on YouTube 2026-12-27 (https://youtube.com/shorts/RXvrcblsmuE, https://youtube.com/shorts/EHqvEd_wR64), not on TikTok or Instagram; titles and descriptions in `content/queue/2026-W52.md`. To make another: list camera moves like
   `tools/content/before_after_siege.txt`, film them in the old and new versions with `make_short.ps1 -Mode sweep`, cut with `tools/content/edit_before_after.py`.
-- **Fog rolls over the ground in layers (2026-12-27, owner: "need fog that you can see roll through on the ground in layers"):** torn sheets at
-  about ankle, waist and head height that follow the land and blow past each other at different speeds, in banks that come and go. In all four
-  zones, by day and night, thicker in rain, thinner in building yards, none indoors or underground, the same for everyone in a shared world.
-  Code: `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours, `WINDS`) and `game/world/shaders/ground_fog.gdshader` (heights
-  `AT`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`; pictures: `visual_ground_fog`, `visual_vale_fog`. It is looks only: enemies see as far as before.
+- **The ground fog has real depth (2026-12-28, owner: "we need to make the fog way better"; replaces the flat sheets of 2026-12-27):** the sheets
+  showed as thin streaks at eye height. Now one picture-wide pass walks along each line of sight through the fog: a heavy blanket with a rolling
+  top that hugs the land and pools in hollows, and thin veils above it on a faster wind. The sun or moon and the eight nearest fires light it, it
+  takes on the hue of each zone's air by day, and it parts round you as you walk. As before: all four zones, thicker at night and in rain, thinner in building
+  yards, none indoors or underground, the same for everyone in a shared world, looks only (enemies see as far as before). Code:
+  `game/world/ground_fog.gd` (strength `THICK_DAY` / `THICK_NIGHT`, colours `LIT_*` / `SHADE_*`, `FIRE_GLOW`, `WINDS`) and
+  `game/world/shaders/ground_fog.gdshader` (heights in `fog_at`, `STEPS`). The round mist banks (`mist.gd`) are unchanged. Check: `ground_fog_check`;
+  pictures: `visual_ground_fog`, `visual_vale_fog`.
 - **Blackthorn Vale has the filler grass too (2026-12-27, owner: "yes"):** the Tithelands' carpet of short blades on all the valley's green
   ground, in its own dark blue-green. It reads `levels/witch_hunter/vale_turf.res`, which `tools/build_vale.gd` makes last (or alone: `-- turf`);
   `vale_turf_check` fails when that is out of date. The grass of both zones is now built on a worker thread, so a zone coming in as you walk

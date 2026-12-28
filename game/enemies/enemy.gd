@@ -14,6 +14,8 @@ extends CharacterBody3D
 ##   CALL     blowing a horn / howling for help (callers only)
 ##   GUARD    guard raised after taking a few hits in a row; strikes back out of it
 ##   SUSPICIOUS  half-noticed you (awareness 0.5 to 1): stops, looks, may walk over
+##   SEARCH   lost you, or found a friend dead: looks round with its friends (EnemyMind)
+##   FLEE     nerve gone: runs for help, or begs (EnemyMind)
 ##
 ## Awareness (STEALTH_PLAN.md): while calm, each player has a 0..1 meter that fills
 ## while the enemy sees or hears them and drains when it can't. Half way it turns
@@ -30,7 +32,7 @@ extends CharacterBody3D
 
 signal died
 
-enum State { IDLE, CHASE, ATTACK, STAGGER, PARRIED, RIPOSTED, RETURN, DEAD, CALL, GUARD, SUSPICIOUS }
+enum State { IDLE, CHASE, ATTACK, STAGGER, PARRIED, RIPOSTED, RETURN, DEAD, CALL, GUARD, SUSPICIOUS, SEARCH, FLEE }
 
 const HEALTH_BAR_SHOW_TIME := 6.0
 ## Group scaling (DESIGN.md 8.4): extra health and poise per extra player.
@@ -190,6 +192,10 @@ var fight: EnemyFight  # stance, taunts and hurt look in a fight (enemy_fight.gd
 var rivals: EnemyRivals
 var tactics: EnemyTactics  # fighting together: taking turns, flanking, joining in (enemy_tactics.gd)
 var route: EnemyRoute  # the way round a building when one hop to the side isn't enough (enemy_route.gd)
+var voice: EnemyVoice  # its name and what it says out loud (enemy_voice.gd)
+var mind: EnemyMind    # friends, orders, nerve, searching (enemy_mind.gd)
+var _shove := Vector3.ZERO  # still being knocked back by a blow (m/s), fading
+var _shoved := Vector3.ZERO # the part of its velocity that is the shove
 var _lead_mult := 1.0  # slows the start of this swing so it can be read
 var rival: Enemy:
 	set(v):
@@ -199,6 +205,7 @@ var rival: Enemy:
 			_net_rival_armed.rpc(v != null)
 var _rival_armed := false  # clients: the host says it is in a rival fight (weapon out)
 var _hurt_by := {}  # network ids of players who have damaged it since it last reset
+var _last_hitter: Player  # the player whose blow it took last: the kill is theirs (Player.killed_one)
 var _rival_blow := false  # the last blow it took came from a rival, not a player
 var _alarm_time := -1.0  # noticed a player: seconds left to get ready (< 0 = not alarmed)
 var _alarm_horn := true  # when ready, a caller may still blow its horn
@@ -248,6 +255,10 @@ func _ready() -> void:
 	rivals = EnemyRivals.new(self)
 	tactics = EnemyTactics.new(self)
 	route = EnemyRoute.new(self)
+	voice = EnemyVoice.new()
+	add_child(voice)
+	voice.setup(self)
+	mind = EnemyMind.new(self)
 	if data.keep_distance > 0.0:
 		model.stow_places = {"r": "bow", "l": "back"}
 	max_health = data.max_health
@@ -356,6 +367,7 @@ func _reset() -> void:
 	target = null
 	rival = null
 	_hurt_by.clear()
+	_last_hitter = null
 	_rival_blow = false
 	effects.clear_all()
 	threat.clear()
@@ -378,6 +390,9 @@ func _reset() -> void:
 	_unseen = 0.0
 	if tactics:
 		tactics.reset()
+	if mind:
+		mind.reset()
+	_shove = Vector3.ZERO
 	collision_layer = 4
 	_set_state(State.IDLE)
 	CombatFx.make_whole(model)
@@ -501,7 +516,8 @@ func _taunt(peer: int, duration: float) -> void:
 	var p := _player_of_peer(peer)
 	if p:
 		target = p
-		if state == State.IDLE or state == State.RETURN or state == State.SUSPICIOUS:
+		mind._begging = false
+		if state in [State.IDLE, State.RETURN, State.SUSPICIOUS, State.SEARCH, State.FLEE]:
 			_set_state(State.CHASE)
 
 
@@ -563,7 +579,7 @@ func _update_target(delta: float) -> void:
 	var best_threat := 0.0
 	for n in get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
-		if p == null or p.is_out_of_fight():
+		if p == null or p.is_out_of_fight() or (p.is_hidden() and not data.boss):
 			continue
 		var t: float = threat.get(p.get_multiplayer_authority(), 0.0)
 		if t > best_threat:
@@ -661,7 +677,7 @@ func _net_hit_fx(look_: Dictionary, skip_peer: int) -> void:
 
 ## The part of a hit other screens need to draw it.
 func _hit_look(hit: HitInfo) -> Dictionary:
-	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop}
+	return {"d": hit.damage, "c": hit.is_crit, "o": hit.origin, "pt": hit.point, "dr": hit.dir, "bl": hit.blade, "ed": hit.edge, "pa": hit.part, "wa": hit.wait, "hs": hit.hit_stop, "tg": hit.through_guard}
 
 
 func _show_hit(hit: HitInfo) -> void:
@@ -671,14 +687,15 @@ func _show_hit(hit: HitInfo) -> void:
 	var chest := global_position + Vector3.UP * 1.3 * data.scale
 	var away := global_position - origin
 	away.y = 0.0
-	if is_guarding_against(origin):
+	if is_guarding_against(origin) and not hit.through_guard:
 		# Steel on steel: the blow is caught on its guard.
 		CombatFx.sparks(chest + model.forward() * 0.45, -away)
 		CombatFx.word(chest + Vector3.UP * 0.7, "Guarded")
 		_bar_timer = HEALTH_BAR_SHOW_TIME
 		model.react(away, _react_strength(damage, is_crit), &"block")
 		return
-	CombatFx.wound(model, hit, chest, away, not data.dry_bones)
+	if damage > 0.0:  # a shout or a whiff of poison draws no blood
+		CombatFx.wound(model, hit, chest, away, not data.dry_bones)
 	_bar_timer = HEALTH_BAR_SHOW_TIME
 	model.react(away, _react_strength(damage, is_crit), &"flesh")
 
@@ -716,7 +733,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if _dodge_left > 0.0 and not hit.is_riposte:
 		return HitInfo.Result.IGNORED
 	# Reflex: caught on its feet (not swinging, not staggered), it may block, or rarely roll away.
-	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not data.boss \
+	if state == State.CHASE and _reflex_wait <= 0.0 and not hit.is_riposte and not hit.through_guard and not data.boss \
 			and data.keep_distance <= 0.0 and data.guard_after_hits > 0 and hit.attacker is Player:
 		var from := hit.origin - global_position
 		from.y = 0.0
@@ -732,7 +749,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 				_status_fx("Blocked", 0.0)
 				_net_status_fx.rpc("Blocked", 0.0)
 	# Shield-bearers block blows from the front when they aren't swinging.
-	if data.block_chance > 0.0 and not hit.is_riposte and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS]:
+	if data.block_chance > 0.0 and not hit.is_riposte and not hit.through_guard and state in [State.IDLE, State.CHASE, State.RETURN, State.SUSPICIOUS, State.SEARCH]:
 		var from := hit.origin - global_position
 		from.y = 0.0
 		if rad_to_deg(model.forward().angle_to(from)) < 60.0 and randf() < data.block_chance:
@@ -744,7 +761,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 			model.play(&"ual2/Sword_Block", 0.05, 1.5, true)
 	# Guard raised (after a few hits in a row): blows from the front only chip it,
 	# but still wear down its balance. Two blocked blows and it strikes back.
-	var guarded := not hit.is_riposte and is_guarding_against(hit.origin)
+	var guarded := not hit.is_riposte and not hit.through_guard and is_guarding_against(hit.origin)
 	if guarded:
 		hit.damage *= 0.1
 		hit.poise_damage *= 0.75
@@ -757,6 +774,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	# Arcane Surge: extra on a Hexed enemy (Hex only exists here on the host).
 	if hit.hexed_bonus > 0.0 and effects.has_mod(&"hex"):
 		damage *= 1.0 + hit.hexed_bonus
+	if hit.bleeding_mult != 1.0 and is_bleeding():
+		damage *= hit.bleeding_mult
 	health = maxf(0.0, health - damage)
 	_show_number(damage, hit.is_crit)
 	_net_number.rpc(damage, hit.is_crit)
@@ -766,6 +785,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	if hit.attacker is Player and damage > 0.0:
 		_hurt_by[hit.attacker.get_multiplayer_authority()] = true
 	if hit.attacker is Player:
+		_last_hitter = hit.attacker
 		add_threat(hit.attacker.get_multiplayer_authority(), damage * hit.threat_mult)
 		_awareness[hit.attacker.get_multiplayer_authority()] = 1.0  # it knows who hit it
 		if hit.attacker == target:
@@ -778,10 +798,14 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		effects.add_mod(&"slow", hit.slow_time, {"move": 1.0 - hit.slow})
 	if health > 0.0:
 		_apply_status(hit.status, hit.status_amount)
+	if health > 0.0:
+		_apply_status(hit.skill_status, hit.skill_status_amount)
+	_take_shove(hit, guarded)
 	if health <= 0.0:
 		_die()
 		_take_limb(hit)
 		return HitInfo.Result.KILLED
+	mind.was_hurt()
 	if state == State.RIPOSTED:
 		return HitInfo.Result.HIT  # stays down for the rest of the knockdown
 	if data.boss:
@@ -797,6 +821,8 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 	_poise_timer = data.poise_regen_delay
 	if _poise <= 0.0:
 		_break_balance()
+	elif hit.stun > 0.0 and not guarded:
+		_recoil(hit.stun)
 	elif guarded:
 		if _guard_hits >= 2:
 			_end_guard(true)
@@ -806,7 +832,7 @@ func _apply_hit(hit: HitInfo) -> HitInfo.Result:
 		_cooldown = maxf(_cooldown, 0.35)
 		_pressure += 1
 		_pressure_timer = 1.2
-		if state == State.IDLE or state == State.SUSPICIOUS:
+		if state == State.IDLE or state == State.SUSPICIOUS or state == State.SEARCH:
 			if target:
 				_aggro(target)  # any blow means a fight, never a slow notice
 	return HitInfo.Result.HIT
@@ -827,6 +853,7 @@ func _break_balance(label := "Off balance!") -> void:
 	_pressure = 0
 	_chain = 0
 	_set_state(State.PARRIED)
+	mind.was_opened_up()
 	model.set_overlay("")
 	model.play_fitted(CharacterModel.ANIM_GUARD_BREAK, data.riposte_window, 0.05)
 	_status_fx(label, 0.0)
@@ -989,6 +1016,7 @@ func report_hit_result(result: int) -> void:
 
 
 func _on_hit_result(result: HitInfo.Result) -> void:
+	mind.swung(result)
 	match result:
 		HitInfo.Result.PARRIED:
 			if data.boss and state == State.ATTACK:
@@ -1049,12 +1077,17 @@ func _physics_process(delta: float) -> void:
 		var dot := effects.tick(delta)
 		if dot > 0.0:
 			health = maxf(0.0, health - max_health * dot)
+		var burn := effects.total("burn") * delta  # Pitch Arrow
+		if burn > 0.0:
+			health = maxf(0.0, health - burn)
+		if dot > 0.0 or burn > 0.0:
 			_bar_timer = HEALTH_BAR_SHOW_TIME
 			if health <= 0.0:
 				_die()
 	if state in [State.CHASE, State.ATTACK, State.GUARD]:
 		_update_target(delta)
 		tactics.rally(delta)
+	mind.tick(delta)
 
 	match state:
 		State.IDLE:
@@ -1077,6 +1110,10 @@ func _physics_process(delta: float) -> void:
 			_state_call(delta)
 		State.SUSPICIOUS:
 			_state_suspicious(delta)
+		State.SEARCH:
+			mind.search(delta)
+		State.FLEE:
+			mind.flee(delta)
 		State.DEAD:
 			_move(Vector3.ZERO, delta)
 	_update_sheath()
@@ -1168,7 +1205,9 @@ func _state_idle(delta: float) -> void:
 				_notice(p0)
 			return
 	# Walk the patrol route, or stand guard.
-	if patrol_points.size() >= 2 and post.enabled:
+	if mind.calm_tick(delta):
+		pass  # walking over to a friend, or seeing to one it found dead (EnemyMind)
+	elif patrol_points.size() >= 2 and post.enabled:
 		post.patrol(delta)  # side by side, stopping at corners to look around
 	elif patrol_points.size() >= 2:
 		var goal := patrol_points[_patrol_i]
@@ -1218,6 +1257,7 @@ func _spotted(p: Player) -> void:
 ## and warn its friends. Callers blow the horn straight away; enemies without a
 ## post fight at once, as before.
 func _notice(p: Player) -> void:
+	mind.saw_player(p)
 	if not post.enabled or data.caller:
 		_aggro(p)
 		return
@@ -1233,6 +1273,7 @@ func _become_suspicious() -> void:
 	_set_state(State.SUSPICIOUS)
 	_alert_word("?", Color(0.75, 0.75, 0.72))
 	post.get_up()  # off its seat or away from its job first (EnemyPost)
+	mind.heard_something()
 
 
 ## A word over its head on every machine ("?" and "!").
@@ -1301,6 +1342,8 @@ func _sense(delta: float) -> Player:
 
 ## How fast this player fills the meter right now, per second (0 = not sensed).
 func _fill_rate(p: Player) -> float:
+	if p.is_hidden():
+		return 0.0
 	var to := p.global_position - global_position
 	var d := to.length()
 	var flat := Vector3(to.x, 0, to.z)
@@ -1321,7 +1364,7 @@ func _fill_rate(p: Player) -> float:
 		rate += 1.0 / lerpf(SIGHT_FILL_NEAR, SIGHT_FILL_FAR, clampf(d / maxf(sight_range, 0.01), 0.0, 1.0))
 	if hears:
 		rate += 1.0 / HEAR_FILL
-	return rate * data.perception
+	return rate * data.perception * mind.perception()
 
 
 ## The highest meter toward any player.
@@ -1360,6 +1403,7 @@ func _state_suspicious(delta: float) -> void:
 
 ## It found nothing: back to what it was doing. A guard that wandered off walks home.
 func _give_up() -> void:
+	mind.shrugged_it_off()
 	_set_state(State.IDLE)
 	if patrol_points.size() < 2 and global_position.distance_to(_spawn.origin) > 2.5:
 		_set_state(State.RETURN)
@@ -1370,6 +1414,12 @@ func _give_up() -> void:
 ## A friend saw `p` (EnemyPost.alert_friends): turn toward it and join in after `delay`.
 ## `horn`: false when the one who saw it is already blowing a horn.
 func raise_alarm(p: Player, delay: float, horn := true) -> void:
+	if state == State.SEARCH:  # on its feet and looking already: it just comes
+		mind.later(delay, func() -> void:
+			if state == State.SEARCH and is_instance_valid(p) and not p.is_out_of_fight():
+				_called = _called or not horn
+				_aggro(p, false))
+		return
 	if state != State.IDLE or _alarm_time >= 0.0:
 		return
 	target = p
@@ -1455,7 +1505,7 @@ func _state_call(delta: float) -> void:
 	# warn anyone themselves (no chain of alarms across the zone).
 	for n in get_tree().get_nodes_in_group(&"enemies"):
 		var e := n as Enemy
-		if e and e != self and (e.data.id == data.id or (data.call_family != &"" and e.data.call_family == data.call_family)) and e.state in [State.IDLE, State.RETURN, State.SUSPICIOUS] \
+		if e and e != self and (e.data.id == data.id or (data.call_family != &"" and e.data.call_family == data.call_family)) and e.state in [State.IDLE, State.RETURN, State.SUSPICIOUS, State.SEARCH] \
 				and e.global_position.distance_to(global_position) <= data.call_range and hears_call(e):
 			e._called = true  # one horn is enough
 			e._alarm_time = -1.0
@@ -1501,10 +1551,14 @@ func _enrage() -> void:
 
 
 func _state_chase(delta: float) -> void:
+	if target and is_instance_valid(target) and target.is_hidden() and not data.boss:
+		_lose_sight(target)
+		return
 	if target == null or not is_instance_valid(target) or target.is_out_of_fight():
 		# Switch to another player if one is close, otherwise go home.
 		target = _find_player()
 		if target == null:
+			mind.player_down()
 			_set_state(State.RETURN)
 			return
 	if global_position.distance_to(_spawn.origin) > data.leash_range:
@@ -1515,6 +1569,9 @@ func _state_chase(delta: float) -> void:
 		# Out of sight too long: another player it can see, or home.
 		_unseen = 0.0
 		target = _find_player()
+		if target == null and mind.enabled and not _perched and mind.last_seen != Vector3.INF:
+			mind.start_search(mind.last_seen, mind.search_number())
+			return
 		if target == null:
 			_set_state(State.RETURN)
 			return
@@ -1530,6 +1587,8 @@ func _state_chase(delta: float) -> void:
 	if fight.hesitate(delta, to):
 		return  # the last of its group: a step back and a look at the fallen
 	model.turn_toward(to, deg_to_rad(data.turn_speed) * delta)
+	if mind.fight_tick(delta, to, dist):
+		return  # a called move, a friend in trouble, or its nerve gone (EnemyMind)
 	var archer := data.keep_distance > 0.0
 	# Badly hurt, once: it breaks off and backs away a moment (guard up) before coming again.
 	if _retreat_left > 0.0:
@@ -2113,7 +2172,7 @@ func _state_attack(delta: float) -> void:
 				if p.is_multiplayer_authority():
 					_on_hit_result(p.receive_hit(make_hit(index)))
 				else:
-					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position)
+					p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, global_position, effects.product("damage_dealt"))
 				if state != State.ATTACK:
 					return
 	if _attack.done():
@@ -2182,7 +2241,7 @@ func arrow_hit_player(p: Player, index: int, origin: Vector3) -> void:
 		hit.origin = origin
 		p.receive_hit(hit)
 	else:
-		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin)
+		p._net_enemy_hit.rpc_id(p.get_multiplayer_authority(), get_path(), index, origin, effects.product("damage_dealt"))
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -2192,6 +2251,8 @@ func _net_glint() -> void:
 
 func _glint() -> void:
 	# No light flash on the weapon any more; the warning is the "shing" and the wind-up.
+	if model._combat_body:
+		model._combat_body.call(&"telegraph")
 	Audio.sfx(&"warn_glint", global_position + Vector3.UP * 1.5 * data.scale)
 
 
@@ -2200,6 +2261,8 @@ func _state_wait(delta: float, duration: float) -> void:
 	if _state_time >= duration:
 		_cooldown = 0.3
 		_set_state(State.CHASE if target else State.IDLE)
+		if target == null and rival == null and patrol_points.size() < 2 and global_position.distance_to(_spawn.origin) > 2.5:
+			_set_state(State.RETURN)  # caught away from its post (searching, running)
 
 
 func _state_return(delta: float) -> void:
@@ -2233,11 +2296,14 @@ func _state_return(delta: float) -> void:
 
 func _die() -> void:
 	_set_state(State.DEAD)
+	EnemyMind.died(self)
 	collision_layer = 0
 	model.set_overlay("")
 	model.play_death()
 	_bleed_out()
 	died.emit()
+	if not _rival_blow and is_instance_valid(_last_hitter):
+		_last_hitter.killed_one()
 	if data.boss:
 		_set_engaged(false)
 		Net.system_message("%s has fallen." % data.display_name)
@@ -2287,17 +2353,96 @@ func _lose_limb(cuts: Array, push: Vector3, crush: bool, wait: float) -> void:
 		model.set_speed(1.9)
 
 
+# --- Weight: blows move bodies ------------------------------------------------
+
+## A blow shoves the body: this many metres a second for an ordinary one, up to SHOVE_MAX
+## for the heaviest, dying away at SHOVE_FADE (so an ordinary blow is a short step back and
+## a great one throws it well over a metre).
+const SHOVE := 2.6
+const SHOVE_MAX := 7.0
+const SHOVE_FADE := 17.0
+## Still moving faster than this, it knocks into friends and they stagger too.
+const BUMP_AT := 1.8
+
+
+## Host: knocked back by a blow, by how heavy it was. Bosses and big ones barely move,
+## a raised guard soaks up half, a killing blow throws it further.
+func _take_shove(hit: HitInfo, guarded: bool) -> void:
+	if _perched or data.boss or hit.is_riposte:
+		return
+	var away := global_position - hit.origin
+	away.y = 0.0
+	if away.length() < 0.05:
+		return
+	away = away.normalized()
+	if hit.dir.length() > 0.1:  # a sweep also carries it along the swing
+		away = (away + Vector3(hit.dir.x, 0, hit.dir.z).normalized() * 0.35).normalized()
+	var speed := SHOVE * clampf(hit.hit_stop / 0.06, 0.6, 2.4) * (1.25 if hit.is_crit else 1.0)
+	speed *= pow(1.12 / maxf(data.scale, 0.5), 2.0)
+	if guarded:
+		speed *= 0.5
+	elif health <= 0.0:
+		speed *= 1.45
+	elif state == State.ATTACK:
+		speed *= 0.6  # its weight is already coming forward
+	speed = minf(speed, SHOVE_MAX)
+	# Not off a ledge: only where there is ground to land on.
+	var reach := speed * speed / (2.0 * SHOVE_FADE)
+	if not _ground_ahead(away, reach + 0.4):
+		speed *= 0.15
+	if speed > _shove.length():
+		_shove = away * speed
+
+
+## Is there ground to stand on `dist` metres that way (no drop of more than about 1.4 m)?
+func _ground_ahead(dir: Vector3, dist: float) -> bool:
+	var at := global_position + Vector3(dir.x, 0, dir.z).normalized() * dist + Vector3.UP * 1.6
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 3.0, 1)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Thrown into a friend: he staggers aside, and it stops short.
+func _bump_friends() -> void:
+	for i in get_slide_collision_count():
+		var e := get_slide_collision(i).get_collider() as Enemy
+		if e == null or e.state == State.DEAD or e.data.boss or e._perched or e._shove.length() > 0.5:
+			continue
+		var push := e.global_position - global_position
+		push.y = 0.0
+		if push.normalized().dot(_shoved.normalized()) < 0.4:
+			continue
+		e._shove = push.normalized() * _shoved.length() * (0.6 if e._ground_ahead(push, 0.9) else 0.1)
+		_shove *= 0.4
+		_jostle.rpc(e.get_path(), e._shove)
+		_jostle(e.get_path(), e._shove)
+		e.mind.was_bumped()
+		if e.state == State.CHASE:
+			e._cooldown = maxf(e._cooldown, 0.4)
+
+
+## Every machine: the one bumped into rocks on its feet.
+@rpc("authority", "call_remote", "unreliable")
+func _jostle(who: NodePath, push: Vector3) -> void:
+	var e := get_node_or_null(who) as Enemy
+	if e:
+		e.model.react(push, 0.7, &"flesh")
+		Audio.sfx(&"roll", e.global_position + Vector3.UP, -4.0, 0.8)
+
+
 # --- Helpers ------------------------------------------------------------------
 
 func _move(horizontal_velocity: Vector3, delta: float, instant := false) -> void:
 	if _perched:
 		velocity = Vector3.ZERO
 		return
-	var h := Vector3(velocity.x, 0, velocity.z)
+	var h := Vector3(velocity.x, 0, velocity.z) - _shoved  # (its own walking, without the knock-back)
 	horizontal_velocity *= effects.move_mult()
 	if not instant:
 		horizontal_velocity += _separation() * 3.0
 	h = horizontal_velocity if instant else h.move_toward(horizontal_velocity, 20.0 * delta)
+	_shoved = _shove
+	_shove = _shove.move_toward(Vector3.ZERO, SHOVE_FADE * delta)
+	h += _shoved
 	velocity.x = h.x
 	velocity.z = h.z
 	velocity.y = velocity.y - 22.0 * delta if not is_on_floor() else -0.1
@@ -2307,6 +2452,8 @@ func _move(horizontal_velocity: Vector3, delta: float, instant := false) -> void
 	if is_on_floor() and h.length_squared() < 0.0001 and (Engine.get_physics_frames() + get_instance_id()) % 10 != 0:
 		return
 	move_and_slide()
+	if _shoved.length() > BUMP_AT:
+		_bump_friends()
 
 
 func _facing_error(to: Vector3) -> float:
@@ -2321,6 +2468,8 @@ func _find_player() -> Player:
 	for n in get_tree().get_nodes_in_group(&"player"):
 		var p := n as Player
 		if p == null or p.is_out_of_fight():
+			continue
+		if p.is_hidden() and not data.boss:
 			continue
 		if data.boss and not _in_arena(p):
 			continue  # a boss waits for you to step into his arena
@@ -2362,6 +2511,26 @@ func _can_see_cached(p: Node3D) -> bool:
 ## Bosses and taunted enemies know where you are even out of sight and earshot (STEALTH_PLAN.md).
 func _never_loses_track() -> bool:
 	return data.boss or _taunt_time > 0.0
+
+
+## The one it was fighting vanished in front of it: turn on someone else it can see,
+## or stand looking at the spot, unsure (so a blow from the dark is a sneak attack).
+func _lose_sight(p: Player) -> void:
+	threat.erase(p.get_multiplayer_authority())
+	_dodge_left = 0.0  # a roll it was in the middle of ends here, or it would stay untouchable
+	_taunt_time = 0.0
+	_unseen = 0.0
+	target = _find_player()
+	if target:
+		return
+	# The meters stood still during the fight: an old notice of a friend who has long
+	# since walked off must not send it after them.
+	_awareness.clear()
+	_quiet.clear()
+	_last_noticed = p.global_position
+	_awareness[p.get_multiplayer_authority()] = 0.9
+	_quiet[p.get_multiplayer_authority()] = 0.0
+	_become_suspicious()
 
 
 ## Chasing: true once it has gone LOSE_TRACK_TIME without seeing its target (who is

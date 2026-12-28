@@ -5,7 +5,9 @@ extends Node
 ##  ├─ Music      zone and boss music
 ##  ├─ Effects    combat, footsteps, abilities, enemies
 ##  ├─ Ambience   wind, rain, cave air, birds
-##  └─ Interface  menus, loot and shrine sounds
+##  ├─ Interface  menus, loot and shrine sounds
+##  └─ Senses     your heartbeat and breath, and the attack warnings: never muffled by
+##                danger (danger_sense.gd). No slider: it follows Effects.
 ##
 ## Volumes are 0..1 sliders (0 = silent), saved in settings.cfg under [audio].
 ## Other scripts pick a group by name when they play a sound.
@@ -28,6 +30,10 @@ func _init() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, g)
 			AudioServer.set_bus_send(i, &"Master")
+	if AudioServer.get_bus_index(&"Senses") == -1:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, &"Senses")
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
 
 
 func _ready() -> void:
@@ -166,9 +172,14 @@ func save() -> void:
 
 
 func _apply(group: StringName) -> void:
-	var i := AudioServer.get_bus_index(group)
+	_set_bus(group, volumes[group])
+	if group == &"Effects":
+		_set_bus(&"Senses", volumes[group])
+
+
+func _set_bus(bus: StringName, v: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
 	if i == -1:
 		return
-	var v: float = volumes[group]
 	AudioServer.set_bus_mute(i, v <= 0.001)
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.001)))

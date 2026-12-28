@@ -16,6 +16,8 @@ var level := 1
 var xp := 0
 ## Talent ids picked.
 var talents: Array[StringName] = []
+## The path's skill tree: skill id -> points spent in it.
+var skills := {}
 ## Equipped gear adds stats, armor and legendary effects (set by the player).
 var gear: Inventory
 
@@ -88,6 +90,9 @@ func mod_mult(key: String) -> float:
 	var v := float(class_data.passive_mods.get(key, 1.0))
 	if subclass:
 		v *= float(subclass.passive_mods.get(key, 1.0))
+		for n in subclass.skills:
+			if skills.has(n.id) and n.mods.has(key):
+				v *= maxf(0.0, 1.0 + float(n.mods[key]) * n.steps(skills[n.id]))
 	for t in _picked():
 		if t.mods.has(key):
 			v *= float(t.mods[key])
@@ -103,6 +108,9 @@ func mod_add(key: String) -> float:
 	var v := float(class_data.passive_mods.get(key, 0.0))
 	if subclass:
 		v += float(subclass.passive_mods.get(key, 0.0))
+		for n in subclass.skills:
+			if skills.has(n.id) and n.mods.has(key):
+				v += float(n.mods[key]) * n.steps(skills[n.id])
 	for t in _picked():
 		if t.mods.has(key):
 			v += float(t.mods[key])
@@ -141,6 +149,7 @@ func set_level(new_level: int) -> void:
 	xp = 0
 	while talents.size() > talent_points_total():
 		talents.pop_back()
+	load_skills(skills.duplicate())  # drops them if the level no longer pays for them
 	changed.emit()
 
 
@@ -180,8 +189,121 @@ func reset_talents() -> void:
 	changed.emit()
 
 
+# --- The path's skill tree ------------------------------------------------------
+
+## Points per level from the level the path is chosen: 2 (levels 10-14), 3 (15-19), then 4
+## (69 at level 30, about half of what a tree can take).
+func skill_points_total() -> int:
+	if subclass == null or subclass.skills.is_empty():
+		return 0
+	var n := 0
+	for l in range(Subclasses.CHOOSE_LEVEL, level + 1):
+		n += 2 if l < 15 else (3 if l < 20 else 4)
+	return n
+
+
+func skill_points_spent() -> int:
+	var n := 0
+	for id in skills:
+		n += int(skills[id])
+	return n
+
+
+func skill_points_free() -> int:
+	return skill_points_total() - skill_points_spent()
+
+
+func skill_rank(id: StringName) -> int:
+	return int(skills.get(id, 0))
+
+
+func skill_by_id(id: StringName) -> SkillData:
+	if subclass:
+		for n in subclass.skills:
+			if n.id == id:
+				return n
+	return null
+
+
+## The skill that teaches this ability, or null if it unlocks by level alone.
+func skill_for(a: AbilityData) -> SkillData:
+	if subclass and a:
+		for n in subclass.skills:
+			if n.ability and n.ability.id == a.id:
+				return n
+	return null
+
+
+## Why a point can't go into this skill right now ("" = it can).
+func why_not_raise(n: SkillData) -> String:
+	if n == null or skill_by_id(n.id) != n:
+		return "Not on your path"
+	if skill_rank(n.id) >= n.max_rank:
+		return "Mastered"
+	var missing := missing_parents(n)
+	if not missing.is_empty():
+		return "Learn %s first" % " and ".join(missing)
+	if level < n.level_for_next(skill_rank(n.id)):
+		return "Needs level %d" % n.level_for_next(skill_rank(n.id))
+	if skill_points_free() < 1:
+		return "No skill points left"
+	return ""
+
+
+## Names of the skills above this one that still have no point in them.
+func missing_parents(n: SkillData) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in n.requires:
+		if skill_rank(id) < 1:
+			out.append(skill_by_id(id).display_name)
+	return out
+
+
+## Points in the skill that teaches this ability: abilities get better at 5 and at 10.
+func ability_rank(a: AbilityData) -> int:
+	var n := skill_for(a)
+	return skill_rank(n.id) if n else 0
+
+
+func raise_skill(n: SkillData) -> bool:
+	if why_not_raise(n) != "":
+		return false
+	skills[n.id] = skill_rank(n.id) + 1
+	changed.emit()
+	return true
+
+
+func reset_skills() -> void:
+	skills.clear()
+	changed.emit()
+
+
+## Take saved ranks, keeping only what the rules allow. If more points were spent
+## than the level gives, they all come back to be spent again.
+func load_skills(saved: Dictionary) -> void:
+	skills.clear()
+	if subclass == null:
+		return
+	for n in subclass.skills:
+		var r := clampi(int(saved.get(n.id, saved.get(String(n.id), 0))), 0, mini(n.max_rank, level - n.required_level + 1))
+		if r > 0 and missing_parents(n).is_empty():
+			skills[n.id] = r
+	if skill_points_free() < 0:
+		skills.clear()
+
+
 func ability_unlocked(a: AbilityData) -> bool:
-	return level >= a.unlock_level
+	return ability_lock(a) == ""
+
+
+## Why an ability is still locked ("" = it isn't).
+func ability_lock(a: AbilityData) -> String:
+	if level < a.unlock_level:
+		return "Unlocks at level %d" % a.unlock_level
+	var n := skill_for(a)
+	if n and skill_rank(n.id) < 1:
+		return "Learn it in your skill tree"
+	return ""
 
 
 ## The hotbar, in slot order: the class's three abilities, then the subclass's.
@@ -217,6 +339,8 @@ func why_not_subclass(s: SubclassData) -> String:
 
 ## Set the subclass without any checks (loading a save, copying a friend).
 func set_subclass(s: SubclassData) -> void:
+	if s != subclass:
+		skills.clear()
 	subclass = s
 	changed.emit()
 
@@ -232,6 +356,7 @@ func choose_subclass(s: SubclassData) -> String:
 ## Give the path up (for a future re-pick: a rare item, New Game+...).
 func clear_subclass() -> void:
 	subclass = null
+	skills.clear()
 	changed.emit()
 
 
