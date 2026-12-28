@@ -26,7 +26,7 @@ void vertex() {
 	ray = side > 0.0 ? east_ray : west_ray;
 	colour = side > 0.0 ? east : west;
 	ray *= 13.95 / max(-ray.y, 0.05);
-	origin = vec3(side * 11.05, floor_y + 6.3, -91.4 + 4.0 * mod(k, 4.0));
+	origin = (MODEL_MATRIX * vec4(side * 11.05, floor_y + 6.3, -91.4 + 4.0 * mod(k, 4.0), 1.0)).xyz;
 	which = vec2(k, side);
 	wp = origin + vec3(0.0, UV.y * 7.4, UV.x * 1.8) + ray * UV2.x;
 	if (dot(colour, vec3(1.0)) < 0.003) {

@@ -10,11 +10,12 @@ uniform vec3 red : source_color = vec3(0.56, 0.17, 0.15);
 uniform vec3 gold : source_color = vec3(0.93, 0.72, 0.38);
 uniform float shine = 0.5;
 
+uniform vec3 home = vec3(0.0);   // where the castle stands in the world (keep_floors.gd)
 varying vec3 wp;
 varying flat vec2 seed;
 
 void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - home;
 	seed = floor(MODEL_MATRIX[0].xz * 7.0 + 0.5);
 }
 

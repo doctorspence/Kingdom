@@ -13,11 +13,12 @@ uniform float paint_left : hint_range(0.0, 1.0) = 0.72;
 uniform float shine = 0.35;   // what the gilding seems to reflect
 uniform float candle = 1.0;
 
+uniform vec3 home = vec3(0.0);   // where the castle stands in the world (keep_floors.gd)
 varying vec3 wp;
 varying flat float mode;
 
 void vertex() {
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - home;
 	mode = floor(UV2.y + 0.5);
 }
 

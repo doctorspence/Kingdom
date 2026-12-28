@@ -266,6 +266,19 @@ func _run() -> void:
 		var meshes := get_tree().get_nodes_in_group(CastleWorks.UG_GROUP)
 		var hidden := meshes.filter(func(n: Node3D) -> bool: return not n.visible).size()
 		_ok(not meshes.is_empty() and hidden == 0, "the underground walls are drawn %s (%d of %d hidden)" % [spot[0], hidden, meshes.size()])
+	# The Great Keep draws only the floor you are on: here too, far from the world's middle.
+	var keep := hc.find_child("KeepFloors", true, false) as Node3D
+	_ok(keep != null, "the Great Keep's floors are there")
+	if keep:
+		for i in 4:
+			p.global_position = hc.to_global(Vector3(0.0, [24.0, 35.0, 46.0, 57.0][i] + 0.3, -84.5))   # away from the stair wells, where two floors show
+			p.velocity = Vector3.ZERO
+			await _secs(0.8)
+			var drawn := range(4).filter(func(k: int) -> bool: return (keep.get_child(k) as Node3D).visible)
+			_ok(drawn == [i], "on the Great Keep's floor %d that floor is drawn, and only that one %s" % [i + 1, drawn])
+		p.global_position = hc.to_global(Vector3(-68.4, -5.7, -16.0))
+		p.velocity = Vector3.ZERO
+		await _secs(0.8)
 	var cam := get_viewport().get_camera_3d()
 	_ok(DayNight.indoor_boxes.any(func(b: Array) -> bool: return (b[0] as AABB).has_point(cam.global_position)),
 			"the Crypt Hall counts as indoors for the light")

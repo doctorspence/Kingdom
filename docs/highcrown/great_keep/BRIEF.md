@@ -96,3 +96,13 @@ Shared (`keep_room.gd`, `carved.*`, `sculpt.py`, `surface.py`, `keep.py`, the st
 4. **At least four full rounds.** After each, append one or two lines to `docs/highcrown/great_keep/LESSONS.md` with `>>` (never rewrite it): what worked, what fell flat, so the others gain from it.
 5. Score each hero picture honestly, 1 to 10, against the best interior you know in any big-studio game. Go on until every hero view is at least 8 and one is a 9 you are proud of. Do not stop at "good".
 6. When done, answer with: your scores and why, `stats` for your views, anything that could trouble play (new solid things, with sizes and places), what you would do with another day, and the paths of your three best pictures. Keep it under 300 words.
+
+## As built (2026-12-28)
+
+- **Done:** the Throne Hall (K4) with its light, glass and fires; the low walls round all the stair wells; new flames on every floor.
+- **Still the old rooms:** `k1_guardroom.gd`, `k2_quarters.gd`, `k3_command.gd` call the old builders in `castle_dressing.gd`. The stairs, the doorways and the dark south-west corner by the
+  Spire Stair are plain too.
+- **Speed** (GTX 1080 Ti, 1920 x 1080, the real castle with its enemies, `perf_highcrown only:throne_hall`): before 69 frames a second at best, 64 on average, 6.4 ms on the graphics
+  card; now 67 at best, 64 on average, 11.6 ms. Alone in the studio 8.6 to 11.3 ms, over the 9 ms aim in the widest views. The lamps cost most (about a third).
+- **Files:** `assets/castle/keep` is 78 MB, over the 30 MB aim. The next floors should reuse the hall's capitals, stone and floor pictures.
+- **Checked:** walking routes, 26 locks, the sight check, guard chases, the open world (`realm_check`). Not checked: a fight in the hall by hand, co-op.

@@ -20,3 +20,7 @@
 - lead: one broad lamp straight down from the chandelier lights every fighter on the floor; without it people were black shapes in a bright room.
 - lead: what cost most was not triangles but lamps: four shadowed lamps 2.9 ms, all lamps together 5.6 of 13.5 ms. One shadowed lamp per room, and merge the small ones. `keep.py shoot ... costs` prints what each part costs.
 - lead: wear is seasoning. Above about a quarter of the paint lost, a rich wall reads as a ruin.
+- lead: **the castle does not stand at the world's middle in the real game** (Net.ZONE_ORIGINS). Anything that compares a camera or a world position with castle metres must go through to_local / a `home` offset. The studio and the castle checks load Highcrown alone, so they cannot see this: always finish with `visual_keep only=k4_from_south` (the open world) and `realm_check`.
+- lead: lamps on floors that are not drawn still cost and shine up through the stone. keep_flicker.gd switches them off with their floor.
+- lead: no painted masonry lines on walls: from ten metres they read as bricks, which the owner has turned down several times. Limewash with small painted flowers instead, and courses of uneven height and length on bare stone.
+- lead: every solid box needs something drawn within half a metre of its face, and every wall lining needs a closed end. `castle_sight_check near=x,z,r` answers in about 80 seconds.

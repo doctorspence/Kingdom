@@ -2088,7 +2088,7 @@ func _chapel(h: Array) -> void:
 		_candle(alt + Vector3(sx, 1.41, -0.1), 0.28)
 	_open_book(alt + Vector3(0.0, 1.17, 0.24), Basis())
 	_craft("tomb", MASON.tomb, [0.7], Vector3(c.x - 4.0, fy, z0 + 3.0))
-	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.45, z0 + 3.0)), Vector3(2.5, 0.9, 1.16))
+	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.45, z0 + 3.0)), Vector3(2.34, 0.9, 1.04))
 	_craft("shrine_stand", MASON.shrine_stand, [], Vector3(c.x - 4.0, fy, z0 + 0.75))
 	_craft("shrine", MASON.shrine, [0.7], Vector3(c.x - 4.0, fy + 1.1, z0 + 0.75))
 	_collision_box(Transform3D(Basis(), Vector3(c.x - 4.0, fy + 0.55, z0 + 0.75)), Vector3(1.4, 1.1, 0.86))
