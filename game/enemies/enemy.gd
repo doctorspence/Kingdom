@@ -55,6 +55,8 @@ static var sight_mult := 1.0
 var sight_scale := 1.0
 
 ## Awareness meter numbers (STEALTH_PLAN.md section 2).
+## Someone this many metres higher or lower stands on another level: not in the way, not touching.
+const LEVEL_APART := 3.0
 ## Seconds to fill the meter from sight: at the edge of its range / at point blank.
 const SIGHT_FILL_FAR := 2.5
 const SIGHT_FILL_NEAR := 0.2
@@ -1996,7 +1998,10 @@ func _ally_in_the_way(to: Vector3) -> bool:
 		rel.y = 0.0
 		var along := rel.dot(dir)
 		if along > 0.3 and along < dist and (rel - dir * along).length() < 0.5 * (data.scale + e.data.scale):
-			return true
+			# On another level (the fort under the Mire reaches below the Vale's gate) it is in nobody's way.
+			var line := lerpf(global_position.y, target.global_position.y if target else global_position.y, along / dist)
+			if absf(e.global_position.y - line) < LEVEL_APART:
+				return true
 	return false
 
 
@@ -2033,6 +2038,8 @@ func _separation() -> Vector3:
 				if e == self or e.state == State.DEAD:
 					continue
 				var away := global_position - e.global_position
+				if absf(away.y) > LEVEL_APART:
+					continue  # on another floor
 				away.y = 0.0
 				var need := 0.55 * (data.scale + e.data.scale)
 				var d := away.length()

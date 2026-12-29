@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
+  bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the
+  clock by an old name (nothing loaded), and the Vale's gate archer never shot, because a fort witch 48 m under him counted as "a friend in the way" (`Enemy.LEVEL_APART`: enemies on
+  another level no longer block shots or push each other). The export leaves out `docs/` and `reports/`. Not playtested by hand.
 - **The Gullet's entrance and quarry rebuilt (2026-12-29, owner's reference picture; branch `claude/gullet-mouth`):** crag, timber mouth, cart, walls, crane, camp, ground and light
   in `game/world/mouth/` (one file per part, added by `quarry_adit.gd`), art in `assets/quarry_mouth/`. Read `docs/gullet_mouth/RESULTS.md` (assets, speed, what still differs) and `BRIEF.md`.
   **Moving any solid rock, timber or stores there means rebuilding the one collision surface** (`bake_quarry_col rawcol`, then `tools/gullet_mouth/quarry_col.py`).
