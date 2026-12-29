@@ -117,13 +117,13 @@ const REGIONS := {
 	&"item_sootsteel_dagger": [TIER2, Rect2(2445, 60, 70, 297)],
 	&"item_sootsteel_hooked_knife": [TIER2, Rect2(2633, 59, 110, 298)],
 	&"item_sootsteel_shortsword": [TIER2, Rect2(2860, 60, 72, 457)],
-	&"item_chainmail_body": [ARMOR, Rect2(23, 23, 496, 487)],
-	&"item_chainmail_legs": [ARMOR, Rect2(541, 23, 200, 496)],
-	&"item_kettle_hat": [ARMOR, Rect2(763, 23, 400, 496)],
-	&"item_knight_breastplate": [ARMOR, Rect2(1185, 23, 496, 438)],
-	&"item_knight_great_helm": [ARMOR, Rect2(1703, 23, 302, 496)],
-	&"item_knight_leg_plates": [ARMOR, Rect2(2027, 23, 218, 496)],
-	&"item_knight_spaudlers": [ARMOR, Rect2(2267, 23, 496, 262)],
+	&"item_chainmail_body": [ARMOR, Rect2(23, 23, 468, 496)],
+	&"item_chainmail_legs": [ARMOR, Rect2(513, 23, 212, 496)],
+	&"item_kettle_hat": [ARMOR, Rect2(747, 23, 360, 496)],
+	&"item_knight_breastplate": [ARMOR, Rect2(1129, 23, 496, 438)],
+	&"item_knight_great_helm": [ARMOR, Rect2(1647, 23, 302, 496)],
+	&"item_knight_leg_plates": [ARMOR, Rect2(1971, 23, 218, 496)],
+	&"item_knight_spaudlers": [ARMOR, Rect2(2211, 23, 496, 262)],
 }
 
 

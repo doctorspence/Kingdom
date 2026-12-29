@@ -19,8 +19,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 - **Knight's plate and 12th century mail (2026-12-28, owner: "12th century medieval armor", "Greathelm style", "all plate", later slimmer and more real;
   branch `claude/martial-hd`):** new items `item_knight_breastplate`, `_spaudlers`, `_great_helm`, `_leg_plates` (level 10) and `item_kettle_hat` (level 5);
   Chainmail Body and Chainmail Legs keep their numbers and drops but wear the new mail (`Armor/NormanMail`). How they are made: `tools/martial/README.md`.
-  Checks: `armor_body_check`; pictures: `visual_martial <tag> stand|close|live <items>`. Bag pictures are rendered from the models (`tools/martial/plate/icons_a.py`, `icons_b.py`). **Open:** the five new items drop nowhere and no shop sells them yet, and
+  Checks: `armor_body_check`; pictures: `visual_martial <tag> stand|close|live <items>`. Bag pictures are rendered from the models (`tools/martial/plate/icons_a.py`, `icons_b.py`). **Drops (2026-12-29):** the White Knights who wear these pieces drop them (`LOOT_PLAN.md`, "Knight's plate"; `EnemyLook` now has head and shoulders). **Open:**
   the slender body still wears the older fits. Not playtested by hand.
+- **Fuller mail set (2026-12-29, owner: "improve chainmail set, also the legs are too skinny, look at other medieval chainmail sets"; same branch):** compared with photos of real mail legs and shirts: full,
+  straight legs with a leather tie under the knee, the mail shirt almost to the knee, wide half sleeves with an even hem, a shorter coat with a belt, the hood lying on the shoulders, and smaller, denser rings (the plate set's mail
+  uses the same ring texture). Shapes in `tools/martial/plate/mail.py`: `slim_lg` is how thick the legs are, `GY` where the tie sits, `BOT` the coat's hem.
 - **Mail set like the owner's photo, and weapon holds (2026-12-28, owner: "make chainmail better, more like this", "test them in different fights ... test weapons"; same branch):**
   kettle hat, mail hood drawn over the mouth, wide mail half sleeves, steel forearms, a brown riveted coat. Filming all weapon types in fights turned up weapon problems, now fixed:
   bows are held in the left hand and really drawn, spears are thrust with both hands (`game/characters/aim_hold.gd`, looks only: hits and arrows keep their timing); two-handed swords,

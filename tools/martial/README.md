@@ -36,7 +36,7 @@ The downloads are in `F:/Kingdom-Martial-source/downloads`.
 `plate/` makes two armor sets fitted to his body, painted by code, no downloaded parts: `knight.py` (breastplate, spaudlers, great helm, leg plates)
 and `mail.py` (long split mail shirt over a quilted coat, mail hood with a nose-guard helmet, mail hose; uses the helpers in `knight.py`).
 `set_build.sh knight` or `set_build.sh mail` runs every step: shape, `pack.py`, `ao.py` (Blender shadows), `paint.py`, then `tools/build_knight_plate.gd`.
-They run from the working folder (body measurements in `body.npz`); a copy with that data: `F:/Kingdom-Martial-source/plate_dec28/mail_and_slim`.
+They run from the working folder (body measurements in `body.npz`); a copy with that data: `F:/Kingdom-Martial-source/plate_dec28/mail_fuller_dec29`.
 
 The armor is slimmer than the body on purpose: the game hides the body under it (`hero_bare.gd` COVERS, COVERS_ALSO). The numbers that make it wide or
 narrow are the `slim` tables. Boots end at the ankle under the leg plates and the mail hose (`character_model.gd` CLOSED_GREAVES).

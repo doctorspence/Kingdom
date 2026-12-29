@@ -83,10 +83,10 @@ sv(np.clip(A,0,1),SN+'_albedo.png'); sv(normal(H,S)*.5+.5,SN+'_normal.png'); sv(
 if SN=='knightplate':     # one mail for both sets
     n=1024; sup=2; yy,xx=(np.mgrid[0:n*sup,0:n*sup]+.5)/(n*sup)*8; hh=np.full_like(xx,-1.); wire=np.zeros_like(xx); rid=np.zeros_like(xx); rr=np.random.default_rng(5); jt=rr.normal(size=(16,8)); top=np.zeros_like(xx)
     for row in range(-1,18):
-        cy=row*.5; ci=np.floor(xx-(row%2)*.5).astype(int); cx=(xx-(row%2)*.5)-ci-.5; dy=yy-cy; r=np.hypot(cx,dy*1.16); d=(r-.388)/.115; on=np.abs(d)<1; lean=.62*(dy if row%2 else -dy); z=np.where(on,np.sqrt(np.clip(1-d*d,0,1))*.115,-9)+lean
+        cy=row*.5; ci=np.floor(xx-(row%2)*.5).astype(int); cx=(xx-(row%2)*.5)-ci-.5; dy=yy-cy; r=np.hypot(cx,dy*1.16); d=(r-.385)/.140; on=np.abs(d)<1; lean=.62*(dy if row%2 else -dy); z=np.where(on,np.sqrt(np.clip(1-d*d,0,1))*.125,-9)+lean
         ang=np.arctan2(dy,cx*np.where(ci%2,1,-1)); lap=np.exp(-((ang-.45)/.20)**2); z=z+np.where(on,.030*lap+.030*np.exp(-((ang-.45)/.075)**2-(d/.55)**2),0); m=on&(z>hh); hh=np.where(m,z,hh); wire=np.where(m,1-np.abs(d)**3,wire); rid=np.where(m,jt[row%16,ci%8],rid)
     hh=np.where(hh<-.9,-.34,hh); dn=lambda q:q.reshape(n,sup,n,sup).mean((1,3)).astype(np.float32); hh,wire,rid=dn(hh),dn(wire),dn(rid); occ=np.clip(1-(G(hh,9,mode='wrap')-hh)*3.2,.12,1); nn_=noise(9,n=n)*.5+noise(34,n=n)*.5; k=np.clip(wire*1.5,0,1)
-    col=c(.560,.565,.575)*(1+.07*rid+.06*nn_)[...,None]*occ[...,None]**.8; col=mix(np.zeros((n,n,3),np.float32)+c(.050,.047,.045),col,k); col=mix(col,c(.80,.81,.83),.45*ss(.10,.26,hh)*k); col=mix(col,c(.250,.150,.090),.38*ss(1.1,2.4,nn_+.5*rid)*k)
+    col=c(.560,.565,.575)*(1+.07*rid+.06*nn_)[...,None]*occ[...,None]**.8; col=mix(np.zeros((n,n,3),np.float32)+c(.105,.098,.092),col,k); col=mix(col,c(.80,.81,.83),.45*ss(.10,.26,hh)*k); col=mix(col,c(.250,.150,.090),.38*ss(1.1,2.4,nn_+.5*rid)*k)
     sv(col,'knightmail_albedo.png'); sv(normal(np.asarray(hh,np.float32),n/8*.80)*.5+.5,'knightmail_normal.png'); sv(np.stack([(.30+.70*k)*(.4+.6*occ),.60+.32*(1-k)+.05*np.clip(nn_,-1,2),.10+.52*k],-1),'knightmail_orm.png')
 Image.fromarray((np.clip(A,0,1)**(1)*255).astype(np.uint8)).resize((1024,1024),3).save(f'r/{SN}_albedo.png')
 # ---- the bundle for tools/build_knight_plate.gd

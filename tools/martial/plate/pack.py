@@ -31,7 +31,7 @@ S=2400.
 while (P:=pack(S)) is None: S*=.96
 print('texels per metre',round(S),'plates',len(rects))
 for i,p in enumerate(PL):
-    if p['mat']=='mail': p['tex']=p['uv']/(.064 if D_=='plate' else .092); continue
+    if p['mat']=='mail': p['tex']=p['uv']/(.064 if D_=='plate' else .074); continue
     k=key(p['of'] if 'mirror' in p else i); x,y,rot=P[k]; q=p['uv']*S*[SQ[k],1]+PAD
     if isinstance(k,tuple): q=(p['uv']/p['size'][0]*.030+.001)*S+PAD
     p['tex']=(np.c_[q[:,1],q[:,0]] if rot else q)+[x,y]; p['tex']=p['tex']/R
