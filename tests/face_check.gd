@@ -34,6 +34,39 @@ func _run() -> void:
 			if not Kit.Parts.PARTS.has(k) or Presets.ALL[i][3][k] >= Kit.Parts.PARTS[k].size():
 				_check(false, "preset %s: no such part %s" % [Presets.ALL[i][0], k])
 	_check(codes.size() == Presets.ALL.size(), "%d presets, all different" % codes.size())
+	codes.clear()
+	for i in Presets.SCULPTED.size():
+		codes[Presets.code(i, Presets.SCULPTED)] = true
+		for k: String in Presets.SCULPTED[i][3]:
+			if not Kit.Parts.PICKS[k].any(func(p: Array) -> bool: return p[0] == Presets.SCULPTED[i][3][k]):
+				_check(false, "sculpted face %s: %s is not on the short list" % [Presets.SCULPTED[i][0], k])
+	_check(codes.size() == Presets.SCULPTED.size(), "%d sculpted faces, all different" % codes.size())
+	for k: String in Kit.Parts.PICKS:
+		for pick: Array in Kit.Parts.PICKS[k]:
+			if pick[0] >= Kit.Parts.PARTS[k].size():
+				_check(false, "short list %s: no such part %d" % [k, pick[0]])
+	# Every part of the sculpted head builds, and quickly enough
+	const Hd := preload("res://game/characters/faces/hd_face.gd")
+	Hd.meshes("")
+	var slowest := 0
+	var wrong := 0
+	for k: String in Kit.Parts.ORDER:
+		for i in Kit.Parts.PARTS[k].size():
+			var c := Kit.default_choice()
+			c[k] = i
+			var t := Time.get_ticks_msec()
+			var m: Dictionary = Hd.meshes(Kit.encode(c))
+			slowest = maxi(slowest, Time.get_ticks_msec() - t)
+			for part in ["head", "hair"]:
+				if m[part] == null:
+					wrong += int(not (k == "hair" and i == 1))
+					continue
+				var box: AABB = m[part].get_aabb()
+				if box.size.y > 0.62 or box.size.x > 0.32 or box.position.y < 1.2:
+					wrong += 1
+					print("  odd size: %s %d %s %s" % [k, i, part, box])
+	_check(wrong == 0, "every part of the sculpted head builds")
+	print("  slowest sculpted face: %d ms" % slowest)
 	# Every part builds, for both bodies
 	var most := 0
 	var odd := 0
@@ -80,8 +113,8 @@ func _run() -> void:
 			cm.set_face("")
 			cm.set_outfit(true, female, look)
 			await get_tree().process_frame
-			if look == "martial" and not female:
-				_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair"), tag + ": a character without a kit face gets the Martial's own")
+			if look != "outcast" and not female:
+				_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair"), tag + ": a character without a kit face gets the look's own")
 			else:
 				_check(not _shown(cm, "kit_head"), tag + ": a character without a kit face keeps the old head")
 			cm.queue_free()
@@ -122,7 +155,7 @@ func _run() -> void:
 	menu._body = 0
 	menu._customize(true)
 	creator.open_page(&"clothes")
-	_check(creator.page == &"clothes" and creator._cards.size() == Style.VERSIONS.size() + Presets.ALL.size(), "the Martial has clothes to choose and %d ready-made looks" % creator._cards.size())
+	_check(creator.page == &"clothes" and creator._cards.size() == Style.VERSIONS.size() + Presets.SCULPTED.size(), "the Martial has clothes to choose and %d ready-made looks" % creator._cards.size())
 	creator._cards[2].pressed.emit()
 	await _frames(3)
 	_check(menu._style == Style.version_style(2) and menu._face == Style.version_face(2), "a ready-made look puts on its face and clothes")

@@ -74,8 +74,8 @@ static func has_hero(female: bool) -> bool:
 
 ## Class base looks other than the Outcast (owner 2026-12-10): look -> [scene, piece map]. The broad
 ## body wears them; the slender body keeps the Outcast clothes until she has her own.
-const LOOKS := {"mystic": ["res://assets/characters/hero/hero_mystic.scn", "res://assets/characters/hero/hero_mystic.gd"],
-		"vanguard": ["res://assets/characters/hero/hero_vanguard.scn", "res://assets/characters/hero/hero_vanguard.gd"],
+const LOOKS := {"mystic": ["res://assets/characters/hero/cloth/hero_mystic_hd.scn", "res://assets/characters/hero/hero_mystic_hd.gd"],
+		"vanguard": ["res://assets/characters/hero/cloth/hero_vanguard_hd.scn", "res://assets/characters/hero/hero_vanguard_hd.gd"],
 		"martial": ["res://assets/characters/hero/martial/hero_martial.scn", "res://assets/characters/hero/hero_martial.gd"]}
 ## Which classes start in which look (anything else: the Outcast).
 const CLASS_LOOK := {&"class_lamplighter": "mystic", &"class_bulwark": "vanguard", &"class_headsman": "martial"}
@@ -90,6 +90,22 @@ static func look_for(class_id: StringName) -> String:
 static func has_hd_face(look: String, female: bool) -> bool:
 	look = _worn_look(look, female)
 	return look != "outcast" and (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("HD_FACE", false)
+
+
+## True for a look whose own clothes let a hood's shoulder cape show (its HOOD_CAPE).
+static func shows_hood_cape(look: String, female: bool) -> bool:
+	look = _worn_look(look, female)
+	return look != "outcast" and (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("HOOD_CAPE", false)
+
+
+## The face a look has until the player picks one (its FACE: parts by name, see face_parts.gd), as a face code; "" = the
+## sculpted head's own.
+static func own_face(look: String, female: bool) -> String:
+	look = _worn_look(look, female)
+	if look == "outcast":
+		return ""
+	var face: Dictionary = (load(LOOKS[look][1]) as GDScript).get_script_constant_map().get("FACE", {})
+	return "" if face.is_empty() else FaceKit.encode(FaceKit.default_choice().merged(face, true))
 
 
 ## The look actually worn: a class look only when it is built and the body is the broad one.
@@ -114,6 +130,7 @@ static func _keeps_hair(nodes: Variant) -> bool:
 
 
 ## The bare body under every look (hero_bare.gd). Its sections join the outfit as "bare_<section>".
+const FaceKit := preload("res://game/characters/faces/face_kit.gd")
 const Bare := preload("res://assets/characters/hero/hero_bare.gd")
 const BARE_SCENE := "res://assets/characters/hero/hero_bare.scn"
 

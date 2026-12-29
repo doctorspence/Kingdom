@@ -3,6 +3,7 @@ extends Node
 ## (combo, heavy, charged, guard, roll, sprint and jump attacks, taking blows). Not a pass/fail check.
 ## Run WITHOUT --headless:
 ##   Godot_console.exe --path . --resolution 960x720 --script res://tests/run.gd -- visual_armor_fights <tag> <armor+armor+...> <weapon[+shield]:enemy> ...
+## "none" for the armor = the class's own clothes. KINGDOM_CLASS = another class than the Martial (class_lamplighter, class_bulwark).
 ## Pictures: user://shots/fight_<tag>_<n>.png. The bones of every drawn frame: user://shots/fight_<tag>_<n>.bin (65 x 12 floats a frame),
 ## for tools/martial/plate/stretch.py, which looks for torn or stretched armor in all of them.
 
@@ -25,18 +26,19 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	var args := OS.get_cmdline_user_args()
 	var tag := args[1]
-	get_tree().root.get_node("Net").set(&"character", {"class": "class_headsman", "class_id": "class_headsman"})
+	var id_ := OS.get_environment("KINGDOM_CLASS") if OS.get_environment("KINGDOM_CLASS") != "" else "class_headsman"
+	get_tree().root.get_node("Net").set(&"character", {"class": id_, "class_id": id_})
 	_arena = load("res://levels/sandbox/combat_test.tscn").instantiate()
 	get_tree().root.add_child(_arena)
 	await _frames(20)
 	player = get_tree().get_first_node_in_group(&"player") as Player
-	if player.stats.class_data.id != &"class_headsman":
-		player._set_class(load("res://data/classes/class_headsman.tres"))
+	if player.stats.class_data.id != StringName(id_):
+		player._set_class(load("res://data/classes/%s.tres" % id_))
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		e.remove_from_group(&"enemies")
 		e.queue_free()
 	player.stats.set_level(12)
-	for id in args[2].split("+"):
+	for id in (args[2].split("+") if args[2] != "none" else PackedStringArray()):
 		_wear("item_" + id)
 	cam = Camera3D.new()
 	cam.fov = 38.0

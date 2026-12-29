@@ -1,0 +1,48 @@
+"""Cuts the cloth: robe (Mystic) and surcoat (Vanguard) as distance fields in the sculpt's shaping pose (arms lowered). -> <name>_sdf.npz"""
+import sys,os; os.chdir('../work'); sys.path.insert(0,'.')
+import numpy as np; from scipy.spatial import cKDTree; from rigdef import *
+OUT='../classes/'; BM=np.load('BM.npy'); d=np.load('body1.npz'); V=d['vs'].astype(float); W=d['W']; T=tris(d['li'],d['ls'],d['lt'])
+J=lambda b:(BM[IX[b]]@np.append(UJ[b],1))[:3]
+sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b*(1-h)+a*h-k*h*(1-h)
+n=np.zeros_like(V); fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])
+for k in range(3): np.add.at(n,T[:,k],fn)
+n/=np.linalg.norm(n,axis=1,keepdims=True)
+arm=np.array([any(s in b for s in('upperarm','lowerarm','hand','index','middle','ring','pinky','thumb')) for b in BN]); aw=W[:,arm].sum(1); hd=W[:,IX['Head']]
+sel=(aw<.55)&(hd<.5)&(V[:,1]>.80); K=cKDTree(V[sel]); Vs,Ns=V[sel],n[sel]
+def body(p): q,i=K.query(p,k=6,workers=8); w=1/(q+2e-3)**2; w/=w.sum(1,keepdims=True); return (((p[:,None]-Vs[i])*Ns[i]).sum(2)*w).sum(1)
+hn=W[:,[k for k,b in enumerate(BN) if 'hand' in b or any(f in b for f in('index','middle','ring','pinky','thumb'))]].sum(1); fs=(hn<.6)&(hd<.5)&(V[:,1]>.80); 
+import scipy.sparse as sp
+E_=np.unique(np.sort(np.vstack([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1),axis=0); A_=sp.coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(V),)*2).tocsr(); A_=sp.diags(1/np.maximum(np.asarray(A_.sum(1)).ravel(),1))@A_
+VS=V.copy(); trunk=(np.clip(1-aw*1.4,0,1)*np.clip((V[:,1]-.8)/.1,0,1)*np.clip((1.47-V[:,1])/.05,0,1))[:,None]       # thick wool bridges the muscles: measured from a softened trunk
+for _ in range(260): VS=VS+trunk*.6*(A_@VS-VS)
+VS=VS+n*np.maximum(((V-VS)*n).sum(1),0)[:,None]*.5
+nS=np.zeros_like(VS); fS=np.cross(VS[T[:,1]]-VS[T[:,0]],VS[T[:,2]]-VS[T[:,0]])
+for k in range(3): np.add.at(nS,T[:,k],fS)
+nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-12); KF=cKDTree(VS[fs]); Vf,Nf=VS[fs],nS[fs]
+def full(p): q,i=KF.query(p,k=6,workers=8); w=1/(q+2e-3)**2; w/=w.sum(1,keepdims=True); return (((p[:,None]-Vf[i])*Nf[i]).sum(2)*w).sum(1)
+def cone(p,pts,rad):
+    out=np.full(len(p),9.)
+    for a,b,ra,rb in zip(pts[:-1],pts[1:],rad[:-1],rad[1:]):
+        ab=b-a; t=np.clip(((p-a)@ab)/(ab@ab),0,1); out=np.minimum(out,np.linalg.norm(p-a-t[:,None]*ab,axis=1)-(ra+(rb-ra)*t))
+    return out
+def skirt(p,ys,hw,hf,cz):
+    y=p[:,1]; a=np.interp(y,ys,hw); b=np.interp(y,ys,hf); z=p[:,2]-np.interp(y,ys,cz); q=np.hypot(p[:,0]/a,z/b); return (q-1)*np.minimum(a,b)
+def field(name,f,lo,hi,h):
+    ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)]; g=np.stack(np.meshgrid(*ax,indexing='ij'),-1); s=g.shape[:3]; v=f(g.reshape(-1,3)).reshape(s); np.savez(OUT+name+'_sdf.npz',f=v.astype(np.float32),lo=np.array(lo),h=h); print(name,s,v.min())
+S,E,H_=J('upperarm_l'),J('lowerarm_l'),J('hand_l'); print('shoulder',S.round(3),'elbow',E.round(3),'wrist',H_.round(3))
+def robe(p):
+    q=np.abs(p[:,0])[:,None]*[1,0,0]+p*[0,1,1]; drop=np.array([0,-.012,0]); ax=(H_-E)/np.linalg.norm(H_-E); far=H_+ax*.02; past=(q-far)@ax
+    t=full(p)-.024; near=np.linalg.norm(q-H_,axis=1)<.22; t=np.where(near,np.maximum(t,past),t)
+    sl=cone(q,[E,(E+H_)/2,far+2*drop],[.060,.088,.108]); up=smin(t,sl,.03)
+    th=np.arctan2(p[:,0],p[:,2]); wv=(np.sin(9*th+.6)+.6*np.sin(14*th+2.1+.5*np.sin(2*th)))*.0105*np.clip((.93-p[:,1])/.5,0,1)
+    sk=wv+skirt(p,[.0,.10,.50,.86,1.02,1.10,1.20],[.292,.280,.247,.222,.203,.196,.150],[.268,.256,.222,.190,.168,.158,.120],[-.020,-.018,-.012,-.006,-.004,-.004,-.004]); sk=np.maximum(sk,p[:,1]-1.13)
+    bl=skirt(p,[1.0,1.075,1.13,1.24,1.34,1.42],[.10,.196,.216,.216,.206,.13],[.08,.150,.172,.176,.164,.09],[-.002,0,.002,.002,-.004,-.01]); bl=np.maximum(bl,np.maximum(p[:,1]-1.40,1.05-p[:,1])); up=smin(up,bl,.03)   # it blouses over the rope
+    return smin(up,sk,.03)
+def coat(p):
+    t=body(p)-.036; ab=np.abs(p[:,0]); q=np.abs(p[:,0])[:,None]*[1,0,0]+p*[0,1,1]
+    sh=cone(q,[S+[-.05,.012,0],S+(E-S)*.16+[0,.004,0]],[.088,.086]); t=smin(t,sh,.02)
+    sk=skirt(p,[.30,.50,.86,1.02,1.10,1.20],[.315,.285,.232,.208,.200,.150],[.275,.246,.198,.174,.164,.120],[-.014,-.012,-.006,-.004,-.004,-.004]); sk=np.maximum(sk,p[:,1]-1.13)
+    return smin(t,sk,.03)
+if __name__=='__main__':
+    field('robe',robe,(-.56,.02,-.42),(.56,1.62,.40),.010); field('coat',coat,(-.42,.24,-.36),(.42,1.60,.34),.0095)

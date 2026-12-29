@@ -12,9 +12,9 @@ const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "No
 ## look -> its own pieces for each part of the body
 const OWN := {
 	"outcast": {"neck": "skin", "torso": "shirt", "hands": "hands", "legs": "trousers"},
-	"vanguard": {"neck": "skin", "torso": "surcoat", "hands": "hands", "legs": "trousers"},
-	"mystic": {"neck": "skin", "torso": "robe", "hands": "hands", "legs": "robe"},
-	"martial": {"neck": "", "torso": "shirt", "hands": "", "legs": "trousers"},   # its neck and hands are the bare body's own
+	"vanguard": {"neck": "", "torso": "coat", "hands": "", "legs": "hose"},
+	"mystic": {"neck": "", "torso": "robe", "hands": "", "legs": "trousers"},
+	"martial": {"neck": "", "torso": "shirt", "hands": "", "legs": "trousers"},   # with the sculpted body, neck and hands are the bare body's own
 }
 
 var _failures := 0
@@ -51,7 +51,8 @@ func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, han
 	var own: Dictionary = OWN[look]
 	var tag := "%s [%s %s %s %s]" % [look, chest, legs, hands, head]
 	_one(tag + " neck", [_shows(cm, own.neck), _shows(cm, "bare_neck")])
-	_one(tag + " torso", [_shows(cm, own.torso), _shows(cm, "bare_chest"), chest != ""])
+	# the skin in the open neck of the Mystic's robe is there on purpose
+	_one(tag + " torso", [_shows(cm, own.torso), _shows(cm, "bare_chest") and not (look == "mystic" and _shows(cm, "robe")), chest != ""])
 	if look != "martial":   # its short sleeves show the arm on purpose
 		_one(tag + " upper arms", [_shows(cm, own.torso), _shows(cm, "bare_upper_arms"), chest != ""])
 	_one(tag + " hands", [_shows(cm, own.hands), _shows(cm, "bare_hands"), hands != ""])
@@ -61,7 +62,7 @@ func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, han
 	var cape := false
 	for n in cm._armor.get("head", []):
 		cape = cape or (n.has_meta("mantle") and n.visible)
-	if head.ends_with("_hood") and cape != (chest.begins_with("Leather") or chest.begins_with("Mystic")):
+	if head.ends_with("_hood") and cape != (chest.begins_with("Leather") or chest.begins_with("Mystic") or (look == "mystic" and chest == "")):
 		_check(tag + " the hood's shoulder cape is on only over soft armor", false)
 
 

@@ -4,7 +4,10 @@ extends "res://tests/visual_vanguard.gd"
 ## Sheets: stand (all sides), close (face, chest, hands, boots), portrait (the head, big), versions (his ready-made selves), face (ids = face codes), move, live (moving for real, ids = armor), weapons (ids = weapon files), armor (ids = armor sets by "+")
 ## Pictures: user://shots/martial_<tag>_<sheet>.png
 
-const MARTIAL := preload("res://data/classes/class_headsman.tres")
+## Another class can stand in: set KINGDOM_CLASS to class_lamplighter (the Mystic) or class_bulwark (the Vanguard); its pictures are
+## named after it.
+var CLASS_ID := OS.get_environment("KINGDOM_CLASS") if OS.get_environment("KINGDOM_CLASS") != "" else "class_headsman"
+var MARTIAL: ClassData = load("res://data/classes/%s.tres" % CLASS_ID)
 const SLOTS_ALL := {1: "head", 2: "shoulders", 3: "chest", 4: "hands", 5: "legs", 6: "feet", 7: "cloak"}
 
 
@@ -303,4 +306,4 @@ func _martial(armor: Array) -> CharacterModel:
 
 func _save_as(tag: String, sheet: String, columns: int) -> void:
 	_save(sheet, columns)
-	DirAccess.rename_absolute(ProjectSettings.globalize_path("user://shots/vanguard_%s.png" % sheet), ProjectSettings.globalize_path("user://shots/martial_%s_%s.png" % [tag, sheet]))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path("user://shots/vanguard_%s.png" % sheet), ProjectSettings.globalize_path("user://shots/%s_%s_%s.png" % [CLASS_ID.trim_prefix("class_").replace("headsman", "martial"), tag, sheet]))

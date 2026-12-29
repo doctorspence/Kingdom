@@ -1,0 +1,1 @@
+cd /f/Kingdom-Martial-source/classes; bash ../work/bl.sh sim.py -- $1 50 > $1.log 2>&1; bash ../work/bl.sh low.py -- $1 $2 >> $1.log 2>&1; ../venv/Scripts/python finish.py $1 >> $1.log 2>&1; tail -n 9 $1.log
