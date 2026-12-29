@@ -22,6 +22,8 @@ extends Resource
 @export var off_hand_scene: PackedScene
 
 @export_group("Wears (can drop)")
+@export var head: ItemData
+@export var shoulders: ItemData
 @export var chest: ItemData
 @export var hands: ItemData
 @export var legs: ItemData
@@ -50,8 +52,8 @@ func loot(base: EnemyLoot) -> EnemyLoot:
 		l.main_hand = main_hand
 		if not keep_off_hand:
 			l.off_hand = off_hand
-	l.head = null
-	l.shoulders = null
+	l.head = head
+	l.shoulders = shoulders
 	l.cloak = null
 	l.chest = chest
 	l.hands = hands

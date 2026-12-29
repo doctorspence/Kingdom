@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLook" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_kettle_hat.tres" id="kn_kettle_hat"]
 [ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_57i28"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_tc5oy"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_kc5gs"]
@@ -17,6 +18,7 @@ outfit = ExtResource("8_6k508")
 main_hand = ExtResource("5_87apl")
 off_hand = ExtResource("7_yesm2")
 main_hand_scene = ExtResource("6_li17c")
+head = ExtResource("kn_kettle_hat")
 chest = ExtResource("1_57i28")
 hands = ExtResource("3_kc5gs")
 legs = ExtResource("4_km0j5")

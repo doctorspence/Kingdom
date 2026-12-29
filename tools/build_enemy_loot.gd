@@ -37,6 +37,8 @@ const MATERIALS := {
 # Shorthand for the usual outfits.
 const BANDIT := {"chest": "leather_body", "hands": "leather_gloves", "legs": "leather_breeches", "feet": "leather_boots"}
 const KNIGHT := {"chest": "chainmail_body", "hands": "mail_gauntlets", "legs": "mail_chausses"}
+## The named knights: the great helm and steel shoulders they wear as well.
+const KNIGHT_ELITE := {"head": "knight_great_helm", "shoulders": "knight_spaudlers", "chest": "chainmail_body", "hands": "mail_gauntlets", "legs": "mail_chausses"}
 
 ## Per enemy: kind, tier, gear (slot -> item name without "item_"), materials and consumables
 ## [[item, chance, min, max]], signature [[item, chance, min, max, rarity, first-time flag]], extra settings.
@@ -116,17 +118,17 @@ func _enemies() -> Dictionary:
 		"enemy_vale_drowned": [H, ORD, {"main_hand": "iron_dagger"}, mire_mats, mire_food, [], {"coins_chance": 0.2}],
 		"enemy_vale_hound": [C, ORD, {}, wolf, [], []],
 		"enemy_vale_brute": [H, ORD, {"main_hand": "steel_mace", "legs": "leather_breeches", "feet": "leather_boots"}, mire_mats + [["scrap_leather", 0.3, 1, 1]], mire_food, []],
-		"enemy_wk_sergeant": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_sword", 0.2, 1, 1, 2]]],
-		"enemy_wk_templar": [H, ELITE, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_2h_sword", 0.2, 1, 1, 2]]],
-		"enemy_sir_gaspard": [H, ELITE, _with(KNIGHT, {"main_hand": "iron_2h_sword"}), knight_mats + [["order_seal", 0.6, 1, 1]], knight_food, [["iron_2h_sword", 0.2, 1, 1, 2]]],
-		"enemy_hc_aubrecht": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
-				[["steel_sword", 0.5, 1, 1, 2], ["kite_shield", 0.25, 1, 1, 2]]],
-		"enemy_hc_vigil_knight": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
-				[["steel_2h_sword", 0.5, 1, 1, 2]]],
-		"enemy_hc_aldous_grey": [H, BOSS, _with(KNIGHT, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
-				[["steel_2h_sword", 0.5, 1, 1, 2], ["chainmail_body", 0.25, 1, 1, 2]]],
+		"enemy_wk_sergeant": [H, ELITE, _with(KNIGHT_ELITE, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_sword", 0.2, 1, 1, 2]]],
+		"enemy_wk_templar": [H, ELITE, _with(KNIGHT_ELITE, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 0.5, 1, 1]], knight_food, [["steel_2h_sword", 0.2, 1, 1, 2], ["knight_breastplate", 0.1, 1, 1, 1]]],
+		"enemy_sir_gaspard": [H, ELITE, _with(KNIGHT_ELITE, {"main_hand": "iron_2h_sword"}), knight_mats + [["order_seal", 0.6, 1, 1]], knight_food, [["iron_2h_sword", 0.2, 1, 1, 2], ["knight_leg_plates", 0.1, 1, 1, 1]]],
+		"enemy_hc_aubrecht": [H, BOSS, _with(KNIGHT_ELITE, {"main_hand": "steel_sword", "off_hand": "kite_shield"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
+				[["steel_sword", 0.5, 1, 1, 2], ["kite_shield", 0.25, 1, 1, 2], ["knight_breastplate", 0.25, 1, 1, 1]]],
+		"enemy_hc_vigil_knight": [H, BOSS, _with(KNIGHT_ELITE, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
+				[["steel_2h_sword", 0.5, 1, 1, 2], ["knight_breastplate", 0.25, 1, 1, 1], ["knight_leg_plates", 0.25, 1, 1, 1]]],
+		"enemy_hc_aldous_grey": [H, BOSS, _with(KNIGHT_ELITE, {"main_hand": "steel_2h_sword"}), knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
+				[["steel_2h_sword", 0.5, 1, 1, 2], ["chainmail_body", 0.25, 1, 1, 2], ["knight_leg_plates", 0.25, 1, 1, 1]]],
 		# Odo's gatebar is his unique (10%, always Legendary; tests/gatebar_check.gd).
-		"enemy_hc_odo_vane": [H, BOSS, KNIGHT, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
+		"enemy_hc_odo_vane": [H, BOSS, KNIGHT_ELITE, knight_mats + [["order_seal", 1.0, 1, 2]], knight_food,
 				[["odo_gatebar", 0.1, 1, 1, 4], ["chainmail_body", 0.5, 1, 1, 2]]],
 		# --- The Sallow Mire ---
 		"enemy_drowned": [H, ORD, {"main_hand": "iron_dagger"}, mire_mats, mire_food, [], {"coins_chance": 0.2}],

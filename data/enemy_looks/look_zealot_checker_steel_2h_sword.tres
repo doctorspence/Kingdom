@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLook" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_knight_spaudlers.tres" id="kn_knight_spaudlers"]
 [ext_resource type="Resource" path="res://data/items/armor/item_platebody.tres" id="1_3jrk7"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="2_bk8ng"]
 [ext_resource type="Resource" path="res://data/items/armor/item_plate_legs.tres" id="3_l82ut"]
@@ -12,6 +13,7 @@ script = ExtResource("6_aycnv")
 id = &"look_zealot_checker_steel_2h_sword"
 outfit = ExtResource("5_fk2d3")
 main_hand = ExtResource("4_3po7k")
+shoulders = ExtResource("kn_knight_spaudlers")
 chest = ExtResource("1_3jrk7")
 hands = ExtResource("2_bk8ng")
 legs = ExtResource("3_l82ut")

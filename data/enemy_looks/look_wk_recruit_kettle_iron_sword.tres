@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLook" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_kettle_hat.tres" id="kn_kettle_hat"]
 [ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_xf7m7"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_61o1e"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_3n75v"]
@@ -13,6 +14,7 @@ script = ExtResource("7_7wdop")
 id = &"look_wk_recruit_kettle_iron_sword"
 outfit = ExtResource("6_5nliu")
 main_hand = ExtResource("5_5wfyx")
+head = ExtResource("kn_kettle_hat")
 chest = ExtResource("1_xf7m7")
 hands = ExtResource("3_3n75v")
 legs = ExtResource("4_vnfkk")

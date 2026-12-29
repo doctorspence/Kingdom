@@ -9,19 +9,19 @@ const BD := "res://assets/characters/bandit/%s.scn"
 const ITEMS := "res://data/items/%s/item_%s.tres"
 const OUT := "res://data/enemy_looks/"
 
-## Armor each outfit shows, as items: [chest, hands, legs, feet] ("" = nothing the game has yet).
+## Armor each outfit shows, as items: [chest, hands, legs, feet, head, shoulders] ("" = nothing the game has yet).
 const WEARS := {
-	"white_knight": ["chainmail_body", "mail_gauntlets", "mail_chausses", ""],
-	"plate": ["platebody", "mail_gauntlets", "plate_legs", ""],
-	"brigandine": ["chainmail_body", "mail_gauntlets", "plate_legs", ""],
-	"checker": ["platebody", "mail_gauntlets", "plate_legs", ""],
-	"brown": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots"],
-	"sergeant": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots"],
-	"kettle": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots"],
-	"mantle": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots"],
-	"levy": ["", "leather_gloves", "leather_breeches", "leather_boots"],
-	"fur": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots"],
-	"recruit": ["", "", "leather_breeches", "leather_boots"],
+	"white_knight": ["chainmail_body", "mail_gauntlets", "mail_chausses", "", "knight_great_helm", "knight_spaudlers"],
+	"plate": ["knight_breastplate", "mail_gauntlets", "knight_leg_plates", "", "", "knight_spaudlers"],
+	"brigandine": ["chainmail_body", "mail_gauntlets", "plate_legs", "", "", "knight_spaudlers"],
+	"checker": ["platebody", "mail_gauntlets", "plate_legs", "", "", "knight_spaudlers"],
+	"brown": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots", "", ""],
+	"sergeant": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots", "", ""],
+	"kettle": ["chainmail_body", "leather_gloves", "mail_chausses", "leather_boots", "kettle_hat", ""],
+	"mantle": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots", "", ""],
+	"levy": ["", "leather_gloves", "leather_breeches", "leather_boots", "kettle_hat", ""],
+	"fur": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots", "", ""],
+	"recruit": ["", "", "leather_breeches", "leather_boots", "", ""],
 }
 ## Models of the Order's own for an item (otherwise the item's model is held).
 const MODELS := {"heater": ["kite_shield", WK % "heater_shield"], "red_heater": ["kite_shield", WK % "heater_shield_red"],
@@ -85,6 +85,8 @@ func _look(enemy: String, outfit: String, weapon: String, shield: String) -> Str
 	l.hands = _item("armor", wears[1])
 	l.legs = _item("armor", wears[2])
 	l.feet = _item("armor", wears[3])
+	l.head = _item("armor", wears[4])
+	l.shoulders = _item("armor", wears[5])
 	var path := OUT + String(l.id) + ".tres"
 	var err := ResourceSaver.save(l, path)
 	if err != OK:

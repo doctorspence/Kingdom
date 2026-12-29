@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLook" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_kettle_hat.tres" id="kn_kettle_hat"]
 [ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_5xeju"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="2_evtvu"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="3_tmvrk"]
@@ -13,6 +14,7 @@ id = &"look_wk_crossbowman_kettle"
 outfit = ExtResource("5_3pvvf")
 keep_main_hand = true
 keep_off_hand = true
+head = ExtResource("kn_kettle_hat")
 chest = ExtResource("1_5xeju")
 hands = ExtResource("3_tmvrk")
 legs = ExtResource("4_rd2gj")

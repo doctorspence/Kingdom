@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLook" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_knight_spaudlers.tres" id="kn_knight_spaudlers"]
 [ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_vk53s"]
 [ext_resource type="Resource" path="res://data/items/armor/item_mail_gauntlets.tres" id="2_iu20i"]
 [ext_resource type="Resource" path="res://data/items/armor/item_plate_legs.tres" id="3_jiujm"]
@@ -14,6 +15,7 @@ id = &"look_zealot_brigandine_steel_sword"
 outfit = ExtResource("6_gmsdd")
 main_hand = ExtResource("4_sfqkx")
 off_hand = ExtResource("5_txkbu")
+shoulders = ExtResource("kn_knight_spaudlers")
 chest = ExtResource("1_vk53s")
 hands = ExtResource("2_iu20i")
 legs = ExtResource("3_jiujm")

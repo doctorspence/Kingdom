@@ -45,7 +45,7 @@ func _drops() -> void:
 				for it: ItemInstance in ItemDB.roll_enemy(loot, rng).items:
 					if it.base.is_equipment():
 						seen[it.base] = int(seen.get(it.base, 0)) + 1
-			var own := [look.main_hand, look.off_hand, look.chest, look.hands, look.legs, look.feet]
+			var own := [look.main_hand, look.off_hand, look.head, look.shoulders, look.chest, look.hands, look.legs, look.feet]
 			for item: ItemData in seen:
 				if not item in own:
 					bad.append("%s dropped %s" % [look.id, item.id])

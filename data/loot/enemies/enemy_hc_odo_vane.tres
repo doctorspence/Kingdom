@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_knight_spaudlers.tres" id="kn_knight_spaudlers"]
+[ext_resource type="Resource" path="res://data/items/armor/item_knight_great_helm.tres" id="kn_knight_great_helm"]
 [ext_resource type="Resource" path="res://data/items/armor/item_chainmail_body.tres" id="1_q3k4a"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_iutbu"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_jn8nj"]
@@ -59,6 +61,8 @@ rarity = 2
 script = ExtResource("10_lwfgy")
 enemy_id = &"enemy_hc_odo_vane"
 tier = 2
+head = ExtResource("kn_knight_great_helm")
+shoulders = ExtResource("kn_knight_spaudlers")
 chest = ExtResource("1_q3k4a")
 hands = ExtResource("6_tcapt")
 legs = ExtResource("7_577h4")
