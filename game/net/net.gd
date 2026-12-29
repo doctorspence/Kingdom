@@ -230,12 +230,12 @@ func _net_jump(zone_id: String, arrival_name: String) -> void:
 		return
 	# Zones are streamed: load that one first if it isn't loaded.
 	var realm := get_tree().get_first_node_in_group(&"realm")
-	if realm and not realm.call(&"is_loaded", zone_id):
-		realm.call(&"ensure", zone_id)
-		var waited := 0.0
-		while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
-			await get_tree().create_timer(0.1).timeout
-			waited += 0.1
+	var waited: bool = realm != null and not realm.call(&"is_loaded", zone_id)
+	if waited:
+		await wait_for_zone(realm, zone_id)
+		if not is_instance_valid(me):
+			end_wait(true)
+			return
 	var to := Transform3D.IDENTITY
 	var found := false
 	if arrival_name.begins_with(SHRINE_ARRIVAL):
@@ -259,6 +259,8 @@ func _net_jump(zone_id: String, arrival_name: String) -> void:
 			break
 	if found:
 		me.call(&"jump_to", to)
+	if waited:
+		end_wait(not found)
 
 
 ## Host: tell a friend who just connected which zone this is.
@@ -458,31 +460,124 @@ func _load_world_scene() -> void:
 		var cs := get_tree().current_scene
 		if cs and cs.scene_file_path == MENU_SCENE:
 			break
+	loading_step(1.0, "")
 	await get_tree().create_timer(0.4).timeout
+	_hide_loading()
+
+
+func _hide_loading() -> void:
 	if _loading_layer:
 		_loading_layer.queue_free()
-		_loading_layer = null
+	_loading_layer = null
+	_loading_fill = null
 
 
-func _show_loading(scene_path: String) -> void:
+## What the travel and loading screens call the zones.
+const ZONE_TITLES := {
+	"tithelands": "the Tithelands", "highcrown": "Highcrown", "sallow_mire": "the Sallow Mire", "witch_hunter": "Blackthorn Vale",
+}
+const BAR_WIDTH := 520.0
+
+
+func _show_loading(scene_path: String, zone_id := "") -> void:
 	if _loading_layer:
 		return
-	var names := {"tithelands": "the Tithelands", "highcrown": "Highcrown", "sallow_mire": "the Sallow Mire"}
-	var z := zone_of(scene_path)
+	var z := zone_id if zone_id != "" else (start_zone if start_zone != "" else zone_of(scene_path))
+	_loading_share = 0.0
 	_loading_layer = CanvasLayer.new()
 	_loading_layer.layer = 100
 	var bg := ColorRect.new()
 	bg.color = Color(0.03, 0.03, 0.035)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	_loading_layer.add_child(bg)
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_layer.add_child(centre)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	centre.add_child(box)
 	var label := Label.new()
-	label.text = ("Travelling to %s..." % names[z]) if names.has(z) else "Loading..."
+	label.text = ("Travelling to %s" % ZONE_TITLES[z]) if ZONE_TITLES.has(z) else "Loading"
 	label.add_theme_font_size_override("font_size", 34)
 	label.add_theme_color_override("font_color", Color(0.85, 0.8, 0.68))
-	label.set_anchors_preset(Control.PRESET_CENTER)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_loading_layer.add_child(label)
+	box.add_child(label)
+	var track := ColorRect.new()
+	track.color = Color(0.16, 0.15, 0.13)
+	track.custom_minimum_size = Vector2(BAR_WIDTH, 8)
+	box.add_child(track)
+	_loading_fill = ColorRect.new()
+	_loading_fill.color = Color(0.85, 0.65, 0.3)
+	_loading_fill.size = Vector2(BAR_WIDTH, 8)
+	_loading_fill.scale.x = 0.0
+	track.add_child(_loading_fill)
+	_loading_note = Label.new()
+	_loading_note.add_theme_font_size_override("font_size", 18)
+	_loading_note.add_theme_color_override("font_color", Color(0.6, 0.57, 0.5))
+	_loading_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_note.text = " "
+	box.add_child(_loading_note)
 	get_tree().root.add_child(_loading_layer)
+
+
+var _loading_fill: ColorRect
+var _loading_note: Label
+var _loading_share := 0.0
+
+
+## How far the bar on the loading screen is (0..1; 0 when there is none).
+func loading_share() -> float:
+	return _loading_share if _loading_layer else 0.0
+
+
+## Move the loading bar on (never back). While a zone is built in one go no frames are drawn, so the bar is moved
+## and the picture drawn right here.
+func loading_step(share: float, note: String, draw_now := true) -> void:
+	if _loading_fill == null or not is_instance_valid(_loading_fill):
+		return
+	if OS.has_environment("KINGDOM_LOAD_TIMES"):
+		print("loading %3d%%  %6.1f s  %s" % [roundi(share * 100.0), Time.get_ticks_msec() / 1000.0, note])
+	_loading_share = clampf(maxf(_loading_share, share), 0.0, 1.0)
+	_loading_fill.scale.x = _loading_share
+	if note != "":
+		_loading_note.text = note
+	if draw_now and DisplayServer.get_name() != "headless":
+		# (Straight to the renderer: a Control only passes its place on at the end of the frame.)
+		RenderingServer.canvas_item_set_transform(_loading_fill.get_canvas_item(), Transform2D(0.0, Vector2(_loading_share, 1.0), 0.0, Vector2.ZERO))
+		RenderingServer.force_draw()
+
+
+## Fast travel within the open world to a zone that isn't up: the travel screen, and its bar, until it is.
+## The one who waits keeps still and can't be hurt (Player.travelling). True once the zone is there.
+func wait_for_zone(realm: Node, zone_id: String) -> bool:
+	if realm.call(&"is_loaded", zone_id):
+		return true
+	var me := get_tree().get_first_node_in_group(&"local_player") as Player
+	if me:
+		me.travelling = true
+	_show_loading("", zone_id)
+	# Two frames so the screen is up before the work starts.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(realm):
+		realm.call(&"rush", zone_id)
+		realm.call(&"ensure", zone_id, 60.0)
+	var from := Time.get_ticks_msec()
+	while is_instance_valid(realm) and not realm.call(&"is_loaded", zone_id) and Time.get_ticks_msec() - from < 60000:
+		loading_step(float(realm.call(&"load_share", zone_id)), "", false)
+		await get_tree().process_frame
+	if is_instance_valid(realm):
+		realm.call(&"rush", "")
+	return is_instance_valid(realm) and bool(realm.call(&"is_loaded", zone_id))
+
+
+## You stand where you were going: lift the travel screen, a moment later so the first pictures are drawn behind it.
+func end_wait(fell_short := false) -> void:
+	loading_step(1.0, "", false)
+	await get_tree().create_timer(0.05 if fell_short else 0.35).timeout
+	_hide_loading()
+	var me := get_tree().get_first_node_in_group(&"local_player") as Player
+	if me:
+		me.travelling = false

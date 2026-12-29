@@ -680,8 +680,8 @@ static func _leaf_mat(kind: String) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	# Low, dense yews fade out sooner so the camera never sits inside a black ball of needles.
-	m.distance_fade_min_distance = 1.4 if kind == "yew" else 0.7
-	m.distance_fade_max_distance = 3.6 if kind == "yew" else 2.4
+	m.distance_fade_min_distance = 1.8
+	m.distance_fade_max_distance = 2.6 if kind == "yew" else 2.3  # (the camera sits 3 m behind you)
 	_mats[key] = m
 	return m
 

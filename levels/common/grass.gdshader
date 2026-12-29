@@ -43,6 +43,8 @@ void vertex() {
 	VERTEX.x += (dir.x * lean + flutter) * h * h;
 	VERTEX.z += (dir.y * lean + flutter * 0.6) * h * h;
 	VERTEX.y -= lean * 0.25 * h * h;
+	// Tufts right in front of the lens lie flat instead of filling the picture (crouching, or a slope behind you).
+	VERTEX.y *= mix(0.25, 1.0, smoothstep(0.5, 1.6, distance(root, CAMERA_POSITION_WORLD)));
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 

@@ -9,6 +9,9 @@ extends RefCounted
 ##
 ## mesh(name, variant) -> ArrayMesh, base at y = 0, centered on x/z. 4 variants.
 
+## Undergrowth nearer to the camera than NEAR_GONE isn't drawn, farther than NEAR_SOLID it's whole (metres).
+const NEAR_GONE := 1.8
+const NEAR_SOLID := 2.3
 const NAMES := ["bracken", "bramble", "holly", "bluebell", "foxglove", "garlic", "sorrel", "fungi", "ivy", "tussock", "thistle", "dock", "cow_parsley", "rush"]
 
 static var _cache := {}
@@ -219,9 +222,10 @@ static func _material(name: String) -> StandardMaterial3D:
 	# Big fronds and shrubs fade out well before they fill the camera; small plants only very close.
 	var big := name in ["bracken", "bramble", "holly", "foxglove", "tussock", "thistle", "cow_parsley", "rush"]
 	# Round 5: the old 1.6..3.4 m band put a visible checker on every frond next to the hero (the
-	# gameplay camera sits 2-4 m back). Now only what is nearly inside the lens dissolves.
-	m.distance_fade_min_distance = 0.7 if big else 0.3
-	m.distance_fade_max_distance = 1.5 if big else 0.9
+	# gameplay camera sits 2-4 m back). Playtest 2026-12-29: at 0.7..1.5 m whole leaves stood in front of the hero.
+	# So a short step halfway to the hero: nearer than that it's gone, and what grows round the hero is solid.
+	m.distance_fade_min_distance = NEAR_GONE if big else 0.3
+	m.distance_fade_max_distance = NEAR_SOLID if big else 0.9
 	_mats[name] = m
 	return m
 

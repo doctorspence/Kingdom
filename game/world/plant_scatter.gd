@@ -147,7 +147,7 @@ func scene_key() -> String:
 	var dates: Array = []
 	for mp: String in models:
 		dates.append([mp, FileAccess.get_modified_time(mp) if mp.begins_with("res://") and FileAccess.file_exists(mp) else 0])
-	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/bake_scene.gd"], [tk, dates, layer, spacing,
+	return BakeCache.key(["res://game/world/plant_scatter.gd", "res://game/world/bake_scene.gd", "res://game/world/plant_kit.gd"], [tk, dates, layer, spacing,
 		density, scatter_seed, target_size, scale_range, keep_off_roads, keep_off_tracks, sink, max_slope, cliff, cliff_max,
 		road_band, collide, patch_size, tint, shadows, seen_from, position])
 

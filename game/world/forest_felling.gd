@@ -731,6 +731,10 @@ static func material(kind: String) -> StandardMaterial3D:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.roughness = 1.0
+			# Ivy and saplings between you and the camera give way like the trees' own leaves.
+			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			m.distance_fade_min_distance = 1.8
+			m.distance_fade_max_distance = 2.3
 	_mats[kind] = m
 	return m
 

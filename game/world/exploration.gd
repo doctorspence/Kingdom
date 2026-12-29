@@ -12,6 +12,8 @@ const GRID := 128
 ##   show (and fast travel to) shrines in zones you aren't standing in.
 var worlds := {}
 
+static var _bits := PackedByteArray()  # how many of a byte's bits are set
+
 
 func _entry(key: String) -> Dictionary:
 	if not worlds.has(key):
@@ -56,12 +58,38 @@ func revealed_at(key: String, pos: Vector3, zone_size: float) -> bool:
 func revealed_fraction(key: String) -> float:
 	if not worlds.has(key):
 		return 0.0
+	var fog: PackedByteArray = worlds[key].fog
+	if _bits.is_empty():
+		_bits.resize(256)
+		for b in range(1, 256):
+			_bits[b] = _bits[b >> 1] + (b & 1)
 	var n := 0
-	for b in (worlds[key].fog as PackedByteArray):
-		while b:
-			n += b & 1
-			b >>= 1
+	for b in fog:
+		n += _bits[b]
 	return float(n) / (GRID * GRID)
+
+
+## The fog as bytes of a GRID x GRID RGBA picture: `hidden` where you haven't been, clear where you have.
+func fog_pixels(key: String, hidden: Color) -> PackedByteArray:
+	# Eight cells to a byte: the 32 picture bytes for each of its 256 values, made once.
+	var one := PackedByteArray([hidden.r8, hidden.g8, hidden.b8, hidden.a8])
+	var eights: Array[PackedByteArray] = []
+	for b in 256:
+		var px := PackedByteArray()
+		for bit in 8:
+			px.append_array(one)
+			if b & (1 << bit):
+				px[bit * 4 + 3] = 0
+		eights.append(px)
+	var out := PackedByteArray()
+	for b in (_entry(key).fog as PackedByteArray):
+		out.append_array(eights[b])
+	return out
+
+
+## Changes whenever more of the zone is uncovered.
+func fog_stamp(key: String) -> int:
+	return hash(_entry(key).fog)
 
 
 ## A grayscale image, white where explored (for the map screen).
