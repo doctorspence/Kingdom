@@ -12,6 +12,7 @@ const WATER := 1.6
 ## Where you arrive from the castle: the south edge, at the end of the back slope.
 const ARRIVE_Z := 176.0
 
+var holes := [{"x0":45.0,"x1":51.0,"z0":68.0,"z1":84.0}]
 var noise: FastNoiseLite
 
 ## The causeway and the side paths (raised a little above the pools).
@@ -133,6 +134,7 @@ func natural(x: float, z: float) -> float:
 	if x > 140.0:
 		rim *= lerpf(0.4, 1.0, smoothstep(5.0, 14.0, absf(z - 2.0)))
 	h += 10.0 * smoothstep(0.0, 26.0, rim) + noise.get_noise_2d(x * 0.8, z * 0.8) * 4.0 * smoothstep(0.0, 20.0, rim)
+	h = lerpf(2.67,h,smoothstep(4.0,9.0,Vector2(x,z).distance_to(Vector2(48,84))))
 	# The south edge is open: the castle's back slope comes down onto the causeway here and the
 	# edge's ground is blended to it (Highcrown's NORTH_EDGE_Y), so the mire starts at once.
 	return h
@@ -215,6 +217,8 @@ func _init() -> void:
 				var bucket: PackedVector2Array = _road_cells.get(key, PackedVector2Array())
 				bucket.append(p)
 				_road_cells[key] = bucket
+	keep_clear.append(Vector3(48,80,19))
+	clearings.append(Vector3(48,80,18))
 	for c: Vector3 in KEEP_CLEAR:
 		keep_clear.append(c)
 	# Mist banks lying on the water all over the basin.
