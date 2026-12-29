@@ -436,11 +436,15 @@ func _save_settings() -> void:
 	cfg.save(settings_path)
 
 
-## Testing helpers: "--host" / "--join=ADDRESS" / "--name=NAME" after "--".
+## Testing helpers: "--host" / "--join=ADDRESS" / "--name=NAME" / "--port=NUMBER" after "--".
 func _apply_command_line() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--name="):
 			player_name = arg.trim_prefix("--name=")
+		elif arg.begins_with("--port="):  # a copy can be tested while another one is hosting
+			var n := arg.trim_prefix("--port=").to_int()
+			if n >= 1024 and n <= 65535:
+				port = n
 
 
 # --- Loading screen ------------------------------------------------------------------
