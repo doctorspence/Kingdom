@@ -24,6 +24,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   **Rain** no longer thickens the far fog. **Map** opens in about 25 ms (was 1.4 s): its picture is drawn on another thread and kept in the bake cache. **F1** is a panel that always fits, with your own keys (`help_panel.gd`).
   **Quests** page has a first lead, "The Road West", read from found shrines and Harl's kill flag (`CharacterScreen.quest_steps`). Trees and undergrowth are rebuilt once after merging (one slow start).
   Checks: `playtest_fixes_check`, `fast_travel_check` (window; "old" to compare); pictures: `visual_playtest_zone`, `visual_leaves_near`. Not playtested by hand.
+- **2026-12-29 | The Wickweir** in the northwest Sallow Mire, west of Sunken Chapel. One walk-in entrance, two wings, six swamp witches and the Coven Matriarch. Use `Play-Wickweir.cmd` for an unsaved level 20 start. Godot 4.7.2 `wickweir_check zone_only` and open-world `wickweir_check east_first` passed movement, single entrance, shortcuts, caches and reload with scripted kills. Open-world run still logs forest scatter and shutdown diagnostics.
+
 - **New dirt and rocks in the Tithelands (2026-12-29, owner: "redo starting area dirt and rocks with new ones"; branch `claude/tithe-ground`):** the zone has its own
   mud, earth, stony road and cliff textures (`assets/textures_painted/tithe_*`, 1024 px, the shared ones are 256) and five angular mossy boulders
   (`game/world/tithe_rocks.gd`) for every loose rock: scattered, small stones and the outcrops by Knight's Gap. Made from Poly Haven scans by `tools/tithe_ground/build.py`

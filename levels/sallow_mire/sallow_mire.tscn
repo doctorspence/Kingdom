@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Script" path="res://levels/sallow_mire/wickweir/weir.gd" id="52_wick"]
+
 [ext_resource type="Environment" path="res://levels/sallow_mire/mire_env.tres" id="1_ydni0"]
 [ext_resource type="Script" path="res://game/world/day_night.gd" id="2_tx2bn"]
 [ext_resource type="Script" path="res://game/world/sculpted_terrain.gd" id="3_nmfg6"]
@@ -531,6 +533,9 @@ terrain = NodePath("../Terrain")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 1.6, -30)
 material_override = ExtResource("5_a7rce")
 mesh = SubResource("PlaneMesh_6e26x")
+
+[node name="Wickweir" type="Node3D" parent="."]
+script = ExtResource("52_wick")
 
 [node name="ValeWaymarks" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("51_vale")
