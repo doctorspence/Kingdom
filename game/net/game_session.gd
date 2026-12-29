@@ -228,7 +228,7 @@ func save_world() -> void:
 		return
 	# While the world is being taken down the sky and the host's player may already be gone: a save
 	# now would write an empty time and a wrong zone over the good one. Skip it.
-	if _day_night() == null or get_tree().get_first_node_in_group(&"local_player") == null:
+	if _clock() == null or get_tree().get_first_node_in_group(&"local_player") == null:
 		return
 	SaveSystem.save_world(world_data())
 
