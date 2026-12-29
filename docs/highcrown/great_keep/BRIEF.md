@@ -106,3 +106,4 @@ Shared (`keep_room.gd`, `carved.*`, `sculpt.py`, `surface.py`, `keep.py`, the st
   card; now 67 at best, 64 on average, 11.6 ms. Alone in the studio 8.6 to 11.3 ms, over the 9 ms aim in the widest views. The lamps cost most (about a third).
 - **Files:** `assets/castle/keep` is 78 MB, over the 30 MB aim. The next floors should reuse the hall's capitals, stone and floor pictures.
 - **Checked:** walking routes, 26 locks, the sight check, guard chases, the open world (`realm_check`). Not checked: a fight in the hall by hand, co-op.
+- **Brightness (owner, 2026-12-28: "Keep it bright"):** the Throne Hall stays as bright as it was built. This is about the hall only; the other floors keep the moods planned above.
