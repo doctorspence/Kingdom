@@ -314,6 +314,11 @@ func _sallow_mire() -> void:
 	marks.set(&"terrain", r.terrain)
 	_add(_root, marks)
 
+	var fort := Node3D.new()
+	fort.name = "BuriedFort"
+	fort.set_script(load("res://levels/sallow_mire/fort/fort.gd"))
+	_add(_root, fort)
+
 	_spawns(r.spawns, [
 		["Causeway", 3.0, 116.0, "spawn_sm_drowned", {}],
 		["CausewayHounds", -20.0, 116.0, "spawn_sm_hounds", {}],
