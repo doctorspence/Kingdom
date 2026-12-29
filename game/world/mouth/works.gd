@@ -498,7 +498,7 @@ func _tent(x: float, z: float) -> void:
 			var peg := base + Vector3(e * (l + 0.7), 0.02, s * 0.75)
 			b.slack(base + Vector3(e * l, h + 0.02, 0), peg + Vector3(0, 0.12, 0), 0.03, 0.012)
 			b.stake(peg + Vector3(e * 0.08, 0.24, 0), peg - Vector3(0, 0.08, 0), 0.032, 0.1, 5, &"wood")
-		_box(Transform3D(Basis(Vector3.RIGHT, s * atan2(w, h)), base + Vector3(0, h * 0.5, s * w * 0.5)), Vector3(l * 2.0, Vector2(w, h).length(), 0.06))
+		_box(Transform3D(Basis(Vector3.RIGHT, -s * atan2(w, h)), base + Vector3(0, h * 0.5, s * w * 0.5)), Vector3(l * 2.0, Vector2(w, h).length(), 0.06))
 	var back := []
 	for j in 5:
 		var f := j / 4.0
