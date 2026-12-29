@@ -39,6 +39,22 @@ func _run() -> void:
 	_ck("a character with only a .tmp is still listed", SaveSystem.list_characters().filter(func(d): return d.get("name") == a).size() == 1)
 	DirAccess.rename_absolute(SaveSystem.file_for(a) + ".tmp", SaveSystem.file_for(a))
 	_ck("both are listed", SaveSystem.list_characters().filter(func(d): return str(d.get("name")).begins_with("ZZ Check")).size() == 2)
+	# The hashed save must still be found when the plain file is gone, and exists() must agree.
+	var hashed_path := SaveSystem.file_for(b)
+	_ck("the second similar name lives in a hashed file", hashed_path.contains("_") and hashed_path != SaveSystem.file_for(a))
+	_ck("exists() sees both", SaveSystem.exists(a) and SaveSystem.exists(b))
+	var plain := SaveSystem.file_for(a)
+	for s in ["", ".tmp", ".bak"]:
+		if FileAccess.file_exists(plain + s):
+			DirAccess.remove_absolute(plain + s)
+	_ck("hashed save still found when the plain file is gone", SaveSystem.exists(b) and SaveSystem.load_character(b).get("level") == 9)
+	_ck("the missing one does not exist", not SaveSystem.exists(a))
+	SaveSystem.save_character({"name": b, "level": 10})
+	_ck("saving it again updates the hashed file", SaveSystem.load_character(b).get("level") == 10 and not FileAccess.file_exists(plain))
+	DirAccess.remove_absolute(hashed_path)
+	for s in [".tmp", ".bak"]:
+		if FileAccess.file_exists(hashed_path + s):
+			DirAccess.remove_absolute(hashed_path + s)
 	_cleanup([a, b])
 	print("PASS: %d problem(s)" % _bad)
 	get_tree().quit(1 if _bad else 0)

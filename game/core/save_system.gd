@@ -5,6 +5,17 @@ extends RefCounted
 ## Each file has a version number so old saves can be upgraded later.
 
 const DIR := "user://characters"
+## Checks set this to a throw-away folder (e.g. "user://test_saves_x") so they never touch the
+## player's real saves. Empty = the real folders.
+static var test_root := ""
+
+
+static func _dir() -> String:
+	return test_root.path_join("characters") if test_root != "" else DIR
+
+
+static func _world_dir() -> String:
+	return test_root.path_join("worlds") if test_root != "" else WORLD_DIR
 const VERSION := 1
 
 
@@ -12,7 +23,7 @@ const VERSION := 1
 ## so "Bob!" and "Bob?" would collide: if a file with that name already holds a
 ## DIFFERENT character, the new one gets a short hash added to its file name.
 static func file_for(character_name: String) -> String:
-	return _path_for(DIR, character_name)
+	return _path_for(_dir(), character_name)
 
 
 static func _path_for(dir: String, character_name: String) -> String:
@@ -25,6 +36,14 @@ static func _path_for(dir: String, character_name: String) -> String:
 	var held := _read(path)
 	if not held.is_empty() and str(held.get("name", character_name)) != character_name:
 		path = dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
+	elif held.is_empty():
+		# The plain file is gone (deleted, or never made) but this character may already
+		# live in its hashed file: find it there, or exists() says "no" and a second
+		# character of the same name can be made beside the first.
+		var hashed := dir.path_join("%s_%08x.json" % [safe, character_name.hash()])
+		var h := _read(hashed)
+		if not h.is_empty() and str(h.get("name", character_name)) == character_name:
+			path = hashed
 	return path
 
 
@@ -56,7 +75,7 @@ static func _read(path: String) -> Dictionary:
 
 
 static func save_character(data: Dictionary) -> bool:
-	DirAccess.make_dir_recursive_absolute(DIR)
+	DirAccess.make_dir_recursive_absolute(_dir())
 	data["version"] = VERSION
 	data["saved_at"] = Time.get_datetime_string_from_system()
 	return _write(file_for(data.get("name", "Wanderer")), data)
@@ -69,7 +88,7 @@ static func load_character(character_name: String) -> Dictionary:
 ## Saved characters: [{name, class, level}], newest first.
 static func list_characters() -> Array:
 	var out := []
-	var dir := DirAccess.open(DIR)
+	var dir := DirAccess.open(_dir())
 	if dir == null:
 		return out
 	var bases := {}
@@ -79,7 +98,7 @@ static func list_characters() -> Array:
 			if f.ends_with(ext):
 				bases[f.trim_suffix(ext.substr(5)) if ext != ".json" else f] = true
 	for f in bases:
-		var parsed := _read(DIR.path_join(f))
+		var parsed := _read(_dir().path_join(f))
 		if not parsed.is_empty():
 			out.append(parsed)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("saved_at", "")) > str(b.get("saved_at", "")))
@@ -97,11 +116,11 @@ const WORLD_DIR := "user://worlds"
 
 
 static func world_file_for(world_name: String) -> String:
-	return _path_for(WORLD_DIR, world_name)
+	return _path_for(_world_dir(), world_name)
 
 
 static func save_world(data: Dictionary) -> bool:
-	DirAccess.make_dir_recursive_absolute(WORLD_DIR)
+	DirAccess.make_dir_recursive_absolute(_world_dir())
 	data["version"] = VERSION
 	data["saved_at"] = Time.get_datetime_string_from_system()
 	return _write(world_file_for(data.get("name", "World")), data)

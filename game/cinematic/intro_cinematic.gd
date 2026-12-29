@@ -98,7 +98,7 @@ static func wanted() -> bool:
 
 static func has_seen(character_name: String) -> bool:
 	var cfg := ConfigFile.new()
-	if cfg.load(Net.SETTINGS_PATH) != OK:
+	if cfg.load(Net.settings_path) != OK:
 		return false
 	return character_name in (cfg.get_value(SETTINGS_SECTION, "seen", []) as Array)
 
@@ -107,12 +107,12 @@ static func mark_seen(character_name: String) -> void:
 	if not Net.save_settings_enabled:
 		return
 	var cfg := ConfigFile.new()
-	cfg.load(Net.SETTINGS_PATH)
+	cfg.load(Net.settings_path)
 	var seen: Array = cfg.get_value(SETTINGS_SECTION, "seen", [])
 	if not character_name in seen:
 		seen.append(character_name)
 	cfg.set_value(SETTINGS_SECTION, "seen", seen)
-	cfg.save(Net.SETTINGS_PATH)
+	cfg.save(Net.settings_path)
 
 
 func _ready() -> void:

@@ -71,6 +71,7 @@ var _oracle := {}  # zone id -> a never-added copy of its scene (heights, sizes)
 var _pinned := {}  # zone id -> seconds it stays wanted (fast travel)
 var _rush := ""    # the zone someone on this machine is waiting for behind the travel screen
 var _total := {}   # zone id -> how many parts it has in all, while it loads
+var _emptied := {}  # zone id (not loaded) -> its chests opened since anyone last rested (paths in the zone)
 var _streaming := true
 var _decide_timer := 0.0
 var _held: Node = null
@@ -157,6 +158,28 @@ func _read_ahead() -> void:
 		remove_child(root)
 		root.free()
 	BakeScene.keeping = false
+
+
+## Leaving the world (quitting, travelling to another map) while a zone is still loading: free what is
+## not in the tree. Parts waiting to be added, a zone not yet added, and the never-added copies would
+## otherwise stay in memory as detached scene trees for the rest of the session.
+func _exit_tree() -> void:
+	for id: String in _parts:
+		for part in _parts[id]:
+			if is_instance_valid(part) and (part as Node).get_parent() == null:
+				(part as Node).free()
+	_parts.clear()
+	for id: String in zones:
+		var z: Node = zones[id]
+		if is_instance_valid(z) and z.get_parent() == null:
+			z.free()
+	zones.clear()
+	_state.clear()
+	for id: String in _oracle:
+		var o: Node = _oracle[id]
+		if is_instance_valid(o) and o.get_parent() == null:
+			o.free()
+	_oracle.clear()
 
 
 func _instance(id: String) -> Node3D:
@@ -477,6 +500,8 @@ func _begin(id: String) -> void:
 
 func _let_go(id: String) -> void:
 	var root: Node = zones.get(id)
+	if root and root.is_inside_tree():
+		_emptied[id] = _open_chests(root)
 	zones.erase(id)
 	_state.erase(id)
 	_parts.erase(id)
@@ -491,7 +516,26 @@ func _let_go(id: String) -> void:
 	_refresh_stand_ins()
 
 
+## The chests in a zone that have been opened and not filled again by a rest.
+func _open_chests(root: Node) -> Array[NodePath]:
+	var out: Array[NodePath] = []
+	for n in get_tree().get_nodes_in_group(&"respawn_on_rest"):
+		if n is LootChest and (n as LootChest).opened and root.is_ancestor_of(n):
+			out.append(root.get_path_to(n))
+	return out
+
+
+## Someone rested (Shrine): the chests of zones that aren't loaded are full again too.
+func on_rest() -> void:
+	_emptied.clear()
+
+
 func _after_load(id: String) -> void:
+	for path: NodePath in _emptied.get(id, []):
+		var chest := (zones[id] as Node).get_node_or_null(path) as LootChest
+		if chest:
+			chest.leave_open()
+	_emptied.erase(id)
 	for other in zones:
 		_refresh_edges(other)
 	_refresh_stand_ins()

@@ -352,9 +352,11 @@ func _guard_style() -> StringName:
 	return &"one_hand"
 
 
-## The attacks in use right now (bosses change them in phase 2).
+## The attacks in use right now (bosses change them in phase 2). A friend's game goes by the
+## phase the host told it: _phase itself is only kept on the host.
 func _attacks() -> Array[AttackData]:
-	return data.phase2_attacks if _phase == 2 and not data.phase2_attacks.is_empty() else data.attacks
+	var phase := _phase if _is_host() else net_phase
+	return data.phase2_attacks if phase == 2 and not data.phase2_attacks.is_empty() else data.attacks
 
 
 func _reset() -> void:
