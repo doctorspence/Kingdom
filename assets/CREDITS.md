@@ -4,6 +4,15 @@ Every downloaded or generated asset goes here, so we always know where things ca
 
 | Asset | Files / folder | Source (URL) | Author | License | Added |
 |---|---|---|---|---|---|
+| Fort cliff or rock scan (geometry repacked as GLB) | `levels/sallow_mire/fort/geology/namaqualand_cliff_01.glb` | https://polyhaven.com/a/namaqualand_cliff_01 | Jenelle van Heerden, Rico Cilliers | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cliff or rock scan (geometry repacked as GLB) | `levels/sallow_mire/fort/geology/rock_face_01.glb` | https://polyhaven.com/a/rock_face_01 | Dario Barresi | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cliff or rock scan (geometry repacked as GLB) | `levels/sallow_mire/fort/geology/rock_face_02.glb` | https://polyhaven.com/a/rock_face_02 | Dario Barresi, Rico Cilliers | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cliff or rock scan (geometry repacked as GLB) | `levels/sallow_mire/fort/geology/rock_07.glb` | https://polyhaven.com/a/rock_07 | Jenelle van Heerden | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cliff or rock scan (geometry repacked as GLB) | `levels/sallow_mire/fort/geology/rock_09.glb` | https://polyhaven.com/a/rock_09 | Jenelle van Heerden | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cave material (colour, normal and ARM) | `levels/sallow_mire/fort/geology/marble_cliff_03_*_2k.jpg` | https://polyhaven.com/a/marble_cliff_03 | Amal Kumar | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cave material (colour, normal and ARM) | `levels/sallow_mire/fort/geology/rock_face_04_*_2k.jpg` | https://polyhaven.com/a/rock_face_04 | Dimitrios Savva | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cave material (colour, normal and ARM) | `levels/sallow_mire/fort/geology/rock_ground_02_*_2k.jpg` | https://polyhaven.com/a/rock_ground_02 | Rob Tuytel | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
+| Fort cave material (colour, normal and ARM) | `levels/sallow_mire/fort/geology/rocks_ground_02_*_2k.jpg` | https://polyhaven.com/a/rocks_ground_02 | Rob Tuytel | [CC0 1.0](https://polyhaven.com/license) | 2026-12-29 |
 | Universal Animation Library (Standard): male mannequin + 43 animations (stand-in) | `assets/characters/mannequin/UAL1_Standard.glb` | https://quaternius.itch.io/universal-animation-library | Quaternius | CC0 1.0 | 2026-11-20 |
 | Universal Animation Library 2 (Standard): 43 more animations (sword, block, shield) | `assets/characters/mannequin/UAL2_Standard.glb` | https://quaternius.itch.io/universal-animation-library-2 | Quaternius | CC0 1.0 | 2026-11-20 |
 | Female mannequin (from UAL2 Standard; same skeleton) | `assets/characters/mannequin/Mannequin_F.glb` | https://quaternius.itch.io/universal-animation-library-2 | Quaternius | CC0 1.0 | 2026-11-20 |

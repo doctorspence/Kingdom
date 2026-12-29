@@ -12,6 +12,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **2026-12-29 | Fort cave art** Exposed bedrock interrupts the Hall of Grates, Eagle Court and side passages. Poly Haven CC0 scans and materials are in assets/CREDITS.md. Checked Godot import, in-game views, all three fort_check rescue routes without guards and fort_combat_check. Review build passed east and combat with intermittent resource warnings on shutdown.
 - **2026-12-29 | The Fort Beneath the Mire** at the Sallow Mire cutters' track (48, 84). One seamless ramp, Hall of Grates, Eagle Court, three approaches to a prisoner, witch coven and return hoist. Run Play-Buried-Fort.cmd for an unsaved level 18 start. Godot 4.7.2 fort_check west/east and fort_check north realm passed with guards disabled. fort_combat_check verified elder damage, death flag and alarm. Realm still reports scatter and shutdown diagnostics. Human pacing and co-op need testing.
 
 - **New dirt and rocks in the Tithelands (2026-12-29, owner: "redo starting area dirt and rocks with new ones"; branch `claude/tithe-ground`):** the zone has its own
