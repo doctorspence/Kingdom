@@ -93,6 +93,11 @@ func build() -> void:
 		if not made.has(n):
 			made[n] = _cut_face() if n == "cut" else load(DIR + n + ".obj")
 		many(made[n], _sets[k], scan_mats[key], 70.0 if n == "stone" else 0.0, (n.begins_with("cliff") or n == "mount") and not k.begins_with("east"))
+	if not "rawcol" in OS.get_cmdline_user_args():
+		# One closed skin over all the rock, the crag's too, so nobody slips in between the pieces (tools/gullet_mouth/quarry_col.py).
+		_faces = (load(DIR + "quarry_col.obj") as Mesh).get_faces()
+		for i in _faces.size():
+			_faces[i] = _to_local * _faces[i]
 	if not _faces.is_empty():
 		var sh := ConcavePolygonShape3D.new()
 		sh.set_faces(_faces)

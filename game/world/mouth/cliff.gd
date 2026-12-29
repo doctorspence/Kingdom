@@ -19,6 +19,8 @@ func build() -> void:
 	put(load(DIR + "crag_far.obj"), Transform3D.IDENTITY, _mat("mountainside", 1.2), 0.0, false)
 	_bump_into(DIR + "rock_col.obj", Transform3D.IDENTITY)
 	_blocks()
+	if not "rawcol" in OS.get_cmdline_user_args():
+		return   # (walls.gd lays one closed skin over both: quarry_col.obj)
 	var sh := ConcavePolygonShape3D.new()
 	sh.set_faces(_faces)
 	_shape(sh, Transform3D.IDENTITY)
