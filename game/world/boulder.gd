@@ -87,15 +87,15 @@ func _build() -> void:
 	add_child(shape)
 
 
-## A painted boulder, as wide as the noise one would be and bedded as deep.
+## A painted boulder, about as wide as the noise one would be, bedded a little deeper (its foot is undercut).
 func _build_scanned(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var pick := rng.randi() % TitheRocks.COUNT
-	var wide := radius * 2.0 * maxf(squash.x, squash.z)
+	var wide := radius * 1.9 * maxf(squash.x, squash.z)
 	# About as tall as the noise boulder it stands in for, within what the stone's shape can take.
 	var tall := radius * squash.y * rng.randf_range(1.2, 1.5) / (TitheRocks.mesh(pick).get_aabb().size.y * wide)
-	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, clampf(tall, 0.7, 1.3), 1.0) * wide), Vector3.DOWN * radius * 0.3)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, clampf(tall, 0.7, 1.3), 1.0) * wide), Vector3.DOWN * radius * 0.45)
 	var mi := MeshInstance3D.new()
 	mi.mesh = TitheRocks.mesh(pick)
 	mi.transform = xf
