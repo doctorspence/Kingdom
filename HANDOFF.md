@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The Gullet's entrance and quarry rebuilt (2026-12-29, owner's reference picture; branch `claude/gullet-mouth`):** crag, timber mouth, cart, walls, crane, camp, ground and light
+  in `game/world/mouth/` (one file per part, added by `quarry_adit.gd`), art in `assets/quarry_mouth/`. Read `docs/gullet_mouth/RESULTS.md` (assets, speed, what still differs) and `BRIEF.md`.
+  **Moving any solid rock, timber or stores there means rebuilding the one collision surface** (`bake_quarry_col rawcol`, then `tools/gullet_mouth/quarry_col.py`).
+  Checks: `gullet_mouth_check walks|pits|enemies`; pictures: `visual_gullet_mouth`. Not playtested by hand.
 - **Playtest fixes (2026-12-29, the owner's playtest table; branch `claude/playtest-fixes-dec29`):** all nine points.
   **Travel:** the zone you travel to loads first and faster (Tithelands 17.0 s before, 12.7 s after, same computer, one run each) behind a screen with a bar (`Net.wait_for_zone`, `Realm.rush`);
   starting the game shows a bar too. Still long: the Gullet goes up in one block of about 2 s. **Fight texts** stay small and never overlap (`combat_fx.gd` `_process`); experience, coins, souls and items
