@@ -221,6 +221,7 @@ func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
 			# cool mudstone brown, darker than the limestone it replaces (the shared defaults are 0.40/0.66 warm).
 			(_tithe_mat as ShaderMaterial).set_shader_parameter("sand_dark", Color(0.27, 0.225, 0.19))
 			(_tithe_mat as ShaderMaterial).set_shader_parameter("sand_pale", Color(0.43, 0.375, 0.32))
+			_new_ground(_tithe_mat as ShaderMaterial)
 		seen = true
 		for mi in t.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
@@ -232,6 +233,18 @@ func _tithe_apply(tree: SceneTree, tries: int = 0) -> void:
 	if seen and not swapped and tries < 300:
 		_tithe_pending = true
 		tree.process_frame.connect(_tithe_apply.bind(tree, tries + 1), CONNECT_ONE_SHOT)
+
+
+## The zone's own dirt, stony road and cliff rock (tools/tithe_ground/build.py): four times finer than the shared ones.
+static func _new_ground(m: ShaderMaterial) -> void:
+	for k: Array in [["mud_c", "mud/color"], ["mud_n", "mud/normal"], ["dirt_c", "dirt/color"], ["path_c", "path/color"],
+			["path_n", "path/normal"], ["rock_c", "rock/color"], ["rock_n", "rock/normal"],
+			["rock_top_c", "rock_top/color"], ["rock_top_n", "rock_top/normal"]]:
+		m.set_shader_parameter(k[0], load("res://assets/textures_painted/tithe_%s.png" % k[1]))
+	m.set_shader_parameter("mud_scale", 0.4)
+	m.set_shader_parameter("path_scale", 0.42)
+	m.set_shader_parameter("rock_scale", 0.18)
+	m.set_shader_parameter("path_tint", Color(0.92, 0.88, 0.82))
 
 
 ## Where the valley floor runs: the river's z at a given x.

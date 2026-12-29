@@ -54,6 +54,9 @@ uniform float blend_sharpness = 3.0;
 // Tithelands only (set on a duplicate of the material by tithelands_land.gd; 0 = the old look everywhere else):
 // the road layer is browned and darkened so it melts into the ruts ribbon's rim, and the ground drinks more rain.
 uniform float tithe_mode = 0.0;
+// ...and there the rock seen from above has its own cracked, unlayered face: ledges only show on the sides.
+uniform sampler2D rock_top_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D rock_top_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 // Highcrown only (levels/highcrown/highcrown_ground.tres; 0 = the old look everywhere else): the castle yards' own
 // grounds, painted from the yard plan (docs/highcrown/yards/yards_ground.py). Every area has its own floor.
 //   yard_a: trampled earth, cobbles, cut paving, sand      yard_b: soot, straw, sawdust, stone chippings
@@ -110,14 +113,16 @@ vec3 planar_normal(sampler2D tex, vec2 uv, vec3 base) {
 // Rock from three directions, blended by how much the surface faces each way.
 void rock_triplanar(vec3 p, vec3 n, out vec3 albedo, out float rough, out vec3 wn) {
 	vec3 b = pow(abs(n), vec3(6.0));
+	b.y *= 1.0 + 11.0 * tithe_mode;  // slopes wear the cracked face too, not stretched ledges
 	b /= (b.x + b.y + b.z);
 	vec2 ux = p.zy * rock_scale;
 	vec2 uy = p.xz * rock_scale;
 	vec2 uz = p.xy * rock_scale;
-	albedo = texture(rock_c, ux).rgb * b.x + texture(rock_c, uy).rgb * b.y + texture(rock_c, uz).rgb * b.z;
+	vec3 top_c = tithe_mode > 0.5 ? texture(rock_top_c, uy).rgb : texture(rock_c, uy).rgb;
+	albedo = texture(rock_c, ux).rgb * b.x + top_c * b.y + texture(rock_c, uz).rgb * b.z;
 	rough = texture(rock_r, ux).r * b.x + texture(rock_r, uy).r * b.y + texture(rock_r, uz).r * b.z;
 	vec3 tx = texture(rock_n, ux).xyz * 2.0 - 1.0;
-	vec3 ty = texture(rock_n, uy).xyz * 2.0 - 1.0;
+	vec3 ty = (tithe_mode > 0.5 ? texture(rock_top_n, uy).xyz : texture(rock_n, uy).xyz) * 2.0 - 1.0;
 	vec3 tz = texture(rock_n, uz).xyz * 2.0 - 1.0;
 	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
 	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
@@ -191,7 +196,8 @@ void fragment() {
 	float rd = lane ? UV2.y - 100.0 : UV2.y;
 	float rut = (1.0 - smoothstep(0.12, 0.3, abs(rd - 0.8))) * (0.75 + 0.25 * n3);
 	path = mix(path, mud * 0.75, rut * 0.65);
-	path = mix(path, mix(path, mud * 0.85, 0.6) * vec3(0.8, 0.74, 0.68), tithe_mode);
+	// (the stones lie in patches: the rest of the road is trodden earth)
+	path = mix(path, mix(path * 0.85, mud * vec3(1.0, 0.95, 0.9), smoothstep(0.3, 0.52, n3 * 0.6 + n2 * 0.4) * 0.9), tithe_mode);
 	if (lane) {
 		path = mix(path, grass * 0.85, (1.0 - smoothstep(0.2, 0.45, rd)) * 0.6 * smoothstep(0.35, 0.7, n2 + 0.3));
 	}

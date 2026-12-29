@@ -50,6 +50,16 @@ Every downloaded or generated asset goes here, so we always know where things ca
 | Dead Tree Trunk (1k) | `assets/nature/dead_tree_trunk/` | https://polyhaven.com/a/dead_tree_trunk | Rob Tuytel | CC0 1.0 | 2026-11-21 |
 | Dry Branches Medium 01 (1k) | `assets/nature/dry_branches_medium_01/` | https://polyhaven.com/a/dry_branches_medium_01 | Rico Cilliers | CC0 1.0 | 2026-11-21 |
 | Forest Leaves 02 (leaf litter ground, 1k: diffuse, normal GL, roughness) | `assets/textures/leaf_litter/` | https://polyhaven.com/a/forest_leaves_02 | Rob Tuytel | CC0 1.0 | 2026-11-22 |
+| Brown Mud 03 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/textures_painted/tithe_*/` | https://polyhaven.com/a/brown_mud_03 | Rob Tuytel | CC0 1.0 | 2026-12-29 |
+| Brown Mud Dry (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/textures_painted/tithe_*/` | https://polyhaven.com/a/brown_mud_dry | Rob Tuytel | CC0 1.0 | 2026-12-29 |
+| Rocky Trail (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/textures_painted/tithe_*/` | https://polyhaven.com/a/rocky_trail | Amal Kumar | CC0 1.0 | 2026-12-29 |
+| Cliff Side (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/textures_painted/tithe_*/` | https://polyhaven.com/a/cliff_side | James Ray Cock, Jenelle van Heerden, Dario Barresi | CC0 1.0 | 2026-12-29 |
+| Rock Face 03 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/textures_painted/tithe_*/` | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers | CC0 1.0 | 2026-12-29 |
+| Namaqualand Boulder 03 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/nature/tithe_boulders/` | https://polyhaven.com/a/namaqualand_boulder_03 | Jenelle van Heerden, Dario Barresi | CC0 1.0 | 2026-12-29 |
+| Namaqualand Boulder 04 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/nature/tithe_boulders/` | https://polyhaven.com/a/namaqualand_boulder_04 | Jenelle van Heerden | CC0 1.0 | 2026-12-29 |
+| Namaqualand Boulder 05 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/nature/tithe_boulders/` | https://polyhaven.com/a/namaqualand_boulder_05 | Jenelle van Heerden, Dario Barresi | CC0 1.0 | 2026-12-29 |
+| Namaqualand Boulder 06 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/nature/tithe_boulders/` | https://polyhaven.com/a/namaqualand_boulder_06 | Greg Zaal, Jenelle van Heerden | CC0 1.0 | 2026-12-29 |
+| Boulder 01 (2k scan, repainted by `tools/tithe_ground/build.py`) | `assets/nature/tithe_boulders/` | https://polyhaven.com/a/boulder_01 | Rico Cilliers | CC0 1.0 | 2026-12-29 |
 
 **License rules**: CC0 for art and sound packs; OFL is OK for fonts (credit the author). AI-generated art you make: note the tool used.
 
