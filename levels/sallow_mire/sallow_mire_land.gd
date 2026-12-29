@@ -215,6 +215,7 @@ func _init() -> void:
 				var bucket: PackedVector2Array = _road_cells.get(key, PackedVector2Array())
 				bucket.append(p)
 				_road_cells[key] = bucket
+	keep_clear.append_array(preload("res://levels/sallow_mire/wickweir/layout.gd").clearings())
 	for c: Vector3 in KEEP_CLEAR:
 		keep_clear.append(c)
 	# Mist banks lying on the water all over the basin.
