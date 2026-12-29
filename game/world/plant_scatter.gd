@@ -317,6 +317,13 @@ func _load_parts() -> void:
 				var pm := PlantKit.mesh(String(id).substr(6), v)
 				_parts.append([pm, Transform3D.IDENTITY, pm.get_aabb().size])
 			continue
+		if String(id).begins_with("rock:"):
+			# The Tithelands' own boulders (tithe_rocks.gd), as big as the number says (metres across).
+			for v in TitheRocks.COUNT:
+				var rm := TitheRocks.mesh(v)
+				var big := float(String(id).substr(5))
+				_parts.append([rm, Transform3D(Basis().scaled(Vector3.ONE * big), Vector3.ZERO), rm.get_aabb().size * big])
+			continue
 		if String(id).begins_with("kit:"):
 			# Code-built stone from QuarryKit ("kit:rubble", "kit:slab", "kit:block_broken"), four variants each.
 			for v in 4:

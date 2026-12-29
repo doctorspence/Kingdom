@@ -6,3 +6,4 @@
 script = ExtResource("1_boulder")
 radius = 0.38
 roughness = 0.42
+scanned = true
