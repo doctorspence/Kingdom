@@ -56,6 +56,8 @@ static func faction_of(d: EnemyData) -> StringName:
 static func hostile(a: Enemy, b: Enemy) -> bool:
 	if a == null or b == null or a == b:
 		return false
+	if a.march != null and a.march == b.march:
+		return false  # one night raid, whatever side each comes from: they came for the camp
 	var fa := faction_of(a.data)
 	var fb := faction_of(b.data)
 	return fa != &"" and fb != &"" and fa != fb

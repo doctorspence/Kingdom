@@ -99,6 +99,7 @@ const DETOUR_TIME := 0.9
 ## healing as it goes, so damage from somewhere it can't get to doesn't stick.
 const UNREACHABLE_TIME := 7.0
 const EnemyRoute := preload("res://game/enemies/enemy_route.gd")
+const RaidMarch := preload("res://game/world/raid_march.gd")
 
 @export var data: EnemyData
 ## Optional patrol route (world points). Empty = stand guard.
@@ -191,6 +192,7 @@ var fight: EnemyFight  # stance, taunts and hurt look in a fight (enemy_fight.gd
 ## no player has its attention.
 var rivals: EnemyRivals
 var tactics: EnemyTactics  # fighting together: taking turns, flanking, joining in (enemy_tactics.gd)
+var march: RaidMarch  # its night raid's way to the camp (null: not a raider)
 var route: EnemyRoute  # the way round a building when one hop to the side isn't enough (enemy_route.gd)
 var voice: EnemyVoice  # its name and what it says out loud (enemy_voice.gd)
 var mind: EnemyMind    # friends, orders, nerve, searching (enemy_mind.gd)
@@ -1211,6 +1213,8 @@ func _state_idle(delta: float) -> void:
 		pass  # walking over to a friend, or seeing to one it found dead (EnemyMind)
 	elif patrol_points.size() >= 2 and post.enabled:
 		post.patrol(delta)  # side by side, stopping at corners to look around
+	elif march:
+		march.walk(self, delta)  # a night raid: on to the camp, round what's in the way
 	elif patrol_points.size() >= 2:
 		var goal := patrol_points[_patrol_i]
 		var to := goal - global_position
@@ -2268,6 +2272,9 @@ func _state_wait(delta: float, duration: float) -> void:
 
 
 func _state_return(delta: float) -> void:
+	if march:
+		_set_state(State.IDLE)  # a raider has no post to go home to: on to the camp
+		return
 	var to := _spawn.origin - global_position
 	to.y = 0.0
 	var stuck := _state_time > RETURN_STUCK and not data.boss and not _player_within(RETURN_STUCK_CLEAR)

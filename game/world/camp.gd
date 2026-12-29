@@ -44,7 +44,7 @@ var _shown := ""
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"camp")
-	_terrain = get_tree().get_first_node_in_group(&"zone_terrain") as ZoneTerrain
+	_terrain = ZoneTerrain.at(get_tree(), global_position)  # its own zone's ground, not just any loaded one
 	_wood = StandardMaterial3D.new()
 	_wood.albedo_color = Color(0.3, 0.22, 0.14)
 	_wood.roughness = 0.95
@@ -196,8 +196,9 @@ func _rebuild_if_changed() -> void:
 	_build_stores(level(&"stores"))
 
 
+## The ground's height at a world x, z.
 func _ground(x: float, z: float) -> float:
-	return _terrain.height_at(x, z) if _terrain else global_position.y
+	return _terrain.ground_y(Vector3(x, 0.0, z)) if _terrain else global_position.y
 
 
 ## A point at (dx, dz) from the hearth, on the ground, in world space.

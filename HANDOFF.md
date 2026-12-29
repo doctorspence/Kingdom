@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Night raids reach the camp (2026-12-28, owner: "Fix the raiders"):** from every side, 72 of 72 raiders in the test (26 before). Three causes: they walked
+  a straight line into walls, trees and houses (now one map of the ground shared by the raid, `game/world/raid_march.gd`); marauders and zealots of the same raid killed each
+  other on the way (`EnemyRivals.hostile`); with another zone loaded they could come out by that zone (the camp part of `claude/scan-fixes-dec25`, whose other fixes are
+  **still not merged**). Checks: `raid_march_check`, `raid_realm_check`. Raids are harder now; not playtested by hand (F7 starts one).
 - **Knight's plate and 12th century mail (2026-12-28, owner: "12th century medieval armor", "Greathelm style", "all plate", later slimmer and more real;
   branch `claude/martial-hd`):** new items `item_knight_breastplate`, `_spaudlers`, `_great_helm`, `_leg_plates` (level 10) and `item_kettle_hat` (level 5);
   Chainmail Body and Chainmail Legs keep their numbers and drops but wear the new mail (`Armor/NormanMail`). How they are made: `tools/martial/README.md`.

@@ -213,6 +213,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] 4. A raid chest of spoils at the hearth (better with Stores; shared coins, souls, XP, need/greed), a strength bar and raider count at the top of the screen, a horn at the start, win and loss sounds, raiders on the map at Watchfires II, the direction named at Watchfires I, shorter raider sight at Watchfires III. **F7** starts a raid now (host)
 - [x] 5. `tests/camp_check.gd` (46 checks) passes; the 3-player check now also covers claiming and a raid seen by everyone
 - [x] 🧪 Claim the camp (you need 100 coins; Hobb and the roads give it), upgrade it, press F5 to skip to night or F7 to raid now, and defend it, alone and with a friend; tell me if raids are too easy, too hard or too long
+- [x] Raiders reach the camp from every side (2026-12-28): they find their way round walls, houses and trees, don't kill each other on the way, and start at the camp even with another zone loaded. Check: `raid_march_check` (72 of 72; 26 before)
+- [ ] 🧪 A night raid again, now that all of them arrive (press F7 near your claimed camp): too hard, too easy?
 - [ ] Later: raiders that attack the palisade itself, repairable damage, camp NPCs and a camp vendor, camp level shown on the map, more raid types (a captain, a siege), raids on other zones' camps
 
 ## Phase 15: Environment pass: the Tithelands look (built in stages; waiting for your look)

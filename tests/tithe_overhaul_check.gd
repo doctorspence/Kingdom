@@ -213,8 +213,11 @@ func _raids(nodress: bool) -> void:
 	var camp := zone.get_node("Places/Camp") as Camp
 	WorldState.set_flag(Camp.FLAG_CLAIMED, true)
 	WorldState.set_flag(Camp.FLAG_COLD, false)
-	player.global_position = Vector3(-120, terrain.height_at(-120, -60) + 0.2, -60)
+	# Held in the air over a far corner: on the ground it was killed there, came back at the Crossroads, and the
+	# raiders went for it instead of the camp.
 	player.velocity = Vector3.ZERO
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.global_position = Vector3(-120, terrain.height_at(-120, -60) + 60.0, -60)
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		if (e as Node3D).global_position.distance_to(camp.global_position) < 60.0:
 			e.queue_free()  # keep the march clear of the zone's own enemies
@@ -237,9 +240,8 @@ func _raids(nodress: bool) -> void:
 		print("RAID bearing=%.0f arrived=%d/%d seconds=%s%s" % [r[0], arrived, (r[1] as Array).size(), str(r[1]), " (no dressing)" if nodress else ""])
 	if nodress:
 		return
-	# The same four raids with the dressing removed. Some raiders never arrive even then (they meet the
-	# pasture wall or the East Woods), so the dressing is judged against that baseline: every raider that
-	# arrives without it must arrive with it, no more than 15% (+1.5 s of noise) slower.
+	# The same four raids with the dressing removed: every raider that arrives without it must arrive with
+	# it, no more than 15% (+1.5 s of noise) slower. (They all should: tests/raid_march_check.gd.)
 	dress.free()
 	lights.free()
 	for n in ROUND2:

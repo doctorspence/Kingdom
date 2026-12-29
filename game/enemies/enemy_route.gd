@@ -70,6 +70,21 @@ func _stop_search() -> void:
 	_spots.clear()
 
 
+## Is it on a way that ends at `goal`?
+func leads_to(goal: Vector3) -> bool:
+	return active() and _end.is_equal_approx(goal)
+
+
+## Take a way that is already known (a raid's: RaidMarch) instead of searching for one.
+func follow(way: PackedVector3Array, goal: Vector3) -> void:
+	clear()
+	_make_shape()
+	_path = way
+	_end = goal
+	if active():
+		_skip_ahead()
+
+
 ## Start looking for a way to `goal` (unless it is already looking, or has just failed).
 func search(goal: Vector3) -> void:
 	if _searching or EnemyTactics.now() < _wait_until:

@@ -174,7 +174,7 @@ func _run() -> void:
 	var wins_now := camp.wins()
 	raids._was_night = true
 	DayNight.night = 0.0
-	await _frames(3)
+	await _drawn(3)
 	_check("dawn sends surviving raiders away, with no reward", not raids.active and camp.wins() == wins_now and _messages.back().begins_with("Dawn comes"))
 	await _frames(3)
 
@@ -182,7 +182,7 @@ func _run() -> void:
 	WorldState.set_flag(Camp.FLAG_FIRST_RAID, false)
 	raids._was_night = false
 	DayNight.night = 1.0
-	await _frames(4)
+	await _drawn(4)
 	_check("at dusk the first raid always comes (%s)" % str(raids.active), raids.active and raids.raiders.size() == 6)
 	raids.end_raid(&"fled")
 	raids._was_night = true
@@ -190,17 +190,17 @@ func _run() -> void:
 	player.global_position = camp.global_position + Vector3(0, 0.1, 400)
 	raids._was_night = false
 	DayNight.night = 0.0
-	await _frames(2)
+	await _drawn(2)
 	raids._was_night = false
 	DayNight.night = 1.0
-	await _frames(4)
+	await _drawn(4)
 	_check("no raid when no player is within 120 m of the camp", not raids.active)
 	player.global_position = camp.global_position + Vector3(0, 0.1, 6)
 	camp.raids.end_raid(&"fled")
 	WorldState.set_flag(Camp.FLAG_COLD, true)
 	raids._was_night = false
 	DayNight.night = 0.0
-	await _frames(2)
+	await _drawn(2)
 	DayNight.night = 1.0
 	await _frames(3)
 	_check("no raid on a cold camp", not raids.active)
@@ -212,6 +212,13 @@ func _run() -> void:
 
 func _count(root: Node, type_name: String) -> int:
 	return root.find_children("*", type_name, true, false).size()
+
+
+## Drawn frames, for what the raids do in _process (dusk and dawn): on a slow PC several physics
+## frames go by in one drawn frame, and this check used to fail there now and then.
+func _drawn(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 func _frames(n: int) -> void:
