@@ -59,6 +59,7 @@ void fragment(){
 		_wall(Vector3(0,0,18*side),0,14)
 		_wall(Vector3(14*side,0,0),PI/2,18)
 		for z in [-15,-10,-4,5,12,16]:
+			if side==1 and z in [-15,-10,12]: continue
 			_pier(side*10.25,z,side==-1 and z==5)
 		for x in [-3.5,3.5]:
 			_pier(x,16.88*side,false,.61)
@@ -68,6 +69,7 @@ void fragment(){
 	# A damaged gallery on corbels and a high series of transverse masonry ribs.
 	for side in [-1,1]:
 		for i in 36:
+			if side==1 and (i<15 or i>21): continue
 			var at := Vector3(side*12,9.74,i-17.5)
 			if side<0 and i in range(19,26): continue
 			_box(at,Vector3(4,.44,.99),coping)
@@ -78,6 +80,7 @@ void fragment(){
 				_box(at+Vector3(-1.6*side,1.57,0),Vector3(.47,.29,1.01),coping)
 	for z in [-15,-10,-4,5,12,16]:
 		for j in 31:
+			if z<0 and j<10 and z!=-4: continue
 			var arch := Basis(Vector3.BACK,(j-15)*PI/31.)
 			var center := Vector3(0,10.05,z)+arch*Vector3.UP*10.23
 			_box(center,Vector3(1.08,1.3,1.43),coping,arch)
@@ -302,7 +305,7 @@ func _light() -> void:
 		add_child(lamp)
 	for z in [-8,1]:
 		var shaft:=SpotLight3D.new()
-		shaft.position=Vector3(2.1,18,z)
+		shaft.position=Vector3(2.1,14,z)
 		shaft.rotation_degrees=Vector3(-86,0,-14)
 		shaft.spot_range=26
 		shaft.spot_angle=24
@@ -319,6 +322,7 @@ func _roots() -> void:
 	var bark := Color("413425")
 	for side in [-1,1]:
 		for start_z in [-14.4,-9.4,-4.2,5.1,11.8,15.7]:
+			if side==1 and start_z in [-14.4,-9.4,11.8]: continue
 			var trunk := Vector3(10.25*side,22.6,start_z)
 			for i in 32:
 				var phase := float(i)/32

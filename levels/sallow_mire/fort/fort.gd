@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_child(court)
 	_upper()
 	_lower()
+	add_child(preload("bedrock.gd").new())
 	add_child(preload("relics.gd").new())
 	add_child(preload("traces.gd").new())
 	_torch = OmniLight3D.new()
