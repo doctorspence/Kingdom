@@ -138,7 +138,8 @@ func _basis_at(p: PackedVector3Array, i: int) -> Basis:
 
 ## The body has its final pose for this frame.
 func _follow() -> void:
-	if not mesh_node.is_visible_in_tree():
+	# (out of the world, as the menu gives way to the game, there is no camera to ask for: a packaged game crashed there)
+	if not is_inside_tree() or not mesh_node.is_visible_in_tree():
 		_cold = true
 		return
 	var frame := Engine.get_process_frames()
