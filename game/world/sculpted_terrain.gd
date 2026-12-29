@@ -746,6 +746,7 @@ func _rebuild() -> void:
 	if held:
 		_built = held
 		add_child(_built)
+		_quarry_layer()
 		print("SculptedTerrain: loaded %dx%d in %d ms" % [_n, _n, Time.get_ticks_msec() - t0])
 		return
 	_built = Node3D.new()
@@ -815,7 +816,28 @@ func _rebuild() -> void:
 		_built.add_child(_backdrop_mesh())
 	BakeScene.save(_built, scene_kind(), skey)
 	add_child(_built)
+	_quarry_layer()
 	print("SculptedTerrain: built %dx%d in %d ms (grid %d, ground extras %d, meshes %d)" % [_n, _n, Time.get_ticks_msec() - t0, t_bake, t_extra, Time.get_ticks_msec() - t0 - t_bake - t_extra])
+
+
+## The Gullet's quarry wears its own rock and stony ground (terrain_pbr.gdshader, `quarry_on`; art pass 2026-12-29). Only the
+## Tithelands: the scans go on the shared material (copied with it by the land script), the switch on the chunks that reach the quarry.
+func _quarry_layer() -> void:
+	var m := material as ShaderMaterial
+	if m == null or Engine.is_editor_hint() or land_script == null or not land_script.resource_path.ends_with("tithelands_land.gd"):
+		return
+	var dir := "res://assets/quarry_mouth/polyhaven/"
+	for t: Array in [["q_rock", "rock_face_03", "diff"], ["q_rock_n", "rock_face_03", "nor"], ["q_rock_arm", "rock_face_03", "arm"],
+			["q_pale", "rock_08", "diff"], ["q_pale_n", "rock_08", "nor"], ["q_earth", "rocks_ground_02", "diff"],
+			["q_earth_n", "rocks_ground_02", "nor"], ["q_grit", "rock_ground_02", "diff"], ["q_grit_n", "rock_ground_02", "nor"]]:
+		m.set_shader_parameter(t[0], load(dir + "%s/%s_%s.jpg" % [t[1], t[1], t[2]]))
+	var reach := Rect2(-180.0, -131.0, 68.0, 60.0)   # zone metres: the shader's mask (quarry_centre, quarry_half) and its soft edge
+	for mi: MeshInstance3D in _built.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var b := mi.mesh.get_aabb()
+		if reach.intersects(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)):
+			mi.set_instance_shader_parameter(&"quarry_on", 1.0)
 
 
 ## The playable ground as grid lines (first and last column and row).

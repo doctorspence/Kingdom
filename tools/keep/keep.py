@@ -6,12 +6,13 @@
   python tools/keep/keep.py sheet <folder of jpgs> <out.png> [columns] [width]   all pictures of a folder on one sheet
   python tools/keep/keep.py py <script.py> [args]                         a sculpting or surface script (tools/keep/sculpt.py, surface.py)
   python tools/keep/keep.py piece <out.jpg> <mesh res://...obj> [more meshes] [paint_a=#A52F35] ...   carved pieces on a turntable, four sides each
+  python tools/keep/keep.py mouth [fast] [tag=x] [only=ref,close] [stats] ...    the Gullet's mouth (tests/visual_gullet_mouth.gd)
   python tools/keep/keep.py run <any arguments for Godot>                 anything else, queued
 """
 import sys, os, glob, time, threading, subprocess, ctypes, msvcrt, re
-R = "F:/Kingdom-Keep"; Q = "F:/kingdom_keep_queue"
+R = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + "/../..").replace("\\", "/"); Q = "F:/kingdom_keep_queue"
 os.makedirs(Q, exist_ok=True)
-os.environ["APPDATA"] = "F:\\Kingdom-Keep-user"
+os.environ["APPDATA"] = (R + "-user").replace("/", "\\")
 os.environ.setdefault("KINGDOM_TEST_PORT", "31660")
 P = os.environ["LOCALAPPDATA"] + "/Microsoft/WinGet/Packages/"
 G = sorted(glob.glob(P + "GodotEngine*/Godot*_console.exe"))[-1]
@@ -63,7 +64,7 @@ elif m == "check":
     l = lock("small", 700)
     godot(["--headless", "--script", "res://tests/keep_check.gd", "--"] + a, 90, 30)
 elif m == "py":
-    l = lock("sculpt", 1500); e = dict(os.environ, PYTHONPATH="F:/Kingdom-Keep/tools/keep", PYTHONUTF8="1", NUMBA_CACHE_DIR="F:/kingdom_keep_queue/numba", OMP_NUM_THREADS="6", OPENBLAS_NUM_THREADS="6")
+    l = lock("sculpt", 1500); e = dict(os.environ, PYTHONPATH=R + "/tools/keep", PYTHONUTF8="1", NUMBA_CACHE_DIR="F:/kingdom_keep_queue/numba", OMP_NUM_THREADS="6", OPENBLAS_NUM_THREADS="6")
     try:
         o = subprocess.run(["F:/AssetStudio/.venv/Scripts/python.exe", "-B"] + a, capture_output=True, encoding="utf8", errors="replace", env=e, timeout=560); print("\n".join((o.stdout + o.stderr).splitlines()[-40:]))
     except subprocess.TimeoutExpired: print("STOPPED after 560 s")
@@ -74,6 +75,8 @@ elif m == "sheet":
     lst = f"{Q}/list_{os.getpid()}.txt"; open(lst, "w").write("".join(f"file '{os.path.abspath(f)}'\n".replace("\\", "/") for f in fs))
     subprocess.run([FF, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-vf", f"scale={w}:-2,tile={c}x{-(-len(fs)//c)}", "-frames:v", "1", a[1]])
     os.remove(lst); print(" ".join(os.path.basename(f)[:-4] for f in fs))
+elif m == "mouth":
+    l = lock("render", 2000); godot(["--resolution", "1600x900", "--position", "-4000,40", "--script", "res://tests/run.gd", "--", "visual_gullet_mouth"] + a, 200, 40)
 elif m == "run":
     l = lock("render", 2400); godot(a, 580, 40)
 else:

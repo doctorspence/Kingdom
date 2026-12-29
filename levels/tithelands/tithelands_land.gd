@@ -98,6 +98,7 @@ var cuts := [
 ## Rectangles (world meters) where the ground surface is left out so a tunnel can pass through a cliff.
 var holes := [
 	{"x0": -172.7, "z0": -100.4, "x1": -169.9, "z1": -95.6},  # the quarry descent through the Gullet door cliff
+	{"x0": -170.4, "z0": -100.0, "x1": -168.6, "z1": -96.0},  # its doorstep: the cliff's foot stuck out into the opening (floor: quarry_adit.gd)
 ]
 
 # ---- fields: ploughed strips (ridge and furrow) and pasture, each walled in

@@ -71,12 +71,31 @@ uniform sampler2D cobble_n : hint_normal, repeat_enable, filter_linear_mipmap_an
 uniform sampler2D flag_c : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D flag_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 
+// The Gullet's quarry only (art pass 2026-12-29; 0 = the old look everywhere else). sculpted_terrain.gd switches it on per ground
+// chunk that reaches the quarry and hands over the Poly Haven scans (CC0, assets/CREDITS.md). Fractured rock on the steep faces,
+// stony earth on the flat, both graded like the mouth's own crag (game/world/mouth/rock.gdshader) and ground.
+instance uniform float quarry_on = 0.0;
+uniform vec2 quarry_centre = vec2(-146.0, -101.0);  // zone metres
+uniform vec2 quarry_half = vec2(34.0, 30.0);
+uniform float quarry_soft = 9.0;
+uniform sampler2D q_rock : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_rock_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_rock_arm : hint_default_white, repeat_enable, filter_linear_mipmap;
+uniform sampler2D q_pale : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_pale_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_earth : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_earth_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_grit : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D q_grit_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec2 zone_xz;
+varying float zone_y;
 
 void vertex() {
 	zone_xz = VERTEX.xz;
+	zone_y = VERTEX.y;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -108,6 +127,33 @@ void rock_triplanar(vec3 p, vec3 n, out vec3 albedo, out float rough, out vec3 w
 
 float hash1(float x) {
 	return fract(sin(x * 127.1) * 43758.5453);
+}
+
+// ---- the quarry layer ---------------------------------------------------------------------------
+vec3 q_tri(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, vec2(p.z, -p.y)).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, vec2(p.x, -p.y)).rgb * w.z;
+}
+
+vec3 q_data(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, vec2(p.z, -p.y)).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, vec2(p.x, -p.y)).rgb * w.z;
+}
+
+// a normal map laid from three sides onto the surface normal n
+vec3 q_bump(sampler2D t, vec3 p, vec3 n, vec3 w, float k) {
+	vec2 a = (texture(t, vec2(p.z, -p.y)).xy * 2.0 - 1.0) * k;
+	vec2 b = (texture(t, p.xz).xy * 2.0 - 1.0) * k;
+	vec2 c = (texture(t, vec2(p.x, -p.y)).xy * 2.0 - 1.0) * k;
+	return normalize(vec3(n.x, n.y + a.y, n.z + a.x) * w.x + vec3(n.x + b.x, n.y, n.z - b.y) * w.y
+			+ vec3(n.x + c.x, n.y + c.y, n.z) * w.z);
+}
+
+vec3 q_grade(vec3 c, vec3 mean) {
+	c = max(mean + (c - mean) * 1.45, c * 0.3);
+	return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.17) * vec3(1.0, 0.98, 0.95);
+}
+
+vec3 q_soil(vec3 c, float k) {
+	return mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.38) * k;
 }
 
 void fragment() {
@@ -256,6 +302,89 @@ void fragment() {
 		vec3 yn = planar_normal(cobble_n, uv * 0.3, wnorm) * ya.y + mn * (ya.x + yb.x + yb.y + yb.z + yb.w + yc.y + yc.x * (1.0 - puddle)) + gn * yc.z
 				+ normalize(vec3(wnorm.x + fn.x, wnorm.y, wnorm.z - fn.y)) * ya.z + wnorm * (ya.w + yc.x * puddle + 0.001);
 		n_world = normalize(mix(n_world, normalize(yn), cover));
+	}
+	if (quarry_on > 0.5) {
+		vec2 qd = abs(zone_xz - quarry_centre) - quarry_half + (vec2(n2, n3) - 0.5) * 5.0;
+		float qm = 1.0 - smoothstep(-quarry_soft, 0.0, max(qd.x, qd.y));
+		if (qm > 0.001) {
+			vec3 q = wpos;
+			vec3 n = normalize(wnorm);
+			float steep = 1.0 - smoothstep(0.62, 0.86, n.y + (n3 - 0.5) * 0.18);
+			vec3 col = vec3(0.0);
+			vec3 qn = n;
+			float rough = 0.95;
+			float ao = 1.0;
+			vec3 stain = vec3(texture(noise_tex, vec2(q.x + q.z, q.y * 1.7) / 23.0).r,
+					texture(noise_tex, vec2((q.x + q.z * 0.8) / 2.3, q.y / 17.0)).r,
+					texture(noise_tex, vec2(q.x - q.z, q.y * 1.3) / 13.0 + vec2(0.3)).r);
+			if (steep > 0.001) {
+				vec3 tw = pow(abs(n), vec3(4.0));
+				tw /= tw.x + tw.y + tw.z;
+				vec3 p1 = q / 3.3;
+				vec3 p2 = q.zyx / 9.7 + vec3(0.37, 0.61, 0.19);
+				vec3 mean = textureLod(q_rock, vec2(0.5), 12.0).rgb;
+				float level = dot(q_grade(mean, mean), vec3(0.333));
+				vec3 big = q_tri(q_rock, p2, tw.zyx);
+				vec3 c = q_grade(q_tri(q_rock, p1, tw), mean);
+				c *= mix(vec3(1.0), big / mean, 0.6);
+				vec3 pale_mean = textureLod(q_pale, vec2(0.5), 12.0).rgb;
+				float patch_ = smoothstep(0.50, 0.64, stain.b + (stain.r - 0.5) * 0.3);
+				c = mix(c, q_grade(q_tri(q_pale, q / 1.9, tw), pale_mean) * level / max(dot(q_grade(pale_mean, pale_mean), vec3(0.333)), 0.01) * 1.25, patch_ * 0.85);
+				c *= vec3(0.150, 0.137, 0.120) / max(level, 0.01);
+				c *= mix(0.68, 1.34, smoothstep(0.3, 0.7, stain.r));
+				c *= mix(vec3(1.0), vec3(1.32, 1.04, 0.72), smoothstep(0.56, 0.74, stain.g * 0.4 + stain.b * 0.6) * 0.8);
+				c *= mix(vec3(1.0), vec3(0.42, 0.38, 0.33), smoothstep(0.56, 0.74, stain.g));
+				// crevices: the scan's own hollows at both sizes, and long broken cracks down and along the face
+				float ao1 = q_data(q_rock_arm, p1, tw).r;
+				float ao2 = q_data(q_rock_arm, p2, tw.zyx).r;
+				float hollow = smoothstep(0.92, 0.45, ao1 * ao2);
+				c *= mix(vec3(1.0), vec3(0.26, 0.21, 0.16), hollow);
+				float along = q.x * abs(n.z) + q.z * abs(n.x);
+				float warp = texture(noise_tex, vec2(along, q.y) * 0.09).r * 3.2;
+				float v = texture(noise_tex, vec2((along + warp) / 19.0, q.y / 95.0)).r;
+				float h = texture(noise_tex, vec2(along / 120.0 + 0.4, (q.y + warp * 0.8) / 17.0)).r;
+				float crack = max(1.0 - smoothstep(0.004, 0.022, abs(v - 0.5)), (1.0 - smoothstep(0.003, 0.014, abs(h - 0.55))) * 0.8);
+				crack = max(crack, (1.0 - smoothstep(0.003, 0.016, abs(v - 0.36))) * 0.8);
+				c *= 1.0 - 0.75 * crack;
+				// each block between the cracks its own tone
+				c *= 0.82 + 0.36 * smoothstep(0.42, 0.58, v) * (0.6 + 0.4 * h) + 0.1 * step(0.5, h);
+				// knocked, dusty tops
+				c = mix(c, vec3(0.17, 0.14, 0.10) * (0.7 + dot(c, vec3(2.0))), smoothstep(0.35, 0.75, n.y) * 0.6);
+				// earth splashed up the foot, the high face a little darker
+				c = mix(c, vec3(0.085, 0.062, 0.042), smoothstep(13.3, 12.1, zone_y + (stain.b - 0.5) * 1.6) * 0.6);
+				c *= mix(1.0, 0.78, smoothstep(18.0, 24.0, zone_y + (stain.b - 0.5) * 4.0));
+				vec3 m = q_bump(q_rock_n, p1, n, tw, 1.35);
+				m = q_bump(q_rock_n, p2, m, tw.zyx, 1.1);
+				col = c * steep;
+				qn = normalize(mix(n, m, steep));
+				ao = mix(1.0, ao1, 0.7 * steep);
+				rough = mix(0.95, clamp(q_data(q_rock_arm, p1, tw).g + 0.05, 0.0, 1.0), steep);
+			}
+			if (steep < 0.999) {
+				vec2 p = q.xz;
+				vec2 ue = p / 2.0;
+				vec2 ue2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 2.9 + 0.37;
+				float swap = smoothstep(0.4, 0.6, texture(noise_tex, p * 0.09).r);
+				vec3 earth = q_soil(mix(texture(q_earth, ue).rgb, texture(q_earth, ue2).rgb, swap), 0.56);
+				vec3 grit = q_soil(texture(q_grit, p / 2.4 + 0.19).rgb, 0.62) * vec3(1.08, 0.98, 0.86);
+				float gk = smoothstep(0.45, 0.62, n2 * 0.6 + n3 * 0.4);
+				vec3 c = mix(earth, grit, gk) * vec3(1.0, 0.97, 0.92);
+				c *= mix(0.7, 1.26, smoothstep(0.3, 0.7, n1 * 0.4 + n2 * 0.6));
+				// wilder ground keeps some of its grass and moss
+				c = mix(c, ALBEDO * 0.85, w.x * (1.0 - worked) * smoothstep(0.35, 0.65, n2) * 0.8);
+				vec2 tn = mix((texture(q_earth_n, ue).xy * 2.0 - 1.0),
+						mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (texture(q_earth_n, ue2).xy * 2.0 - 1.0), swap) * 1.5;
+				tn = mix(tn, (texture(q_grit_n, p / 2.4 + 0.19).xy * 2.0 - 1.0) * 1.5, gk);
+				vec3 m = normalize(n + vec3(tn.x, 0.0, -tn.y));
+				col += c * (1.0 - steep);
+				qn = normalize(mix(qn, m, 1.0 - steep));
+			}
+			ALBEDO = mix(ALBEDO, col * (1.0 - 0.35 * wetness), qm);
+			ROUGHNESS = mix(ROUGHNESS, rough - wetness * 0.35, qm);
+			AO = mix(1.0, ao, qm);
+			AO_LIGHT_AFFECT = 0.5 * qm;
+			n_world = normalize(mix(n_world, qn, qm));
+		}
 	}
 	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);

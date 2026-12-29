@@ -112,24 +112,17 @@ var items := [
 	# (The two iron-wheeled hideout mine carts were removed 2026-12-02, Gullet overhaul area 1: quarry_works.gd has wooden carts.)
 	["Mining_Equipment/pulley_gantry", -150.0, -108.5, 0.0],
 	["Mining_Equipment/winch", -154.0, -113.6, 0.0],
-	["Mining_Equipment/ore_pile", -160.0, -95.0, 0.0],
-	["Mining_Equipment/rubble_large", -165.0, -102.5, 40.0],
 	["Mining_Equipment/rubble_small", -138.0, -90.0, 0.0],
 	["Mining_Equipment/wheelbarrow_loaded", -140.0, -106.0, 30.0],
-	["Mining_Equipment/pickaxe", -158.4, -93.8, 30.0],
-	["Mining_Equipment/shovel", -157.4, -95.6, 80.0],
 	["Storage_Containers/mining_box_tools", -150.0, -91.0, 0.0],
 	["Mining_Equipment/rope_coil", -151.2, -90.4, 0.0],
 	["Camp_Equipment/campfire_ring", -155.0, -87.6, 0.0],
 	["Camp_Equipment/stool_1", -153.6, -86.4, 0.0],
 	# Greenwood stage 5: ladders and staging between the cut terraces, a cart by the adit, the spoil heap.
-	["Wooden_Structures/ladder_3m", -163.6, -106.6, 0.0],
 	["Wooden_Structures/ladder_3m", -143.0, -106.6, 0.0],
-	["Wooden_Structures/scaffold", -167.6, -105.0, 90.0],
 	["Mining_Equipment/rubble_large", -127.0, -121.0, 10.0, 1.0, -0.5],
 	["Mining_Equipment/rubble_large", -131.0, -124.0, 140.0, 1.0, -0.5],
 	["Mining_Equipment/rubble_small", -124.0, -118.0, 0.0],
-	["Mining_Equipment/mining_hammer", -156.6, -103.0, 40.0],
 	# Hobb's hollow.
 	["Camp_Equipment/bedding_straw", -115.2, 29.6, 20.0],
 	["Camp_Equipment/bedding_rolled", -109.2, 35.6, 70.0],
@@ -192,7 +185,6 @@ var items := [
 	[FIRE_BASKET, -7.5, -107.0, 0.0],
 	# The quarry floor: two fire baskets and the workers' gear by their fire.
 	[FIRE_BASKET, -148.5, -100.5, 0.0],
-	[FIRE_BASKET, -160.0, -99.0, 0.0],
 	[PACK, -152.0, -85.2, 20.0],
 	[SKIN, -156.5, -86.0, 60.0],
 	# The burned hamlet's bandit camp: a lean-to open to the fire, packs, a water skin.

@@ -12,7 +12,7 @@ Makes <name>.obj (Godot loads it as a Mesh, LODs included), <name>_n.png (object
 Sizes: res up to ~420 on the longest side; small repeated pieces 1500-4000 triangles and tex 512, hero pieces 6000-15000 and 1024 (2048 for the one masterpiece)."""
 import os, time, math, numpy as np, torch
 from PIL import Image
-R = "F:/Kingdom-Keep/"
+R = os.path.abspath(os.path.dirname(__file__) + "/../..").replace("\\", "/") + "/"
 D = "cuda"
 torch.set_grad_enabled(False)
 T = lambda v: torch.as_tensor(v, dtype=torch.float32, device=D)

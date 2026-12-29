@@ -378,9 +378,6 @@ other = NodePath("../../Gullet/WayUp")
 arrive_offset = Vector3(0, 0, 2.5)
 disabled = true
 
-[node name="QuarryRock1" parent="Places" unique_id=1987928056 instance=ExtResource("rock")]
-transform = Transform3D(1.6914467, 0, 0.6156362, 0, 1.8, 0, -0.6156362, 0, 1.6914467, -160, 0, -90)
-
 [node name="QuarryRock2" parent="Places" unique_id=1703284714 instance=ExtResource("rock")]
 transform = Transform3D(0.51303023, 0, 1.409539, 0, 1.5, 0, -1.409539, 0, 0.51303023, -156, 0, -106)
 

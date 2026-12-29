@@ -1,0 +1,54 @@
+shader_type spatial;
+// Broken rubble before the Gullet: the scanned boulders' shapes, half faceted, with the cliff's own scanned stone
+// (rock_face_03, Poly Haven, CC0) and its normals laid round them, dusty tops and dark earth round the foot. COLOR: tint.
+
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform float wetness;
+
+varying vec3 op;
+varying vec3 on;
+varying vec3 ax;
+varying vec3 ay;
+varying vec3 az;
+varying float above;
+varying float up;
+
+void vertex() {
+	// in metres, and a different patch of the scan for every stone
+	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	op = VERTEX * size + fract(MODEL_MATRIX[3].xyz * 0.37) * 2.7;
+	on = normalize(NORMAL / size);
+	ax = normalize((MODELVIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+	ay = normalize((MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	az = normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+	above = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
+	up = normalize((MODEL_MATRIX * vec4(NORMAL / (size * size), 0.0)).xyz).y;
+}
+
+vec2 tilt(vec2 uv) {
+	return texture(relief, uv).xy * 2.0 - 1.0;
+}
+
+void fragment() {
+	vec3 n = normalize(on);
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	vec3 q = op / 0.9;
+	vec3 g = texture(grain, q.zy).rgb * w.x + texture(grain, q.xz).rgb * w.y + texture(grain, q.xy).rgb * w.z;
+	float lum = dot(g, vec3(0.3, 0.55, 0.15));
+	vec3 col = mix(vec3(lum), g, 0.3) * (0.35 + 4.2 * smoothstep(0.02, 0.45, lum)) * COLOR.rgb;
+	col *= mix(0.8, 1.75, smoothstep(0.1, 0.9, up));
+	col *= mix(0.5, 1.0, smoothstep(-0.03, 0.05, above));
+	ALBEDO = col * mix(1.0, 0.65, wetness);
+	ROUGHNESS = 0.92 - wetness * 0.3;
+	SPECULAR = 0.2;
+	vec2 tx = tilt(q.zy);
+	vec2 ty = tilt(q.xz);
+	vec2 tz = tilt(q.xy);
+	n = normalize(n + (vec3(0.0, tx.y, tx.x) * w.x + vec3(ty.x, 0.0, ty.y) * w.y + vec3(tz.x, tz.y, 0.0) * w.z) * 1.2);
+	// half the smooth shape, half the broken face
+	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	face *= sign(dot(face, VIEW) + 0.0001);
+	NORMAL = normalize(mix(normalize(ax * n.x + ay * n.y + az * n.z), face, 0.55));
+}
