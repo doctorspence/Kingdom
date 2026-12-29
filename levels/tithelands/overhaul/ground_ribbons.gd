@@ -114,12 +114,14 @@ render_mode blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
 
 global uniform float wetness;  // 0 dry .. 1 soaked (DayNight)
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
-uniform sampler2D tex_mud : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D tex_path : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D tex_dirt : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D tex_mud : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D tex_path : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D tex_dirt : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nrm_mud : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nrm_path : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 
 varying vec3 wpos;
-const float STONES = 1.0;   // how strongly the bedded stones show
+const float STONES = 1.0;   // how much of the road is stony
 
 float vn(vec2 p) {
 	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.9 + 0.5, 0.0, 1.0);
@@ -127,34 +129,6 @@ float vn(vec2 p) {
 
 float vs(vec2 p) {
 	return clamp((texture(noise_tex, p / 12.0).r - 0.5) * 1.1 + 0.5, 0.0, 1.0);
-}
-
-vec2 h2(vec2 p) {
-	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
-}
-
-// Stones trodden into the earth, about `s` metres apart: xy = which way the face leans, z = stone, w = the dark gap round it.
-vec4 bedded(vec2 w, float s, float dens) {
-	vec2 p = w / s;
-	vec2 ip = floor(p);
-	float best = 9.0;
-	vec3 hit = vec3(0.0);
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 c = ip + vec2(float(i), float(j));
-			vec2 h = h2(c);
-			vec2 k = h2(c + 31.7);
-			if (k.x > dens) { continue; }
-			vec2 d = p - c - 0.2 - 0.6 * h;
-			float a = h.x * 6.283;
-			vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, (cos(a) * d.y - sin(a) * d.x) * (1.15 + 0.7 * k.y));
-			float r = 0.16 + 0.24 * k.y * k.y + 0.05 * h.y;
-			float t = atan(q.y, q.x);
-			float e = length(q) / r * (1.0 + 0.13 * sin(t * 3.0 + h.y * 9.0) + 0.07 * sin(t * 5.0 + k.y * 20.0));
-			if (e < best) { best = e; hit = vec3(d / r, k.y); }
-		}
-	}
-	return vec4(hit.xy, (1.0 - smoothstep(0.7, 1.0, best)) * (0.4 + 0.6 * hit.z), 1.0 - smoothstep(0.9, 1.5, best));
 }
 
 void vertex() {
@@ -180,19 +154,18 @@ void fragment() {
 	float s1 = vs(w * 0.08);
 	float s2 = vs(w * 0.3 + 7.0);
 	float s3 = vs(w * 1.3 + 3.0);
-	vec3 mud_c = texture(tex_mud, w * 0.22).rgb;
-	vec3 dirt_c = texture(tex_dirt, w * 0.55).rgb;
-	vec3 path_c = texture(tex_path, w * 0.1).rgb;
-	vec3 col = mix(mud_c * vec3(1.1, 0.97, 0.87), dirt_c * vec3(1.1, 0.95, 0.85), s1);
-	col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.22 * s2);
+	vec3 mud_c = texture(tex_mud, w * 0.36).rgb;
+	vec3 dirt_c = texture(tex_dirt, w * 0.44 + 0.37).rgb;
+	vec3 path_c = texture(tex_path, w * 0.42).rgb;
+	vec3 col = mix(mud_c, dirt_c, smoothstep(0.3, 0.7, s1 + (n3 - 0.5) * 0.3));
+	// Stones trodden into the earth, thickest on the crown and along the edges: the tall pale ones come through first.
+	float bed = STONES * (0.62 * smoothstep(0.42, 0.72, s2 * 0.7 + n3 * 0.3) + 0.14 * crown + 0.1 * verge) - 0.8 * groove;
+	float stony = smoothstep(0.36, 0.56, bed + (dot(path_c, vec3(0.33)) - 0.07) * 2.6);
+	col = mix(col, path_c, stony);
 	col *= 0.88 + 0.24 * s3;
 	// hoof-churned patches: slightly darker, soft edged
 	float patch = smoothstep(0.35, 0.9, vs(w * 0.3 + 17.0)) * (1.0 - 0.6 * crown);
 	col *= 1.0 - 0.15 * patch * (0.5 + 0.5 * n4);
-	// gravel speckle on the crown: tiny pale stones and flints from the painted path texture's own fine detail
-	vec3 fine = texture(tex_path, w * 1.15).rgb - textureLod(tex_path, w * 1.15, 4.0).rgb;
-	float sp = dot(fine, vec3(0.33));
-	col += vec3(1.0, 0.95, 0.88) * sp * 1.6 * (0.4 + 0.6 * crown) * (1.0 - groove);
 	// wheel ruts: ragged, uneven, a damp brown floor (never black) and a dry lip on each bank
 	float gm = groove + (n4 - 0.5) * 0.4 + (n3 - 0.5) * 0.25 * (0.4 + groove);
 	float cut = smoothstep(0.3, 0.55, gm);
@@ -208,25 +181,13 @@ void fragment() {
 	col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));
 	// keep the earth muted and cool so it sits with the terrain at night
 	float lum = dot(col, vec3(0.33, 0.34, 0.33));
-	col = mix(vec3(lum), col, 0.62) * 0.8;
+	col = mix(vec3(lum), col, 0.8) * 0.85;
 	// brown earth, not mauve: older, darker drifts and paler dry ones a few metres across
 	col *= mix(vec3(0.74, 0.7, 0.6), vec3(1.0, 0.96, 0.84), smoothstep(0.25, 0.75, s1 * 0.5 + s2 * 0.5));
-	// stones trodden into the surface, thickest on the crown and along the edges, close to you only
-	vec2 lean = vec2(0.0);
-	float near = 1.0 - smoothstep(14.0, 30.0, length(VERTEX));
-	if (near > 0.01) {
-		float bed = smoothstep(0.4, 0.75, s2 * 0.55 + s3 * 0.45) * (1.0 - 0.75 * cut) * (1.0 - tongue);
-		vec2 rough_w = w + (vec2(n4, vn(w * 6.0 + 41.0)) - 0.5) * 0.035;   // chipped outlines
-		vec4 big = bedded(rough_w, 0.23, 0.42 * bed + 0.03);
-		vec4 small = bedded(rough_w + 4.3, 0.105, 0.6 * bed + 0.12);
-		vec4 st = big.z > 0.02 ? big : small;
-		float gap = max(big.w, 0.7 * small.w) * near;
-		col *= 1.0 - 0.3 * gap * STONES;
-		vec3 stone_c = mix(vec3(0.055, 0.049, 0.04), vec3(0.115, 0.107, 0.089), n4 * 0.6 + n3 * 0.4) * (0.75 + 9.0 * max(sp, -0.05));
-		stone_c = mix(stone_c, col, 0.55 * smoothstep(0.4, 0.75, n2 * 0.4 + n4 * 0.6));   // half of them wear a skin of mud
-		col = mix(col, stone_c * (1.0 - 0.35 * wetness), st.z * near * 0.85 * STONES);
-		lean = st.xy * st.z * near * STONES;
-	}
+	// the painted relief: stones, clods and hoof marks catch the light
+	vec2 lean = mix(texture(nrm_mud, w * 0.36).xy, texture(nrm_path, w * 0.42).xy, stony) * 2.0 - 1.0;
+	lean.y = -lean.y;
+	stony *= 1.0 - cut;
 	// damp shoulders: a darker band 1-2 m along each side, darker still when it rains
 	col *= 1.0 - damp * (0.1 + 0.32 * wetness);
 	float wet = wetness;
@@ -257,7 +218,7 @@ void fragment() {
 		NORMAL_MAP = nmap;
 		NORMAL_MAP_DEPTH = 1.0;
 	}
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * 0.55 * (1.0 - water));
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * 0.9 * (1.0 - water));
 	ALPHA = COLOR.a * (1.0 - 0.55 * tongue);
 }
 """
@@ -268,14 +229,11 @@ void fragment() {
 ## ROAD_SHADER by exact line swaps so the Tithe Road's own look cannot drift (every swap is asserted).
 static func _lane_shader_code() -> String:
 	var swaps := [
-		["const float STONES = 1.0;", "const float STONES = 0.55;"],
+		["const float STONES = 1.0;", "const float STONES = 0.6;"],
 		["varying vec3 wpos;", "varying vec3 wpos;\nuniform float lane_span = 3.8;"],
-		["vec3 col = mix(mud_c * vec3(1.1, 0.97, 0.87), dirt_c * vec3(1.1, 0.95, 0.85), s1);", "vec3 col = mix(mud_c * vec3(0.8, 0.72, 0.58), dirt_c * vec3(0.8, 0.7, 0.55), s1);"],
-		["col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.22 * s2);", "col = mix(col, path_c * vec3(0.9, 0.82, 0.76), 0.08 * s2);"],
-		["sp * 1.6 * (0.4 + 0.6 * crown)", "sp * 0.22 * (0.4 + 0.6 * crown)"],
 		["col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));", "col = mix(col, grass_c, tongue * 0.3 * (1.0 - groove));\n\t// a little grass up the middle between the ruts, in patches\n\tfloat midg = (1.0 - smoothstep(0.1, 0.55, abs(UV.x) + (n3 - 0.5) * 0.45)) * smoothstep(0.32, 0.62, n2 + 0.3 * n3) * (1.0 - groove);\n\tcol = mix(col, vec3(0.06, 0.07, 0.035) * (0.8 + 0.5 * n4), midg * 0.75);"],
 		["col *= mix(vec3(0.74, 0.7, 0.6), vec3(1.0, 0.96, 0.84), smoothstep(0.25, 0.75, s1 * 0.5 + s2 * 0.5));", ""],
-		["col = mix(vec3(lum), col, 0.62) * 0.8;", "col = mix(vec3(lum), col, 0.42) * vec3(1.0, 0.88, 0.68) * 0.7;"],
+		["col = mix(vec3(lum), col, 0.8) * 0.85;", "col = mix(vec3(lum), col, 0.65) * vec3(1.0, 0.92, 0.78) * 0.7;"],
 		["ALPHA = COLOR.a * (1.0 - 0.55 * tongue);", "float feather = 1.0 - smoothstep(lane_span * 0.32 + (n3 - 0.5) * 0.9, lane_span, abs(UV.x));\n\tALPHA = COLOR.a * feather * (1.0 - 0.4 * tongue);"],
 	]
 	var code := ROAD_SHADER
@@ -326,9 +284,11 @@ static func _road_material() -> ShaderMaterial:
 		_road_mat = ShaderMaterial.new()
 		_road_mat.shader = sh
 		_road_mat.set_shader_parameter("noise_tex", _noise_texture())
-		_road_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/mud/color.png"))
-		_road_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/path/color.png"))
-		_road_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/dirt_dark/color.png"))
+		_road_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/tithe_mud/color.png"))
+		_road_mat.set_shader_parameter("nrm_mud", load("res://assets/textures_painted/tithe_mud/normal.png"))
+		_road_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/tithe_path/color.png"))
+		_road_mat.set_shader_parameter("nrm_path", load("res://assets/textures_painted/tithe_path/normal.png"))
+		_road_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/tithe_dirt/color.png"))
 	return _road_mat
 
 
@@ -339,9 +299,11 @@ static func _lane_material(span: float) -> ShaderMaterial:
 		_lane_mat = ShaderMaterial.new()
 		_lane_mat.shader = sh
 		_lane_mat.set_shader_parameter("noise_tex", _noise_texture())
-		_lane_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/mud/color.png"))
-		_lane_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/path/color.png"))
-		_lane_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/dirt_dark/color.png"))
+		_lane_mat.set_shader_parameter("tex_mud", load("res://assets/textures_painted/tithe_mud/color.png"))
+		_lane_mat.set_shader_parameter("nrm_mud", load("res://assets/textures_painted/tithe_mud/normal.png"))
+		_lane_mat.set_shader_parameter("tex_path", load("res://assets/textures_painted/tithe_path/color.png"))
+		_lane_mat.set_shader_parameter("nrm_path", load("res://assets/textures_painted/tithe_path/normal.png"))
+		_lane_mat.set_shader_parameter("tex_dirt", load("res://assets/textures_painted/tithe_dirt/color.png"))
 		_lane_mat.set_shader_parameter("lane_span", span)
 	return _lane_mat
 

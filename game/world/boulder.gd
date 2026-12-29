@@ -15,6 +15,8 @@ extends StaticBody3D
 @export var material: Material = preload("res://levels/common/materials/rock.tres")
 ## Extra shape variation added to the position-based seed.
 @export var shape_seed := 0
+## Use one of the Tithelands' painted boulders (tithe_rocks.gd) instead of a shape made from noise.
+@export var scanned := false
 
 
 func _ready() -> void:
@@ -26,6 +28,9 @@ func _build() -> void:
 		return
 	var p := global_position
 	var seed_value := int(absf(p.x * 73.0 + p.z * 191.0 + p.y * 31.0)) + shape_seed
+	if scanned:
+		_build_scanned(seed_value)
+		return
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 0.9
@@ -78,6 +83,26 @@ func _build() -> void:
 	var shape := CollisionShape3D.new()
 	var hull := ConvexPolygonShape3D.new()
 	hull.points = shaped  # (the physics engine builds the hull itself: much faster than simplifying the mesh)
+	shape.shape = hull
+	add_child(shape)
+
+
+## A painted boulder, as wide as the noise one would be and bedded as deep.
+func _build_scanned(seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var pick := rng.randi() % TitheRocks.COUNT
+	var wide := radius * 2.0 * maxf(squash.x, squash.z)
+	# About as tall as the noise boulder it stands in for, within what the stone's shape can take.
+	var tall := radius * squash.y * rng.randf_range(1.2, 1.5) / (TitheRocks.mesh(pick).get_aabb().size.y * wide)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, clampf(tall, 0.7, 1.3), 1.0) * wide), Vector3.DOWN * radius * 0.3)
+	var mi := MeshInstance3D.new()
+	mi.mesh = TitheRocks.mesh(pick)
+	mi.transform = xf
+	add_child(mi)
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = xf * TitheRocks.points(pick)
+	var shape := CollisionShape3D.new()
 	shape.shape = hull
 	add_child(shape)
 

@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **New dirt and rocks in the Tithelands (2026-12-29, owner: "redo starting area dirt and rocks with new ones"; branch `claude/tithe-ground`):** the zone has its own
+  mud, earth, stony road and cliff textures (`assets/textures_painted/tithe_*`, 1024 px, the shared ones are 256) and five angular mossy boulders
+  (`game/world/tithe_rocks.gd`) for every loose rock: scattered, small stones and the outcrops by Knight's Gap. Made from Poly Haven scans by `tools/tithe_ground/build.py`
+  (scans kept in `F:/Kingdom-Ground-source`). The other zones keep the shared textures and boulders; the quarry's cut stone and rubble (`QuarryKit`, also in the Gullet) use the
+  new rock. Dry-stone walls and buildings are unchanged. Pictures: `visual_tithe_ground <tag>`. Not playtested by hand.
 - **Night raids reach the camp (2026-12-28, owner: "Fix the raiders"):** from every side, 72 of 72 raiders in the test (26 before). Three causes: they walked
   a straight line into walls, trees and houses (now one map of the ground shared by the raid, `game/world/raid_march.gd`); marauders and zealots of the same raid killed each
   other on the way (`EnemyRivals.hostile`); with another zone loaded they could come out by that zone (the camp part of `claude/scan-fixes-dec25`, whose other fixes are

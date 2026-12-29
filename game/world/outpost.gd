@@ -70,6 +70,7 @@ func _hill_rocks() -> void:
 		var rock := Boulder.new()
 		rock.radius = radius
 		rock.squash = squash
+		rock.scanned = true
 		rock.detail = 4 if radius > 2.0 else 3
 		rock.transform = Transform3D(bas, centre + Vector3.DOWN * drop)
 		add_child(rock)
