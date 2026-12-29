@@ -47,6 +47,10 @@ func _add_parts() -> void:
 		if t is SculptedTerrain and (t as SculptedTerrain).get_parent().is_ancestor_of(self):
 			zone = t
 	for p: String in PARTS:
+		if p != PARTS[0]:   # one part a frame: all at once stopped the game for two seconds
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 		var s := load("res://game/world/mouth/%s.gd" % p) as GDScript
 		if s == null or not s.can_instantiate():
 			push_warning("Gullet mouth: the part '%s' has script errors and is left out" % p)
