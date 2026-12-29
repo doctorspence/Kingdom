@@ -1,0 +1,1 @@
+timeout 290 /f/Kingdom-Martial-source/human_dec29/gd.sh --headless --script res://tests/run.gd -- $1 > /f/Kingdom-Martial-source/classes/c_$1.log 2>&1; echo "$1 exit $?: $(grep -E 'PASS|FAIL|ok$|problem' /f/Kingdom-Martial-source/classes/c_$1.log | tail -n 3 | tr '\n' '|')"

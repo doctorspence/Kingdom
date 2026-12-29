@@ -1121,10 +1121,11 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 	_fit_slender_head()
 	var parts: Dictionary = Outcast.parts(female, look)
 	var hd := Outcast.has_hd_face(look, female)
+	var face := _face if _face != "" or not hd else Outcast.own_face(look, female)
 	if _grip_pose:
 		_grip_pose.thumb_path = Outcast.thumb_path(look, female)
 	if hd:
-		parts = HdFace.with_face(parts, _face)
+		parts = HdFace.with_face(parts, face)
 	elif _face != "":
 		parts = _with_face(parts)
 	for piece in parts:
@@ -1140,9 +1141,9 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Outfit_" + piece
 			n.mesh = pair[0]
-			var bare: bool = String(piece).begins_with("bare_") and piece != "bare_hips" if hd else _face != "" and piece in SKIN_PIECES and not (piece == "hands" and look == "vanguard")
+			var bare: bool = String(piece).begins_with("bare_") and piece != "bare_hips" if hd else _face != "" and piece in SKIN_PIECES
 			if bare and hd:
-				n.material_override = HdFace.body_skin(piece, pair[0].surface_get_material(0), _face, look)
+				n.material_override = HdFace.body_skin(piece, pair[0].surface_get_material(0), face, look)
 			elif bare:
 				n.material_override = FaceKit.skin_material(pair[0].surface_get_material(0), _face)
 			n.skin = pair[1]
@@ -1162,7 +1163,7 @@ func _refresh_outfit() -> void:
 	var soft: bool = _armor.get("chest", []).any(func(c): return is_instance_valid(c) and c.has_meta(&"soft"))
 	for n in _armor.get("head", []):
 		if is_instance_valid(n) and n.has_meta(&"mantle"):
-			n.visible = _outfit.is_empty() or soft
+			n.visible = _outfit.is_empty() or soft or (not _armor.has("chest") and Outcast.shows_hood_cape(_outfit_look, _outfit_female))
 	var styled := StyleKit.has_style(_outfit_look, _outfit_female)
 	var off := StyleKit.left_off(_style) if styled else []
 	var bared := StyleKit.bared(off)

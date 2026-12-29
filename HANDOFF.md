@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The Mystic and the Vanguard on the Martial's new body (2026-12-29, owner: "do mystic and vanguard after"; branch `claude/mystic-vanguard-human`, built on `claude/martial-human`, neither merged yet):**
+  same head, hands and hair as the Martial, each with his own default face; a brown wool robe with a rope, and a stained linen coat over real mail with a riveted steel collar. Same skeleton, armor and weapons.
+  How they are made: `tools/martial/classes/README.md`. Before and after: `docs/classes_human/`. Checks: `class_check`, `vanguard_check`, `armor_body_check`, `face_check`, `weapon_hold_check`, `cape_check`; pictures and fights: `visual_martial`, `visual_armor_fights` with `KINGDOM_CLASS` set.
+  **Open:** the robe follows the legs and does not swing by itself; the old blue and red cloth hoods look plainer than the new clothes; not playtested by hand.
+
 - **A believable head, hair and hands for the Martial (2026-12-29, owner: "High-Fidelity Character Model Overhaul", "default expression should be stoic", "a few alternate options", not many settings; branch `claude/martial-human`):**
   scanned head shape with real skin detail, light that goes into the skin, eyes with depth, hair, brows and beards made of locks of single hairs, finer hands. Same skeleton, armor and saves.
   The creation screen shows a short list for him (`face_parts.gd` `PICKS`, `face_presets.gd` `SCULPTED`). Look at him: open `tools/character_inspection.tscn`, press F6 (1-6 lights, H helmet, G armor, Space pose).

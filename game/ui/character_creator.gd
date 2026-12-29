@@ -105,6 +105,8 @@ func open(class_: StringName, body_: int, face_code: String, style_code: String,
 	class_id = class_
 	body = body_
 	var f := Kit.decode(face_code)
+	if f.is_empty():
+		f = Kit.decode(Outcast.own_face(Outcast.look_for(class_), body_ == 1))
 	face = f if not f.is_empty() else Kit.default_choice()
 	style = Style.decode(style_code)
 	name_edit.text = typed

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/characters/hero/cloth/under_cloth.gdshader" id="1_mx7jv"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/KnightPlate/knightmail_albedo.png" id="2_t41vb"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/KnightPlate/knightmail_normal.png" id="3_f3e8v"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/KnightPlate/knightmail_orm.png" id="4_jtk1l"]
+
+[resource]
+resource_name = "knightmail_under"
+render_priority = 0
+shader = ExtResource("1_mx7jv")
+shader_parameter/tex_albedo = ExtResource("2_t41vb")
+shader_parameter/tex_normal = ExtResource("3_f3e8v")
+shader_parameter/tex_orm = ExtResource("4_jtk1l")
+shader_parameter/depth = null

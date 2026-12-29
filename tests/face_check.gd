@@ -113,8 +113,8 @@ func _run() -> void:
 			cm.set_face("")
 			cm.set_outfit(true, female, look)
 			await get_tree().process_frame
-			if look == "martial" and not female:
-				_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair"), tag + ": a character without a kit face gets the Martial's own")
+			if look != "outcast" and not female:
+				_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair"), tag + ": a character without a kit face gets the look's own")
 			else:
 				_check(not _shown(cm, "kit_head"), tag + ": a character without a kit face keeps the old head")
 			cm.queue_free()
