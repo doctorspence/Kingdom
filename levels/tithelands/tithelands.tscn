@@ -36,6 +36,7 @@
 [ext_resource type="PackedScene" path="res://game/enemies/hobb.tscn" id="hobb"]
 [ext_resource type="PackedScene" path="res://game/ui/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://game/world/ladder.gd" id="ladder"]
+[ext_resource type="Script" path="res://game/world/mouth/works_ladder.gd" id="qladder"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/log_seat.tscn" id="logseat_scene"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/log_fallen.tscn" id="log_fallen"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/lookout.tscn" id="lookout_scene"]
@@ -378,9 +379,6 @@ other = NodePath("../../Gullet/WayUp")
 arrive_offset = Vector3(0, 0, 2.5)
 disabled = true
 
-[node name="QuarryRock2" parent="Places" unique_id=1703284714 instance=ExtResource("rock")]
-transform = Transform3D(0.51303023, 0, 1.409539, 0, 1.5, 0, -1.409539, 0, 0.51303023, -156, 0, -106)
-
 [node name="RoadCart1" parent="Places" unique_id=1951663912 instance=ExtResource("cart")]
 transform = Transform3D(-0.9961942, 0, 0.087155834, 0, 1, 0, -0.087155834, 0, -0.9961942, 15, 0, 64)
 
@@ -449,18 +447,6 @@ transform = Transform3D(0.93969256, 0, 0.3420201, 0, 1, 0, -0.3420201, 0, 0.9396
 [node name="QuarryRock3" parent="Places" unique_id=1071207027 instance=ExtResource("rock")]
 transform = Transform3D(-0.91925335, 0, 0.7713452, 0, 1.2, 0, -0.7713452, 0, -0.91925335, -163, 0, -77)
 
-[node name="QuarryRock4" parent="Places" unique_id=2138668838 instance=ExtResource("rock")]
-transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, -146, 0, -90)
-
-[node name="QuarryRock5" parent="Places" unique_id=1746025515 instance=ExtResource("rock")]
-transform = Transform3D(-0.24310747, 0, 1.3787308, 0, 1.4, 0, -1.3787308, 0, -0.24310747, -131, 0, -86)
-
-[node name="QuarryTent" parent="Places" unique_id=1656575664 instance=ExtResource("tent")]
-transform = Transform3D(0.17364813, 0, 0.98480725, 0, 1, 0, -0.98480725, 0, 0.17364813, -142, 0, -88)
-
-[node name="QuarryBarricade" parent="Places" unique_id=1245508259 instance=ExtResource("barricade")]
-transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, -135, 0, -86)
-
 [node name="TowerGate" type="StaticBody3D" parent="Places" unique_id=1785198357]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 41)
 script = ExtResource("gate")
@@ -469,7 +455,7 @@ width = 11.6
 
 [node name="QuarryLadder" type="Node3D" parent="Places" unique_id=1875049630 node_paths=PackedStringArray("terrain")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -150, 0, -85.5)
-script = ExtResource("ladder")
+script = ExtResource("qladder")
 terrain = NodePath("../../Terrain")
 top_ground_point = Vector3(0, 0, -7)
 

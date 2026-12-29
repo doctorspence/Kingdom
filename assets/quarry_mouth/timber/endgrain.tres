@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/mouth/timber.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/quarry_mouth/timber/endgrain_c.png" id="c"]
+[ext_resource type="Texture2D" path="res://assets/quarry_mouth/timber/endgrain_n.png" id="n"]
+
+[resource]
+resource_name = "endgrain"
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("c")
+shader_parameter/normal_tex = ExtResource("n")
+shader_parameter/tile_m = 0.62
+shader_parameter/uv_offset = Vector2(0.5, 0.5)
+shader_parameter/dust = 0.15

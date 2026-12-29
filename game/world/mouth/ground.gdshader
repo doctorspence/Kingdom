@@ -2,6 +2,7 @@ shader_type spatial;
 // The quarry floor before the Gullet, from four Poly Haven scans (CC0, assets/CREDITS.md) blended by their height maps:
 // stony earth, fine gravel, the rocky trail (track and gravel fans) and dark mud, all graded to one brown-grey.
 // COLOR: R track, G mud, B dark litter, A how much of the sheet is there. UV: x gravel fan, y fine gravel.
+// UV2: x stone dust, y wheel rut.
 // ground.gd makes the fading copy of this shader by taking the EDGE marks out.
 //EDGE render_mode depth_draw_opaque;
 
@@ -76,31 +77,35 @@ void fragment() {
 	// each layer stands as high as its weight and its own stones: the highest wins
 	float he = 0.12 + hw;
 	float hg = wg + (gh - 0.46) * 1.2;
-	float ht = wt * 1.3 + 0.12 + (th - 0.62) * 2.0;
 	float hm = wm * 2.2 + (mh - 0.53) * 0.8;
-	float top = max(max(he, hg), max(ht, hm)) - 0.16;
+	float top = max(max(he, hg), hm) - 0.16;
 	float be = max(he - top, 0.0);
 	float bg = max(hg - top, 0.0);
-	float bt = max(ht - top, 0.0);
 	float bm = max(hm - top, 0.0);
-	float sum = be + bg + bt + bm;
+	float sum = be + bg + bm;
 	be /= sum;
 	bg /= sum;
-	bt /= sum;
 	bm /= sum;
+	// the trodden way fades in over a broad, broken margin, never a line: its own stones show first
+	float bt = smoothstep(-0.45, 0.5, wt * 1.1 + (th - 0.62) * 0.9 + (vnoise(p * 1.4 + 51.0) - 0.5) * 0.45);
+	be *= 1.0 - bt;
+	bg *= 1.0 - bt;
+	bm *= 1.0 - bt;
 
-	vec3 col = grade(ec, 0.56) * be + grade(texture(grit_c, ug).rgb, 0.62) * vec3(1.08, 0.98, 0.86) * bg
-			+ grade(texture(trail_c, ut).rgb, 0.56) * vec3(1.14, 0.98, 0.8) * bt + grade(texture(mud_c, um).rgb, 0.75) * bm;
+	vec3 col = grade(ec, 0.56) * be + grade(texture(grit_c, ug).rgb, 0.62) * vec3(1.06, 0.98, 0.88) * 0.88 * bg
+			+ grade(texture(trail_c, ut).rgb, 0.45) * vec3(1.09, 0.98, 0.85) * bt + grade(texture(mud_c, um).rgb, 0.85) * bm;
 	vec2 sl = es * be * 1.6 + slope(texture(grit_n, ug).rgb) * bg * 1.5 + slope(texture(trail_n, ut).rgb) * bt * 1.3 + slope(texture(mud_n, um).rgb) * bm;
 	col *= vec3(1.0, 0.97, 0.92);
 	// broad stains, damp and pale patches
-	col *= mix(0.68, 1.28, vnoise(p * 0.31 + 2.0)) * mix(0.84, 1.16, vnoise(p * 1.13 + 7.0));
-	col = mix(col, col * vec3(1.08, 0.98, 0.86), smoothstep(0.55, 0.8, vnoise(p * 0.8 + 31.0)));
+	col *= mix(0.78, 1.18, vnoise(p * 0.31 + 2.0)) * mix(0.84, 1.16, vnoise(p * 1.13 + 7.0));
+	col = mix(col, col * vec3(1.04, 0.99, 0.93), smoothstep(0.55, 0.8, vnoise(p * 0.8 + 31.0)));
 	col *= mix(1.0, 0.55, COLOR.b) * mix(1.0, ao, 0.4 * be);
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.25, UV2.x * 0.6);
+	col *= mix(1.0, 0.5, smoothstep(0.1, 0.8, UV2.y));
 	col *= mix(1.0, 0.62, wetness);
 	ALBEDO = col;
 	float puddle = bm * smoothstep(0.55, 0.3, mh);
-	ROUGHNESS = mix(0.94, mix(0.6, 0.2, puddle), bm) - wetness * 0.35;
+	ROUGHNESS = mix(0.94, mix(0.85, 0.5, puddle), bm) - wetness * 0.35;
 	SPECULAR = 0.25;
 	AO = mix(1.0, ao, be);
 	vec3 n = normalize(on + vec3(sl.x, 0.0, sl.y));

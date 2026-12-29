@@ -17,9 +17,7 @@ uniform bool scan = false;
 uniform sampler2D scan_c : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D scan_n : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D scan_r : hint_default_white, filter_linear_mipmap;   // r: occlusion, g: roughness
-uniform bool holes = false;          // open the way in and the boarded window through this mesh
-uniform mat4 to_mouth;
-uniform float shade = 1.0;          // the side walls, kept in shadow
+uniform float shade = 1.0;          // lighter in the sunlit shelf, darker behind
 uniform sampler2D carve : hint_default_white, filter_linear_mipmap_anisotropic;   // object-space normal, ambient occlusion
 uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic;   // r: worn edges
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -71,12 +69,6 @@ vec3 laid(vec3 p, vec3 n, vec3 w, float k, float patch_) {
 }
 
 void fragment() {
-	if (holes) {
-		vec3 q = (to_mouth * vec4(wp, 1.0)).xyz;
-		if ((abs(q.x) < 1.76 && q.y < 3.66 && q.z > -9.0) || (abs(q.x - 6.5) < 1.55 && abs(q.y - 8.3) < 1.3 && q.z > -0.4)) {
-			discard;
-		}
-	}
 	float far = smoothstep(9.0, 28.0, length(VERTEX));
 	vec4 sh = vec4(0.5, 0.5, 1.0, 1.0);
 	float edge = 0.0;
@@ -135,6 +127,8 @@ void fragment() {
 	col = mix(col, vec3(0.085, 0.062, 0.042), smoothstep(1.1, 0.1, wp.y - 12.0 + (s.b - 0.5) * 1.6) * 0.65);
 	// the tall crag behind the shelf is darker stone
 	col *= mix(1.0, 0.8, smoothstep(5.8, 8.6, wp.y - 12.0 + (s.b - 0.5) * 1.5));
+	// only the broken top edges catch the light
+	col *= mix(1.0, 1.35, smoothstep(0.4, 0.85, n.y));
 	ALBEDO = col * tint * shade;
 	vec3 m = laid(p1, n, w, (scan ? mix(0.75, 0.15, far) : 1.15) * detail, patch_);
 	if (!scan) {

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://ccxfedu05ufnx"
+path="res://.godot/imported/sack_c.obj-fb95121e32b6685460f0f7c48c75969e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/sack_c.obj-fb95121e32b6685460f0f7c48c75969e.mesh"]
+
+source_file="res://assets/quarry_mouth/yard/sack_c.obj"
+dest_files=["res://.godot/imported/sack_c.obj-fb95121e32b6685460f0f7c48c75969e.mesh", "res://.godot/imported/sack_c.obj-fb95121e32b6685460f0f7c48c75969e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

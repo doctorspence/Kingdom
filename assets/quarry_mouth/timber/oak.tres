@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://game/world/mouth/timber.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/quarry_mouth/polyhaven/rough_wood/rough_wood_diff.jpg" id="c"]
+[ext_resource type="Texture2D" path="res://assets/quarry_mouth/polyhaven/rough_wood/rough_wood_nor.jpg" id="n"]
+[ext_resource type="Texture2D" path="res://assets/quarry_mouth/polyhaven/rough_wood/rough_wood_arm.jpg" id="a"]
+
+[resource]
+resource_name = "oak"
+shader = ExtResource("s")
+shader_parameter/albedo_tex = ExtResource("c")
+shader_parameter/normal_tex = ExtResource("n")
+shader_parameter/arm_tex = ExtResource("a")
+shader_parameter/tile_m = 1.5
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/tint = Color(0.93, 0.86, 0.76, 1)
+shader_parameter/saturation = 0.95
+shader_parameter/dust = 0.35

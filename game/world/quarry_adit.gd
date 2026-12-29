@@ -7,7 +7,7 @@ extends Node3D
 const W := 3.3      # opening width
 const H := 3.6      # opening height
 const DEPTH := 9.0  # how far the tunnel runs before it is lost in the dark
-const PARTS := ["cliff", "walls", "portal", "yard", "ground", "air"]  # game/world/mouth/<name>.gd
+const PARTS := ["cliff", "walls", "portal", "yard", "works", "ground", "air"]  # game/world/mouth/<name>.gd
 
 var _rng := RandomNumberGenerator.new()
 

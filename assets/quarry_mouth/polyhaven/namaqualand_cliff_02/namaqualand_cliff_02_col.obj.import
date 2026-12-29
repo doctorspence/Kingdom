@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dcmvcymeenskw"
+path="res://.godot/imported/namaqualand_cliff_02_col.obj-8ad36e23d1873b38dff401e95f053979.mesh"
+
+[deps]
+
+files=["res://.godot/imported/namaqualand_cliff_02_col.obj-8ad36e23d1873b38dff401e95f053979.mesh"]
+
+source_file="res://assets/quarry_mouth/polyhaven/namaqualand_cliff_02/namaqualand_cliff_02_col.obj"
+dest_files=["res://.godot/imported/namaqualand_cliff_02_col.obj-8ad36e23d1873b38dff401e95f053979.mesh", "res://.godot/imported/namaqualand_cliff_02_col.obj-8ad36e23d1873b38dff401e95f053979.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

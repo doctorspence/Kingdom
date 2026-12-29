@@ -67,3 +67,10 @@ In `assets/quarry_mouth/polyhaven/<name>/<name>_{diff,nor,arm,disp}.jpg` (CC0, c
 ## The whole quarry (the owner, 2026-12-29: "fix all the wall around and the cliffs and anything u can see from the entrance")
 New part **Walls**: `game/world/mouth/walls.gd`, `mouth/walls*.gdshader`, `assets/quarry_mouth/walls/`, `tools/gullet_mouth/walls*.py`, and the terrain's shader (`levels/common/terrain_pbr.gdshader`) plus the place that sets its uniforms in `game/world/sculpted_terrain.gd`, only for a quarry-only layer. Lead keeps `tithelands_land.gd`, `quarry_adit.gd`, `quarry_works.gd`. Rock keeps x -14..+16 of the west wall; Walls has everything else you see standing at the door or before it: south wall (ladder), north wall and its stepped benches (crane), the noses at the east end, the hills beyond, the cliff tops, and the quarry floor outside the ground artist's sheet.
 New views: `south`, `north`, `east`, and `out` (from inside the door).
+
+## Whole area at the doorway's standard (the owner, 2026-12-29: "detail whole area like entrance", "whole immediate area around u can see")
+Judge every direction from the door and from the middle of the quarry floor (world -150, -97) as strictly as the ref view.
+- **Works and camp (yard artist):** everything people made outside the mouth's own yard: `game/world/quarry_works.gd`, new part `game/world/mouth/works.gd`, `assets/quarry_mouth/works/`, and in `levels/tithelands/tithelands_dressing.gd` and `tithelands.tscn` only the quarry's own entries (QuarryTent, QuarryBarricade, QuarryLadder's look, crane, winch, baskets, workers' gear). QuarryShrine, spawns and all gameplay nodes keep their places and behaviour.
+- **Ground artist:** the whole quarry floor (world x -168..-128, z -109..-86), not only the mouth's sheet: cheaper with distance from the door.
+- **Walls artist:** all rock, benches, noses, tops and hills.
+- **Whole-area limits:** no view above 11 ms GPU, 2,300 draws or 6.5M triangles on this PC with nothing else running (zone total). Draw distances, MultiMeshes and light far copies everywhere; nothing here may be drawn from the rest of the zone.

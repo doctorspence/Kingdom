@@ -81,6 +81,8 @@ instance uniform float quarry_on = 0.0;
 uniform vec2 quarry_centre = vec2(-146.0, -101.0);  // zone metres
 uniform vec2 quarry_half = vec2(34.0, 30.0);
 uniform float quarry_soft = 9.0;
+uniform vec2 heath_centre = vec2(-88.0, -127.0);  // the bare hill seen from the door
+uniform vec2 heath_half = vec2(42.0, 30.0);
 uniform sampler2D q_rock : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D q_rock_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D q_rock_arm : hint_default_white, repeat_enable, filter_linear_mipmap;
@@ -320,9 +322,10 @@ void fragment() {
 			vec3 qn = n;
 			float rough = 0.95;
 			float ao = 1.0;
-			vec3 stain = vec3(texture(noise_tex, vec2(q.x + q.z, q.y * 1.7) / 23.0).r,
-					texture(noise_tex, vec2((q.x + q.z * 0.8) / 2.3, q.y / 17.0)).r,
-					texture(noise_tex, vec2(q.x - q.z, q.y * 1.3) / 13.0 + vec2(0.3)).r);
+			// (laid at an angle through all three axes: no face sees it stretched into streaks)
+			vec2 su = vec2(q.x + q.y * 0.71, q.z - q.y * 0.67);
+			vec3 stain = vec3(texture(noise_tex, su / 23.0).r, texture(noise_tex, su / 9.0 + vec2(0.41, 0.13)).r,
+					texture(noise_tex, su.yx / 13.0 + vec2(0.3)).r);
 			if (steep > 0.001) {
 				vec3 tw = pow(abs(n), vec3(4.0));
 				tw /= tw.x + tw.y + tw.z;
@@ -338,22 +341,13 @@ void fragment() {
 				c = mix(c, q_grade(q_tri(q_pale, q / 1.9, tw), pale_mean) * level / max(dot(q_grade(pale_mean, pale_mean), vec3(0.333)), 0.01) * 1.25, patch_ * 0.85);
 				c *= vec3(0.150, 0.137, 0.120) / max(level, 0.01);
 				c *= mix(0.68, 1.34, smoothstep(0.3, 0.7, stain.r));
-				c *= mix(vec3(1.0), vec3(1.32, 1.04, 0.72), smoothstep(0.56, 0.74, stain.g * 0.4 + stain.b * 0.6) * 0.8);
-				c *= mix(vec3(1.0), vec3(0.42, 0.38, 0.33), smoothstep(0.56, 0.74, stain.g));
-				// crevices: the scan's own hollows at both sizes, and long broken cracks down and along the face
+				c *= mix(vec3(1.0), vec3(1.18, 1.03, 0.82), smoothstep(0.56, 0.74, stain.g * 0.4 + stain.b * 0.6) * 0.8);
+				c *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.58, 0.76, stain.g));
+				// crevices: the scan's own hollows at both sizes (the real pieces in walls.gd make the cracks)
 				float ao1 = q_data(q_rock_arm, p1, tw).r;
 				float ao2 = q_data(q_rock_arm, p2, tw.zyx).r;
 				float hollow = smoothstep(0.92, 0.45, ao1 * ao2);
-				c *= mix(vec3(1.0), vec3(0.26, 0.21, 0.16), hollow);
-				float along = q.x * abs(n.z) + q.z * abs(n.x);
-				float warp = texture(noise_tex, vec2(along, q.y) * 0.09).r * 3.2;
-				float v = texture(noise_tex, vec2((along + warp) / 19.0, q.y / 95.0)).r;
-				float h = texture(noise_tex, vec2(along / 120.0 + 0.4, (q.y + warp * 0.8) / 17.0)).r;
-				float crack = max(1.0 - smoothstep(0.004, 0.022, abs(v - 0.5)), (1.0 - smoothstep(0.003, 0.014, abs(h - 0.55))) * 0.8);
-				crack = max(crack, (1.0 - smoothstep(0.003, 0.016, abs(v - 0.36))) * 0.8);
-				c *= 1.0 - 0.75 * crack;
-				// each block between the cracks its own tone
-				c *= 0.82 + 0.36 * smoothstep(0.42, 0.58, v) * (0.6 + 0.4 * h) + 0.1 * step(0.5, h);
+				c *= mix(vec3(1.0), vec3(0.4, 0.34, 0.27), hollow);
 				// knocked, dusty tops
 				c = mix(c, vec3(0.17, 0.14, 0.10) * (0.7 + dot(c, vec3(2.0))), smoothstep(0.35, 0.75, n.y) * 0.6);
 				// earth splashed up the foot, the high face a little darker
@@ -361,6 +355,8 @@ void fragment() {
 				c *= mix(1.0, 0.78, smoothstep(18.0, 24.0, zone_y + (stain.b - 0.5) * 4.0));
 				vec3 m = q_bump(q_rock_n, p1, n, tw, 1.35);
 				m = q_bump(q_rock_n, p2, m, tw.zyx, 1.1);
+				// the workers' campfire: cooler stone round it, or its light reads as orange paint
+				c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.9, 0.9, 0.9), smoothstep(13.0, 9.0, distance(vec3(zone_xz.x, zone_y, zone_xz.y), vec3(-155.0, 12.6, -87.6))));
 				col = c * steep;
 				qn = normalize(mix(n, m, steep));
 				ao = mix(1.0, ao1, 0.7 * steep);
@@ -390,6 +386,28 @@ void fragment() {
 			AO = mix(1.0, ao, qm);
 			AO_LIGHT_AFFECT = 0.5 * qm;
 			n_world = normalize(mix(n_world, qn, qm));
+		}
+	}
+	if (quarry_on > 0.5) {
+		vec2 hd = abs(zone_xz - heath_centre) - heath_half + (vec2(n3, n2) - 0.5) * 6.0;
+		float hm = 1.0 - smoothstep(-8.0, 0.0, max(hd.x, hd.y));
+		if (hm > 0.001) {
+			float a = texture(noise_tex, zone_xz * 0.035 + vec2(0.17, 0.83)).r * 0.6 + n3 * 0.4;
+			float b = texture(noise_tex, zone_xz * 0.09 + vec2(0.55, 0.21)).r;
+			float fine = texture(noise_tex, zone_xz * 0.6).r;
+			vec3 turf = mix(grass, moss, 0.4) * 0.85;
+			turf = mix(turf, vec3(0.105, 0.085, 0.045), smoothstep(0.46, 0.6, b) * 0.75);   // dead bent grass
+			vec3 ling = mix(vec3(0.052, 0.032, 0.028), vec3(0.085, 0.045, 0.058), smoothstep(0.4, 0.65, fine));
+			turf = mix(turf, ling, smoothstep(0.48, 0.58, a));
+			turf *= (0.72 + 0.6 * fine) * (1.0 - 0.3 * wetness);
+			// stony grey-brown soil shows on the steepest places and in a few patches (the outcrops are walls.gd's rock)
+			float bare = max(smoothstep(0.42, 0.2, wnorm.y + (n3 - 0.5) * 0.25), smoothstep(0.68, 0.76, b * 0.5 + n2 * 0.5));
+			turf = mix(turf, vec3(0.075, 0.064, 0.05) * (0.6 + 0.8 * fine), bare);
+			float k = hm;
+			ALBEDO = mix(ALBEDO, turf, k);
+			ROUGHNESS = mix(ROUGHNESS, 0.95, k);
+			AO = mix(AO, 1.0, k);
+			n_world = normalize(mix(n_world, normalize(mix(wnorm, gn, 0.7)), k));
 		}
 	}
 	SPECULAR = 0.1;

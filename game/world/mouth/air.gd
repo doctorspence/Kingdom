@@ -21,7 +21,7 @@ const SUN_DIR := Vector3(18.0, -21.0, -16.0)
 const SUN_AIM := Vector3(0.0, 2.5, 4.0)
 const SUN_FAR := 55.0
 const SUN_ANGLE := 16.0
-const SUN_ENERGY := 4.0
+const SUN_ENERGY := 6.8
 const SUN_COLOR := Color(1.0, 0.92, 0.81)
 const SUN_LOW := Color(1.0, 0.8, 0.62)   # early and late
 ## What is left of the zone's air near the mouth by day.
@@ -40,7 +40,7 @@ const DEEP := 0.45
 ## Night keeps this share of the clearing.
 const NIGHT_KEEP := 0.7
 ## The dust shafts: from, to (the way the sun shines), radius, strength.
-const BEAMS := [[Vector3(-11.0, 9.0, 7.5), 12.0, 2.5, 0.042], [Vector3(-12.5, 8.0, 4.8), 10.0, 1.6, 0.03]]
+const BEAMS := [[Vector3(-11.0, 9.0, 7.5), 12.0, 2.5, 0.06], [Vector3(-12.5, 8.0, 4.8), 10.0, 1.6, 0.042]]
 
 var _sun: SpotLight3D
 var _clear: FogMaterial
@@ -156,10 +156,10 @@ func _clouds(lamp: Transform3D, spread: float) -> ImageTexture:
 			var p := lamp.origin + ray * t
 			var n := noise.get_noise_3d(p.x, p.y, p.z)
 			var x := p.x + 3.0 * n
-			var light := lerpf(0.2, 1.0, smoothstep(-10.5, -6.5, x))        # the crag off to the left
-			light *= lerpf(1.0, 0.55, smoothstep(7.5, 12.0, p.y + 3.0 * n))   # the heights
+			var light := lerpf(0.08, 1.0, smoothstep(-9.6, -6.6, x))        # the crag off to the left
+			light *= lerpf(1.0, 0.3, smoothstep(6.0, 10.0, p.y + 2.5 * n))   # the heights
 			light *= lerpf(1.0, 0.45, smoothstep(10.0, 15.0, x))             # and off to the right
-			light *= lerpf(1.0, 0.5, smoothstep(10.0, 15.0, p.z + 3.0 * n))  # the near foreground
+			light *= lerpf(1.0, 0.4, smoothstep(10.5, 15.0, p.z + 3.0 * n))  # the near foreground
 			light *= 0.9 + 0.3 * n
 			light = clampf(light, 0.0, 1.0)
 			img.set_pixel(ix, iy, Color(light, light, light))
@@ -321,7 +321,7 @@ func _process(delta: float) -> void:
 	_sun.light_color = SUN_COLOR.lerp(SUN_LOW, low)
 	_sun.visible = sun > 0.01
 	for l in _fills:
-		l.light_energy = FILL * (1.0 - night) * (1.0 - 0.6 * wet) * open
+		l.light_energy = FILL * (0.3 if l.position.x < 0.0 else 1.0) * (1.0 - night) * (1.0 - 0.6 * wet) * open
 		l.visible = l.light_energy > 0.01
 	for m in _beams:
 		m.set_shader_parameter(&"strength", float(m.get_meta(&"strength")) * sun)
@@ -376,7 +376,8 @@ func _process(delta: float) -> void:
 	var fair := d * (1.0 - 0.7 * wet)
 	# Less of the flat grey shade light, and warmer, so shade is deep but readable and the sun stands out.
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.56, 0.49, 0.42), 0.8 * d)
-	env.ambient_light_energy *= lerpf(1.0, 0.6, fair)
+	env.ambient_light_energy *= lerpf(1.0, 0.65, fair)
 	env.adjustment_saturation = lerpf(env.adjustment_saturation, 0.7, d)
 	env.adjustment_contrast = lerpf(env.adjustment_contrast, 1.13, fair)
+	env.tonemap_exposure *= lerpf(1.0, 1.08, fair)
 	env.ssao_intensity = lerpf(env.ssao_intensity, 2.3, d)

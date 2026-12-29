@@ -103,3 +103,76 @@ rubble(B1, "rubble_e", 110, 34, (1.0, .68, .8), 9)
 v, uv, f = read_obj(PH + "boulder_01/boulder_01.obj")
 light(v, uv, f, 420, "scan_c", 1.0)
 
+
+
+def roots(tris):
+    """The raised roots of the pine_roots scan without its mat of soil: the mat's own height (the scan opened by a filter wider
+    than a root) is taken away, what still stands proud is kept, thinned, and made 3.6 m long and thick."""
+    import json
+    P = PH + "pine_roots/"
+    g = json.load(open(P + "pine_roots.gltf"))
+    data = open(P + "pine_roots.bin", "rb").read()
+
+    def acc(i):
+        a = g["accessors"][i]
+        kind = {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]]
+        n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+        at = g["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(data, kind, a["count"] * n, at).reshape(-1, n)
+
+    pr = g["meshes"][0]["primitives"][0]
+    v = acc(pr["attributes"]["POSITION"]).astype(float).copy()
+    uv = acc(pr["attributes"]["TEXCOORD_0"]).astype(float).copy()
+    uv[:, 1] = 1.0 - uv[:, 1]   # OBJ counts v from the bottom
+    f = acc(pr["indices"]).reshape(-1, 3).astype(np.int64)
+    cell = 0.008
+    ij = ((v[:, [0, 2]] - v[:, [0, 2]].min(0)) / cell).astype(int)
+    h = np.full(ij.max(0) + 1, -np.inf)
+    np.maximum.at(h, (ij[:, 0], ij[:, 1]), v[:, 1])
+    view = np.lib.stride_tricks.sliding_window_view
+
+    def filt(a, k, fn):
+        return fn(view(np.pad(a, k // 2, mode="edge"), (k, k)), axis=(2, 3))
+
+    for _ in range(4):   # fill the cells no vertex fell in
+        h = np.where(np.isfinite(h), h, filt(h, 3, np.max))
+    h = np.where(np.isfinite(h), h, v[:, 1].min())
+    base = filt(filt(h, 11, np.min), 11, np.max)
+    base = filt(base, 5, np.mean)
+    v[:, 1] -= base[ij[:, 0], ij[:, 1]]
+    keep = f[(v[f, 1].mean(1) > 0.008)]
+    # the big joined pieces only
+    q, inv = np.unique(np.round(v, 5), axis=0, return_inverse=True)
+    w = inv.reshape(-1)[keep]
+    lab = np.arange(len(q))
+    while True:
+        new = lab.copy()
+        low = new[w].min(1)
+        for k in range(3):
+            np.minimum.at(new, w[:, k], low)
+        new = new[new]
+        if np.array_equal(new, lab):
+            break
+        lab = new
+    part = lab[w[:, 0]]
+    ids, count = np.unique(part, return_counts=True)
+    keep = keep[np.isin(part, ids[count > count.max() * 0.08])]
+    used, keep = np.unique(keep, return_inverse=True)
+    keep = keep.reshape(-1, 3)
+    v, uv = v[used], uv[used]
+    v[:, 1] = np.maximum(v[:, 1], 0.0) * 2.8 - 0.012   # thick; its rim a little under the ground
+    wide = max(np.ptp(v[:, 0]), np.ptp(v[:, 2]))
+    light(v, uv, keep, tris, "root", wide)   # light() centres it and keeps its size
+    p = (D + "root.obj").replace("res://", R)
+    rows = open(p).read().split("\n")
+    low = min(float(r.split()[2]) for r in rows if r.startswith("v "))
+    k = 3.6 / wide
+    for i, r in enumerate(rows):
+        if r.startswith("v "):   # 3.6 m long, the rim back at y -0.025
+            x, y, z = (float(n) for n in r.split()[1:4])
+            rows[i] = "v %.4f %.4f %.4f" % (x * k, (y - low) * 1.2 - 0.025, z * k)
+    open(p, "w", newline="\n").write("\n".join(rows))
+    print("root tallest", max(float(r.split()[2]) for r in rows if r.startswith("v ")))
+
+
+roots(2600)

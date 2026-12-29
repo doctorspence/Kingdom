@@ -76,10 +76,10 @@ def collision(name, tris=2500, clear=True):
     m.meshing_merge_close_vertices(); m.meshing_decimation_quadric_edge_collapse(targetfacenum=tris, preservenormal=True, planarquadric=True)
     c = m.current_mesh(); v = c.vertex_matrix().copy(); f = c.face_matrix()
     if clear:
-        inside = (np.abs(v[:, 0]) < 1.72) & (v[:, 1] < 3.6) & (v[:, 2] < 3.0)
-        side = 1.72 - np.abs(v[:, 0]); up = 3.6 - v[:, 1]
+        inside = (np.abs(v[:, 0]) < 1.92) & (v[:, 1] < 4.2) & (v[:, 2] < 3.0)
+        side = 1.92 - np.abs(v[:, 0]); up = 4.2 - v[:, 1]
         sx = inside & (side <= up); sy = inside & (side > up)
-        v[sx, 0] = np.where(v[sx, 0] < 0, -1.72, 1.72); v[sy, 1] = 3.6
+        v[sx, 0] = np.where(v[sx, 0] < 0, -1.92, 1.92); v[sy, 1] = 4.2
     with open(ROOT + "assets/quarry_mouth/rock/" + name + "_col.obj", "w", newline="\n") as o:
         o.write("o col\n" + "".join("v %.3f %.3f %.3f\n" % tuple(x) for x in v) + "".join("f %d %d %d\n" % tuple(x + 1) for x in f))
 
@@ -98,8 +98,8 @@ def core_door(p):
     d = torch.maximum(d, z - .12)
     d = torch.maximum(d, torch.maximum(-3.9 - z, -.55 - y))
     d = torch.maximum(d, x.abs() - 4.4 + o * .5)
-    hole = torch.maximum(torch.maximum(x.abs() - 1.74, y - 3.64), -9.2 - z)
-    return torch.maximum(d, -hole + (fbm(p * 6.0, 2) - .5) * .03 * (hole > -.02))
+    hole = torch.maximum(torch.maximum(x.abs() - 1.93, y - 4.23), -9.2 - z)
+    return torch.maximum(d, -hole + (hole > -.02) * .0)
 
 def core_gap(p):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]

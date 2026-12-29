@@ -831,7 +831,7 @@ func _quarry_layer() -> void:
 			["q_pale", "rock_08", "diff"], ["q_pale_n", "rock_08", "nor"], ["q_earth", "rocks_ground_02", "diff"],
 			["q_earth_n", "rocks_ground_02", "nor"], ["q_grit", "rock_ground_02", "diff"], ["q_grit_n", "rock_ground_02", "nor"]]:
 		m.set_shader_parameter(t[0], load(dir + "%s/%s_%s.jpg" % [t[1], t[1], t[2]]))
-	var reach := Rect2(-180.0, -131.0, 68.0, 60.0)   # zone metres: the shader's mask (quarry_centre, quarry_half) and its soft edge
+	var reach := Rect2(-180.0, -162.0, 140.0, 91.0)   # zone metres: the shader's masks (quarry_*, heath_*) with their soft edges
 	for mi: MeshInstance3D in _built.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue

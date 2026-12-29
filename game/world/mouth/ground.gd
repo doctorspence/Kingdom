@@ -12,29 +12,47 @@ const PLANT := preload("res://game/world/mouth/ground_plant.gdshader")
 const SCAN := preload("res://game/world/mouth/ground_scan.gdshader")
 
 # the trodden ways, local x, z
-const TRACK := [Vector2(0.6, 35.0), Vector2(0.2, 27.0), Vector2(-1.2, 20.0), Vector2(-0.9, 14.0), Vector2(0.5, 9.0), Vector2(0.3, 4.5), Vector2(0.0, 0.0)]
+const TRACK := [Vector2(0.4, 46.0), Vector2(0.6, 35.0), Vector2(0.2, 27.0), Vector2(-1.2, 20.0), Vector2(-0.9, 14.0), Vector2(0.5, 9.0), Vector2(0.3, 4.5), Vector2(0.0, 0.0)]
 const BRANCH := [Vector2(0.3, 6.5), Vector2(2.4, 4.6), Vector2(5.0, 3.9), Vector2(8.0, 4.4), Vector2(11.0, 4.8), Vector2(14.5, 4.4), Vector2(19.0, 5.5)]
-const MUD := [Vector3(-1.8, 10.9, 1.2), Vector3(-0.9, 12.0, 0.8), Vector3(2.0, 5.6, 0.6), Vector3(-3.0, 13.5, 0.7)]   # x, z, radius
+const MUD := [Vector3(-1.8, 10.9, 1.2), Vector3(-0.9, 12.0, 0.8), Vector3(2.0, 5.6, 0.6), Vector3(-3.0, 13.5, 0.7),
+		Vector3(-4.2, 24.0, 1.7), Vector3(3.2, 28.5, 1.2), Vector3(-2.0, 37.0, 1.8), Vector3(5.0, 20.0, 1.0), Vector3(-6.5, 31.0, 0.9)]   # x, z, radius
 
 var _rng := RandomNumberGenerator.new()
+var _task := -1
 var _noise := FastNoiseLite.new()
+var _contacts: Array = []
 var _big: Array = []   # [x, z, radius] of the boulders, for the plants to crowd round
+# wheel-ruts from Mill Lane's end to the stacks of dressed stone
+const RUTS := [[Vector2(0.6, 45.0), Vector2(0.8, 36.0), Vector2(2.5, 32.0), Vector2(8.0, 32.0)],
+		[Vector2(0.8, 38.0), Vector2(-2.0, 35.0), Vector2(-5.0, 35.5)],
+		[Vector2(0.8, 33.0), Vector2(2.6, 23.0), Vector2(4.8, 17.5), Vector2(7.2, 14.5)]]
+const STACKS := [Vector2(9.2, 32.0), Vector2(7.8, 14.0), Vector2(-5.5, 35.5), Vector2(6.4, 37.5), Vector2(-9.5, 38.0)]
+var _wd := PackedFloat32Array()   # metres to the nearest wall or step, every half metre (x -16..18, z -1..47)
 var _feet := PackedFloat32Array()   # how far out the rock's foot comes, every half metre of x from -15
 
 
 func build() -> void:
-	if "noground" in OS.get_cmdline_user_args(): return
+	var t0 := Time.get_ticks_msec()
 	_rng.seed = 2912
 	_noise.seed = 41
 	_noise.frequency = 1.0
 	_find_foot()
-	_sheet()
+	_find_walls()
+	# the sheet is worked out off the main thread, and the rest a step a frame, so that loading does not stall
+	_task = WorkerThreadPool.add_task(_sheet)
 	_bedrock()
 	_stones()
+	var built := Time.get_ticks_msec() - t0
+	await get_tree().process_frame
 	_litter()
+	_far()
+	await get_tree().process_frame
 	_roots()
 	_plants()
+	_leafy()
 	if "stats" in OS.get_cmdline_user_args():
+		await get_tree().process_frame
+		await get_tree().process_frame
 		var tris := 0
 		var by := {}
 		for c: Node in get_children():
@@ -45,10 +63,60 @@ func build() -> void:
 				tris += n
 				var kind := "sheet" if not mm else ("stones" if m is ArrayMesh and m.resource_path.ends_with(".obj") else "plants+litter")
 				by[kind] = int(by.get(kind, 0)) + n
-		print("ground part: %d triangles, %d draw nodes %s" % [tris, get_child_count(), by])
+		print("ground part: %d triangles, %d draw nodes %s, build() blocked %d ms" % [tris, get_child_count(), by, built])
 
 
 # ---- Where things are -------------------------------------------------------------------------
+
+const _W := 35
+
+
+## How far to the nearest wall, from the terrain: cells that stand high, spread outward.
+func _find_walls() -> void:
+	_wd.resize(_W * 49)
+	_wd.fill(9.0)
+	var high: Array[Vector2i] = []
+	for j in 49:
+		for i in _W:
+			if absf(ground(i - 16.0, j - 1.0)) > 0.75:
+				high.append(Vector2i(i, j))
+				_wd[j * _W + i] = 0.0
+	for c: Vector2i in high:
+		for dj in range(-3, 4):
+			for di in range(-3, 4):
+				var i := c.x + di
+				var j := c.y + dj
+				if i >= 0 and i < _W and j >= 0 and j < 49:
+					var k := j * _W + i
+					_wd[k] = minf(_wd[k], Vector2(di, dj).length())
+
+
+func _wall(x: float, z: float) -> float:
+	var fx := clampf(x + 16.0, 0.0, _W - 1.001)
+	var fz := clampf(z + 1.0, 0.0, 47.999)
+	var i := int(fx)
+	var k := int(fz) * _W + i
+	return lerpf(lerpf(_wd[k], _wd[k + 1], fx - i), lerpf(_wd[k + _W], _wd[k + _W + 1], fx - i), fz - int(fz))
+
+
+## 0 off the ruts .. 1 in a wheel's groove.
+func _rut(x: float, z: float) -> float:
+	if z < 12.0:
+		return 0.0
+	var m := 0.0
+	var p := Vector2(x + _n(x, z, 0.5) * 0.25, z)
+	for line: Array in RUTS:
+		m = maxf(m, 1.0 - smoothstep(0.12, 0.36, absf(_dist(line, p) - 0.65)))
+	return m
+
+
+## The two wheel-grooves worn along the track itself, broken here and there.
+func _way_rut(x: float, z: float) -> float:
+	if z < 3.0:
+		return 0.0
+	var d := _dist(TRACK, Vector2(x + _n(x, z, 0.7) * 0.18, z))
+	return (1.0 - smoothstep(0.08, 0.3, absf(d - 0.68))) * clampf(0.75 + _n(x + 30.0, z, 0.5) * 1.6, 0.0, 1.0)
+
 
 ## Read the rock's foot from the crag's own collision (the Cliff part is built before this one).
 func _find_foot() -> void:
@@ -90,8 +158,8 @@ func _track(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var wob := _n(x, z, 0.45) * 0.7 + _n(x + 50.0, z, 1.6) * 0.25
 	var half := lerpf(1.9, 1.35, smoothstep(3.0, 10.0, z))
-	var a := 1.0 - smoothstep(half * 0.55, half * 1.35, _dist(TRACK, p) + wob)
-	var b := 1.0 - smoothstep(0.4, 1.35, _dist(BRANCH, p) + wob)
+	var a := 1.0 - smoothstep(half * 0.2, half * 1.6, _dist(TRACK, p) + wob)
+	var b := 1.0 - smoothstep(0.15, 1.6, _dist(BRANCH, p) + wob)
 	return maxf(a, b)
 
 
@@ -102,12 +170,10 @@ func _mud(x: float, z: float) -> float:
 	return m
 
 
-## How much of the sheet is here: the yard, and a narrow way out along the track.
+## How much of the sheet is here: the whole quarry floor, and out toward Mill Lane.
 func _cover(x: float, z: float) -> float:
 	var wob := _n(x + 9.0, z, 0.22) * 2.2
-	var yard := (1.0 - smoothstep(11.5, 15.5, absf(x - 1.0) + wob)) * (1.0 - smoothstep(13.0, 19.0, z + wob))
-	var way := (1.0 - smoothstep(1.2, 4.0, _dist(TRACK, Vector2(x, z)) + wob * 0.4)) * (1.0 - smoothstep(30.0, 35.0, z))
-	return clampf(maxf(yard, way), 0.0, 1.0)
+	return (1.0 - smoothstep(13.0, 15.8, absf(x - 1.0) + wob * 0.6)) * (1.0 - smoothstep(41.0, 45.0, z + wob))
 
 
 func _flat(x: float, z: float) -> bool:
@@ -121,11 +187,17 @@ func _top(x: float, z: float) -> float:
 	var t := _track(x, z)
 	var rut := (1.0 - smoothstep(0.1, 0.35, absf(_dist(TRACK, Vector2(x, z)) - 0.75))) * smoothstep(3.0, 7.0, z)
 	var off := 0.042 + _n(x, z, 0.45) * 0.055 + _n(x, z, 1.9) * 0.022 + _n(x, z, 6.0) * 0.01
-	var on := 0.022 + _n(x, z, 1.9) * 0.012 + _n(x, z, 6.0) * 0.008 - rut * 0.012
-	return ground(x, z) + clampf(lerpf(off, on, t), 0.011, lerpf(0.079, 0.039, t))
+	var on := 0.022 + _n(x, z, 1.9) * 0.012 + _n(x, z, 6.0) * 0.008 - rut * 0.02
+	return ground(x, z) + clampf(lerpf(off, on, t) - _rut(x, z) * 0.04 - _mud(x, z) * 0.025, 0.011, lerpf(0.079, 0.039, t))
 
 
 # ---- The sheet --------------------------------------------------------------------------------
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
 
 static func _ph(name: String, map: String) -> Texture2D:
 	return load(PH + "%s/%s_%s.jpg" % [name, name, map]) as Texture2D
@@ -139,14 +211,16 @@ func _sheet() -> void:
 		xs.append(x)
 		x += 0.25
 	var z := -0.05
-	while z < 35.0:
+	while z < 45.6:
 		zs.append(z)
-		z += 0.25 if z < 17.0 else 0.7
+		z += 0.25 if z < 17.0 else 0.5
 	var nx := xs.size()
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var fans := PackedVector2Array()
 	fans.resize(nx * zs.size())
+	var pale := PackedVector2Array()
+	pale.resize(nx * zs.size())
 	verts.resize(nx * zs.size())
 	cols.resize(nx * zs.size())
 	for j in zs.size():
@@ -166,7 +240,14 @@ func _sheet() -> void:
 			var fan := (1.0 - smoothstep(0.3, 1.7, pz - _foot(px) + _n(px, pz, 1.3) * 0.8)) * smoothstep(1.7, 2.6, absf(px)) * smoothstep(-0.15, 0.2, _n(px, 3.0, 0.55))
 			var edge_t := _track(px, pz)
 			var fine := maxf(edge_t * (1.0 - edge_t) * 3.2, smoothstep(0.0, 0.35, _n(px + 70.0, pz, 0.35)))
-			fans[k] = Vector2(clampf(fan, 0.0, 1.0), clampf(maxf(fine, cart * 0.8), 0.0, 1.0))
+			var wd := _wall(px, pz)
+			if pz > 4.0:   # gravel drifted along the walls' feet
+				fan = maxf(fan, (1.0 - smoothstep(0.6, 2.4, wd + _n(px, pz, 0.9) * 0.9)))
+			var dust := 0.0
+			for st: Vector2 in STACKS:
+				dust = maxf(dust, 1.0 - smoothstep(1.0, 3.6, Vector2(px - st.x, pz - st.y).length() + _n(px, pz, 0.8) * 1.3))
+			fans[k] = Vector2(clampf(fan, 0.0, 1.0), clampf(maxf(maxf(fine, cart * 0.8), dust), 0.0, 1.0))
+			pale[k] = Vector2(dust, maxf(_rut(px, pz), _way_rut(px, pz)))
 			verts[k] = Vector3(px, _top(px, pz), pz)
 			cols[k] = Color(_track(px, pz), _mud(px, pz), maxf(maxf(foot * 0.6, cart * 0.5), hollow * 0.4), a)
 	var solid_i := PackedInt32Array()
@@ -196,6 +277,11 @@ func _sheet() -> void:
 				edge_i.append_array(tri)
 	for i in normals.size():
 		normals[i] = normals[i].normalized()
+	_finish_sheet.call_deferred(verts, normals, cols, fans, pale, solid_i, edge_i)
+
+
+func _finish_sheet(verts: PackedVector3Array, normals: PackedVector3Array, cols: PackedColorArray, fans: PackedVector2Array,
+		pale: PackedVector2Array, solid_i: PackedInt32Array, edge_i: PackedInt32Array) -> void:
 	var edge := Shader.new()
 	edge.code = SHEET.code.replace("//EDGE ", "")
 	for pair in [[solid_i, SHEET], [edge_i, edge]]:
@@ -205,6 +291,7 @@ func _sheet() -> void:
 		arr[Mesh.ARRAY_NORMAL] = normals
 		arr[Mesh.ARRAY_COLOR] = cols
 		arr[Mesh.ARRAY_TEX_UV] = fans
+		arr[Mesh.ARRAY_TEX_UV2] = pale
 		arr[Mesh.ARRAY_INDEX] = pair[0]
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -263,9 +350,11 @@ func _spot() -> Vector2:
 	return Vector2(_rng.randf_range(-13.0, 15.0), _rng.randf_range(0.4, 19.0))
 
 
+## A stone's own tone about the crag's grey-brown (the stone shader holds the colour): light and dark, a little warm or cold.
 func _tone() -> Color:
-	var c: Color = [Color(0.2, 0.175, 0.14), Color(0.27, 0.235, 0.185), Color(0.14, 0.125, 0.105), Color(0.34, 0.305, 0.245), Color(0.22, 0.165, 0.11)][_rng.randi_range(0, 4)]
-	return c * _rng.randf_range(1.0, 1.5)
+	var v: float = [0.68, 0.84, 1.0, 1.2, 0.55][_rng.randi_range(0, 4)] * _rng.randf_range(0.85, 1.15)
+	var w := _rng.randf_range(-0.06, 0.08)
+	return Color(v * (1.0 + w), v, v * (1.0 - w))
 
 
 func _scan_mat(albedo: String, gain: float, nor := "_nor", tail := "") -> ShaderMaterial:
@@ -278,6 +367,35 @@ func _scan_mat(albedo: String, gain: float, nor := "_nor", tail := "") -> Shader
 	return m
 
 
+# where broken stone has drifted: x, z (below 0: metres out from the rock's foot), radius, chips, middling, big ones
+const DRIFTS := [
+	# the cart's near side
+	[-3.4, 10.1, 0.75, 110, 22, 5], [-3.0, 8.0, 0.5, 60, 12, 3], [-4.4, 11.8, 0.8, 90, 18, 4],
+	# along both edges of the track
+	[-2.4, 13.4, 0.65, 85, 16, 4], [-2.9, 16.8, 0.8, 70, 14, 3], [-2.1, 5.7, 0.5, 45, 9, 3],
+	[1.9, 14.5, 0.65, 90, 18, 4], [2.1, 11.2, 0.7, 100, 20, 5], [2.5, 8.2, 0.55, 65, 13, 3], [1.9, 6.0, 0.4, 35, 8, 3],
+	[4.2, 13.6, 0.8, 75, 16, 4], [6.6, 10.9, 0.8, 70, 14, 4],
+	[3.2, 10.0, 0.6, 70, 14, 4], [-2.6, 11.4, 0.55, 60, 12, 3], [3.0, 12.6, 0.6, 60, 12, 4],
+	# the rock's foot
+	[-2.7, -0.35, 0.45, 40, 10, 3], [2.8, -0.35, 0.45, 45, 10, 4], [-4.8, -0.4, 0.7, 45, 10, 3], [5.0, -0.4, 0.8, 55, 12, 4],
+	[-7.8, -0.4, 0.8, 40, 9, 3], [8.2, -0.4, 0.9, 45, 10, 4], [-10.6, -0.5, 0.8, 30, 7, 3], [11.2, -0.5, 0.9, 30, 7, 3],
+	# out toward Mill Lane
+	[-2.6, 20.5, 0.9, 50, 12, 3], [2.5, 23.0, 0.9, 45, 11, 3],
+]
+
+
+## One stone into its list, if the spot will take it. `bury`: how much of its height is under the ground.
+func _stone(lists: Dictionary, meshes: Array[Mesh], p: Vector2, s: float, shape: int, size_class: int, bury := 0.36, flat := 1.0) -> void:
+	if p.y < 0.35 or (absf(p.x) < 1.75 and p.y < 1.4) or not _flat(p.x, p.y):
+		return
+	var basis := Basis.from_euler(Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3)))
+	basis = basis.scaled_local(Vector3(s * _rng.randf_range(0.85, 1.2), s * _rng.randf_range(0.75, 1.15) * flat, s * _rng.randf_range(0.8, 1.2)))
+	var key := Vector2i(shape, size_class)
+	if not lists.has(key):
+		lists[key] = [[], PackedColorArray()]
+	_bed(lists[key], meshes[shape], basis, p, _tone(), size_class > 0 and p.y < 24.0, bury)
+
+
 func _stones() -> void:
 	var meshes: Array[Mesh] = []
 	for k: String in ["a", "b", "c", "d", "e"]:
@@ -287,35 +405,121 @@ func _stones() -> void:
 	mat.set_shader_parameter(&"grain", _ph("rock_face_03", "diff"))
 	mat.set_shader_parameter(&"relief", _ph("rock_face_03", "nor"))
 	var lists := {}   # [shape, size class] -> [transforms, tints]
-	# class, how many, smallest, largest (m), shapes
-	# the last number: 1 = only across the front (x -5..4, z 8..16), where picture 1 is thick with broken stone
-	for cls: Array in [[0, 1250, 0.03, 0.11, [0, 1]], [1, 750, 0.1, 0.25, [0, 1, 2, 3]], [2, 180, 0.22, 0.45, [2, 3, 4]],
-			[0, 420, 0.04, 0.11, [0, 1], 1], [1, 190, 0.1, 0.3, [0, 1, 2, 3], 1]]:
-		var made := 0
-		var tries := 0
-		while made < int(cls[1]) and tries < int(cls[1]) * 4:
-			tries += 1
-			var p := Vector2(_rng.randf_range(-5.0, 4.0), _rng.randf_range(8.0, 16.0)) if cls.size() > 5 else _spot()
-			if p.y < 0.35 or (absf(p.x) < 1.75 and p.y < 1.4) or not _flat(p.x, p.y):
+	for d: Array in DRIFTS:
+		var r: float = d[2]
+		var c := Vector2(d[0], d[1])
+		if c.y < 0.0:
+			c.y = _foot(c.x) - float(d[1])
+		# the few big ones, near the heart of it
+		for i in int(d[5]):
+			var p := c + Vector2(_rng.randfn(0.0, r * 0.5), _rng.randfn(0.0, r * 0.7))
+			var s := _rng.randf_range(0.28, 0.5) if i > 0 else _rng.randf_range(0.4, 0.5)
+			if _track(p.x, p.y) > 0.5:
 				continue
-			var t := _track(p.x, p.y)
-			if t > 0.4 and (int(cls[0]) == 2 or _rng.randf() < ((0.6 if cls.size() > 5 else 0.82) if int(cls[0]) == 1 else 0.45)):
-				continue
-			var s := lerpf(cls[2], cls[3], pow(_rng.randf(), 1.7))
-			if absf(p.x) < 2.6 and s > (0.3 if cls.size() > 5 else 0.2):
-				continue
-			var shape: int = (cls[4] as Array)[_rng.randi() % (cls[4] as Array).size()]
-			var basis := Basis.from_euler(Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf() * TAU, _rng.randf_range(-0.35, 0.35)))
-			basis = basis.scaled_local(Vector3(s * _rng.randf_range(0.85, 1.2), s * _rng.randf_range(0.8, 1.25), s * _rng.randf_range(0.8, 1.2)))
-			var key := Vector2i(shape, int(cls[0]))
-			if not lists.has(key):
-				lists[key] = [[], PackedColorArray()]
-			lists[key][0].append(Transform3D(basis, Vector3(p.x, _top(p.x, p.y) + s * 0.08, p.y)))
-			lists[key][1].append(_tone() * 1.6)
-			made += 1
+			if s > 0.4:   # big enough to bump into: solid, or else made smaller
+				if free_of_ways(p.x, p.y, s * 0.6) and _flat(p.x, p.y):
+					var box := BoxShape3D.new()
+					box.size = Vector3(s * 0.75, s * 0.6, s * 0.75)
+					_shape(box, Transform3D(Basis.IDENTITY, Vector3(p.x, ground(p.x, p.y) + s * 0.12, p.y)))
+				else:
+					s = 0.38
+			_stone(lists, meshes, p, s, _rng.randi_range(2, 3 if s < 0.4 else 4), 2, 0.24)
+		for i in int(d[4]) * 3 / 2:
+			var p := c + Vector2(_rng.randfn(0.0, r * 0.75), _rng.randfn(0.0, r * 0.95))
+			if _track(p.x, p.y) < 0.55:
+				_stone(lists, meshes, p, _rng.randf_range(0.12, 0.25), _rng.randi_range(0, 3), 1, 0.28)
+		for i in int(d[3]) * 4 / 3:
+			var p := c + Vector2(_rng.randfn(0.0, r * 0.75), _rng.randfn(0.0, r * 0.95))
+			if _track(p.x, p.y) < 0.7:
+				_stone(lists, meshes, p, lerpf(0.045, 0.13, pow(_rng.randf(), 1.8)), _rng.randi_range(0, 1), 0, 0.3)
+	# the odd chip on the bare earth between
+	for i in 260:
+		var p := Vector2(_rng.randf_range(-9.0, 10.0), _rng.randf_range(2.0, 20.0))
+		if _track(p.x, p.y) < 0.7:
+			_stone(lists, meshes, p, _rng.randf_range(0.025, 0.07), _rng.randi_range(0, 1), 0)
+	# trodden into the way: flat, sunk most of their height
+	for i in 230:
+		var z := lerpf(2.0, 26.0, _rng.randf())
+		var k := 0
+		while k < TRACK.size() - 2 and (TRACK[k + 1] as Vector2).y > z:
+			k += 1
+		var a: Vector2 = TRACK[k]
+		var b: Vector2 = TRACK[k + 1]
+		var x := lerpf(a.x, b.x, (z - a.y) / (b.y - a.y)) + _rng.randfn(0.0, 0.75)
+		_stone(lists, meshes, Vector2(x, z), _rng.randf_range(0.05, 0.14), _rng.randi_range(0, 1), 0, 0.7, 0.6)
 	for key: Vector2i in lists:
-		_colored(meshes[key.x], lists[key][0], lists[key][1], mat, [30.0, 55.0, 90.0][key.y], key.y > 0)
+		_colored(meshes[key.x], lists[key][0], lists[key][1], mat, [28.0, 45.0, 70.0][key.y], key.y > 0)
 	_boulders()
+
+
+## Set a stone a third of its height into the ground; the tint's alpha carries where the ground line is, and the bigger
+## ones get a dark contact at the base.
+func _bed(list: Array, m: Mesh, basis: Basis, p: Vector2, tint: Color, contact: bool, bury := 0.36) -> void:
+	var box := m.get_aabb()
+	var sy := basis.y.length()
+	var line := box.position.y + box.size.y * bury   # metres under the stone's own middle, before scaling
+	var top := _top(p.x, p.y)
+	var y := top - line * sy
+	list[0].append(Transform3D(basis, Vector3(p.x, y, p.y)))
+	tint.a = clampf(top - y + 0.5, 0.0, 1.0)
+	list[1].append(tint)
+	if contact:
+		var w := maxf(basis.x.length(), basis.z.length()) * 1.45
+		_contacts.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(w, 1.0, w * 0.85)), Vector3(p.x, top + 0.006, p.y)))
+
+
+func _draw_contacts() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		st.set_uv(v)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3(v.x - 0.5, 0.0, v.y - 0.5))
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode blend_mix, unshaded, depth_draw_never;
+void fragment() {
+	ALBEDO = vec3(0.012, 0.009, 0.006);
+	ALPHA = 0.62 * (1.0 - smoothstep(0.12, 0.5, length(UV - 0.5)));
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	many(st.commit(), _contacts, mat, 34.0, false)
+
+
+## The rest of the floor: coarser and cheaper the farther from the door. Gravel drifts along the walls' feet, loose stone,
+## stone dust and chips round the stacks, grass and weeds where the floor meets the rock.
+func _far() -> void:
+	var meshes: Array[Mesh] = []
+	for k: String in ["a", "b", "c", "d"]:
+		meshes.append(load(DIR + "rubble_%s.obj" % k) as Mesh)
+	var mat := ShaderMaterial.new()
+	mat.shader = STONE
+	mat.set_shader_parameter(&"grain", _ph("rock_face_03", "diff"))
+	mat.set_shader_parameter(&"relief", _ph("rock_face_03", "nor"))
+	var lists := {}
+	# drifts out on the far floor: at the walls' feet and round the stacks, fewer past 25 m
+	var made := 0
+	var tries := 0
+	while made < 34 and tries < 900:
+		tries += 1
+		var c := Vector2(_rng.randf_range(-13.0, 14.0), _rng.randf_range(5.0, 43.0))
+		if _rng.randf() < 0.3:
+			c = (STACKS[_rng.randi() % STACKS.size()] as Vector2) + Vector2(_rng.randfn(0.0, 1.4), _rng.randfn(0.0, 1.4))
+		var wd := _wall(c.x, c.y)
+		if (c.y < 19.0 and absf(c.x - 1.0) < 9.0) or _track(c.x, c.y) > 0.3 or (wd > 2.2 and _rng.randf() < 0.75) or wd < 0.4:
+			continue
+		var thin := 1.0 if c.y < 25.0 else 0.5
+		made += 1
+		for spec: Array in [[1, 0.28, 0.42, 2, 3], [5, 0.13, 0.26, 0, 1], [16, 0.06, 0.12, 0, 0]]:   # how many, sizes, shapes from, class
+			for i in ceili(int(spec[0]) * thin):
+				var p := c + Vector2(_rng.randfn(0.0, 0.7), _rng.randfn(0.0, 0.7)) * (0.5 if int(spec[4]) == 3 else 1.0)
+				var size_class := mini(int(spec[4]), 2)
+				_stone(lists, meshes, p, minf(_rng.randf_range(spec[1], spec[2]) * (1.0 if thin > 0.9 else 1.2), 0.4), int(spec[3]) + _rng.randi_range(0, 1), size_class)
+	for key: Vector2i in lists:
+		_colored(meshes[key.x], lists[key][0], lists[key][1], mat, [28.0, 45.0, 70.0][key.y], false)
+	_draw_contacts()
 
 
 ## Bedrock showing through: broad, flat, broken slabs that stand only a few centimetres out of the earth.
@@ -329,7 +533,7 @@ func _bedrock() -> void:
 	# x, z, broad
 	for c: Array in [[3.6, 11.9, 1.5], [4.5, 11.3, 0.9], [2.9, 12.6, 0.7], [-1.9, 14.2, 1.1], [-2.7, 13.7, 0.6], [6.4, 11.6, 1.2],
 			[-3.2, 2.0, 1.4], [-6.4, 1.7, 1.9], [3.4, 1.9, 1.1], [8.3, 2.1, 2.0], [9.6, 2.8, 1.0], [-10.2, 3.2, 1.6], [2.4, 7.7, 0.8], [11.6, 7.0, 1.3]]:
-		for i in 3:
+		for i in 2:
 			var x: float = c[0] + (_rng.randf_range(-0.6, 0.6) if i > 0 else 0.0) * float(c[2])
 			var z: float = c[1] + (_rng.randf_range(-0.45, 0.45) if i > 0 else 0.0) * float(c[2])
 			if c[1] < 3.0:
@@ -369,7 +573,7 @@ func _boulders() -> void:
 	var xfs: Array = []
 	var tints := PackedColorArray()
 	# x, z, width
-	for b: Array in [[9.4, 9.4, 1.2], [10.3, 11.8, 0.9], [8.3, 12.3, 0.65], [12.6, 7.6, 0.75], [13.2, 10.6, 0.6],
+	for b: Array in [[9.4, 9.4, 1.25], [10.4, 11.9, 1.1], [8.4, 12.3, 0.85], [4.3, 9.3, 0.75], [12.6, 7.6, 0.75], [13.2, 10.6, 0.6],
 			[-9.8, 4.6, 0.8], [-10.6, 9.8, 0.6], [-9.0, 12.6, 0.5]]:
 		var x: float = b[0]
 		var z: float = b[1]
@@ -421,7 +625,7 @@ func _litter() -> void:
 		st.generate_normals()
 		var xfs: Array = []
 		var tints := PackedColorArray()
-		var want := 650 if kind == 0 else 130
+		var want := 380 if kind == 0 else 90
 		while xfs.size() < want:
 			var p := _spot()
 			if p.y < 0.6 or not _flat(p.x, p.y):
@@ -438,62 +642,18 @@ func _litter() -> void:
 		_scatter(st.commit(), xfs, tints, mat, 30.0, false)
 
 
-## A few old roots, thick as a forearm and half buried, running in from the lower right of the first view.
+## Two great roots from the pine_roots scan, half buried at the front right of the owner's view, clear of the way.
 func _roots() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(0)
-	# the root's course (x, z) and its radius at the thick end
-	var runs: Array = [
-		[[Vector2(6.4, 13.4), Vector2(4.6, 11.9), Vector2(3.1, 11.6), Vector2(1.9, 10.4), Vector2(1.5, 9.3)], 0.105],
-		[[Vector2(6.2, 12.0), Vector2(4.7, 10.3), Vector2(3.6, 10.1), Vector2(2.9, 8.8)], 0.085],
-		[[Vector2(5.2, 14.2), Vector2(3.6, 13.1), Vector2(2.2, 13.0), Vector2(0.9, 12.0)], 0.07],
-		[[Vector2(3.1, 11.6), Vector2(2.9, 12.2), Vector2(1.8, 12.1)], 0.05]]
-	for run: Array in runs:
-		var c: Array = run[0]
-		var line: Array[Vector2] = []
-		for i in c.size() - 1:
-			for k in 7:
-				var a: Vector2 = c[maxi(i - 1, 0)]
-				var d: Vector2 = c[mini(i + 2, c.size() - 1)]
-				line.append((c[i] as Vector2).cubic_interpolate(c[i + 1], a, d, k / 7.0))
-		line.append(c[c.size() - 1])
-		var prev := PackedVector3Array()
-		for i in line.size():
-			var t := float(i) / (line.size() - 1)
-			var dirn := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
-			var side := Vector3(-dirn.y, 0, dirn.x)
-			var p := line[i] + Vector2(side.x, side.z) * _n(t * 17.0, run[1] * 70.0, 0.9) * 0.3
-			var r: float = run[1] * (1.0 - 0.72 * t) * (1.0 + _n(t * 14.0, run[1] * 40.0, 0.8) * 0.5)
-			# half in the earth, dipping under here and there, both ends gone into it
-			var y := ground(p.x, p.y) + 0.035 + r * _n(t * 7.0, run[1] * 90.0, 0.7) * 1.1 - pow(absf(t - 0.5) * 2.0, 8.0) * r * 2.0
-			var ring := PackedVector3Array()
-			for k in 8:
-				var an := TAU * k / 8.0
-				ring.append(Vector3(p.x, y, p.y) + (side * cos(an) * 1.15 + Vector3.UP * sin(an) * 0.85) * r * (1.0 + 0.65 * _n(k * 3.0, t * 11.0 + run[1] * 30.0, 0.8)))
-			if i > 0:
-				for k in 8:
-					var q := [prev[k], prev[(k + 1) % 8], ring[(k + 1) % 8], ring[k]]
-					var shade := 0.8 + 0.4 * absf(_n(k * 9.0, i * 0.2 + run[1] * 20.0, 0.9)) + 0.12 * (k % 2)
-					for v: int in [0, 1, 2, 0, 2, 3]:
-						# dirt up the sides, the worn top a little paler
-						var low := clampf((q[v].y - ground(q[v].x, q[v].z)) / 0.11, 0.0, 1.0)
-						st.set_color(Color(0.1, 0.08, 0.062).lerp(Color(0.27, 0.2, 0.14), low) * shade)
-						st.add_vertex(q[v])
-			prev = ring
-	st.generate_normals()
-	st.index()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.93
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.normal_enabled = true
-	m.albedo_texture = _ph("rough_wood", "diff")
-	m.normal_texture = _ph("rough_wood", "nor")
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 1.6
-	m.normal_scale = 2.0
-	put(st.commit(), Transform3D.IDENTITY, m, 50.0, true)
+	var mesh := load(DIR + "root.obj") as Mesh
+	var mat := _scan_mat(PH + "pine_roots/textures/pine_roots_a", 2.4, "_nor_gl", "_1k")
+	mat.set_shader_parameter(&"foot", 0.02)
+	var xfs: Array = []
+	var tints := PackedColorArray()
+	# x, z, turn, size
+	for r: Array in [[3.5, 11.5, 0.5, 1.15], [4.4, 13.0, 3.9, 0.8]]:
+		xfs.append(Transform3D(Basis(Vector3.UP, r[2]).scaled_local(Vector3.ONE * float(r[3])), Vector3(r[0], _top(r[0], r[1]) + 0.015, r[1])))
+		tints.append(Color(1.15, 1.0, 0.86))
+	_colored(mesh, xfs, tints, mat, 40.0, true)
 
 
 # ---- Plants -----------------------------------------------------------------------------------
@@ -542,50 +702,48 @@ func _plant(kind: String, seed_value: int) -> ArrayMesh:
 	match kind:
 		"dry", "green":
 			var dry := kind == "dry"
-			for i in (28 if dry else 20):
+			for i in (13 if dry else 12):
 				var a := _rng.randf() * TAU
 				var root := _out(a) * absf(_rng.randfn(0.0, 0.08))
-				var h := _rng.randf_range(0.18, 0.55) if dry else _rng.randf_range(0.1, 0.3)
-				var high := Color(0.31, 0.22, 0.11).lerp(Color(0.18, 0.11, 0.055), _rng.randf()) if dry else Color(0.2, 0.23, 0.1).lerp(Color(0.3, 0.29, 0.13), _rng.randf())
-				_blade(st, root, _out(a), h, _rng.randf_range(0.05, 0.3), _rng.randf_range(0.008, 0.013), high * 0.35, high)
+				var h := _rng.randf_range(0.2, 0.55) if dry else _rng.randf_range(0.14, 0.36)
+				var high := Color(0.175, 0.128, 0.072).lerp(Color(0.095, 0.064, 0.038), _rng.randf()) if dry else Color(0.085, 0.11, 0.045).lerp(Color(0.14, 0.14, 0.06), _rng.randf())
+				_blade(st, root, _out(a), h, _rng.randf_range(0.05, 0.3), _rng.randf_range(0.012, 0.02), high * 0.35, high)
 		"weed":   # broad low leaves
-			for i in 18:
+			for i in 11:
 				var a := _rng.randf() * TAU
 				var base := _out(a) * _rng.randf_range(0.0, 0.14) + Vector3.UP * _rng.randf_range(0.02, 0.16)
-				var col := Color(0.11, 0.17, 0.075).lerp(Color(0.21, 0.25, 0.11), _rng.randf())
-				_leaf(st, base, (_out(a) + Vector3.UP * _rng.randf_range(0.0, 0.6)).normalized(), _rng.randf_range(0.08, 0.17), _rng.randf_range(0.022, 0.045), col)
+				var col := Color(0.055, 0.085, 0.035).lerp(Color(0.11, 0.125, 0.052), _rng.randf())
+				_leaf(st, base, (_out(a) + Vector3.UP * _rng.randf_range(0.0, 0.6)).normalized(), _rng.randf_range(0.1, 0.2), _rng.randf_range(0.028, 0.052), col)
 				_blade(st, Vector3.ZERO, _out(a), base.y + 0.02, base.length() * 0.6, 0.004, Color(0.08, 0.09, 0.04), col)
-		"fern":   # sprays of small leaflets
-			for i in 7:
-				var a := TAU * i / 7.0 + _rng.randf_range(-0.3, 0.3)
-				var h := _rng.randf_range(0.14, 0.34)
-				var reach := _rng.randf_range(0.2, 0.38)
-				var col := Color(0.09, 0.15, 0.08).lerp(Color(0.18, 0.22, 0.09), _rng.randf())
-				var last := Vector3.ZERO
-				for k in range(1, 5):
-					var t := k / 4.0
-					var p := _out(a) * reach * t + Vector3.UP * h * sin(t * 2.2)
-					_blade_stalk(st, last, p, 0.004, Color(col * 0.5, t * 0.4), Color(col * 0.6, t * 0.6))
-					for s: float in [-1.0, 1.0]:
-						_leaf(st, p, (_out(a + s * 1.1) + Vector3.UP * 0.15).normalized(), 0.11 * (1.15 - t * 0.6), 0.024, col)
-					last = p
 		"brush":   # a twiggy dead bush, grey-brown
-			for i in 7:
+			for i in 5:
 				var a := _rng.randf() * TAU
 				var p := _out(a) * _rng.randf_range(0.0, 0.08)
 				var d := (_out(a) * _rng.randf_range(0.15, 0.7) + Vector3.UP).normalized()
-				var col := Color(0.22, 0.15, 0.09).lerp(Color(0.36, 0.27, 0.16), _rng.randf())
+				var col := Color(0.1, 0.065, 0.038).lerp(Color(0.17, 0.115, 0.065), _rng.randf())
 				for k in 3:
 					var q := p + d * _rng.randf_range(0.11, 0.22)
 					_blade_stalk(st, p, q, 0.01 - k * 0.0025, Color(col * 0.6, k * 0.25), Color(col, k * 0.25 + 0.25))
 					var e := p.lerp(q, _rng.randf())
 					var tip := e + (d + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.3, 0.8), _rng.randf_range(-1, 1))).normalized() * _rng.randf_range(0.08, 0.17)
-					_blade_stalk(st, e, tip, 0.004, Color(col, 0.6), Color(col * 1.3, 1.0))
-					_blade(st, q, _out(_rng.randf() * TAU), 0.1, 0.05, 0.004, col, col * 1.3)
+					_blade_stalk(st, e, tip, 0.004, Color(col, 0.6), Color(col * 1.1, 1.0))
+					_blade(st, q, _out(_rng.randf() * TAU), 0.1, 0.05, 0.004, col, col * 1.1)
 					p = q
 					d = (d + Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf_range(-0.1, 0.3), _rng.randf_range(-0.35, 0.35))).normalized()
 	st.generate_normals()
 	st.index()
+	return st.commit()
+
+
+## A far clump: a dozen broad blades, enough to read as a tuft at a distance.
+func _clump(dry: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 13:
+		var a := _rng.randf() * TAU
+		var high := Color(0.2, 0.135, 0.065).lerp(Color(0.12, 0.078, 0.04), _rng.randf()) if dry else Color(0.08, 0.105, 0.043).lerp(Color(0.13, 0.13, 0.056), _rng.randf())
+		_blade(st, _out(a) * _rng.randf_range(0.0, 0.14), _out(a), _rng.randf_range(0.15, 0.45) if dry else _rng.randf_range(0.1, 0.24), _rng.randf_range(0.08, 0.28), 0.018, high * 0.4, high)
+	st.generate_normals()
 	return st.commit()
 
 
@@ -598,6 +756,55 @@ func _blade_stalk(st: SurfaceTool, a: Vector3, b: Vector3, half: float, ca: Colo
 		_tri(st, a - side, b + side * 0.4, b - side * 0.4, ca, cb, cb)
 
 
+## One plant of a scanned set, in a dull green of its own.
+func _scanned(kind: String, part: String, dull: Color) -> Mesh:
+	var scene := (load("res://assets/nature/%s/%s.gltf" % [kind, kind]) as PackedScene).instantiate()
+	var found := scene.find_children(part + "*", "MeshInstance3D", true, false)
+	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
+	scene.free()
+	if mesh:
+		mesh = mesh.duplicate() as Mesh
+		var mat := (mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+		mat.albedo_color = dull
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.4
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness_texture = null
+		mat.roughness = 1.0
+		mat.metallic_texture = null
+		mat.metallic = 0.0
+		mat.metallic_specular = 0.1
+		(mesh as ArrayMesh).surface_set_material(0, mat)
+	return mesh
+
+
+## The leafy green among the dry grass: thickest right of the way, small tufts of it at the rock's foot.
+func _leafy() -> void:
+	_rng.seed = 5120
+	var dull := Color(0.66, 0.76, 0.52)
+	# [set, part, size range, how many at the right middle, how many at the rock's foot]
+	for kind: Array in [["fern_02", "fern_02_a", 0.8, 1.3, 9, 3], ["fern_02", "fern_02_d", 0.8, 1.2, 8, 3],
+			["weed_plant_02", "weed_plant_02_c", 2.4, 3.4, 3, 0]]:
+		var mesh := _scanned(kind[0], kind[1], dull)
+		if not mesh:
+			continue
+		var xfs: Array = []
+		var tries := 0
+		while xfs.size() < int(kind[4]) + int(kind[5]) and tries < 200:
+			tries += 1
+			var p: Vector2
+			if xfs.size() < int(kind[4]):
+				p = (Vector2(3.6, 9.2) if xfs.size() % 3 > 0 else Vector2(5.6, 10.4)) + Vector2(_rng.randfn(0.0, 0.7), _rng.randfn(0.0, 0.8))
+			else:
+				var x: float = [-7.9, -4.6, -2.7, 2.7, 4.8, 8.4][_rng.randi() % 6] + _rng.randfn(0.0, 0.3)
+				p = Vector2(x, _foot(x) + _rng.randf_range(0.25, 0.7))
+			if not _may_grow(p.x, p.y):
+				continue
+			var size := _rng.randf_range(kind[2], kind[3])
+			xfs.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3.ONE * size), Vector3(p.x, _top(p.x, p.y) - 0.02, p.y)))
+		many(mesh, xfs, null, 32.0, false)
+
+
 ## Nothing grows in the track, the doorway, through the cart, the crates, the barrel or the fire.
 func _may_grow(x: float, z: float) -> bool:
 	if z < _foot(x) - 0.05 or (absf(x) < 1.8 and z < 3.5) or not _flat(x, z):
@@ -608,77 +815,106 @@ func _may_grow(x: float, z: float) -> bool:
 	for c: Vector3 in [Vector3(-4.3, 6.2, 1.1), Vector3(-4.2, 8.6, 0.65), Vector3(4.6, 7.4, 0.8)]:
 		if Vector2(x - c.x, z - c.y).length() < c.z:
 			return false
-	return _track(x, z) < 0.12
+	return _track(x, z) < 0.3   # the way has a broad soft margin; grass comes into its outer part
 
 
 func _plants() -> void:
 	var meshes := {}
-	for kind: String in ["dry", "green", "weed", "fern", "brush"]:
+	for kind: String in ["dry", "green", "weed", "brush"]:
 		for v in 2:
 			meshes[kind + str(v)] = _plant(kind, hash(kind) + v * 71)
 	_rng.seed = 771
-	# x, z (below 0: metres out from the rock's foot), spread x, spread z, how many, share of each (dry, green, weed, fern, brush)
+	# x, z (below 0: metres out from the rock's foot), spread x, spread z, clumps, plants in each, share of each (dry, green, weed, fern, brush)
 	var beds: Array = [
-		[-2.7, -0.25, 0.4, 0.3, 14, [6, 2, 1, 0, 1]], [2.7, -0.25, 0.4, 0.3, 18, [6, 2, 1, 1, 1]],   # by the door
-		[4.6, -0.5, 1.4, 0.5, 30, [8, 1, 0, 0, 1]], [8.0, -0.6, 2.2, 0.7, 40, [8, 1, 0, 0, 1]], [11.5, -0.9, 2.0, 1.0, 30, [8, 1, 0, 0, 1]],
-		[-6.0, -0.5, 2.0, 0.6, 26, [8, 1, 0, 0, 1]], [8.0, 4.0, 2.6, 1.0, 26, [8, 1, 0, 0, 1]], [11.0, 7.0, 2.2, 2.2, 36, [8, 1, 0, 0, 1]],
-		[-4.3, -0.3, 0.7, 0.3, 18, [4, 2, 2, 1, 2]], [-8.0, -0.35, 1.1, 0.35, 26, [4, 2, 1, 1, 3]], [-11.8, -0.4, 0.8, 0.5, 18, [4, 1, 1, 0, 3]],
-		[5.4, -0.3, 0.8, 0.3, 22, [3, 3, 2, 2, 2]], [8.8, -0.35, 1.0, 0.35, 26, [3, 2, 2, 1, 3]], [12.4, -0.4, 0.9, 0.5, 20, [4, 2, 1, 0, 3]],
-		[5.6, 8.4, 0.8, 0.9, 40, [1, 4, 4, 4, 0]], [6.4, 10.0, 1.2, 1.2, 28, [5, 3, 2, 1, 1]], [3.2, 7.4, 0.6, 0.8, 22, [1, 4, 4, 2, 0]],   # the green patch right of the track
-		[5.9, 9.2, 0.45, 0.5, 26, [2, 4, 4, 3, 2]], [7.4, 10.8, 0.5, 0.5, 26, [3, 3, 4, 3, 2]], [6.2, 7.8, 0.45, 0.4, 16, [4, 2, 2, 1, 3]],
-		[9.0, 13.0, 0.6, 0.6, 20, [3, 3, 3, 2, 2]], [4.9, 8.0, 0.35, 0.4, 12, [3, 3, 3, 2, 1]],
-		[9.8, 8.4, 1.1, 1.0, 32, [5, 2, 1, 1, 3]], [11.8, 10.4, 1.0, 1.1, 30, [5, 2, 1, 1, 3]],   # stakes and boulders
-		[13.0, 6.2, 1.0, 1.0, 16, [4, 2, 1, 0, 3]],
-		[-8.6, 6.4, 0.6, 1.2, 18, [5, 2, 1, 1, 2]], [-8.4, 11.6, 1.0, 1.0, 26, [4, 2, 1, 2, 2]], [-3.2, 4.2, 0.6, 0.5, 14, [2, 4, 3, 1, 0]],
-		[-6.0, 13.4, 1.2, 0.9, 30, [2, 3, 3, 3, 1]], [8.0, 13.6, 1.5, 1.0, 34, [4, 3, 2, 2, 2]],
-		[7.4, 7.6, 0.9, 0.7, 22, [4, 1, 1, 0, 4]], [5.6, 12.4, 1.2, 0.8, 16, [4, 3, 3, 2, 1]], [8.6, 11.0, 1.0, 1.2, 22, [3, 2, 2, 2, 3]], [3.6, 17.5, 1.3, 2.0, 18, [3, 3, 2, 1, 0]],
-		[-4.5, 18.0, 1.6, 2.0, 18, [3, 3, 2, 1, 0]], [2.8, 24.0, 0.9, 3.0, 16, [3, 3, 2, 0, 0]], [-3.4, 25.0, 0.9, 3.0, 16, [3, 3, 2, 0, 0]],
-		[0.0, 8.0, 12.0, 8.0, 70, [3, 4, 2, 0, 0]],   # loose tufts all over
+		[-2.7, -0.25, 0.4, 0.3, 4, 8, [5, 3, 1, 0, 1]], [2.7, -0.25, 0.4, 0.3, 5, 9, [5, 3, 1, 0, 1]],   # by the door
+		[-4.4, -0.4, 0.8, 0.35, 5, 8, [5, 3, 1, 0, 1]], [4.8, -0.45, 1.1, 0.4, 7, 8, [6, 2, 1, 0, 1]],   # the rock's foot both sides
+		[-8.0, -0.4, 1.3, 0.4, 5, 7, [5, 3, 1, 0, 2]], [8.6, -0.5, 1.6, 0.5, 8, 7, [6, 2, 1, 0, 1]],
+		[-11.6, -0.45, 0.9, 0.5, 3, 6, [5, 2, 1, 0, 2]], [12.0, -0.7, 1.4, 0.8, 4, 6, [6, 2, 1, 0, 1]],
+		# right of the track, front and middle
+		[3.6, 8.0, 0.4, 0.6, 5, 10, [3, 5, 3, 1, 0]], [5.6, 8.8, 0.7, 0.8, 8, 11, [4, 4, 2, 1, 1]], [5.0, 11.2, 0.8, 0.8, 7, 9, [5, 3, 2, 0, 1]],
+		[7.4, 10.6, 0.9, 1.0, 8, 9, [5, 3, 1, 1, 1]], [4.4, 13.4, 0.7, 0.8, 4, 8, [5, 3, 2, 0, 0]], [7.6, 13.6, 1.2, 1.0, 5, 8, [5, 3, 1, 0, 1]],
+		[9.6, 8.4, 1.1, 1.0, 5, 7, [6, 2, 1, 0, 2]], [11.6, 10.6, 1.0, 1.2, 4, 7, [6, 2, 1, 0, 2]], [9.4, 4.6, 1.6, 0.8, 4, 6, [6, 2, 1, 0, 1]],
+		[3.1, 9.8, 0.4, 0.8, 5, 9, [4, 4, 2, 0, 1]], [3.4, 12.2, 0.5, 0.7, 4, 9, [5, 4, 1, 0, 0]], [-2.6, 3.0, 0.3, 0.5, 3, 8, [6, 3, 0, 0, 1]],
+		[2.6, 3.2, 0.3, 0.4, 3, 8, [6, 3, 0, 0, 1]],
+		# round the crates and cart
+		[-3.1, 6.2, 0.25, 0.6, 4, 8, [5, 3, 2, 0, 0]], [-3.1, 9.2, 0.3, 0.5, 3, 7, [5, 3, 2, 0, 0]], [-4.6, 5.0, 0.6, 0.35, 3, 7, [5, 3, 1, 0, 1]],
+		[-6.0, 13.2, 1.1, 0.9, 5, 7, [4, 4, 2, 1, 1]], [-8.6, 8.4, 0.7, 1.8, 5, 6, [5, 2, 1, 0, 2]],
+		# farther off
+		[3.6, 17.6, 1.2, 1.8, 2, 5, [4, 4, 2, 0, 0]], [-4.4, 18.0, 1.5, 1.8, 2, 5, [4, 4, 2, 0, 0]],
+		[0.0, 9.0, 8.0, 6.0, 22, 2, [5, 4, 1, 0, 0]],   # loose tufts
 	]
 	var lists := {}
-	var kinds := ["dry", "green", "weed", "fern", "brush"]
+	var kinds := ["dry", "green", "weed", "green", "brush"]   # the fourth share was fern: the scans stand for it now
 	for bed: Array in beds:
 		var total := 0
-		for w: int in bed[5]:
+		for w: int in bed[6]:
 			total += w
-		var made := 0
-		var tries := 0
-		while made < int(bed[4]) and tries < int(bed[4]) * 4:
-			tries += 1
-			var x: float = bed[0] + _rng.randfn(0.0, bed[2])
-			var z: float = bed[1] + _rng.randfn(0.0, bed[3])
+		for clump in int(bed[4]):
+			var cx: float = bed[0] + _rng.randfn(0.0, bed[2])
+			var cz: float = bed[1] + _rng.randfn(0.0, bed[3])
 			if float(bed[1]) < 0.0:
-				z = _foot(x) - float(bed[1]) + _rng.randfn(0.0, bed[3])
-			if not _may_grow(x, z):
-				continue
-			var roll := _rng.randi_range(1, total)
-			var k := 0
-			while roll > int(bed[5][k]):
-				roll -= int(bed[5][k])
-				k += 1
-			made += 1
-			var key: String = kinds[k] + str(_rng.randi() % 2)
-			if not lists.has(key):
-				lists[key] = [[], PackedColorArray()]
-			var s := _rng.randf_range(0.65, 1.3) * (0.7 if int(bed[4]) == 70 else 1.0)
-			var b := Basis.from_euler(Vector3(_rng.randf_range(-0.08, 0.08), _rng.randf() * TAU, _rng.randf_range(-0.08, 0.08))).scaled_local(Vector3.ONE * s)
-			lists[key][0].append(Transform3D(b, Vector3(x, _top(x, z) - 0.02, z)))
-			var v := _rng.randf_range(0.7, 1.2)
-			lists[key][1].append(Color(v * _rng.randf_range(0.92, 1.1), v, v * _rng.randf_range(0.85, 1.05)))
+				cz = _foot(cx) - float(bed[1]) + _rng.randfn(0.0, float(bed[3]) * 0.5)
+			var tall := _rng.randf_range(0.8, 1.45)   # some clumps stand knee-high
+			var made := 0
+			var tries := 0
+			while made < int(bed[5]) * 6 / 5 and tries < int(bed[5]) * 4:
+				tries += 1
+				var x := cx + _rng.randfn(0.0, 0.17)
+				var z := cz + _rng.randfn(0.0, 0.17)
+				if not _may_grow(x, z):
+					continue
+				var roll := _rng.randi_range(1, total)
+				var k := 0
+				while roll > int(bed[6][k]):
+					roll -= int(bed[6][k])
+					k += 1
+				made += 1
+				var key: String = kinds[k] + str(_rng.randi() % 2)
+				if not lists.has(key):
+					lists[key] = [[], PackedColorArray()]
+				var s := tall * _rng.randf_range(0.65, 1.15) * (0.75 if int(bed[5]) == 2 else 1.0)
+				if Vector2(x - 3.7, z - 9.4).length() < 1.1:   # lower grass where the leafy patch shows
+					s *= 0.6
+				var b := Basis.from_euler(Vector3(_rng.randf_range(-0.1, 0.1), _rng.randf() * TAU, _rng.randf_range(-0.1, 0.1))).scaled_local(Vector3.ONE * s)
+				lists[key][0].append(Transform3D(b, Vector3(x, _top(x, z) - 0.02, z)))
+				var v := _rng.randf_range(0.75, 1.15)
+				lists[key][1].append(Color(v * _rng.randf_range(0.92, 1.1), v, v * _rng.randf_range(0.85, 1.05)))
 	# thick round the boulders
 	for c: Vector3 in _big:
-		for i in 11:
+		for i in 6:
 			var a := _rng.randf() * TAU
 			var x := c.x + cos(a) * (c.z + 0.12)
 			var z := c.y + sin(a) * (c.z + 0.12)
 			if not _may_grow(x, z):
 				continue
-			var key: String = ["dry0", "dry1", "weed0", "green0", "fern1", "brush0"][i % 6]
+			var key: String = ["dry0", "dry1", "weed0", "green0", "green1", "brush0"][i]
 			if not lists.has(key):
 				lists[key] = [[], PackedColorArray()]
 			lists[key][0].append(Transform3D(Basis(Vector3.UP, a).scaled_local(Vector3.ONE * _rng.randf_range(0.6, 1.0)), Vector3(x, ground(x, z), z)))
-			lists[key][1].append(Color(0.9, 0.9, 0.85))
+			lists[key][1].append(Color(0.85, 0.85, 0.8))
+	# the far floor: light clumps where it meets the rock, a few in patches out in the open
+	meshes["fardry"] = _clump(true)
+	meshes["fargreen"] = _clump(false)
+	var made_far := 0
+	var tries_far := 0
+	while made_far < 380 and tries_far < 9000:
+		tries_far += 1
+		var x := _rng.randf_range(-13.5, 14.5)
+		var z := _rng.randf_range(4.0, 43.0)
+		var wd := _wall(x, z)
+		var keep := (1.0 - smoothstep(0.6, 2.0, wd)) + (0.3 if _n(x + 40.0, z, 0.35) > 0.28 else 0.0)
+		if _rng.randf() > keep * (1.0 if z < 25.0 else 0.45) or wd < 0.3 or (z < 19.0 and absf(x - 1.0) < 9.0) or not _may_grow(x, z) or _rut(x, z) > 0.1:
+			continue
+		var key := ("fardry" if _rng.randf() < 0.68 else "fargreen") + ("" if z < 25.0 else "_back")
+		if not lists.has(key):
+			lists[key] = [[], PackedColorArray()]
+		var s := _rng.randf_range(0.7, 1.5)
+		lists[key][0].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3.ONE * s), Vector3(x, _top(x, z) - 0.02, z)))
+		var v := _rng.randf_range(0.7, 1.15)
+		lists[key][1].append(Color(v, v, v * 0.95))
+		made_far += 1
 	var mat := ShaderMaterial.new()
 	mat.shader = PLANT
 	for key: String in lists:
-		_scatter(meshes[key], lists[key][0], lists[key][1], mat, 55.0, false)
+		var reach := 30.0 if key.ends_with("_back") else (38.0 if key.begins_with("far") else 45.0)
+		_scatter(meshes[key.trim_suffix("_back")], lists[key][0], lists[key][1], mat, reach, false)
