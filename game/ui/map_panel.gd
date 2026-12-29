@@ -64,6 +64,10 @@ var _drawing: Control
 var _travel_buttons: VBoxContainer
 var _ground := {}  # zone id -> Texture2D (null: never seen)
 var _fog := {}     # zone id -> ImageTexture
+var _fog_stamp := {}  # zone id -> Exploration.fog_stamp its picture was made from
+## Zone pictures being drawn on another thread, so the map opens at once: zone id -> {"task", "key", "image", "terrain"}.
+var _painting := {}
+var _fresh := {}   # zone id -> true: _ground holds the land as it is now
 var _hits := []    # [canvas pos, zone id, shrine id] drawn this frame, for clicks
 var _dragging := false
 var _drag_moved := 0.0
@@ -127,8 +131,8 @@ func open(p: Player, for_travel := false) -> void:
 	travel_mode = for_travel
 	if p.zone() == null:
 		return
-	_cache_here()
 	_show_zone(_here())
+	_cache_here()
 	_build_tabs()
 	_build_travel_list()
 	visible = true
@@ -213,18 +217,57 @@ func _load_zone(zone_id: String) -> void:
 			if img:
 				tex = ImageTexture.create_from_image(_north_up(img, zone_id))
 		_ground[zone_id] = tex
-	_fog[zone_id] = _fog_texture(zone_id)
+	_update_fog(zone_id)
 
 
-## The zone you're in: draw its map picture once, and keep it on disk for later.
+## The zone you're in: its map picture as the land is now. Drawing it takes a second or more, so it's drawn on another
+## thread (it only reads the finished terrain) while the picture that came with the game shows, and kept on disk.
 func _cache_here() -> void:
 	var id := _here()
-	if id == "" or _ground.get(id) != null:
+	if id == "" or _fresh.has(id) or _painting.has(id):
 		return
-	var img := player.zone().map_image(256)
+	var terrain := player.zone()
+	var key: String = terrain.call(&"_cache_key") if terrain.has_method(&"_cache_key") else ""
+	if key != "":
+		key = (key + (terrain.get_script() as Script).resource_path + "map1").sha256_text()
+	var kept: Variant = BakeCache.fetch("map_" + id, key)
+	if kept is Dictionary:
+		_take_picture(id, Image.create_from_data(kept.w, kept.h, false, Image.FORMAT_RGB8, kept.data))
+		return
+	var job := {"key": key, "image": null, "terrain": terrain}
+	job.task = WorkerThreadPool.add_task(func() -> void: job.image = terrain.map_image(256), false, "map picture")
+	_painting[id] = job
+	terrain.tree_exiting.connect(_finish_painting.bind(id), CONNECT_ONE_SHOT)  # never while the zone is taken away
+
+
+func _exit_tree() -> void:
+	for id: String in _painting.keys():
+		_finish_painting(id)
+
+
+## Waits for a zone's picture if it isn't done, and uses it.
+func _finish_painting(id: String) -> void:
+	if not _painting.has(id):
+		return
+	var job: Dictionary = _painting[id]
+	_painting.erase(id)
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	if is_instance_valid(job.terrain) and (job.terrain as Node).tree_exiting.is_connected(_finish_painting.bind(id)):
+		(job.terrain as Node).tree_exiting.disconnect(_finish_painting.bind(id))
+	var img: Image = job.image
+	if img == null:
+		return
+	if job.key != "":
+		BakeCache.store("map_" + id, job.key, {"w": img.get_width(), "h": img.get_height(), "data": img.get_data()})
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
 	img.save_png("%s/%s.png" % [CACHE_DIR, id])  # (kept in the zone's own metres, like what you've explored)
+	_take_picture(id, img)
+
+
+func _take_picture(id: String, img: Image) -> void:
+	_fresh[id] = true
 	_ground[id] = ImageTexture.create_from_image(_north_up(img, id))
+	_drawing.queue_redraw()
 
 
 ## A picture drawn in a zone's own metres, turned as the zone stands in the realm.
@@ -235,14 +278,15 @@ func _north_up(img: Image, zone_id: String) -> Image:
 
 
 ## Fog as a picture: dim where you haven't been, clear where you have.
-func _fog_texture(zone_id: String) -> ImageTexture:
-	var seen := player.exploration.fog_image(_key(zone_id))
-	var img := Image.create(seen.get_width(), seen.get_height(), false, Image.FORMAT_RGBA8)
-	for y in seen.get_height():
-		for x in seen.get_width():
-			var v := seen.get_pixel(x, y).r
-			img.set_pixel(x, y, Color(0.03, 0.03, 0.035, FOG * (1.0 - smoothstep(0.25, 0.75, v))))
-	return ImageTexture.create_from_image(_north_up(img, zone_id))
+func _update_fog(zone_id: String) -> void:
+	var key := _key(zone_id)
+	var stamp := player.exploration.fog_stamp(key)
+	if _fog.has(zone_id) and _fog_stamp.get(zone_id) == stamp:
+		return
+	_fog_stamp[zone_id] = stamp
+	var img := Image.create_from_data(Exploration.GRID, Exploration.GRID, false, Image.FORMAT_RGBA8,
+			player.exploration.fog_pixels(key, Color(0.03, 0.03, 0.035, FOG)))
+	_fog[zone_id] = ImageTexture.create_from_image(_north_up(img, zone_id))
 
 
 func _refresh() -> void:
@@ -319,6 +363,9 @@ func say(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	for id: String in _painting.keys():
+		if WorkerThreadPool.is_task_completed(_painting[id].task):
+			_finish_painting(id)
 	if not visible or player == null or not is_instance_valid(player):
 		return
 	_say_time -= delta
@@ -326,7 +373,7 @@ func _process(delta: float) -> void:
 	if _refresh_timer <= 0.0:
 		_refresh_timer = 0.5
 		if view == _here() or view == REALM_VIEW:
-			_fog[_here()] = _fog_texture(_here())
+			_update_fog(_here())
 		_refresh()
 
 

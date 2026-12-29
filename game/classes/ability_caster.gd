@@ -39,6 +39,7 @@ const OUT_OF_COMBAT_TIME := 6.0
 
 var resource := 0.0
 var cooldowns := {}  # ability id -> seconds left
+var _cooldown_full := {}  # ability id -> how long that cooldown was from the start (talents shorten it)
 
 var _since_combat := 99.0
 var _since_tally := 99.0
@@ -89,6 +90,11 @@ func _rank(a: AbilityData) -> int:
 
 func kind() -> ClassData.ResourceKind:
 	return player.stats.class_data.resource_kind
+
+
+## How much of an ability's cooldown is left, 1 (just used) to 0 (ready).
+func cooldown_share(a: AbilityData) -> float:
+	return clampf(cooldown_left(a) / maxf(float(_cooldown_full.get(a.id, a.cooldown)), 0.01), 0.0, 1.0)
 
 
 func cooldown_left(a: AbilityData) -> float:
@@ -239,6 +245,7 @@ func try_use(slot: int) -> bool:
 ## "arcane_bolt" name so its talents still work).
 func _start_cooldown(a: AbilityData) -> void:
 	cooldowns[a.id] = a.cooldown * stats().mod_mult(String(a.id).trim_prefix("ability_") + "_cooldown_mult")
+	_cooldown_full[a.id] = cooldowns[a.id]
 
 
 ## A pay-on-release ability (Arcane Surge) spends its Mana and starts its cooldown
@@ -605,7 +612,7 @@ func cast_effect(a: AbilityData) -> void:
 				for ally in _allies_near(p.global_position, 12.0 if _rank(a) >= 10 else 6.0):
 					if ally != p:
 						heal_player(ally, ally.max_health() * share)
-			_visual(&"ember_burst", p.global_position + Vector3.UP * 0.2, 1.2, 0.5, &"mend")
+			_visual(&"mend", p.global_position, 0.95, 0.5, &"mend")
 		AbilityData.Kind.BLINDING_LIGHT:
 			var bright := 12.0 if _rank(a) >= 10 else a.radius
 			for e in _enemies_near(p.global_position, bright):
@@ -671,8 +678,7 @@ func cast_effect(a: AbilityData) -> void:
 				victim.call(&"apply_effect", &"hex", a.duration + stats().mod_add("hex_duration_add"),
 						{"damage_dealt": 1.0 - a.power, "damage_taken": 1.0 + a.value + stats().mod_add("hex_vuln_add"), "label": "Hexed"})
 				CombatFx.word(victim.global_position + Vector3.UP * 2.6, "Hexed!")
-				CombatFx.burst_visual(&"flare", victim.global_position + Vector3.UP * 1.3, 1.2, 0.35)
-				Audio.sfx(&"hex", victim.global_position + Vector3.UP * 1.3)
+				_visual(&"hex", victim.global_position, 0.95, 0.7, &"hex")
 			else:
 				CombatFx.word(p.global_position + Vector3.UP * 2.2, "No target")
 
@@ -1264,10 +1270,10 @@ func _mend(a: AbilityData) -> void:
 			best = ally
 	if best:
 		heal_player(best, amount)
-		_visual(&"ember_burst", best.global_position + Vector3.UP * 0.2, 1.2, 0.5, &"mend")
+		_visual(&"mend", best.global_position, 0.95, 0.5, &"mend")
 	else:
 		p.heal_from(amount, p.player_name)  # no self-heal penalty for Mend
-		_visual(&"ember_burst", p.global_position + Vector3.UP * 0.2, 1.2, 0.5, &"mend")
+		_visual(&"mend", p.global_position, 0.95, 0.5, &"mend")
 
 
 # --- What other players see -------------------------------------------------------

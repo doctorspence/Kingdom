@@ -4,37 +4,6 @@ extends CanvasLayer
 ## enemy health bars, prompts, the Esc menu and test helpers.
 ##   F1 = controls   F2 = debug info   F3 = equip load   F4 = reset
 
-const HELP_TEXT := """CONTROLS (F1 to hide)
-Move (run): WASD / left stick
-Walk: hold Caps Lock / tilt the stick gently
-Crouch: Ctrl or C / click left stick (toggle)
-Look: mouse / right stick
-Roll: tap Shift / tap B
-Sprint: hold Shift / hold B
-Jump: Space / A
-Lock on: Q / click right stick
-Switch target: mouse wheel / flick right stick
-Light attack: left mouse / RB  (press again to combo)
-Heavy attack: middle mouse / RT  (hold to charge)
-Block: hold right mouse / LB  (raise it just as a hit lands = parry)
-Riposte: light attack on a reeling enemy after a parry
-Drink flask: R / X        Interact / rest: E / Y
-Revive a downed friend: hold E / Y next to them (costs a flask)
-Abilities: 1-6 / hold LT + A, B, X, Y, RB, RT
-Talents: T / D-pad left    Inventory: I or Tab / View    Swap weapon set: X / D-pad right
-In the inventory: Q E / LB RB change tab, drag items (right-click or R turns them), Z sorts
-Thrown abilities land where the center dot points
-Chat: Enter        Menu (leave game): Esc
-(These are the default keys; change them in Menu > Settings > Controls)
-
-TEST KEYS
-F2: debug info (invincibility shows as a blue tint)
-F3: change equip load (light / medium / heavy / overloaded)
-F4: reset to start, full health
-F5: skip ahead 3 hours (host)    F6: rain on/off (host)    F7: start a camp raid now (host)
-H: enemy health bars on/off    N: damage numbers on/off
-Page Up: gain a level    Page Down: back to level 1"""
-
 const StealthEyeScript := preload("res://game/ui/stealth_eye.gd")
 ## Enemy names (and bars) show out to this far from the camera, in meters.
 const TAG_RANGE := 30.0
@@ -58,7 +27,8 @@ var _marker: Control
 ## Per enemy (instance id): the health bar's trailing light red part.
 var _trails: Dictionary = {}
 var _debug_label: Label
-var _help_label: Label
+var _help_panel: HelpPanel
+var _rewards: RewardFeed
 var _hint_label: Label
 var _death_label: Label
 var _down_label: Label
@@ -119,6 +89,7 @@ func _ready() -> void:
 	Loot.roll_offered.connect(_on_roll_offered)
 	Loot.roll_closed.connect(_on_roll_closed)
 	player.leveled_up.connect(_on_leveled_up)
+	player.rewarded.connect(_rewards.add)
 	player.caster.resource_changed.connect(_on_resource_changed)
 	_health_bar.set_values(player.health, player.max_health())
 	_stamina_bar.set_values(player.stamina, player.max_stamina())
@@ -168,7 +139,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				dn.set_rain(not DayNight.raining)
 			show_banner("%s%s" % [dn.clock_text(), "   (rain)" if DayNight.raining else ""], 2.0)
 	elif event.is_action_pressed("debug_help"):
-		_help_label.visible = not _help_label.visible
+		_help_panel.toggle()
 		_hint_label.visible = false
 	elif event.is_action_pressed("debug_info"):
 		_debug_label.visible = not _debug_label.visible
@@ -338,10 +309,13 @@ func _on_leveled_up(new_level: int) -> void:
 	for a in player.stats.abilities():
 		if a.unlock_level == new_level:
 			text += ("\nYou can now learn %s" if player.stats.skill_for(a) else "\nNew ability: %s") % a.display_name
+	var points := PackedStringArray()
 	if player.stats.skill_points_total() > 0:
-		text += "\nSkill points! Press %s" % Prefs.binding_text(&"talents")
+		points.append("skill points")
 	if new_level % CharacterStats.PROGRESSION.levels_per_talent_point == 0:
-		text += "\nTalent point! See Talents in the menu"
+		points.append("a talent point")
+	if not points.is_empty():
+		text += "\nYou have %s to spend: press %s" % [" and ".join(points), Prefs.binding_text(&"talents")]
 	if new_level == Subclasses.CHOOSE_LEVEL and player.stats.subclass == null:
 		text += "\nChoose your path: rest at any shrine"
 	_banner.text = text
@@ -863,10 +837,11 @@ func _build() -> void:
 	_place(_hotbar, Control.PRESET_CENTER_BOTTOM, Rect2(-224, -110, 448, 90))
 	root.add_child(_hotbar)
 
-	_banner = _make_label(40)
+	_banner = _make_label(30)
 	_banner.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
-	_place(_banner, Control.PRESET_CENTER_TOP, Rect2(-500, 120, 1000, 160))
+	_place(_banner, Control.PRESET_CENTER_TOP, Rect2(-420, 96, 840, 160))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner.visible = false
 	root.add_child(_banner)
 
@@ -904,22 +879,23 @@ func _build() -> void:
 	root.add_child(_down_label)
 
 	_debug_label = _make_label(18)
-	_place(_debug_label, Control.PRESET_BOTTOM_RIGHT, Rect2(-640, -280, 600, 240))
+	_place(_debug_label, Control.PRESET_BOTTOM_RIGHT, Rect2(-640, -450, 600, 240))
 	_debug_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_debug_label.visible = false
 	root.add_child(_debug_label)
 
-	_help_label = _make_label(18)
-	_help_label.text = HELP_TEXT if OS.is_debug_build() else HELP_TEXT.split("\nTEST KEYS")[0] + "\nH: enemy health bars on/off    N: damage numbers on/off"
-	_place(_help_label, Control.PRESET_TOP_RIGHT, Rect2(-720, 36, 680, 640))
-	_help_label.visible = false
-	root.add_child(_help_label)
+	_rewards = RewardFeed.new()
+	_place(_rewards, Control.PRESET_BOTTOM_RIGHT, Rect2(-560, -200, 520, 160))
+	root.add_child(_rewards)
 
 	_hint_label = _make_label(18)
 	_hint_label.text = "F1: controls"
 	_place(_hint_label, Control.PRESET_TOP_RIGHT, Rect2(-240, 36, 200, 30))
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_hint_label)
+
+	_help_panel = HelpPanel.new()
+	root.add_child(_help_panel)
 
 	_death_label = _make_label(64)
 	_death_label.text = "Your light goes out"

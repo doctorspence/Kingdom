@@ -12,6 +12,14 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Playtest fixes (2026-12-29, the owner's playtest table; branch `claude/playtest-fixes-dec29`):** all nine points.
+  **Travel:** the zone you travel to loads first and faster (Tithelands 17.0 s before, 12.7 s after, same computer, one run each) behind a screen with a bar (`Net.wait_for_zone`, `Realm.rush`);
+  starting the game shows a bar too. Still long: the Gullet goes up in one block of about 2 s. **Fight texts** stay small and never overlap (`combat_fx.gd` `_process`); experience, coins, souls and items
+  are one list at the lower right (`reward_feed.gd`, `Player.rewarded`). **Pyre, Mend, Hex:** a ring on the ground and small sparks (`ability_glow.gd`, `ground_ring.gdshader`); friends now see Hex too.
+  **Leaves:** all near fades are a short step at 1.8 to 2.3 m from the camera (`PlantKit.NEAR_GONE`); a wide one looks like a checkerboard. **Hotbar:** clock sweep, big seconds, a flash when ready.
+  **Rain** no longer thickens the far fog. **Map** opens in about 25 ms (was 1.4 s): its picture is drawn on another thread and kept in the bake cache. **F1** is a panel that always fits, with your own keys (`help_panel.gd`).
+  **Quests** page has a first lead, "The Road West", read from found shrines and Harl's kill flag (`CharacterScreen.quest_steps`). Trees and undergrowth are rebuilt once after merging (one slow start).
+  Checks: `playtest_fixes_check`, `fast_travel_check` (window; "old" to compare); pictures: `visual_playtest_zone`, `visual_leaves_near`. Not playtested by hand.
 - **New dirt and rocks in the Tithelands (2026-12-29, owner: "redo starting area dirt and rocks with new ones"; branch `claude/tithe-ground`):** the zone has its own
   mud, earth, stony road and cliff textures (`assets/textures_painted/tithe_*`, 1024 px, the shared ones are 256) and five angular mossy boulders
   (`game/world/tithe_rocks.gd`) for every loose rock: scattered, small stones and the outcrops by Knight's Gap. Made from Poly Haven scans by `tools/tithe_ground/build.py`

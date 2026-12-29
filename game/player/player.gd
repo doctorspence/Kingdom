@@ -37,6 +37,8 @@ signal died
 signal respawned
 ## A shrine, merchant or similar wants a menu opened (the HUD shows it).
 signal menu_requested(kind: StringName, source: Node)
+## Something gained: "xp", "coins", "souls" (how much), or "item" (`what` = the ItemInstance). The HUD lists them.
+signal rewarded(kind: StringName, amount: int, what: ItemInstance)
 ## You found a shrine for the first time (in this world).
 signal shrine_discovered(shrine_name: String)
 
@@ -71,6 +73,8 @@ const SHRINE_FIND_RANGE := 14.0
 ## Gear weight ÷ carrying capacity. Phase 6 will compute this from your gear.
 @export var equip_load := 0.2
 
+## Behind the travel screen, waiting for a zone to load (Net.wait_for_zone): you stand still and nothing can hurt you.
+var travelling := false
 var weapon: WeaponData
 ## Everything you carry: gear, backpack, bank, coins, souls.
 var inventory := Inventory.new()
@@ -481,7 +485,7 @@ func level() -> int:
 
 
 func is_invulnerable() -> bool:
-	return _iframe_timer > 0.0 or (state == State.ATTACK and _is_riposte)
+	return travelling or _iframe_timer > 0.0 or (state == State.ATTACK and _is_riposte)
 
 
 func is_dead() -> bool:
@@ -1002,7 +1006,7 @@ func _net_xp(amount: int) -> void:
 
 func _receive_xp(amount: int) -> void:
 	stats.add_xp(amount)
-	CombatFx.word(global_position + Vector3.UP * 2.4, "+%d XP" % amount)
+	rewarded.emit(&"xp", amount, null)
 
 
 func _on_leveled_up(new_level: int) -> void:
@@ -1241,8 +1245,10 @@ func _receive_money(coins_amount: int, souls_amount: int) -> void:
 		Audio.sfx(&"coins")
 	if souls_amount > 0:
 		Audio.sfx(&"souls")
-	if coins_amount > 0 or souls_amount > 0:
-		CombatFx.word(global_position + Vector3.UP * 2.0, "+%d coins  +%d souls" % [coins_amount, souls_amount])
+	if coins_amount > 0:
+		rewarded.emit(&"coins", coins_amount, null)
+	if souls_amount > 0:
+		rewarded.emit(&"souls", souls_amount, null)
 
 
 ## Put a found item in the backpack. Returns false if there's no room.
@@ -1250,7 +1256,7 @@ func receive_item(item: ItemInstance) -> bool:
 	if not inventory.add_item(item):
 		CombatFx.word(global_position + Vector3.UP * 2.0, "Backpack full")
 		return false
-	CombatFx.word(global_position + Vector3.UP * 2.0, item.display_name())
+	rewarded.emit(&"item", item.count if "count" in item else 1, item)
 	Audio.sfx(&"pickup")
 	return true
 
@@ -1396,14 +1402,16 @@ func travel_to_zone_shrine(zone_id: String, shrine_id: String) -> String:
 
 ## Fast travel to a shrine in a zone the open world is still loading (realm.gd ensure).
 func _travel_when_loaded(realm: Node, zone_id: String, shrine_id: String) -> void:
-	realm.call(&"ensure", zone_id)
-	var waited := 0.0
-	while not realm.call(&"is_loaded", zone_id) and waited < 60.0:
-		await get_tree().create_timer(0.1).timeout
-		waited += 0.1
+	if travelling:
+		return
+	await Net.wait_for_zone(realm, zone_id)
+	if not is_inside_tree():
+		Net.end_wait(true)
+		return
 	var s := Shrine.by_id(get_tree(), StringName(shrine_id))
-	if s and is_instance_valid(self):
+	if s:
 		jump_to(s.spawn_transform())
+	Net.end_wait(s == null)
 
 
 ## Step straight to a spot in this same world (Net._net_jump: travel within the open world).
@@ -1812,6 +1820,10 @@ func _physics_process(delta: float) -> void:
 		_proxy_update(delta)
 		return
 	if not _placed:
+		return
+	if travelling:
+		velocity = Vector3.ZERO
+		_write_net_state()
 		return
 	model.blend_scale = tuning.blend_scale if tuning.layered_motion else 1.0
 	_authority_update(delta)

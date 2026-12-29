@@ -32,7 +32,13 @@ func _run() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("user://shots/f9_loading.png")
-	var ok := await _until("SallowMire", 180.0)
+	var ok := false   # (the Mire is part of the open world: the same scene, another zone)
+	while not ok and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+		var q := get_tree().get_first_node_in_group(&"local_player") as Player
+		ok = q != null and q.zone() != null and String(q.zone().zone_id) == "sallow_mire"
+	await get_tree().create_timer(1.0).timeout
+	print("RESULT the travel screen is gone: %s" % (Net.loading_share() == 0.0))
 	print("RESULT reached the Sallow Mire: %s after %.1f s" % [ok, (Time.get_ticks_msec() - t0) / 1000.0])
 	get_tree().quit()
 

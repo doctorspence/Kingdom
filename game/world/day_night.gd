@@ -327,10 +327,10 @@ func _apply() -> void:
 		_env.ambient_light_sky_contribution = lerpf(lerpf(1.0, DAY_SKY_SHARE, day_shade), 0.0, night)
 		_env.fog_light_color = (_day.fog_color as Color).lerp(Color(0.55, 0.42, 0.38), gold * 0.18).lerp(NIGHT_FOG_COLOR, night).darkened(0.12 * wet)
 		_env.fog_light_energy = lerpf(_day.fog_energy, 0.8, night)
-		_env.fog_density = lerpf(_day.fog_density, NIGHT_FOG_DENSITY, night) * lerpf(1.0, 1.35, wet)
+		_env.fog_density = lerpf(_day.fog_density, NIGHT_FOG_DENSITY, night)  # (rain adds none: a tower or a gate you could see before it is still there to steer by)
 		_env.volumetric_fog_albedo = (_day.vol_albedo as Color).lerp(NIGHT_VOL_ALBEDO, night)
 		_env.volumetric_fog_anisotropy = lerpf(_day.vol_anisotropy, NIGHT_ANISOTROPY, night)
-		_env.volumetric_fog_density = lerpf(_day.vol_density, NIGHT_VOL_DENSITY, night) * lerpf(1.0, 1.4, wet)
+		_env.volumetric_fog_density = lerpf(_day.vol_density, NIGHT_VOL_DENSITY, night) * lerpf(1.0, 1.1, wet)
 		air_fog = lerpf(1.0, CLEAR_FOG, air * (1.0 - night))
 		air_haze = lerpf(1.0, CLEAR_HAZE, air * (1.0 - night))
 		_env.fog_density *= air_fog

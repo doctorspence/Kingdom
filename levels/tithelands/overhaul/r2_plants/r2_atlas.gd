@@ -59,8 +59,8 @@ static func material() -> StandardMaterial3D:
 	m.backlight = Color(0.16, 0.2, 0.07)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	m.distance_fade_min_distance = 0.9
-	m.distance_fade_max_distance = 2.2
+	m.distance_fade_min_distance = 1.8  # (as PlantKit.NEAR_GONE and NEAR_SOLID)
+	m.distance_fade_max_distance = 2.3
 	_mat = m
 	return m
 

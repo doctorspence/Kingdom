@@ -58,7 +58,67 @@ func damage_number(where: Vector3, amount: float, kind := NumberKind.NORMAL) -> 
 ## Gray words like "Blocked", "Deflect!", "Off balance!", "Steady".
 func word(where: Vector3, text: String, color := Color(0.75, 0.75, 0.72)) -> void:
 	if show_damage_numbers:
+		# The same word again at the same spot ("Not ready" at every press) keeps the one that's there, instead of a stack.
+		for t in _texts:
+			if t.word == text and (t.at as Vector3).distance_to(where) < 1.0 and is_instance_valid(t.label):
+				t.age = minf(t.age, TEXT_LIFE * 0.35)
+				return
 		_float_text(where, text, color, 44)
+		_texts.back().word = text
+
+
+## Floating texts keep to a size on the screen: smaller with distance as before, but never taller than this share of
+## the picture's height for a 48-point number, however close the camera is. They never lie over each other either: a
+## newer one pushes the older ones up. (Playtest, 2026-12-29: huge, overlapping texts.)
+const TEXT_TALLEST := 0.03
+const TEXTS_MOST := 8
+const TEXT_PIXEL := 0.006
+const TEXT_LIFE := 0.95
+
+var _texts: Array[Dictionary] = []  # {label, at: Vector3, age, wide: points across, lift: metres}, oldest first
+
+
+func _process(delta: float) -> void:
+	if _texts.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	var tall := 2.0 * tan(deg_to_rad(cam.fov) * 0.5) if cam else 1.0  # metres the picture is high, a metre away
+	var screen := get_viewport().get_visible_rect().size.y
+	var taken: Array[Rect2] = []
+	for i in range(_texts.size() - 1, -1, -1):
+		var t := _texts[i]
+		t.age += delta
+		var label: Label3D = t.label if is_instance_valid(t.label) else null
+		if label == null or t.age >= TEXT_LIFE:
+			if label:
+				label.queue_free()
+			_texts.remove_at(i)
+			continue
+		var fade := clampf((TEXT_LIFE - float(t.age)) / 0.35, 0.0, 1.0)
+		label.modulate.a = fade
+		label.outline_modulate.a = 0.85 * fade
+		var rise := 0.9 * (1.0 - pow(1.0 - float(t.age) / TEXT_LIFE, 3.0))
+		var at: Vector3 = t.at + Vector3.UP * rise
+		if cam == null or cam.is_position_behind(at):
+			label.global_position = at
+			continue
+		var metres := tall * maxf(-(cam.global_transform.affine_inverse() * at).z, 0.1)  # the picture's height out there
+		label.pixel_size = minf(TEXT_PIXEL, TEXT_TALLEST * metres / 48.0)
+		var px := label.pixel_size / metres * screen
+		var size := Vector2(float(t.wide), label.font_size) * px
+		var spot := Rect2(cam.unproject_position(at) - size * 0.5, size)
+		var from := spot.position.y
+		var again := true
+		while again:
+			again = false
+			for other in taken:
+				if spot.intersects(other):
+					spot.position.y = other.position.y - size.y - 1.0
+					again = true
+		taken.append(spot)
+		var lift := (from - spot.position.y) / screen * metres
+		t.lift = lerpf(float(t.lift), lift, 1.0 - exp(-35.0 * delta)) if float(t.age) > delta else lift
+		label.global_position = at + cam.global_basis.y * float(t.lift)
 
 
 func _float_text(where: Vector3, text: String, color: Color, size: int) -> void:
@@ -68,17 +128,18 @@ func _float_text(where: Vector3, text: String, color: Color, size: int) -> void:
 	label.font_size = size
 	label.outline_size = 10
 	label.outline_modulate = Color(0, 0, 0, 0.85)
-	label.pixel_size = 0.006
+	label.pixel_size = TEXT_PIXEL
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.render_priority = 10
 	_world().add_child(label)
 	label.global_position = where + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25))
-	var tween := label.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(label, "global_position:y", label.global_position.y + 0.9, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(label, "modulate:a", 0.0, 0.35).set_delay(0.6)
-	tween.chain().tween_callback(label.queue_free)
+	var wide := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + label.outline_size
+	_texts.append({"label": label, "at": label.global_position, "age": 0.0, "wide": wide, "lift": 0.0, "word": ""})
+	if _texts.size() > TEXTS_MOST:
+		var oldest: Variant = _texts.pop_front().label
+		if is_instance_valid(oldest):
+			(oldest as Node).queue_free()
 
 
 # --- Blood --------------------------------------------------------------------
@@ -285,7 +346,17 @@ func _burst(where: Vector3, direction: Vector3, count: int, mesh: Mesh, v_min: f
 
 ## Short flashy visuals for abilities (everyone sees these):
 ##   bellow (shockwave ring), flare (blinding flash), ember_burst, beacon_column
+##   mend, hex: a ring on the ground and a few sparks, so the body in the middle stays plain to see
 func burst_visual(kind: StringName, where: Vector3, radius: float, duration: float) -> void:
+	if kind == &"mend" or kind == &"hex":
+		var glow := AbilityGlow.make(Color(0.16, 0.5, 0.14) if kind == &"mend" else Color(0.32, 0.08, 0.62),
+				radius, 0.42, 0.04, 18, 1.5 if kind == &"mend" else 0.7, false)
+		world().add_child(glow)
+		glow.global_position = where
+		await get_tree().create_timer(duration).timeout
+		if is_instance_valid(glow):
+			glow.finish(0.5)
+		return
 	var color := Color(1.0, 0.85, 0.6)
 	var mi := MeshInstance3D.new()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

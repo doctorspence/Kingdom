@@ -57,6 +57,9 @@ const LOAD_DIST := 160.0
 const UNLOAD_DIST := 260.0
 ## Time spent adding a loading zone's parts each frame (ms; at least one part a frame).
 const ADD_BUDGET_MS := 6
+## The same while you wait behind the travel screen for a zone (rush): nothing to keep smooth, so it goes up as fast
+## as it can, with a new picture (and a step on the bar) this often.
+const RUSH_BUDGET_MS := 120
 
 signal zone_loaded(id: String)
 
@@ -66,6 +69,8 @@ var _state := {}   # zone id -> "fetching" / "adding" / "loaded"
 var _parts := {}   # zone id -> parts still to add
 var _oracle := {}  # zone id -> a never-added copy of its scene (heights, sizes)
 var _pinned := {}  # zone id -> seconds it stays wanted (fast travel)
+var _rush := ""    # the zone someone on this machine is waiting for behind the travel screen
+var _total := {}   # zone id -> how many parts it has in all, while it loads
 var _streaming := true
 var _decide_timer := 0.0
 var _held: Node = null
@@ -78,25 +83,32 @@ var part_times := []     # [part, ms]
 func _ready() -> void:
 	add_to_group(&"realm")
 	var ids: Array[String] = Net.REALM_ZONES
+	Net.loading_step(0.06, "Unrolling the maps")
 	for id: String in SEAM_TO_LATER.values():
 		_oracle[id] = _instance(id)  # first: an earlier zone's ground needs its heights
 	for id in ids:
 		if not _oracle.has(id):
 			_oracle[id] = _instance(id)
+			Net.loading_step(0.06 + 0.14 * _oracle.size() / ids.size(), "Unrolling the maps")
 	_build_core()
 	for f: String in KEEP_READ:
 		_kept_files.append(load(f))
+	Net.loading_step(0.25, "Laying the ground")
 	for id: String in KEPT_GROUND:
 		_grounds[id] = (load(KEPT_GROUND[id]) as PackedScene).instantiate()
 		add_child(_grounds[id])
 	_streaming = Net.mode != Net.Mode.JOIN
 	if not _streaming:
-		for id in ids:
-			_load_now(id)  # a friend: everything, before connecting (see the top)
+		for i in ids.size():
+			Net.loading_step(0.3 + 0.6 * i / ids.size(), "Raising %s" % Net.ZONE_TITLES.get(ids[i], "the land"))
+			_load_now(ids[i])  # a friend: everything, before connecting (see the top)
+		Net.loading_step(0.92, "Joining your friends")
 		return
 	var start := Net.start_zone if ids.has(Net.start_zone) else ids[0]
 	_read_ahead()
+	Net.loading_step(0.65, "Raising %s" % Net.ZONE_TITLES.get(start, "the land"))
 	_load_now(start)
+	Net.loading_step(0.92, "Lighting the fires")
 	if start != ids[0]:
 		_spawn_in(start)
 
@@ -108,9 +120,12 @@ func _read_ahead() -> void:
 	if BakeCache.key([(get_script() as Script).resource_path]) == "":
 		return
 	BakeScene.keeping = true
+	var done := 0
 	for id: String in _oracle:
 		if KEPT_GROUND.has(id):
 			continue
+		Net.loading_step(0.3 + 0.35 * done / maxi(_oracle.size() - KEPT_GROUND.size(), 1), "Reading of %s" % Net.ZONE_TITLES.get(id, "the land"))
+		done += 1
 		# For a moment, a copy of the zone with only its ground, its places and its castle: what the saved copies go
 		# by is only right in the world, with the shrines set on the ground. The castle stays in pieces, never put up.
 		var root := _instance(id)
@@ -457,6 +472,7 @@ func _begin(id: String) -> void:
 		sp.spread = true  # a few enemies a frame, not the whole zone at once
 	parts.append_array(spawners)
 	_parts[id] = parts
+	_total[id] = parts.size()
 
 
 func _let_go(id: String) -> void:
@@ -464,6 +480,7 @@ func _let_go(id: String) -> void:
 	zones.erase(id)
 	_state.erase(id)
 	_parts.erase(id)
+	_total.erase(id)
 	if root:
 		if root.is_inside_tree():
 			root.queue_free()
@@ -483,6 +500,20 @@ func _after_load(id: String) -> void:
 
 func is_loaded(id: String) -> bool:
 	return _state.get(id, "") == "loaded"
+
+
+## How much of a zone is up (0..1).
+func load_share(id: String) -> float:
+	if is_loaded(id):
+		return 1.0
+	if not _parts.has(id):
+		return 0.0
+	return 1.0 - float((_parts[id] as Array).size()) / maxf(float(_total.get(id, 1)), 1.0)
+
+
+## Someone here waits behind the travel screen for this zone ("" = no longer): it goes up before any other, and fast.
+func rush(id: String) -> void:
+	_rush = id
 
 
 ## Make sure a zone is (or will be) loaded, and keep it for a while (fast travel); await zone_loaded.
@@ -537,7 +568,10 @@ func _decide() -> void:
 
 
 func _step_loading() -> void:
-	for id: String in _parts.keys():
+	var order: Array = _parts.keys()
+	if order.has(_rush):
+		order = [_rush]
+	for id: String in order:
 		var root: Node3D = zones.get(id)
 		if root == null:
 			continue
@@ -546,6 +580,7 @@ func _step_loading() -> void:
 			add_child(root)
 		var parts: Array = _parts[id]
 		var t0 := Time.get_ticks_msec()
+		var budget := RUSH_BUDGET_MS if id == _rush else ADD_BUDGET_MS
 		while not parts.is_empty():
 			var part: Variant = parts.pop_front()
 			if part is Callable:
@@ -560,15 +595,17 @@ func _step_loading() -> void:
 				if part.has_method(&"stream_steps"):   # it goes up in pieces: those next, before the other parts
 					var steps: Array = []
 					steps.append_array(part.call(&"stream_steps"))
+					_total[id] = int(_total.get(id, 0)) + steps.size()
 					steps.append_array(parts)
 					parts = steps
 					_parts[id] = parts
 				elif part.has_method(&"scene_key"):
 					break  # woods and plants go up at the end of the frame they are added: one kind a frame
-			if Time.get_ticks_msec() - t0 >= ADD_BUDGET_MS:
+			if Time.get_ticks_msec() - t0 >= budget:
 				break
 		if parts.is_empty():
 			_parts.erase(id)
+			_total.erase(id)
 			_state[id] = "loaded"
 			_after_load(id)
 		return  # one zone at a time

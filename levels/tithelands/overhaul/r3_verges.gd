@@ -56,7 +56,6 @@ func _ready() -> void:
 	if terrain == null:
 		return
 	assert(position == Vector3.ZERO, "OverhaulVerges must sit at the zone origin")
-	_solid_near_cards()
 	if DisplayServer.get_name() == "headless":
 		return  # only looks: keep automated checks fast
 	terrain.height_at(0, 0)
@@ -65,16 +64,6 @@ func _ready() -> void:
 	if _cached == null:
 		_rules = Rules.new(get_parent() as Node3D, terrain)  # reads the round-1 props now, before they are merged
 	_build.call_deferred()
-
-
-## Round 5: the round-2 plant atlas (bushes, ferns, field weeds; r2_atlas.gd) dithered every card between 0.9 and
-## 2.2 m, which is exactly where the gameplay camera looks at the hero's feet: big checkerboard leaf cards. It is one
-## shared material, so tighten it here (this file is Tithelands-only): cards stay solid and only what is almost
-## inside the lens dissolves. (The clean fix is the two numbers in r2_atlas.gd; r2_plants/ is not in veg's list.)
-func _solid_near_cards() -> void:
-	var m: StandardMaterial3D = (load("res://levels/tithelands/overhaul/r2_plants/r2_atlas.gd") as GDScript).call("material")
-	m.distance_fade_min_distance = 0.1
-	m.distance_fade_max_distance = 0.5
 
 
 func _read_avoid() -> void:

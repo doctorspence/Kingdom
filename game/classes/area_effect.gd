@@ -23,17 +23,21 @@ var _age := 0.0
 var _tick := 0.0
 var _disc: MeshInstance3D
 var _light: OmniLight3D
+var _glow: AbilityGlow
 
 
 func _ready() -> void:
+	if kind == &"pyre":
+		# Only its edge is on fire: who stands inside stays plain to see.
+		_glow = AbilityGlow.make(Color(0.95, 0.24, 0.03), radius, 0.7, 0.05, 90, 0.9, true)
+		add_child(_glow)
+		return
 	var color := Color(1.0, 0.75, 0.35)
 	match kind:
 		&"snuff":
 			color = Color(0.7, 0.72, 0.75)
 		&"beacon":
 			color = Color(1.0, 0.95, 0.75)
-		&"pyre":
-			color = Color(1.0, 0.45, 0.15)
 		&"fire_patch":
 			color = Color(1.0, 0.4, 0.1)
 			_flames()
@@ -145,6 +149,9 @@ func _physics_process(delta: float) -> void:
 			_apply()
 	if _age >= duration:
 		queue_free()
+	elif _age > duration - 0.5 and _glow:
+		if _glow.sparks.emitting:
+			_glow.finish(0.45)
 	elif _age > duration - 0.5:
 		_disc.transparency = (_age - (duration - 0.5)) / 0.5
 

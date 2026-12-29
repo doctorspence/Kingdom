@@ -1105,8 +1105,43 @@ func _draw_character_sheet() -> void:
 func _draw_quests() -> void:
 	UiStyle.text(_stage, Vector2(LEFT.position.x + 60, 160), "Quests", 40)
 	UiStyle.rule(_stage, Vector2(LEFT.position.x + 40, 190), Vector2(LEFT.end.x - 40, 190))
-	UiStyle.text(_stage, Vector2(LEFT.position.x, LEFT.get_center().y), "No one has asked anything of you yet.", 26,
-			UiStyle.IVORY_DIM, HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x)
+	var x := LEFT.position.x + 60
+	var wide := LEFT.size.x - 120
+	UiStyle.text(_stage, Vector2(x, 240), "The Road West", 32, UiStyle.GOLD_BRIGHT)
+	UiStyle.text(_stage, Vector2(x, 276), "Something has been digging under the old quarry. Find the way down.", 21, UiStyle.IVORY_DIM, HORIZONTAL_ALIGNMENT_LEFT, wide)
+	var y := 330.0
+	var current := true
+	for step: Array in quest_steps():
+		var done: bool = step[1]
+		var now := current and not done
+		if not done:
+			current = false
+		UiStyle.diamond(_stage, Vector2(x + 8, y - 8), 7.0, UiStyle.GOLD_BRIGHT if now else (UiStyle.GOOD if done else UiStyle.MUTED))
+		UiStyle.text(_stage, Vector2(x + 30, y), step[0] + ("   (done)" if done else ""), 25, UiStyle.IVORY if now else UiStyle.MUTED)
+		y += 34.0
+		if now:
+			UiStyle.text(_stage, Vector2(x + 30, y - 4), step[2], 20, UiStyle.IVORY_DIM, HORIZONTAL_ALIGNMENT_LEFT, wide - 30)
+			y += 34.0
+		y += 8.0
+	if current:
+		UiStyle.text(_stage, Vector2(x, y + 16), "The Delver is dead. No one else has asked anything of you yet.", 22, UiStyle.IVORY_DIM)
+
+
+## The first lead, so a new player knows where to go: [what to do, done already?, a hint]. Read from what the character
+## has found and what the world remembers, so it's right for old saves too.
+func quest_steps() -> Array:
+	var key := "%s/tithelands" % Net.world_name
+	var found: Array = player.exploration.found_shrines(key)
+	var harl := bool(WorldState.get_flag(&"gullet_harl_killed", false))
+	var below := harl or found.has("gullet")
+	var quarry := below or found.has("quarry")
+	var mill := quarry or found.has("mill")
+	return [
+		["Reach the Mill Shrine", mill, "From the Crossroads, follow the road north-west to the mill."],
+		["Reach the Quarry Shrine", quarry, "Past the mill, keep north to the old quarry."],
+		["Find the shrine inside the Gullet", below, "The cave mouth in the quarry is marked on your map (%s)." % Prefs.binding_text(&"map")],
+		["Kill Harl the Delver", harl, "He is somewhere in the tunnels. Bring full flasks."],
+	]
 
 
 func _draw_stats() -> void:
