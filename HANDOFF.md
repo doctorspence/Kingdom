@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **2026-12-29 | The Wickweir** in the northwest Sallow Mire, west of Sunken Chapel. One walk-in entrance, two wings, six swamp witches and the Coven Matriarch. Use `Play-Wickweir.cmd` for an unsaved level 20 start. Godot 4.7.2 `wickweir_check zone_only` and open-world `wickweir_check east_first` passed movement, single entrance, shortcuts, caches and reload with scripted kills. Open-world run still logs forest scatter and shutdown diagnostics.
+
 - **New dirt and rocks in the Tithelands (2026-12-29, owner: "redo starting area dirt and rocks with new ones"; branch `claude/tithe-ground`):** the zone has its own
   mud, earth, stony road and cliff textures (`assets/textures_painted/tithe_*`, 1024 px, the shared ones are 256) and five angular mossy boulders
   (`game/world/tithe_rocks.gd`) for every loose rock: scattered, small stones and the outcrops by Knight's Gap. Made from Poly Haven scans by `tools/tithe_ground/build.py`

@@ -313,6 +313,10 @@ func _sallow_mire() -> void:
 	marks.set_script(load("res://levels/sallow_mire/vale_waymarks.gd"))
 	marks.set(&"terrain", r.terrain)
 	_add(_root, marks)
+	var weir := Node3D.new()
+	weir.name = "Wickweir"
+	weir.set_script(load("res://levels/sallow_mire/wickweir/weir.gd"))
+	_add(_root, weir)
 
 	_spawns(r.spawns, [
 		["Causeway", 3.0, 116.0, "spawn_sm_drowned", {}],
