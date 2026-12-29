@@ -29,7 +29,8 @@ Made for this place, by scripts in `tools/gullet_mouth/`:
 | All ten views | | 8.7 to 9.9 ms | | |
 
 Under the 11 ms limit everywhere. Over the brief's own limits: draws south, east and out (2,300; the old quarry was over already), triangles south,
-east and out (6.5 M). Zone load is unchanged (28 s in the test copy); video memory about 290 MB more.
+east and out (6.5 M). The Tithelands take 2 to 3 s longer to load (`zone_check`: 12.4 s against 9.5 s side by side), about 2 s of it building
+the entrance, one part a frame (longest stop 0.3 s). Saving the built parts in the bake cache would win most of it back. Video memory about 290 MB more.
 
 ## Solid shapes
 The drawn rock is hundreds of open scans; as collision they left slots a jumping player fell into for good (6 of 300 random tries). Cliff and walls now share one
