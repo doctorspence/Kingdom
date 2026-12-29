@@ -51,11 +51,28 @@ const ALL := [
 ]
 
 
-static func code(i: int) -> String:
+## Ready-made men for the sculpted head (face_parts.gd PICKS).
+const SCULPTED := [
+	["Wandering fighter", 0, 1, {"hair": 14, "beard": 1}],
+	["Old soldier", 0, 5, {"shape": 1, "nose": 7, "hair": 4, "beard": 4, "marks": 7}],
+	["Blacksmith", 1, 0, {"shape": 3, "brow": 2, "nose": 6, "hair": 1, "beard": 4, "eyes": 12}],
+	["Outlaw", 0, 0, {"shape": 6, "brow": 9, "nose": 3, "hair": 6, "beard": 1, "marks": 2}],
+	["Squire", 0, 4, {"nose": 9, "hair": 15, "eyes": 15, "marks": 6}],
+	["Red reaver", 0, 3, {"shape": 10, "brow": 2, "hair": 13, "beard": 10, "eyes": 13, "marks": 9}],
+	["Bailiff", 0, 2, {"shape": 2, "brow": 9, "hair": 0, "beard": 2, "eyes": 14}],
+	["Shield captain", 1, 1, {"shape": 3, "brow": 11, "nose": 7, "hair": 0, "beard": 10, "marks": 1}],
+	["Poacher", 1, 2, {"shape": 1, "brow": 7, "nose": 1, "hair": 16, "beard": 8, "eyes": 14}],
+	["Harbour man", 3, 0, {"shape": 10, "nose": 6, "hair": 16, "beard": 10, "eyes": 12}],
+	["Horse trader", 2, 0, {"shape": 6, "brow": 2, "nose": 1, "hair": 15, "beard": 10, "eyes": 12}],
+	["Hedge knight", 0, 6, {"nose": 7, "brow": 9, "hair": 13, "marks": 7, "eyes": 15}],
+]
+
+
+static func code(i: int, from := ALL) -> String:
 	var c := Kit.default_choice()
-	c.merge(ALL[i][3], true)
-	c.skin = ALL[i][1]
-	c.hair_color = ALL[i][2]
+	c.merge(from[i][3], true)
+	c.skin = from[i][1]
+	c.hair_color = from[i][2]
 	return Kit.encode(c)
 
 

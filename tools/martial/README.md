@@ -41,3 +41,7 @@ They run from the working folder (body measurements in `body.npz`); a copy with 
 The armor is slimmer than the body on purpose: the game hides the body under it (`hero_bare.gd` COVERS, COVERS_ALSO). The numbers that make it wide or
 narrow are the `slim` tables. Boots end at the ankle under the leg plates and the mail hose (`character_model.gd` CLOSED_GREAVES).
 On the slender body these pieces wear the older slender fits (`character_model.gd` SLENDER_FIT).
+
+## Finer head, hair and hands
+
+The head, eyes, hair and hands in the game now come from `human/` (see `human/README.md`); the clothes and the body still come from `pipeline/`.

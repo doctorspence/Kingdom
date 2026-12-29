@@ -12,6 +12,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **A believable head, hair and hands for the Martial (2026-12-29, owner: "High-Fidelity Character Model Overhaul", "default expression should be stoic", "a few alternate options", not many settings; branch `claude/martial-human`):**
+  scanned head shape with real skin detail, light that goes into the skin, eyes with depth, hair, brows and beards made of locks of single hairs, finer hands. Same skeleton, armor and saves.
+  The creation screen shows a short list for him (`face_parts.gd` `PICKS`, `face_presets.gd` `SCULPTED`). Look at him: open `tools/character_inspection.tscn`, press F6 (1-6 lights, H helmet, G armor, Space pose).
+  How it is made: `tools/martial/human/README.md`. Before and after: `docs/martial_human/`. Checks: `face_check`, `face_speed_check`, `armor_body_check`, `grip_check`, `cape_check`, `net_face_check`.
+  **Open:** no facial animation; hair is hidden, not flattened, under hoods; the older leather and hood pieces look plainer than his face now; not playtested by hand.
+
 - **Night raids reach the camp (2026-12-28, owner: "Fix the raiders"):** from every side, 72 of 72 raiders in the test (26 before). Three causes: they walked
   a straight line into walls, trees and houses (now one map of the ground shared by the raid, `game/world/raid_march.gd`); marauders and zealots of the same raid killed each
   other on the way (`EnemyRivals.hostile`); with another zone loaded they could come out by that zone (the camp part of `claude/scan-fixes-dec25`, whose other fixes are

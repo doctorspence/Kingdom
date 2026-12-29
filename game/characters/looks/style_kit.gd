@@ -46,7 +46,7 @@ const VERSIONS := [
 	["Grey Veteran", "Outlived three lords and their wars.", {"cloak_dye": 9, "shirt_dye": 5, "sash_dye": 7, "trousers_dye": 6, "leather_dye": 4},
 			[1, 5, {"shape": 1, "hair": 13, "beard": 4, "marks": 3}]],
 	["Rust Reaver", "Came down from the hills and stayed.", {"cloak": 1, "arms": 1, "kit": 1, "cloak_dye": 3, "shirt_dye": 10, "sash_dye": 11, "trousers_dye": 10, "leather_dye": 2},
-			[0, 3, {"shape": 5, "hair": 17, "beard": 10}]],
+			[0, 3, {"shape": 10, "hair": 13, "beard": 10}]],
 	["Night Rider", "Carried letters. Read most of them.", {"cloak_dye": 7, "shirt_dye": 9, "sash_dye": 4, "trousers_dye": 11, "leather_dye": 1},
 			[1, 4, {"shape": 9, "hair": 14, "beard": 0}]],
 	["Marsh Hunter", "Knows which ground will hold him.", {"cloak": 1, "cloak_dye": 10, "shirt_dye": 1, "sash_dye": 3, "trousers_dye": 1, "leather_dye": 5},

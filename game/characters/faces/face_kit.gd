@@ -77,6 +77,18 @@ static func random_choice() -> Dictionary:
 	return o
 
 
+## A lucky face for the sculpted head: from its short list only, mostly without marks.
+static func random_pick() -> Dictionary:
+	var o := default_choice()
+	for k: String in Parts.PICKS:
+		o[k] = (Parts.PICKS[k] as Array).pick_random()[0]
+	if randf() < 0.6:
+		o["marks"] = 0
+	o["skin"] = randi() % (Parts.SKINS.size() - 1)
+	o["hair_color"] = randi() % Parts.HAIRS.size()
+	return o
+
+
 ## The numbers build() reads, from a choice of parts.
 static func params(choice: Dictionary) -> Dictionary:
 	var p: Dictionary = Parts.BASE.duplicate()

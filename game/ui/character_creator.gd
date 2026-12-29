@@ -57,6 +57,8 @@ var _studio: Studio
 var _view := &"whole"
 var _look_wait := 0.0
 var _keys := ["Q", "E"]
+## The class wears the sculpted head (hd_face.gd): its short list of choices (face_parts.gd PICKS) replaces the long ones.
+var _sculpted := false
 
 
 func _ready() -> void:
@@ -89,9 +91,7 @@ func _ready() -> void:
 		add_child(box)
 		_pages[id] = box
 	_build_class(_pages[&"class"])
-	_build_face(_pages[&"face"])
-	_build_hair(_pages[&"hair"])
-	_build_marks(_pages[&"marks"])
+	_build_face_pages()
 	_build_clothes(_pages[&"clothes"])
 	_build_foot()
 	_build_views()
@@ -186,11 +186,26 @@ func _put(which: String, key: String, value: int) -> void:
 
 func _step(which: String, key: String, by: int) -> void:
 	var from: Dictionary = face if which == "face" else style
+	if _sculpted and which == "face":
+		var places: Array = Kit.Parts.PICKS[key].map(func(p: Array) -> int: return p[0])
+		var now := places.find(int(from[key]))
+		_put(which, key, places[posmod(now + by, places.size())] if now >= 0 else places[0])
+		return
 	_put(which, key, posmod(int(from[key]) + by, _choices(which, key).size()))
 
 
 func _choices(which: String, key: String) -> Array:
 	return Kit.Parts.PARTS[key] if which == "face" else Style.options(key)
+
+
+## What a row says is chosen.
+func _choice_name(which: String, key: String) -> String:
+	var at := int((face if which == "face" else style)[key])
+	if _sculpted and which == "face":
+		for p: Array in Kit.Parts.PICKS[key]:
+			if p[0] == at:
+				return p[1]
+	return _choices(which, key)[at][0]
 
 
 func _show_change() -> void:
@@ -200,7 +215,7 @@ func _show_change() -> void:
 
 func surprise() -> void:
 	_remember()
-	face = Kit.random_choice()
+	face = Kit.random_pick() if _sculpted else Kit.random_choice()
 	if _tabs[&"clothes"].visible:
 		style = Style.random_choice()
 	_show_change()
@@ -234,6 +249,13 @@ func _redraw() -> void:
 
 func _refresh() -> void:
 	var c := Classes.by_id(class_id)
+	var sculpted := Outcast.has_hd_face(Outcast.look_for(class_id), body == 1)
+	if sculpted != _sculpted:
+		_sculpted = sculpted
+		_build_face_pages()
+	_tabs[&"marks"].visible = not _sculpted   # they are a row on the Face page
+	if not _tabs[page].visible:
+		open_page.call_deferred(&"class")
 	_tabs[&"clothes"].visible = Style.has_style(Outcast.look_for(class_id), body == 1)
 	var there := PAGES.keys().filter(func(k: StringName) -> bool: return _tabs[k].visible)
 	var w := (LEFT.size.x - 116.0) / there.size()
@@ -295,7 +317,27 @@ func _build_class(box: VBoxContainer) -> void:
 	box.add_child(_abilities)
 
 
+func _build_face_pages() -> void:
+	for id: StringName in [&"face", &"hair", &"marks"]:
+		for c in _pages[id].get_children():
+			for d in c.find_children("*", "Control", true, false) + [c]:
+				_drawn.erase(d)
+			_pages[id].remove_child(c)
+			c.queue_free()
+	_build_face(_pages[&"face"])
+	_build_hair(_pages[&"hair"])
+	if not _sculpted:
+		_build_marks(_pages[&"marks"])
+
+
 func _build_face(box: VBoxContainer) -> void:
+	if _sculpted:
+		for k: String in ["shape", "brow", "nose", "eyes", "marks"]:
+			box.add_child(_row("face", k, {"shape": "Face shape", "eyes": "Eye colour", "marks": "Marks"}.get(k, Kit.Parts.TITLES[k])))
+		_gap(box, 4)
+		box.add_child(_heading("Skin"))
+		box.add_child(_swatches("face", "skin", Kit.Parts.SKINS, 66.0))
+		return
 	for k: String in ["shape", "brow", "eyes", "nose", "mouth", "chin", "ears"]:
 		box.add_child(_row("face", k, Kit.Parts.TITLES[k]))
 	_gap(box, 4)
@@ -308,7 +350,7 @@ func _build_face(box: VBoxContainer) -> void:
 
 func _build_hair(box: VBoxContainer) -> void:
 	box.add_theme_constant_override("separation", 4)
-	box.add_child(_heading("Hair and headwear"))
+	box.add_child(_heading("Hair" if _sculpted else "Hair and headwear"))
 	box.add_child(_tiles("face", "hair"))
 	box.add_child(_heading("Beard"))
 	box.add_child(_tiles("face", "beard"))
@@ -436,8 +478,9 @@ func _fill_ready() -> void:
 		_ready_box.add_child(grid)
 		_ready_box.add_child(_heading("Faces"))
 	var faces := _grid(3, 10)
-	for i in Presets.ALL.size():
-		faces.add_child(_card(Vector2(145, 174), Presets.ALL[i][0], "", Presets.code(i), "", false))
+	var men: Array = Presets.SCULPTED if _sculpted else Presets.ALL
+	for i in men.size():
+		faces.add_child(_card(Vector2(145, 174), men[i][0], "", Presets.code(i, men), "", false))
 	_ready_box.add_child(faces)
 
 
@@ -563,8 +606,7 @@ func _row(which: String, key: String, title: String) -> Button:
 	b.draw.connect(func() -> void:
 		var lit := _box(b, false)
 		UiStyle.text(b, Vector2(14, 28), title, 20, UiStyle.IVORY_DIM)
-		var from: Dictionary = face if which == "face" else style
-		UiStyle.text(b, Vector2(x0 + 24, 28), _choices(which, key)[int(from[key])][0], 21, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - x0 - 48)
+		UiStyle.text(b, Vector2(x0 + 24, 28), _choice_name(which, key), 21, UiStyle.IVORY, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - x0 - 48)
 		var col := UiStyle.GOLD_BRIGHT if lit else UiStyle.GOLD
 		var y := b.size.y * 0.5
 		var x1 := b.size.x - 12
@@ -589,10 +631,16 @@ func _row(which: String, key: String, title: String) -> Button:
 ## Every choice of one part, in two columns.
 func _tiles(which: String, key: String) -> GridContainer:
 	var g := _grid(2, 4)
-	var all := _choices(which, key)
+	var all := []   # [place in the list, name]
+	if _sculpted and which == "face":
+		all = Kit.Parts.PICKS[key]
+	else:
+		for part: Array in _choices(which, key):
+			all.append([all.size(), part[0]])
 	if all.size() > 12:   # many: three columns
 		g.columns = 3
-	for i in all.size():
+	for pick: Array in all:
+		var i: int = pick[0]
 		var b := _bare(Vector2((WIDE - 4.0 * (g.columns - 1)) / g.columns, 34))
 		b.draw.connect(func() -> void:
 			var from: Dictionary = face if which == "face" else style
@@ -600,7 +648,7 @@ func _tiles(which: String, key: String) -> GridContainer:
 			var lit := _box(b, on)
 			if on:
 				UiStyle.diamond(b, Vector2(16, b.size.y * 0.5), 5, UiStyle.GOLD_BRIGHT)
-			UiStyle.text(b, Vector2(28, 24), all[i][0], 18 if g.columns == 2 else 16, UiStyle.GOLD_BRIGHT if on else (UiStyle.IVORY if lit else UiStyle.IVORY_DIM), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 30))
+			UiStyle.text(b, Vector2(28, 24), pick[1], 18 if g.columns == 2 else 16, UiStyle.GOLD_BRIGHT if on else (UiStyle.IVORY if lit else UiStyle.IVORY_DIM), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 30))
 		b.pressed.connect(_put.bind(which, key, i))
 		g.add_child(b)
 		_drawn.append(b)
