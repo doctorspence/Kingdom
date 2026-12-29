@@ -17,6 +17,7 @@ const EAST_TRACK: PackedVector2Array = [Vector2(112, 14), Vector2(116, -2), Vect
 	Vector2(132, -41), Vector2(152, -41), Vector2(176, -41), Vector2(199, -41)]
 const EAST_TOP := 9.0
 
+var holes := [{"x0":45.0,"x1":51.0,"z0":68.0,"z1":84.0}]
 var noise: FastNoiseLite
 
 ## The causeway and the side paths (raised a little above the pools).
@@ -139,6 +140,7 @@ func natural(x: float, z: float) -> float:
 	if x > 100.0 and z > -56.0 and z < 26.0:
 		var climb := _east_climb(Vector2(x, z))
 		h = lerpf(lerpf(WATER + 0.6, EAST_TOP, smoothstep(0.1, 0.95, climb.x)), h, smoothstep(3.0, 11.0, climb.y))
+	h = lerpf(2.67,h,smoothstep(4.0,9.0,Vector2(x,z).distance_to(Vector2(48,84))))
 	# The south edge is open: the causeway starts right behind the castle's back wall and the
 	# edge's ground is blended to it (Highcrown's NORTH_EDGE_Y), so the mire starts at once.
 	return h
@@ -237,6 +239,8 @@ func _init() -> void:
 				bucket.append(p)
 				_road_cells[key] = bucket
 	keep_clear.append_array(preload("res://levels/sallow_mire/wickweir/layout.gd").clearings())
+	keep_clear.append(Vector3(48,80,19))
+	clearings.append(Vector3(48,80,18))
 	for c: Vector3 in KEEP_CLEAR:
 		keep_clear.append(c)
 	# Mist banks lying on the water all over the basin.

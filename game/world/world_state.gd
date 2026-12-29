@@ -26,6 +26,9 @@ func set_flag(key: StringName, value: Variant) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _request(key: StringName, value: Variant) -> void:
+	# The fort checks distance, prerequisites and rewards in Rescue on the host.
+	if String(key).begins_with("fort_"):
+		return
 	if multiplayer.is_server():
 		_apply.rpc(key, value)
 
