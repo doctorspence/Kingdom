@@ -288,6 +288,11 @@ func _sallow_mire() -> void:
 	_markers(_arrival(arrivals, "from_witch_hunter", r.terrain), "A", [Vector3(180, 0, 2), Vector3(178, 0, -1), Vector3(178, 0, 5), Vector3(175, 0, 2)], 90.0)
 	_exit("ToBlackthornVale", "witch_hunter", "from_sallow_mire", "Blackthorn Vale", Vector3(188, 0, 2), Vector3(4, 5, 10), r.terrain)  # at the east edge
 
+	var fort := Node3D.new()
+	fort.name = "BuriedFort"
+	fort.set_script(load("res://levels/sallow_mire/fort/fort.gd"))
+	_add(_root, fort)
+
 	_spawns(r.spawns, [
 		["Causeway", 4.0, 150.0, "spawn_sm_drowned", {}],
 		["CausewayHounds", -20.0, 118.0, "spawn_sm_hounds", {}],
