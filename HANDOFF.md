@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Sheathing, a slower armed pace, weapon swap (2026-12-30, owner asked in chat; branch `claude/sheathe-weapons`):** **Z** puts weapon and shield away or draws them; with them in hand you move at a brisk walk
+  (3.2 m/s, was 6.3; `armed_speed` in `player_tuning.gd`), Shift sprints as before. Attack, guard and abilities draw at once. **X** swaps to the second weapon set (it existed already) and now shows the weapon's
+  name, draws it, waits for a swing to end and refuses an empty set. Code: `Player._update_weapons_out`, `CharacterModel.move_weapon`, `draw_reach.gd`. You start with the weapon in hand. Players have no torch item yet.
+  Checks: `sheathe_check` (with a window: pictures), `net_sheathe_check`. Fights are harder at this pace; not playtested by hand.
 - **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
 
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
