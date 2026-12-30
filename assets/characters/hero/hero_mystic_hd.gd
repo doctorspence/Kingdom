@@ -26,5 +26,5 @@ const THUMB := Martial.THUMB
 const HD_FACE := true
 ## Chosen at character creation, and on the character screen in the game (style_kit.gd).
 const STYLED := ["hood"]
-## The man he is until the player picks a face: a young scholar, clean-shaven, dark hair in a bowl cut (face_parts.gd).
-const FACE := {"shape": 11, "hair": 3, "beard": 0, "brow": 7, "eyes": 12, "hair_color": 0}
+## The man he is until the player picks a face: firm jaw, level look, clean-shaven, thick dark hair cut to one edge (face_parts.gd).
+const FACE := {"shape": 11, "hair": 3, "beard": 0, "brow": 9, "eyes": 12, "hair_color": 0}

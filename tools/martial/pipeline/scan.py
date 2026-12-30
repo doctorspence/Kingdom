@@ -58,7 +58,7 @@ HERO=ask({**MAN,'nose wide':-.2,'bridge':.5,'cheek w':-1.5,'jaw':.4,'chin out':.
 # the head shapes of the character creator, each a person of their own
 WHO=[({'chin tall':1.6,'nose long':1.6,'cheek w':-1.3,'jaw':-.3},28),({'cheek w':1.6,'jaw':1.4,'chin tall':-.6,'nose long':-.5},3),({'jaw':1.9,'chinw':1.7,'brow out':1.5,'cheek w':.3},25),({'jaw':-1.1,'cheek w':.6,'chinw':-1.0},41),
     ({'jaw':1.9,'chin tall':.6,'lips':-.8},11),({'cheek w':-1.4,'jaw':-.7,'bridge':1.3},22),({'brow out':2.3,'brow high':-1.9,'jaw':1.2},30),({'jaw':-.6,'chin tall':1.0,'brow high':1.0},7),({'cheek w':-2.0,'nose long':1.2,'nose tip':1.2,'bridge':1.5},8),({'cheek w':1.6,'jaw':-.2,'nose wide':.8},5),
-    ({'brow out':.5,'bridge':1.1,'eye open':.1,'brow high':-.5,'nose long':.7,'chin tall':.4,'jaw':.35,'cheek w':-.9,'lips':-.1,'chin out':.5,'nose wide':-.7,'chinw':.3},115,.85)]      # 11: the Mystic, a young scholar
+    ({'brow out':1.3,'bridge':.8,'eye open':.45,'brow high':-.9,'nose long':.2,'chin tall':.5,'jaw':1.25,'cheek w':-.3,'lips':-.5,'chin out':1.0,'nose wide':-.1,'chinw':1.1},61,.85)]      # 11: the Mystic, firm jaw and a level look
 _W={}
 def wearer(p,n):
     k=(len(p),float(p[0,1]),float(p[-1,1]))
