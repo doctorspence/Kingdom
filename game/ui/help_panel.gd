@@ -84,6 +84,7 @@ func _fill() -> void:
 			["TEST KEYS", "", ""],
 			["Debug info, equip load, reset", "F2, F3, F4", ""],
 			["Skip 3 hours, rain, camp raid", "F5, F6, F7", ""],
+			["Send the Watcher after you", "F8", ""],
 			["Gain a level, back to level 1", "Page Up, Page Down", ""],
 		])
 	_column(row, fight)

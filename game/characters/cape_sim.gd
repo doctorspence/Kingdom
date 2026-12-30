@@ -3,7 +3,7 @@ extends Skeleton3D
 ## shoulders); every frame the points swing, trail behind a run and are pushed aside by legs, arms and back.
 ## The points also lean towards the shape the cloak was made in, so a standing character shows the sculpted folds.
 ##
-## The mesh carries its grid in the meta "cape" (tools/build_martial.gd): cols, rows, points (rest pose), aim (where
+## The mesh carries its grid in the meta "cape" (tools/build_martial.gd; optional: solids, far, breeze): cols, rows, points (rest pose), aim (where
 ## they like to hang), bones
 ## and weights (what each point follows on the body when nothing is moving it).
 ## character_model.gd set_outfit() puts one on for any outfit piece whose mesh has that meta.
@@ -61,6 +61,9 @@ var _hips := 0
 var _tumble := 0.0   # 0 upright, 1 lying or upside down
 var _frame := -1
 var _time := 0.0
+## A cloak's own numbers from its meta (the Watcher's is longer, and stirs while he stands far off).
+var _far := FAR
+var _breeze := 0.35
 
 
 ## Hang the cloak on a body. Add this node to the body skeleton first.
@@ -97,7 +100,9 @@ func hang(body: Skeleton3D, mesh: Mesh, node_name: String) -> MeshInstance3D:
 	_hips = body.find_bone("pelvis")
 	for i in _n:
 		_rest_basis.append(_basis_at(_rest, i).inverse())
-	for s: Array in SOLIDS:
+	_far = info.get("far", FAR)
+	_breeze = info.get("breeze", 0.35)
+	for s: Array in info.get("solids", SOLIDS):
 		var points := PackedInt32Array()
 		var room := PackedFloat32Array()
 		for i in range(int(s[6]) * _cols, (int(s[7]) + 1) * _cols):
@@ -165,7 +170,7 @@ func _follow() -> void:
 	var spine := xf.basis * (_body.get_bone_global_pose(_neck).origin - _body.get_bone_global_pose(_hips).origin)
 	_tumble = clampf((0.65 - spine.normalized().y) / 0.6, 0.0, 1.0)
 	var cam := get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_squared_to(xf.origin) > FAR * FAR:
+	if cam and cam.global_position.distance_squared_to(xf.origin) > _far * _far:
 		_x = _goal.duplicate()
 		_cold = true
 	else:
@@ -217,7 +222,7 @@ func _step(dt: float, xf: Transform3D, carried: Vector3, ends: Array, t: float) 
 	for r in range(1, _rows):
 		# in a roll or a fall it wraps round the body instead of flying about
 		var hold: float = 1.0 - pow(1.0 - lerpf(HOLD[mini(r, HOLD.size() - 1)], 0.4, _tumble), dt * 60.0)
-		var breeze := (back * sin(_time * 1.7 + r * 0.6) + xf.basis.x * sin(_time * 1.1 + r * 0.4) * 0.6) * 0.35 * dt * dt * r / _rows
+		var breeze := (back * sin(_time * 1.7 + r * 0.6) + xf.basis.x * sin(_time * 1.1 + r * 0.4) * 0.6) * _breeze * dt * dt * r / _rows
 		for c in _cols:
 			var i := r * _cols + c
 			var p := _x[i]

@@ -74,3 +74,5 @@ Who does it: **You** (no code) · **CC** (Claude Code in this folder)
 - [ ] **White Knights Outpost** (`OUTPOST_PLAN.md`, started 2026-11-25 at the owner's request; it replaces the Knight's Gap checkpoint). Stages 1-2 done (the White Knights set and the checkpoint: 29 assets, on `main`). Stages 1-3 done: the White Knights set, the checkpoint and all ten buildings. Stages 1-7 done: the whole asset library (207 built, 21 the zone's own). Stage 8 done: it stands in the Tithelands (Highcrown moved closer, the owner's choice). Next: stage 9, the full checks and FPS. The owner said to keep going stage by stage without asking (2026-11-25). Owner decisions in OUTPOST_PLAN.md section 7 (scale, who lives there, moving the castle closer).
 - [ ] Zones 2 and 3 (`ZONES_DESIGN.md`), then a walkable Highcrown.
 - [ ] **The long gap:** the spec says level cap 30 and about 30 hours of play. Content now covers about levels 1–6. Plan zones and loot tiers against that.
+
+- **Watcher, the hunter boss (2026-12-29):** merged 2026-12-30; his difficulty still needs the owner's playtest (F8 sends him).
