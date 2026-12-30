@@ -52,7 +52,7 @@ void fragment() {
 	rough = mix(rough, 0.95, hairy);
 	float ear = smoothstep(0.35, 0.75, orm.b);	// the thin skin of the ears is dry
 	rough = mix(rough, max(rough, 0.66), ear);
-	oil = 0.028 * (1.0 - hairy * 0.9) * (1.0 - ear * 0.9);
+	oil = SKIN_SHINE * (1.0 - hairy * 0.9) * (1.0 - ear * 0.9);
 	float inside = COLOR.g;
 	c = mix(c, vec3(0.10, 0.018, 0.014) * (1.0 - inside * 0.75), min(inside * 1.6, 1.0));
 	smooth_n = NORMAL;
@@ -62,8 +62,8 @@ void fragment() {
 	scatter = 1.0;
 	// shade in folds is red-brown, not grey
 	ALBEDO = c * pow(vec3(mix(orm.r, 1.0, 0.35)), vec3(0.42, 0.56, 0.62));
-	ROUGHNESS = rough;
-	SPECULAR = 0.35 * (1.0 - hairy * 0.9);
+	ROUGHNESS = dry_skin(rough);
+	SPECULAR = SKIN_SPECULAR * (1.0 - hairy * 0.9);
 	vec3 n = texture(tex_normal, UV).rgb;
 	vec2 pore = texture(tex_pores, UV * vec2(28.0, 21.0)).rg - 0.5;
 	n.rg += pore * 0.55 * (1.0 - inside);
