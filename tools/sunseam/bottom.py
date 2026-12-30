@@ -73,7 +73,7 @@ def trouser(side):
     z=z0+(rz+dr)*cos(a)
     P=col(x*side,y,z)
     W=rig(y,a,True)
-    n=put(P,W,0,col(coord(P,1),y),(.51+.12*sm(.88,.58,y)+dr*9)[...,None],col(side*sin(a),0,cos(a)))
+    n=put(P,W,4,col(coord(P,1),y),(.51+.12*sm(.88,.58,y)+dr*9)[...,None],col(side*sin(a),0,cos(a)))
 
 def pattern(side):
     s,u=np.meshgrid(np.linspace(0,1,54),np.linspace(0,1,80),indexing='ij')

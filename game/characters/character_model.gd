@@ -1037,7 +1037,7 @@ func set_armor(slot: String, scene: PackedScene, rarity := 0) -> void:
 		var src := mi as MeshInstance3D
 		if tailored != "" and (rarity < src.get_meta("first", 0) or rarity > src.get_meta("last", 4)):
 			continue
-		var n: MeshInstance3D = SunseamHem.new() if tailored == "bottom" and made.is_empty() else MeshInstance3D.new()
+		var n: MeshInstance3D = SunseamHem.new() if tailored in ["top", "bottom"] and made.is_empty() else MeshInstance3D.new()
 		n.name = "Armor_" + slot
 		if inst.get_meta("kit", "") == "hero":
 			n.set_meta(&"soft", true)
@@ -1202,13 +1202,16 @@ func _refresh_outfit() -> void:
 		if is_instance_valid(n) and n.has_meta(&"mantle"):
 			n.visible = _outfit.is_empty() or soft or (not _armor.has("chest") and Outcast.shows_hood_cape(_outfit_look, _outfit_female))
 	var styled := StyleKit.has_style(_outfit_look, _outfit_female)
-	var off := StyleKit.left_off(_style) if styled else []
+	var chosen := StyleKit.for_look(_style, _outfit_look, _outfit_female)
+	var off := StyleKit.left_off(chosen) if styled else []
 	var bared := StyleKit.bared(off)
+	# the class's own hood, drawn up, covers the hair as a helmet does
+	var hooded := _outfit.has("hood") and not Outcast.is_hidden("hood", _outfit_female, _armor, _outfit_look, off, bared)
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look, off, bared)
 		if String(piece).begins_with("kit_"):
 			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
-			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
+			var helm := hooded or (_armor.has("head") and not Outcast._keeps_hair(_armor["head"]))
 			hidden = helm != (piece == "kit_helm")
 			if helm and piece == "kit_helm":
 				for n: MeshInstance3D in _outfit[piece]:
@@ -1226,7 +1229,7 @@ func _refresh_outfit() -> void:
 						var swap: String = tuck.get(own.resource_name, "") if own else ""
 						var want: Material = load(swap) if swap != "" else own
 						if styled and want:
-							want = StyleKit.dyed(want, _style)
+							want = StyleKit.dyed(want, chosen)
 						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
 	for panel in _armor.get("legs", []):

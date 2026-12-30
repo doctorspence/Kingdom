@@ -59,6 +59,8 @@ var _look_wait := 0.0
 var _keys := ["Q", "E"]
 ## The class wears the sculpted head (hd_face.gd): its short list of choices (face_parts.gd PICKS) replaces the long ones.
 var _sculpted := false
+## The clothes rows on the Clothes page now (style_kit.gd rows).
+var _clothes_rows := []
 
 
 func _ready() -> void:
@@ -92,7 +94,6 @@ func _ready() -> void:
 		_pages[id] = box
 	_build_class(_pages[&"class"])
 	_build_face_pages()
-	_build_clothes(_pages[&"clothes"])
 	_build_foot()
 	_build_views()
 	_build_right()
@@ -122,6 +123,14 @@ func face_code() -> String:
 
 func style_code() -> String:
 	return Style.encode(style)
+
+
+## The clothes to show now: a raised hood is laid back while the face and hair are being chosen.
+func shown_style() -> String:
+	var s := style.duplicate()
+	if int(s.hood) == 0 and page in [&"face", &"hair", &"marks"]:
+		s.hood = 1
+	return Style.encode(s)
 
 
 func open_page(id: StringName) -> void:
@@ -258,7 +267,12 @@ func _refresh() -> void:
 	_tabs[&"marks"].visible = not _sculpted   # they are a row on the Face page
 	if not _tabs[page].visible:
 		open_page.call_deferred(&"class")
-	_tabs[&"clothes"].visible = Style.has_style(Outcast.look_for(class_id), body == 1)
+	var rows := Style.rows(Outcast.look_for(class_id), body == 1)
+	_tabs[&"clothes"].visible = not rows.is_empty()
+	if rows != _clothes_rows:
+		_clothes_rows = rows
+		_empty_page(&"clothes")
+		_build_clothes(_pages[&"clothes"])
 	var there := PAGES.keys().filter(func(k: StringName) -> bool: return _tabs[k].visible)
 	var w := (LEFT.size.x - 116.0) / there.size()
 	for i in there.size():
@@ -321,15 +335,19 @@ func _build_class(box: VBoxContainer) -> void:
 
 func _build_face_pages() -> void:
 	for id: StringName in [&"face", &"hair", &"marks"]:
-		for c in _pages[id].get_children():
-			for d in c.find_children("*", "Control", true, false) + [c]:
-				_drawn.erase(d)
-			_pages[id].remove_child(c)
-			c.queue_free()
+		_empty_page(id)
 	_build_face(_pages[&"face"])
 	_build_hair(_pages[&"hair"])
 	if not _sculpted:
 		_build_marks(_pages[&"marks"])
+
+
+func _empty_page(id: StringName) -> void:
+	for c in _pages[id].get_children():
+		for d in c.find_children("*", "Control", true, false) + [c]:
+			_drawn.erase(d)
+		_pages[id].remove_child(c)
+		c.queue_free()
 
 
 func _build_face(box: VBoxContainer) -> void:
@@ -370,11 +388,13 @@ func _build_marks(box: VBoxContainer) -> void:
 
 func _build_clothes(box: VBoxContainer) -> void:
 	box.add_child(_heading("What they wear"))
-	for k: String in ["cloak", "shirt", "arms", "kit", "legs"]:
+	for k: String in _clothes_rows.filter(func(r: String) -> bool: return Style.GARMENTS.has(r)):
 		box.add_child(_row("style", k, Style.TITLES[k]))
 	_gap(box, 6)
-	box.add_child(_heading("Dyes"))
-	for k: String in ["cloak_dye", "shirt_dye", "sash_dye", "trousers_dye", "leather_dye"]:
+	var dyes := _clothes_rows.filter(func(r: String) -> bool: return not Style.GARMENTS.has(r))
+	if not dyes.is_empty():
+		box.add_child(_heading("Dyes"))
+	for k: String in dyes:
 		var colors: Array[Color] = []
 		for i in Style.options(k).size():
 			colors.append(Style.swatch(k, i))
@@ -384,7 +404,7 @@ func _build_clothes(box: VBoxContainer) -> void:
 		line.add_child(_swatches("style", k, colors, 30.0))
 		box.add_child(line)
 	_gap(box, 2)
-	var hint := _label("Armor you find goes over these clothes.", 16, UiStyle.MUTED)
+	var hint := _label("Armor you find goes over these clothes." if not dyes.is_empty() else "You can also raise and lower the hood on your character screen.", 16, UiStyle.MUTED)
 	box.add_child(hint)
 
 
@@ -463,7 +483,7 @@ func _build_right() -> void:
 
 
 func _fill_ready() -> void:
-	var clothes: bool = _tabs[&"clothes"].visible
+	var clothes: bool = Outcast.look_for(class_id) == "martial" and body == 0   # the ready-made selves are his
 	var now := "%s/%d" % [Outcast.look_for(class_id), body]
 	if now == _ready_for:
 		return
@@ -497,8 +517,13 @@ func _grid(columns: int, gap: int) -> GridContainer:
 func _card(size_: Vector2, title: String, about: String, face_: String, style_: String, bust: bool) -> Button:
 	var b := _bare(size_)
 	b.tooltip_text = about
-	b.set_meta(&"want", [class_id, body, face_, style_, bust])
-	b.set_meta(&"key", Studio.key_of(class_id, body, face_, style_, bust))
+	var worn := style_
+	if worn == "":   # a face alone is pictured with the hood laid back, so that the hair shows
+		var s := Style.default_choice()
+		s.hood = 1
+		worn = Style.encode(s)
+	b.set_meta(&"want", [class_id, body, face_, worn, bust])
+	b.set_meta(&"key", Studio.key_of(class_id, body, face_, worn, bust))
 	b.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, b.size)
 		var on := face_ == face_code() and (style_ == "" or style_ == style_code())

@@ -1,6 +1,6 @@
 # Wizard robe and felt hat
 
-The chest, legs and head items use independent meshes in `assets/equipment/Armor/Sunseam`. The red and grey versions instance the same hat. The five rarities use the same plain cut, with the weave, dye and finish set per wearer. The lower robe has overlapping vents. Its free hem trails movement with a damped spring, and its waist tucks under other coats. There is no shoulder mantle. The separate back-slot item is outside this set.
+The chest, legs and head items use independent meshes in `assets/equipment/Armor/Sunseam`. The red and grey versions instance the same hat. The five rarities use the same plain cut, with the weave, dye and finish set per wearer. The lower robe has overlapping vents. The hem and free cord ends respond to strides and turns with damped springs that reset on teleport. The trousers follow the legs alone. The waist tucks under other coats. There is no shoulder mantle. The separate back-slot item is outside this set.
 
 ## Play in Wickweir
 

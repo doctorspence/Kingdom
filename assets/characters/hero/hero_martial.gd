@@ -37,5 +37,5 @@ const THUMB := [Vector3(0.0440, 0.0575, 0.051), Vector3(0.0660, 0.0990, 0.051), 
 ## This look has the HD head: the same creator faces, sculpted.
 const HD_FACE := true
 ## His clothes can be chosen and dyed at character creation (game/characters/looks/style_kit.gd).
-const STYLED := true
+const STYLED := ["cloak", "shirt", "arms", "kit", "legs", "cloak_dye", "shirt_dye", "sash_dye", "trousers_dye", "leather_dye"]
 const CAPE := "res://assets/characters/hero/martial/martial_cape.res"

@@ -550,6 +550,9 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	_model.set_tint(Classes.body_color(net_color, face))
 	_has_shield = shield != null and weapon != null
 	_has_weapon = weapon != null and not weapon.id == &"weapon_fists"
+	# Leave headroom for the Wickstaff crook in the standard inventory portrait.
+	if not skill_hall and not flourishes and _view == &"hall":
+		_cam.fov = 35.0 if weapon and weapon.id == &"weapon_lantern_staff" else 30.0
 	if _view != &"hall":
 		return
 	_flourish = &""

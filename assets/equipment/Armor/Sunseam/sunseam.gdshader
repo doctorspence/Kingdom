@@ -10,6 +10,7 @@ instance uniform float grade = 0.0;
 instance uniform float tucked = 0.;
 instance uniform float dye = 0.0;
 instance uniform vec2 trail = vec2(0.);
+instance uniform float twist = 0.;
 varying float hem;
 void vertex() {
     // The tailor marks the mobile part in bind space. All layers share one displacement field.
@@ -19,7 +20,15 @@ void vertex() {
         float inset = 1.-smoothstep(.59,.87, UV2.y);
         VERTEX.xz -= vec2(VERTEX.x,VERTEX.z-.015)*vec2(.205,.29)*tucked*inset;
     }
+    if (UV2.y < 0.) {
+        float free_end = UV2.y*UV2.y;
+        float sway = sin(3.5*TIME+5.*UV2.y+17.*VERTEX.x);
+        VERTEX.x += free_end*(.003*sway+trail.x*.7+twist*.075);
+        VERTEX.z += free_end*(.003+.002*sway+.4*abs(trail.y));
+    }
     if (hem > 0.) {
+        float a=twist*hem*hem;
+        VERTEX.xz=mat2(vec2(cos(a),-sin(a)),vec2(sin(a),cos(a)))*VERTEX.xz;
         float ripple = sin(TIME*2.6 + VERTEX.x*13. + VERTEX.z*8. + hem*4.);
         float breath = sin(TIME*1.67+VERTEX.z*9.);
         VERTEX.xz += hem*hem*(trail+vec2(.005*breath,.006*ripple)*(1.+min(1.,length(trail)*25.)));

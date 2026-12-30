@@ -96,11 +96,16 @@ def gown(a,y):
     d+=.0038*sin(13*a+1.4*sin(y*10+a))*step(1.20,1.35,y)*step(1.555,1.445,y)
     d+=.0038*sin(9*a-7*h)*sq((y-1.36)/.094)
     d*=step(1.03,1.061,y)
+    # Taper the underlap into the waist instead of leaving a floating ledge.
+    fold=step(1.022,.998,y)
+    rx-=.011*fold
+    f-=.010*fold
+    b+=.010*fold
     z=(f+b)*.5+((f-b)*.5+d)*power(c,.94)
     yy=y-(.038*step(.04,1.,c)+.024*sq(a/.26))*step(1.398,1.565,y)**2
     z+=.019*step(.53,1.,c)*step(1.411,1.539,y)
     return vec((rx+d)*power(s,.953),yy,z),.91+.088*np.clip(d/.009,-1,1)-.12*sq((h-.006)/.01)
-a,y=mesh(lin(92,-pi,pi),lin(65,.985,1.566))
+a,y=mesh(lin(92,-pi,pi),lin(65,.998,1.566))
 p,h=gown(a,y)
 grid(p,0,shoulder,h)
 # Same-cloth facing with a narrow turned lip.
@@ -109,6 +114,11 @@ p,_=gown(a,y)
 off=np.array([-.001,.003,.004,.004,.004,.004,.001,-.003,-.007,-.008])[:,None]
 p+=vec(sin(a)*off,off*.6,cos(a)*off)
 grid(p,0,shoulder,.75)
+# Low, raised seam at the inside of the facing. The same dye as the garment.
+a,y=mesh(lin(106,-pi,pi),[1.548,1.5495,1.551,1.552])
+p,_=gown(a,y)
+off=np.array([.0036,.005,.005,.0036])[:,None]
+grid(p+vec(sin(a)*off,.6*off,cos(a)*off),0,shoulder,.9)
 # ---- Full sleeves. Fit from HD arm cross-sections in UAL1 rest coordinates.
 V=anatomy['v']
 xs=np.linspace(.32,.72,26)
@@ -154,8 +164,15 @@ for sign,ua in [(1,8),(-1,32)]:
     off=np.asarray([-.002,.002,.003,.003,.004,.003,0,-.004,-.005,-.007])[:,None]
     p,_=sleeve(a,x,off)
     grid(p,0,sleeve_weights,.78,sign)
+    # Taper the dark inside facing to the wrist so raised sleeves are never hollow.
+    a,x=mesh(lin(46,-pi,pi),[.704,.699,.696,.697,.704,.717])
+    p,_=sleeve(a,x,np.array([-.007,-.015,-.023,-.031,-.038,-.040])[:,None])
+    grid(p,4,sleeve_weights,.70,sign)
+    a,x=mesh(lin(46,-pi,pi),[.691,.692,.6935,.6945])
+    p,_=sleeve(a,x,np.array([.0025,.0045,.0045,.0025])[:,None])
+    grid(p,0,sleeve_weights,.9,sign)
 # Two laps of hand twisted undyed flax tied off to the wearer's left.
-def rope(path,r,shade):
+def rope(path,r,shade,weights=belt):
     tangent=unit(np.gradient(path,axis=0))
     z=unit(np.cross(tangent,[0.,1.,0.])) if np.ptp(path[:,0])>.21 else unit(np.cross(tangent,[0.,0.,1.]))
     y=unit(np.cross(z,tangent))
@@ -164,15 +181,29 @@ def rope(path,r,shade):
     twist=3*u+t[:,None]*265
     section=r*(1.+.085*sin(twist))
     p=path[:,None]+col(section)*(z[:,None]*col(cos(u))+y[:,None]*col(sin(u)))
-    grid(p,5,belt,shade*(.89+.11*sin(twist)))
+    grid(p,5,weights,shade*(.89+.11*sin(twist)))
 for sign in [-1,1]:
     a=lin(242,-pi,pi)
     rope(vec(.185*power(sin(a),.94),1.024+.008*sign+.007*sin(a-.42)*sign+.003*sin(2*a),.015+.133*power(cos(a),.96)),.0086,.86)
 t=lin(58,0,pi*4.16)
 rope(vec(.054+.016*cos(t),1.024+.015*sin(t),.149+.004*cos(t*.5)-.009*sin(t*1.5)),.0083,.83)
 for sign in [-1,1]:
-    s=lin(64)
-    rope(vec(.054+sign*(.008+.023*s)+.009*sin(s*4.8),1.019-s*(.184+sign*.026),.153+.023*sin(s*2)-.004*sign),.0066,.82)
+    # The cord follows the near thigh on a lunge and curls back at the cut end.
+    def tail(s):
+        return vec(.054+sign*(.008+.023*s)+.009*sin(s*4.8)+sign*.003*step(.89,1,s),
+                   1.019-s*(.172+sign*.022),.155+.027*sin(s*2)-.004*sign+.008*s)
+    def sway(p):
+        y=p[...,1]
+        spine=.35*step(.91,1.025,y)
+        thigh=.71*step(.997,.774,y)
+        return {1:1-spine-thigh,2:spine,55:thigh}
+    s=lin(68)
+    r=.0066*(1+.14*step(.92,.988,s))*(1-.97*step(.982,1,s))
+    rope(tail(s),col(r),.82,sway)
+    # Compact whipping around the last centimetre prevents frayed cord tips.
+    t=lin(45,0,8*pi)
+    strand=tail(.898+.067*t/(8*pi))+vec(.00695*cos(t),0,.00695*sin(t))
+    rope(strand,.00155,.67,sway)
 def build():
     out={k:np.concatenate([p[k] for p in pieces]) for k in pieces[0]}
     for k,a in out.items():

@@ -400,6 +400,27 @@ func _on_gear_changed() -> void:
 		stamina_changed.emit(stamina, max_stamina())
 
 
+const StyleKit := preload("res://game/characters/looks/style_kit.gd")
+
+
+## Does this character's class wear a hood of its own (the Mystic's habit)?
+func has_own_hood() -> bool:
+	return stats != null and "hood" in StyleKit.rows(preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id), net_body == 1)
+
+
+func own_hood_up() -> bool:
+	return int(StyleKit.decode(net_style).hood) == 0
+
+
+## Raise the class's own hood or lay it back. Kept with the character, and friends see it too.
+func toggle_own_hood() -> void:
+	var s := StyleKit.decode(net_style)
+	s.hood = 1 if int(s.hood) == 0 else 0
+	net_style = StyleKit.encode(s)
+	_apply_look()
+	save_character()
+
+
 func _finish(slot: String) -> int:
 	var item: ItemInstance = inventory.equipped.get(slot)
 	return item.rarity if item else 0
