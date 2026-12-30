@@ -691,6 +691,17 @@ func _show_body() -> void:
 
 const SHIELD_HOLD := preload("res://game/characters/shield_hold.gd")
 
+## How an enemy takes a two-handed sword or a staff: both hands, where the player has them (WeaponData.hands_choke, hands_apart).
+## Call it before the weapon goes in the hand.
+func hold_for(weapon: PackedScene, other_hand_full: bool) -> void:
+	var path := weapon.resource_path if weapon else ""
+	var staff := "/Staves/" in path
+	both_hands = not other_hand_full and (staff or "/TwoHandedSwords/" in path)
+	if both_hands:
+		hands_choke = 0.06 if staff else 0.0
+		hands_apart = 0.34 if staff else 0.14
+
+
 ## Put a weapon (or shield) in a hand. Weapons are built with the grip at their
 ## origin and the blade pointing up (+Y). `side` is "r" or "l".
 func attach_to_hand(item: Node3D, side: String) -> void:

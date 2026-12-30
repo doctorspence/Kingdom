@@ -69,6 +69,8 @@ func _ready() -> void:
 			if await _enemy(id):
 				await _run(id, STAND + ENEMY_SWINGS)
 				cm.free()
+	if _frames_all == 0:   # nothing was measured: a broken script, or a name that is not in any group
+		_failures += 1
 	print("frames %d, bent wrists in %.1f%%, weapon in the body in %.1f%%, through the shield in %.1f%%; worst bend %.0f, twist %.0f, sink %.3f, snap %.0f" % [_frames_all,
 			100.0 * _bent_frames / maxi(_frames_all, 1), 100.0 * _sunk_frames / maxi(_frames_all, 1), 100.0 * _cross_frames / maxi(_frames_all, 1), _worst_all.bend, _worst_all.twist, _worst_all.sink, _worst_all.snap])
 	print("wrist_check: %s (%d failures)" % ["PASS" if _failures == 0 else "FAIL", _failures])
@@ -132,6 +134,7 @@ func _enemy(id: String) -> bool:
 	cm.transform = Transform3D(Basis.from_scale(cm.scale), Vector3.ZERO)
 	var off := data.offhand_scene.resource_path.get_file().to_lower() if data.offhand_scene else ""
 	var held := data.weapon_scene.resource_path.get_file().to_lower() if data.weapon_scene else ""
+	cm.hold_for(data.weapon_scene, data.offhand_scene != null)
 	if data.weapon_scene:
 		cm.attach_to_hand(data.weapon_scene.instantiate(), "r")
 	if data.offhand_scene:
@@ -139,7 +142,7 @@ func _enemy(id: String) -> bool:
 	if e is Watcher:
 		cm.attach_to_hand(Watcher.KNIFE.instantiate(), "l")
 	cm.guard_style = &"" if "shield" in off else (&"dagger" if "dagger" in held else (&"staff" if off == "" and ("staff" in held or "spear" in held) else (
-			&"two_hand" if off == "" and ("2h" in held or "greatsword" in held) else &"one_hand")))
+			&"two_hand" if off == "" and ("2h" in held or "greatsword" in held or "headsman_axe" in held) else &"one_hand")))
 	e.free()
 	_take_bones()
 	return true

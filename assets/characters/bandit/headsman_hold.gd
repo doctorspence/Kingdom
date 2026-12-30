@@ -1,22 +1,20 @@
 extends SkeletonModifier3D
-## Seats the Headsman's long axe in his hands. A hand is placed so the haft runs through the spot
+## Seats the Headsman's planted axe in his hands. A hand is placed so the haft runs through the spot
 ## the fingers close round (GripPose.GRIP), never just "near" it.
 ##
 ## Calm: the axe is planted head-down to his right, both hands on the end of the haft, feet apart.
-## Stirred: the right hand carries the axe as the animation swings it, and the left is brought onto
-## the haft below. If the left arm can't get there, the whole grip is drawn in toward it.
+## Stirred: he carries and swings it like the player's own Executioner's Axe (two_hand_hold.gd).
 ## Purely visual: attack timings and hits don't come from the hands.
 
 const AXE := preload("res://assets/characters/bandit/BD_headsman_axe.scn")
 const CALM: Array[StringName] = [&"Idle", &"Sword_Idle", &"ual2/Idle_FoldArms"]
 ## In the model's own space (before its scale): the end of the haft, and the middle of the blades.
-const BUTT := Vector3(0.00, 1.24, 0.245)
-const HEAD := Vector3(-0.65, 0.25, 0.285)
+const BUTT := Vector3(0.03, 1.23, 0.27)
+const HEAD := Vector3(-0.61, 0.24, 0.3)
 ## Heights along the axe (its own Y; the end of the haft is at -0.29, the blade at about 0.94).
 const BUTT_Y := -0.29
-const REST_RIGHT := -0.205
-const REST_LEFT := -0.075
-const FIGHT_LEFT := -0.135
+const REST_RIGHT := -0.075   # (the axe leans to his right: the right hand is the lower one)
+const REST_LEFT := -0.205
 const STANCE := 0.21
 
 var model: Node3D
@@ -25,8 +23,6 @@ var _was_resting := false
 ## How far each hand ended up from the haft it should be round (0 = seated). For the tests.
 var miss := {"l": 0.0, "r": 0.0}
 var _hands := {"l": false, "r": false}
-## True while the left hand is on the haft the right one swings (straight_wrist.gd keeps it there).
-var swinging := false
 
 
 ## True while this hold has that hand on the haft (the model closes its fingers).
@@ -39,14 +35,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if sk == null or model == null:
 		return
 	_hands = {"l": false, "r": false}
-	swinging = false
 	var axe: Node3D = model.carried_axe()
 	if axe == null:
 		return
 	# (a boss has no calm post, so this goes by his state, which every machine shares)
 	var him := model.get_parent() as Enemy
-	var anim := String(model.current_anim())
-	var dead := (him != null and him.state == Enemy.State.DEAD) or anim.contains("Death") or anim.contains("Knock")
 	var resting: bool = (him == null or him.state == Enemy.State.IDLE) and CALM.has(model.current_anim())
 	if resting and _planted == null:
 		_planted = AXE.instantiate()
@@ -61,8 +54,6 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_was_resting = resting
 	if resting:
 		_rest(sk)
-	elif not dead and not model.is_sheathed():
-		_two_handed(sk, axe)
 
 
 func _rest(sk: Skeleton3D) -> void:
@@ -93,42 +84,6 @@ func _rest(sk: Skeleton3D) -> void:
 			thumb = -along
 		var pole := (right * s - up * 0.35 - fwd * 0.2).normalized()
 		_seat(sk, side, point, fingers, thumb, pole)
-
-
-## The left hand onto the haft the right one is swinging.
-func _two_handed(sk: Skeleton3D, axe: Node3D) -> void:
-	var hand_r := sk.find_bone("hand_r")
-	var pose_r := sk.get_bone_global_pose(hand_r)
-	var held: Transform3D = pose_r * model.place_in_hand(axe)   # the axe, in the skeleton's space
-	var along := held.basis.y.normalized()
-	var point := held * Vector3(0, FIGHT_LEFT + model.RIGHT_HAND_UP, 0)
-	var shoulder := sk.get_bone_global_pose(sk.find_bone("upperarm_l")).origin
-	var arm := shoulder.distance_to(sk.get_bone_global_pose(sk.find_bone("lowerarm_l")).origin) \
-			+ sk.get_bone_global_pose(sk.find_bone("lowerarm_l")).origin.distance_to(sk.get_bone_global_pose(sk.find_bone("hand_l")).origin)
-	var to := sk.global_transform.affine_inverse() * model.global_transform
-	var b := to.basis.orthonormalized()
-	var pole := (b * Vector3(0.8, -0.7, -0.2)).normalized()
-	# out of reach: draw the right hand (and the axe with it) toward the left shoulder
-	for i in 3:
-		var fingers := _square_to(point - shoulder, along)
-		var wrist := _wrist("l", point, fingers, along)
-		var over := shoulder.distance_to(wrist) - arm * 0.97
-		if over <= 0.002:
-			break
-		var pull := (shoulder - wrist).normalized() * over
-		var s_r := sk.get_bone_global_pose(sk.find_bone("upperarm_r")).origin
-		var old := sk.get_bone_global_pose(hand_r)
-		_reach(sk, "upperarm_r", "lowerarm_r", "hand_r", old.origin + pull,
-				(b * Vector3(-0.8, -0.7, -0.2)).normalized())
-		var moved := sk.get_bone_global_pose(hand_r)
-		moved.basis = old.basis
-		sk.set_bone_global_pose(hand_r, moved)
-		point += moved.origin - old.origin
-		if moved.origin.distance_to(old.origin) < 0.002 or s_r.distance_to(moved.origin) < 0.05:
-			break
-	_hands["r"] = true
-	swinging = true
-	_seat(sk, "l", point, _square_to(point - shoulder, along), along, pole)
 
 
 static func _square_to(v: Vector3, along: Vector3) -> Vector3:

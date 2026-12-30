@@ -19,6 +19,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   A new pose layer goes **before** it (`CharacterModel.add_hold`), and things put in a hand go through `place_in_hand`. The two-handed sprinting swing comes back through the carry pose (`two_hand_hold.gd` `HOOK_OVER`).
   Cost: about 0.1 to 0.2 ms per fighter and frame within 32 m (busy computer), next to nothing further off or behind the camera. Before and after: `docs/straight_wrists/before_after.jpg`.
   Check: `wrist_check` (`KINGDOM_OLD_WRISTS=1` to compare with the old wrists); pictures: `visual_wrists`. The Watcher is merged in and covered. Not playtested by hand.
+  **Joints too (2026-12-30, owner: "make sure the elbow and shoulder and every joint isn't exceeding past max angle"):** `straight_wrist.gd` picks the elbow place that hurts shoulder, elbow and forearm least (`_comfort`, `_discomfort`).
+  Two-handed weapons (`two_hand_hold.gd`) are carried, guarded and swung head over the **right** shoulder, butt by the left hip, in front of the chest (the owner drew that line on a picture; `CARRY`, `weapon_guard.gd` `two_hand`).
+  Every enemy with a two-handed sword or a staff now holds it in both hands (`CharacterModel.hold_for`): the Executioner boss (`headsman_model.gd`) and the White Knight Executioner. Before and after: `docs/straight_wrists/executioner_before_after.jpg`.
+  Check: `joint_check` (same groups as `wrist_check`, add `table`). It still reports faults, so read it as a list, not pass or fail: fast swings pass a limit for a few frames, worst with two-handed weapons;
+  crossbowmen walk with the left forearm 3 cm too close to the belly. Standing, walking, guarding with everything else is inside the limits. Arm work costs 0.11 to 0.23 ms per fighter and frame.
+  `wrist_check long` fails one point: in `Sword_Heavy_Combo` a greatsword's left hand is 4 cm off for one frame.
   **Seen, not from this work:** `watcher_check 2` fails about 1 run in 6 by the dice (it wants 14 blocks of 60, he averages 16 to 17); `gatebar_check` fails 2 points about weapon numbers.
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
   bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the

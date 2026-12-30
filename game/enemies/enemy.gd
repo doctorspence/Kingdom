@@ -286,6 +286,7 @@ func _wear_look() -> void:
 func _arm() -> void:
 	model.clear_hands()
 	_weapon = null
+	model.hold_for(data.weapon_scene, data.offhand_scene != null)
 	if data.weapon_scene:
 		_weapon = data.weapon_scene.instantiate()
 		model.attach_to_hand(_weapon, "r")
@@ -349,7 +350,7 @@ func _guard_style() -> StringName:
 	if off == "":
 		if "staff" in held or "spear" in held:
 			return &"staff"
-		if "2h" in held or "greatsword" in held:
+		if "2h" in held or "greatsword" in held or "headsman_axe" in held:
 			return &"two_hand"
 	return &"one_hand"
 

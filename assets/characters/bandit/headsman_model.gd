@@ -1,11 +1,12 @@
 extends "res://assets/characters/bandit/bandit_model.gd"
 ## The Town Headsman: a bandit_model that handles a long axe in both hands. While he stands calm
 ## the axe is planted head-down beside him, his hands on the end of the haft (concept A); once he
-## stirs, the right hand carries it and the left holds the haft below (headsman_hold.gd).
+## stirs, he swings it in both hands, well apart on the haft (two_hand_hold.gd).
 
 const Hold := preload("res://assets/characters/bandit/headsman_hold.gd")
-## The right hand takes the haft this far up from the axe's own grip point, leaving room below.
-const RIGHT_HAND_UP := 0.12
+## The right hand takes the haft this far up from the axe's own grip point, the left this far below the right: near its end.
+const RIGHT_HAND_UP := 0.24
+const HANDS_APART := 0.40
 
 var _hold: Hold
 
@@ -31,20 +32,15 @@ func carried_axe() -> Node3D:
 	return item if is_instance_valid(item) else null
 
 
-func _place_in_hand(item: Node3D) -> void:
-	super._place_in_hand(item)
-	if _is_axe(item):
-		item.position -= item.basis.y.normalized() * RIGHT_HAND_UP
-		item.set_meta(&"in_hand", item.transform)
-
-
-func off_hand_on_haft() -> Vector2:
-	return Vector2(1.0, -Hold.FIGHT_LEFT) if _hold and _hold.swinging else super.off_hand_on_haft()
+func hold_for(_weapon: PackedScene, _other_hand_full: bool) -> void:
+	both_hands = true
+	hands_choke = RIGHT_HAND_UP
+	hands_apart = HANDS_APART
 
 
 ## Standing calm his hands are on the planted axe, and the one he will swing is out of sight.
 func in_hand(side: String) -> Node3D:
-	return null if _hold and _hold.has_hand("l") and not _hold.swinging else super.in_hand(side)
+	return null if _hold and _hold.has_hand("l") else super.in_hand(side)
 
 
 ## Both hands close while the hold has them on the haft (the planted axe isn't a "held item").

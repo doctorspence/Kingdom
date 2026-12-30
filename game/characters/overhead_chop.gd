@@ -38,6 +38,8 @@ const KEYS := [
 const ARC_RADIUS := 0.5       # meters from the shoulder to the hand
 const TOWARD_CENTER := 0.13   # hand pulled in toward the body's middle line while raised ...
 const END_OUTSIDE := 0.26     # ... and finishing this far out to the right, so the blow shows past the body from behind
+const END_BOTH := -0.10       # ... or in front of the body with both hands on the weapon: the left arm has to get there too
+const LOW_BOTH := -20.0       # ... and no lower than this (degrees), or a long haft goes through the hips
 const BLEND_IN := 0.05        # seconds to take over the arm
 const BLEND_OUT_FROM := 0.55  # then hand it back by the clip's end
 const LEAN_BACK := 12.0       # chest leans back as the sword goes up (degrees) ...
@@ -81,7 +83,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if weight <= 0.001:
 		return
 	var key := _sample(t, HIGH_KEYS if grounded else KEYS)
-	var angle := deg_to_rad(key.x)
+	var angle := deg_to_rad(maxf(key.x, LOW_BOTH) if _model.get(&"both_hands") else key.x)
 	var cock := deg_to_rad(key.y)
 
 	# Directions in the skeleton's own space, from the way the character faces
@@ -108,7 +110,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# Arm: reach the point on the arc.
 	var s := skeleton.get_bone_global_pose(_shoulder).origin
 	var down_by := clampf(inverse_lerp(90.0, -45.0, key.x), 0.0, 1.0)
-	var side := lerpf(-TOWARD_CENTER, END_OUTSIDE, down_by)
+	var side := lerpf(-TOWARD_CENTER, END_BOTH if _model.get(&"both_hands") else END_OUTSIDE, down_by)
 	if grounded:
 		side = lerpf(0.09, -0.23, smoothstep(0.32, 0.52, t))
 	var target := s + right * side + (forward * cos(angle) + up * sin(angle)) * ARC_RADIUS
