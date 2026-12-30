@@ -22,7 +22,7 @@ Where the sleeves hang free of the body they are told apart from it by what they
 **The hoods (2026-12-30)** no longer come from `cut.py`/`sim.py` but from `hood.py`: a rectangle of wool folded over the head, sewn up the back and onto the neckline, with extra length that rolls over the seam (`BO`, `BD`). Every point keeps its place in the pattern, which also gives the weave its direction. Settings used (environment variables), then `fine.py` (even finer cloth), `low.py` (shadows only) and `finish.py`:
 
 - common: `NH=38 ND=28 Q=5 F=36 PC=0 D=.43 RX=.130 RB=.124 L=.56 PE=.25 SEED=7`
-- raised: `TAG=3 ASY=.25 V=.18 G=.04 BV=.22 B=45 BO=.022 BD=.034 FY=1.795 W0=.072 FZ=.172 bl.sh hood.py -- up`, then `fine.py up3 up 54 40 0.000001`
+- raised (lies on the head, front edge at the hairline, hangs along the cheeks): `TAG=q3 SEED=7 ASY=.2 V=.25 G=.04 BV=.22 B=60 BO=.022 BD=.034 L=.46 D=.30 PC=.03 PE=.08 FZ=.092 FY=1.812 CM=1.835 W0=.088 WN=.35 ZD=.035 NH=38 ND=28 bl.sh hood.py -- up`, then `fine.py upq3 up 54 40 0.000001 14` (the last number evens the face edge). `D` is how deep the hood is cut: at .375 the front stood out like a tunnel. `CM` is the crown height: higher leaves a crease like a cap band.
 - lowered: laid back from a raised hood made with `TAG=8 ASY=.2 V=.20 G=.20 B=60 FY=1.785 W0=.068 FZ=.185 Q=6 F=44`; then `TAG=8 B=400 G=0 bl.sh hood.py -- down` and `fine.py down8 down 54 40 0.000002`
 
 Above about 45 x 34 points the cloth crumples into many small wrinkles and takes minutes; keep the simulation coarse and let `fine.py` smooth it.

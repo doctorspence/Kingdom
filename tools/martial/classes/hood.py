@@ -12,9 +12,9 @@ def ring(d):      # where it is sewn on: round the neck, lower in front
     for i in range(len(d)): r=np.hypot(top[:,0]-x[i],top[:,2]-z[i]); y[i]=np.median(np.sort(top[r<.014,1])[-8:]) if (r<.014).sum()>3 else np.nan
     g=np.isfinite(y); y=np.interp(d,d[g],y[g]); k=np.ones(5)/5; y=np.convolve(np.pad(y,2,'edge'),k,'valid'); return np.c_[x,y+.004,z]
 dd=np.linspace(0,1,ND); hh=np.linspace(0,1,NH); RG=ring(dd); print('seam',RG[0].round(3),RG[ND//2].round(3),RG[-1].round(3),'length',np.linalg.norm(np.diff(RG,axis=0),axis=1).sum().round(3))
-W=np.interp(dd,[0,.12,.3,.5,.7,.86,.95,1],[E('W0',.066),.108,.146,.158,.150,.112,.064,0]); CY=np.interp(dd,[0,.3,.7,1],[E('FY',1.822),1.862,1.86,1.80]); CZ=np.interp(dd,[0,.5,1],[E('FZ',.182),.012,-.165])
+W=np.interp(dd,[0,.12,.3,.5,.7,.86,.95,1],[E('W0',.066),.108,.146,.158,.150,.112,.064,0]); CY=np.interp(dd,[0,.3,.7,1],[E('FY',1.822),E('CM',1.862),E('CM',1.862)-.002,1.80]); CZ=np.interp(dd,[0,.5,1],[E('FZ',.182),.012,-.165])
 def side(sg):
-    H,_=np.meshgrid(hh,dd,indexing='ij'); q=sst(0,.24,H); x=RG[None,:,0]*(1-q)+W[None]*q; t=np.clip((H-.45)/.55,0,1); x=x*np.sqrt(np.maximum(1-t**2.6,0)); y=RG[None,:,1]+(CY[None]-RG[None,:,1])*np.clip(H*1.0,0,1)**.92*(1-0*H); y=y-.0*H; z=RG[None,:,2]*(1-sst(0,.75,H))+CZ[None]*sst(0,.75,H); 
+    H,_=np.meshgrid(hh,dd,indexing='ij'); q=sst(0,.24,H); x=RG[None,:,0]*(1-q)+W[None]*q; t=np.clip((H-.45)/.55,0,1); x=x*np.sqrt(np.maximum(1-t**2.6,0)); y=RG[None,:,1]+(CY[None]-RG[None,:,1])*np.clip(H*1.0,0,1)**.92*(1-0*H); y=y-.0*H; z=RG[None,:,2]*(1-sst(0,.75,H))+CZ[None]*sst(0,.75,H); x=x*(1-E('WN',0)*np.exp(-((H-.38)/.16)**2)*sst(.5,0,dd)[None]); z=z-E('ZD',0)*np.exp(-((H-.66)/.17)**2)*sst(.45,0,dd)[None]; 
     # cut too long on purpose: just above its seam the cloth rolls outward and hangs over it, more in some places than others
     b=np.exp(-((H-.13)/.075)**2); dv=dd[None]; m=(sst(.02,.16,dv))*(1+E('BV',.35)*np.sin(dv*19+sg*1.1+E('SEED',4))*np.sin(dv*11+2.)); rx,rz=RG[None,:,0],RG[None,:,2]+.022; rr=np.hypot(rx,rz)+1e-6
     x=x+E('BO',0)*b*m*rx/rr; z=z+E('BO',0)*b*m*rz/rr; y=y-E('BD',0)*b*m
