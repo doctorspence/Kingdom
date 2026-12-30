@@ -17,6 +17,7 @@ var poise := 0.0
 var threat_mult := 1.0
 
 var _start := Vector3.ZERO
+var _started := false
 var _returning := false
 var _hit: Array[Node] = []
 var _mesh: MeshInstance3D
@@ -37,11 +38,14 @@ func _ready() -> void:
 	_mesh.mesh = disc
 	_mesh.rotation_degrees.x = 90.0  # on edge, like a thrown plate
 	add_child(_mesh)
-	_start = global_position
 	(func() -> void: Audio.sfx(&"throw", global_position)).call_deferred()
 
 
 func _physics_process(delta: float) -> void:
+	# Not in _ready: the thrower moves the shield into place after adding it.
+	if not _started:
+		_started = true
+		_start = global_position
 	_life += delta
 	_mesh.rotate_object_local(Vector3.UP, 18.0 * delta)
 	if _returning:
