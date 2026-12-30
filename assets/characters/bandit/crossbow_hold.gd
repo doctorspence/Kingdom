@@ -12,7 +12,7 @@ const AIM: Array[StringName] = [&"Spell_Simple_Shoot", &"Spell_Simple_Enter", &"
 const CARRY: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Walk_Formal", &"Jog_Fwd", &"Sprint"]
 ## [grip: right, up, forward of the upper chest (m)], [aim direction: right, up, forward],
 ## distance from the grip to the supporting hand, chest turn (degrees, left shoulder forward)
-const CARRY_POSE := [Vector3(0.17, -0.26, 0.285), Vector3(-0.42, -0.26, 0.87), 0.265, 0.0]
+const CARRY_POSE := [Vector3(0.15, -0.24, 0.30), Vector3(-0.42, 0.05, 0.87), 0.25, 0.0]
 const AIM_POSE := [Vector3(0.095, 0.045, 0.215), Vector3(0.0, 0.0, 1.0), 0.175, 26.0]
 ## How quickly the arms take up or let go of a pose (per second).
 const BLEND := 7.0

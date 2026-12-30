@@ -44,6 +44,7 @@ const ARM_ROLL := deg_to_rad(80.0)
 const FORE_ROLL := deg_to_rad(75.0)
 const ARM_CROSS := deg_to_rad(40.0)
 const ARM_BACK := deg_to_rad(50.0)
+const ELBOW_MOST := deg_to_rad(146.0)
 ## ... and where the weapon itself gives way: no elbow would do, so it turns on the forearm, or its grip comes out in front of the body.
 const FORE_MOST := deg_to_rad(88.0)
 const WHOLE_MOST := deg_to_rad(165.0)    # a straight arm: shoulder and forearm together
@@ -247,6 +248,10 @@ func _hold_both(sk: Skeleton3D, item: Node3D, haft: Vector2, delta: float) -> vo
 	var elbow_l := _pole(sk, "l")
 	var top_r := sk.get_bone_global_pose(_arms.r[0]).origin
 	var top_l := sk.get_bone_global_pose(_arms.l[0]).origin
+	var way_out: Dictionary = _model.elbows_in_swing()   # two hands swinging one weapon: where the elbows go for the way it points
+	if way_out.w > 0.0:
+		elbow_r = elbow_r.lerp(top_r + (way_out.r as Vector3).normalized() * 0.3, way_out.w)
+		elbow_l = elbow_l.lerp(top_l + (way_out.l as Vector3).normalized() * 0.3, way_out.w)
 	var hand_l := sk.get_bone_global_pose(_arms.l[2])
 	var own_l := hand_l * _grip("l")         # on its way to the haft: from where its clip has it
 	var own_way := hand_l.basis.z.normalized()
@@ -483,7 +488,7 @@ func _reach(side: String, shoulder: Vector3, target: Vector3, axis: Vector3, pol
 	var to := target - shoulder
 	var far := to.length()
 	var u := to / far if far > 0.001 else Vector3.DOWN
-	var d := clampf(far, absf(a - b) + 0.03, a + b - 0.004)
+	var d := clampf(far, _folded(a, b), a + b - 0.004)
 	_short += u * (far - d)
 	var x := (a * a + d * d - b * b) / (2.0 * d)
 	var r := sqrt(maxf(a * a - x * x, 0.0))
@@ -529,6 +534,11 @@ func _reach(side: String, shoulder: Vector3, target: Vector3, axis: Vector3, pol
 	_along = (shoulder + u * d - _elbow).normalized()
 
 
+## How near the shoulder the grip may come: the elbow folds to ELBOW_MOST and no further.
+static func _folded(a: float, b: float) -> float:
+	return sqrt(a * a + b * b + 2.0 * a * b * cos(ELBOW_MOST))
+
+
 ## Where the clip's elbow points. A straight arm's elbow points nowhere, so the way the upper arm is made to hinge has a say.
 func _pole(sk: Skeleton3D, side: String) -> Vector3:
 	return sk.get_bone_global_pose(_arms[side][1]).origin - sk.get_bone_global_pose(_arms[side][0]).basis.z.normalized() * 0.05
@@ -543,7 +553,7 @@ func _comfort(side: String, shoulder: Vector3, grip: Vector3, axis: Vector3, pol
 	if far < 0.05:
 		return pole
 	var u := to / far
-	var d := clampf(far, absf(a - b) + 0.03, a + b - 0.004)
+	var d := clampf(far, _folded(a, b), a + b - 0.004)
 	var x := (a * a + d * d - b * b) / (2.0 * d)
 	var r := sqrt(maxf(a * a - x * x, 0.0))
 	var n0 := _square(pole - shoulder, u)

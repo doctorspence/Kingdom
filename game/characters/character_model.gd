@@ -768,6 +768,13 @@ func in_hand(side: String) -> Node3D:
 	return null
 
 
+## Which way the elbows point from the shoulders while both hands swing one weapon (skeleton space), and how far that goes (w).
+func elbows_in_swing() -> Dictionary:
+	if both_hands and _two_hand_hold:
+		return {"w": _two_hand_hold.elbows, "l": _two_hand_hold.elbow.l, "r": _two_hand_hold.elbow.r}
+	return {"w": 0.0}
+
+
 ## x: how much the left hand is on the haft the right one holds (0 to 1); y: how far below the right hand (metres, negative = above).
 func off_hand_on_haft() -> Vector2:
 	if both_hands and _two_hand_hold:

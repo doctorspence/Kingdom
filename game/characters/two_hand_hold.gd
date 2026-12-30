@@ -19,7 +19,7 @@ const CARRY_CLIPS: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_F
 ## The clips end every swing with one arm hanging at the right hip, where the left can't follow except through the belly. So once a blow is
 ## spent (seconds into its clip) the weapon comes back to the carry instead. The sprinting swing is a punch, over at 0.32.
 const SPENT := {&"ual2/Melee_Hook": 0.34, &"ual2/Sword_Regular_A_Rec": 0.30, &"ual2/Sword_Regular_B_Rec": 0.18, &"ual2/Sword_Regular_C": 1.35,
-	&"ual2/Sword_Dash": 0.75, &"Sword_Attack": 0.90, &"cut/Jump_Chop": 0.5, &"cut/High_Cut": 0.9, &"cut/Jump_Slam": 1.05}
+	&"ual2/Sword_Dash": 0.75, &"Sword_Attack": 0.90, &"cut/Jump_Chop": 0.5, &"cut/High_Cut": 0.9}
 ## A shove: the weapon held as in the carry, pushed out this far in front (metres) and back.
 const SHOVE := &"ual2/Shield_OneShot"
 const SHOVE_OUT := 0.16
@@ -31,7 +31,7 @@ const CARRY_OUT := 10.0    # ... and out of it, into a swing
 
 ## The clips fling the right hand past the hip, far out and behind the back. Two hands on one haft can't go there: they stay in front of the
 ## chest and the weapon does the travelling. So the middle between the hands is drawn in toward MIDDLE (right, up, forward from the point
-## between the shoulders, along the trunk), leaving this share of the way the clip takes it, and kept this far in front (low, and overhead).
+## between the shoulders, along the trunk) to find which way the weapon points (PLACE then says where the hands go for that), leaving this share of the way the clip takes it, and kept this far in front (low, and overhead).
 const MIDDLE := Vector3(0.02, -0.22, 0.43)
 const SHARE := Vector3(0.5, 0.85, 0.5)
 const FRONT_LOW := 0.34
@@ -41,10 +41,36 @@ const FRONT_HIGH := 0.12
 const TIP := 0.95
 const CLEAR := 0.6
 const ROOM := 0.36        # metres from a shoulder to its hand
+## Where the middle between the hands is comfortable for each way the weapon points, in the chest's own space (its left, up, forward, from the
+## point between the shoulders): it turns with the chest, which twists a long way in a swing. Fitted over all directions so that both shoulders,
+## elbows and forearms stay within what they can do. Rows: left, up, forward. Columns: 1, x, y, z, xx, yy, xy, xz, yz of the way it points.
+const PLACE := [[0.155, -0.013, -0.03, 0.034, -0.191, -0.059, -0.257, -0.363, -0.019],
+	[0.322, 0.009, -0.076, -0.02, 0.011, -0.481, -0.101, -0.014, -0.286],
+	[0.218, -0.012, 0.015, -0.032, 0.184, 0.27, 0.036, 0.141, 0.063]]
+## The same with the hands 0.34 m apart (PLACE is for 0.14).
+const PLACE_WIDE := [[0.214, 0.011, -0.009, -0.032, -0.25, -0.166, -0.195, -0.24, 0.05],
+	[0.305, -0.018, -0.112, -0.025, -0.034, -0.339, -0.061, 0.072, -0.244],
+	[0.182, -0.034, 0.017, 0.044, 0.26, 0.295, 0.062, 0.048, 0.048]]
+## Which way each elbow points from its shoulder then, the same way: hands 0.14 m apart, and 0.34.
+const ELBOWS := {
+	"r": [[[-0.207, -0.367, 0.362, 0.052, -0.143, -0.405, 0.138, 0.346, 0.306], [0.134, 0.25, -0.599, 0.076, 0.022, 0.089, 0.475, -0.531, 0.084],
+			[0.038, 0.087, -0.111, -0.173, 0.021, 0.416, -0.386, 0.152, 0.398]],
+		[[-0.27, -0.399, 0.065, 0.241, 0.051, -0.236, -0.189, 0.276, 0.389], [0.135, 0.129, -0.444, 0.068, -0.496, 0.021, 0.87, -0.183, -0.335],
+			[0.198, -0.061, 0.337, -0.198, 0.01, 0.208, -0.072, 0.048, -0.05]]],
+	"l": [[[0.276, -0.176, -0.117, 0.166, -0.102, 0.16, 0.26, -0.003, -0.144], [-0.201, 0.055, -0.975, 0.014, -0.222, 0.143, -0.139, 0.477, 0.157],
+			[-0.038, -0.123, 0.296, -0.382, 0.237, 0.565, 0.05, 0.085, 0.091]],
+		[[0.19, -0.039, -0.03, 0.307, 0.237, 0.471, 0.561, 0.27, -0.267], [-0.279, -0.2, -0.626, 0.135, -0.326, 0.094, -0.466, 0.423, -0.206],
+			[-0.018, -0.243, 0.38, -0.234, -0.018, 0.176, -0.005, -0.058, -0.08]]],
+}
 const AIM_SPEED := deg_to_rad(1500.0)   # per second
 
 var _carry := 0.0
+## In a swing: which way the elbows point from the shoulders (skeleton space), and how far that goes (0 to 1). For straight_wrist.gd.
+var elbow := {"l": Vector3.DOWN, "r": Vector3.DOWN}
+var elbows := 0.0
 var _pelvis := -1
+var _spine := -1
+var _spine_rest := Basis()
 var _round := 1.0       # the side a tip behind the body goes round
 var _aim_now := Vector3.ZERO
 var _left := 0.0
@@ -56,6 +82,8 @@ var holding := false
 func setup_hold(skeleton: Skeleton3D, model: Node3D) -> bool:
 	_model = model
 	_pelvis = skeleton.find_bone("pelvis")
+	_spine = skeleton.find_bone("spine_03")
+	_spine_rest = skeleton.get_bone_global_rest(_spine).basis.orthonormalized().inverse()
 	for side in ["l", "r"]:
 		var arm: Array = []
 		for n in ["upperarm_", "lowerarm_", "hand_"]:
@@ -69,6 +97,7 @@ func setup_hold(skeleton: Skeleton3D, model: Node3D) -> bool:
 
 func _process_modification_with_delta(delta: float) -> void:
 	holding = false
+	elbows = 0.0
 	on_haft = Vector2.ZERO
 	var skeleton := get_skeleton()
 	if skeleton == null or _model == null or not _model.get(&"both_hands") or not _model.call(&"is_gripping", "r"):
@@ -128,7 +157,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		var hand := skeleton.get_bone_global_pose(_arms["r"][2])
 		var turn := Basis(Quaternion.IDENTITY.slerp(Quaternion(clip_way, (own * aim).normalized()), share)) * hand.basis
 		var way := turn.z.normalized()
-		var grip := chest + own * between.lerp(to, share) + way * float(_model.get(&"hands_apart")) * 0.5
+		var turned := (skeleton.get_bone_global_pose(_spine).basis.orthonormalized() * _spine_rest).orthonormalized()
+		var place := chest + turned * _place(turned.inverse() * (own * aim), float(_model.get(&"hands_apart")))
+		elbows = share
+		for side: String in elbow:
+			elbow[side] = turned * _fitted(turned.inverse() * (own * aim), float(_model.get(&"hands_apart")), ELBOWS[side][0], ELBOWS[side][1])
+		var grip := (chest + own * between).lerp(place, share) + way * float(_model.get(&"hands_apart")) * 0.5
 		# no hand right up against its own shoulder
 		var top := skeleton.get_bone_global_pose(_arms["r"][0]).origin
 		var other := grip - way * float(_model.get(&"hands_apart"))
@@ -160,6 +194,20 @@ func _process_modification_with_delta(delta: float) -> void:
 		_hold(skeleton, "l", point, axis, pole, _across(point - shoulder, axis), 1.0)
 	holding = true
 	miss = (skeleton.get_bone_global_pose(_arms["l"][2]) * GripPose.GRIP).distance_to(point)
+
+
+static func _place(a: Vector3, apart: float) -> Vector3:
+	return _fitted(a, apart, PLACE, PLACE_WIDE)
+
+
+static func _fitted(a: Vector3, apart: float, near: Array, wide_: Array) -> Vector3:
+	var terms := [1.0, a.x, a.y, a.z, a.x * a.x, a.y * a.y, a.x * a.y, a.x * a.z, a.y * a.z]
+	var wide := clampf((apart - 0.14) / 0.2, 0.0, 1.0)
+	var out := Vector3.ZERO
+	for i in 3:
+		for j in 9:
+			out[i] += terms[j] * lerpf(near[i][j], wide_[i][j], wide)
+	return out
 
 
 ## Moves the right hand, and the weapon in it, without turning it.
