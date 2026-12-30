@@ -29,7 +29,7 @@ const PLAYER_GROUPS := {
 const ENEMY_GROUPS := {
 	"knights": ["wk_templar", "wk_sergeant", "wk_executioner", "wk_cleanser", "wk_crossbowman", "wk_inquisitor", "zealot", "hc_vigil_knight"],
 	"bandits": ["bandit_sword", "bandit_pick", "bandit_captain", "bandit_archer", "marauder", "harl", "hobb", "headsman"],
-	"others": ["wh_hunter", "wh_templar", "wh_witchfinder", "mire_witch", "drowned", "da_shaman", "da_berserker", "vale_brother", "acolyte", "tallow"],
+	"others": ["wh_hunter", "wh_templar", "wh_witchfinder", "mire_witch", "drowned", "da_shaman", "da_berserker", "vale_brother", "acolyte", "tallow", "watcher"],
 }
 
 var _failures := 0
@@ -136,6 +136,8 @@ func _enemy(id: String) -> bool:
 		cm.attach_to_hand(data.weapon_scene.instantiate(), "r")
 	if data.offhand_scene:
 		cm.attach_to_hand(data.offhand_scene.instantiate(), "l")
+	if e is Watcher:
+		cm.attach_to_hand(Watcher.KNIFE.instantiate(), "l")
 	cm.guard_style = &"" if "shield" in off else (&"dagger" if "dagger" in held else (&"staff" if off == "" and ("staff" in held or "spear" in held) else (
 			&"two_hand" if off == "" and ("2h" in held or "greatsword" in held) else &"one_hand")))
 	e.free()

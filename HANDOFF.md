@@ -18,7 +18,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   weapon turn. A weapon that would go through head, trunk, legs or the shield on the other arm is turned aside. Only looks: hits and timings don't come from the hands.
   A new pose layer goes **before** it (`CharacterModel.add_hold`), and things put in a hand go through `place_in_hand`. The two-handed sprinting swing comes back through the carry pose (`two_hand_hold.gd` `HOOK_OVER`).
   Cost: about 0.1 to 0.2 ms per fighter and frame within 32 m (busy computer), next to nothing further off or behind the camera. Before and after: `docs/straight_wrists/before_after.jpg`.
-  Check: `wrist_check` (`KINGDOM_OLD_WRISTS=1` to compare with the old wrists); pictures: `visual_wrists`. Not playtested by hand.
+  Check: `wrist_check` (`KINGDOM_OLD_WRISTS=1` to compare with the old wrists); pictures: `visual_wrists`. The Watcher is merged in and covered. Not playtested by hand.
+  **Seen, not from this work:** `watcher_check 2` fails about 1 run in 6 by the dice (it wants 14 blocks of 60, he averages 16 to 17); `gatebar_check` fails 2 points about weapon numbers.
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
   bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the
   clock by an old name (nothing loaded), and the Vale's gate archer never shot, because a fort witch 48 m under him counted as "a friend in the way" (`Enemy.LEVEL_APART`: enemies on
