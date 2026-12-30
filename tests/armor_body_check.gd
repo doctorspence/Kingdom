@@ -6,10 +6,10 @@ extends Node
 
 const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 const Style := preload("res://game/characters/looks/style_kit.gd")
-const CHESTS := ["", "Chainmail/chainmail_body", "Plate/platebody", "Leather/leather_body", "Wizard/wizard_robe_top", "Mystic/mystic_robe_top", "KnightPlate/knight_breastplate", "NormanMail/norman_hauberk"]
-const LEGS := ["", "Chainmail/chainmail_legs", "Plate/plate_legs", "Leather/leather_breeches", "Wizard/wizard_robe_bottom", "Mystic/mystic_robe_skirt", "KnightPlate/knight_leg_plates", "NormanMail/norman_hose"]
+const CHESTS := ["", "Chainmail/chainmail_body", "Plate/platebody", "Leather/leather_body", "Sunseam/sunseam_top", "Mystic/mystic_robe_top", "KnightPlate/knight_breastplate", "NormanMail/norman_hauberk"]
+const LEGS := ["", "Chainmail/chainmail_legs", "Plate/plate_legs", "Leather/leather_breeches", "Sunseam/sunseam_bottom", "Mystic/mystic_robe_skirt", "KnightPlate/knight_leg_plates", "NormanMail/norman_hose"]
 const HANDS := ["", "Leather/leather_gloves"]
-const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "NormanMail/kettle_hat"]
+const HEADS := ["", "Leather/leather_hood", "KnightPlate/knight_great_helm", "NormanMail/kettle_hat", "Sunseam/sunseam_hat"]
 ## look -> its own pieces for each part of the body
 const OWN := {
 	"outcast": {"neck": "skin", "torso": "shirt", "hands": "hands", "legs": "trousers"},
@@ -20,6 +20,7 @@ const OWN := {
 
 var _failures := 0
 var _looked := 0
+var _scenes: Dictionary = {"": null}
 
 
 func _ready() -> void:
@@ -66,7 +67,10 @@ func _hoods(cm: CharacterModel) -> void:
 
 func _wear(cm: CharacterModel, set_: Dictionary) -> void:
 	for slot in set_:
-		cm.set_armor(slot, load("res://assets/equipment/Armor/%s.scn" % set_[slot]) if set_[slot] != "" else null)
+		var key: String = set_[slot]
+		if not _scenes.has(key):
+			_scenes[key] = load("res://assets/equipment/Armor/%s.scn" % key)
+		cm.set_armor(slot, _scenes[key])
 
 
 func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, hands: String, head: String) -> void:
@@ -81,7 +85,7 @@ func _look_at(cm: CharacterModel, look: String, chest: String, legs: String, han
 	_one(tag + " hands", [_shows(cm, own.hands), _shows(cm, "bare_hands"), hands != ""])
 	_one(tag + " legs", [_shows(cm, own.legs), _shows(cm, "bare_legs"), legs != ""])
 	_one(tag + " hips", [_shows(cm, own.legs), _shows(cm, "bare_hips"), legs != ""])
-	_one(tag + " wrists", [_shows(cm, own.neck), _shows(cm, "bare_wrists")])
+	_one(tag + " wrists", [_shows(cm, own.neck), _shows(cm, "bare_wrists"), chest == "Sunseam/sunseam_top"])
 	var cape := false
 	for n in cm._armor.get("head", []):
 		cape = cape or (n.has_meta("mantle") and n.visible)

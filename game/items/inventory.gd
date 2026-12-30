@@ -22,6 +22,9 @@ var coins := 0
 var souls := 0
 ## Which weapon set is in your hands: 1 or 2.
 var active_set := 1
+## The weapon a hunter took when he killed you (ItemInstance.to_dict; empty = none). Saved with you, so it is never lost:
+## killing him brings it back (Player.give_back_stolen).
+var stolen := {}
 ## Recently sold items you can buy back (not saved).
 var buyback: Array[ItemInstance] = []
 
@@ -321,6 +324,32 @@ func buy_back(uid: String) -> String:
 	return "Gone"
 
 
+## The weapon in your hand is taken. Null: your hand was empty, or he has one of yours already.
+func rob_main_hand() -> ItemInstance:
+	var it := main_hand()
+	if it == null or not stolen.is_empty():
+		return null
+	equipped.erase("main%d" % active_set)
+	stolen = it.to_dict()
+	return it
+
+
+## It comes back: into your hand if that is empty, else backpack, else bank. Returns [item, true if there was room].
+func take_back_stolen() -> Array:
+	var it := ItemInstance.from_dict(stolen) if not stolen.is_empty() else null
+	stolen = {}
+	if it == null:
+		changed.emit()
+		return []
+	var room := backpack.add(it)
+	if room and main_hand() == null:
+		equip(it.uid, "main%d" % active_set)
+	elif not room:
+		room = bank.add(it)
+	changed.emit()
+	return [it, room]
+
+
 # --- Saving ----------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
@@ -328,7 +357,7 @@ func to_dict() -> Dictionary:
 	for s in equipped:
 		eq[s] = equipped[s].to_dict()
 	return {"equipped": eq, "backpack": backpack.to_dict(), "bank": bank.to_dict(),
-			"coins": coins, "souls": souls, "active_set": active_set}
+			"coins": coins, "souls": souls, "active_set": active_set, "stolen": stolen}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -350,5 +379,6 @@ func load_dict(d: Dictionary) -> void:
 			equipped.erase("ring2")
 	coins = int(d.get("coins", d.get("gold", 0)))  # old saves used "gold"
 	souls = int(d.get("souls", 0))
+	stolen = d.get("stolen", {})
 	active_set = int(d.get("active_set", 1))
 	changed.emit()

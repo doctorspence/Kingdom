@@ -51,6 +51,7 @@
 [ext_resource type="PackedScene" path="res://game/world/shrine.tscn" id="shrine"]
 [ext_resource type="PackedScene" path="res://levels/tithelands/props/signpost.tscn" id="signpost"]
 [ext_resource type="Script" path="res://game/world/ground_snap.gd" id="snap"]
+[ext_resource type="Script" path="res://game/world/crossroads_shrine_dressing.gd" id="xroads_dressing"]
 [ext_resource type="Script" path="res://game/enemies/spawn_point.gd" id="spawnpt"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_hound_pack.tres" id="spawn_hound_pack"]
 [ext_resource type="Resource" path="res://data/spawns/spawn_marauders.tres" id="spawn_marauders"]
@@ -209,11 +210,18 @@ script = ExtResource("snap")
 terrain = NodePath("../Terrain")
 
 [node name="CrossroadsShrine" parent="Places" unique_id=473828881 instance=ExtResource("shrine")]
-transform = Transform3D(-0.8660254, 0, 0.50000006, 0, 1, 0, -0.50000006, 0, -0.8660254, -9, 0, 116)
+transform = Transform3D(0.8660254, 0, -0.5000000, 0, 1, 0, 0.5000000, 0, 0.8660254, -9, 0, 116)
 shrine_name = "Crossroads Shrine"
 shrine_id = &"crossroads"
 metadata/pad = Vector2(3, 3)
 metadata/pad_blend = 2.0
+
+[node name="FlameLight" parent="Places/CrossroadsShrine" index="4"]
+light_energy = 5.5
+omni_range = 17.0
+
+[node name="Dressing" type="Node3D" parent="Places/CrossroadsShrine"]
+script = ExtResource("xroads_dressing")
 
 [node name="Camp" parent="Places" unique_id=198783081 instance=ExtResource("shrine")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 40, 0, 128)
@@ -593,7 +601,7 @@ transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 105, 0, -55)
 
 [node name="CrossroadsPaving" parent="Places" unique_id=2116453208 instance=ExtResource("cobble_scene")]
-transform = Transform3D(0.45, 0, 0, 0, 1, 0, 0, 0, 0.45, -9, 0, 116)
+transform = Transform3D(0.58, 0, 0, 0, 1, 0, 0, 0, 0.58, -9, 0, 116)
 
 [node name="VillageW" parent="Places" unique_id=77406470 instance=ExtResource("cottage")]
 transform = Transform3D(0.8181166, 0, 1.01029, 0, 1.3, 0, -1.01029, 0, 0.8181166, -24, 0, 96)

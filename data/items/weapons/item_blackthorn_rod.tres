@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/items/item_data.gd" id="1_jhuqn"]
+[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Weapons/item_blackthorn_rod.png" id="1_xf2yi"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_blackthorn_rod.tres" id="2_xf2yi"]
+
+[resource]
+script = ExtResource("1_jhuqn")
+id = &"item_blackthorn_rod"
+display_name = "Blackthorn Rod"
+flavor = "Cut from a hedge nobody plants on purpose."
+slot = 10
+grid_size = Vector2i(1, 2)
+weight = 0.65
+value = 10
+icon_color = Color(0.62, 0.4, 0.22, 1)
+icon = ExtResource("1_xf2yi")
+tier = &"wood"
+weapon = ExtResource("2_xf2yi")

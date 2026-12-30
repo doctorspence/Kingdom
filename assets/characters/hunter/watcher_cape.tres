@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/characters/hunter/ragged_cloth.gdshader" id="1_5th55"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/cloth_stains.png" id="2_ef48k"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/wool_weave.png" id="3_lkghy"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/wool_weave_normal.png" id="4_ab5bt"]
+
+[resource]
+resource_name = "watcher_cape"
+render_priority = 0
+shader = ExtResource("1_5th55")
+shader_parameter/tex_weave = ExtResource("3_lkghy")
+shader_parameter/tex_weave_normal = ExtResource("4_ab5bt")
+shader_parameter/tex_stains = ExtResource("2_ef48k")
+shader_parameter/color = Color(0.2509804, 0.24313726, 0.2, 1)
+shader_parameter/worn = Color(0.44705883, 0.42745098, 0.36078432, 1)
+shader_parameter/dirt = null
+shader_parameter/stains = 0.3
+shader_parameter/weave_size = null
+shader_parameter/fuzz = null
+shader_parameter/bump = null
+shader_parameter/rough = null
+shader_parameter/shine = null
+shader_parameter/tatter = 0.26
+shader_parameter/hem_span = 0.4
+shader_parameter/seed = 2.0
+shader_parameter/depth = -0.05
+shader_parameter/outer_side_only = true

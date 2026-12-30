@@ -112,6 +112,33 @@ func _run() -> void:
 			enemy.health < ehp and enemy2.health < e2hp)
 	await _seconds(2.0)
 	_check("Shield Throw: the shield comes back", not player.effects.any("shield_away"))
+	# Far from the world origin too: the range is measured from the thrower.
+	_park_enemy2()
+	await _setup("class_bulwark", 20)
+	var far := Vector3(400, 0, 300)
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	scene.add_child(ground)
+	var homes: Array[Transform3D] = [enemy._spawn, enemy2._spawn]
+	player.global_position = far + Vector3(0, 0.05, 0)
+	player.reset_physics_interpolation()
+	enemy._spawn.origin = far + Vector3(0, 0, -6.0)  # or they give up and walk home
+	enemy2._spawn.origin = far + Vector3(0, 0, -9.0)
+	enemy.reset_from_rest()
+	enemy2.reset_from_rest()
+	await _frames(5)
+	ehp = enemy.health
+	e2hp = enemy2.health
+	player.caster.try_use(1)
+	await _seconds(2.0)
+	_check("Shield Throw works far from the origin (%d -> %d, %d -> %d)" % [ehp, enemy.health, e2hp, enemy2.health],
+			enemy.health < ehp and enemy2.health < e2hp)
+	await _seconds(2.0)
+	enemy._spawn = homes[0]
+	enemy2._spawn = homes[1]
+	ground.queue_free()
 	_park_enemy2()
 	await _setup("class_bulwark", 20)
 	player.effects.clear_all()

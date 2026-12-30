@@ -553,6 +553,9 @@ func _on_died() -> void:
 
 func _on_respawned() -> void:
 	_death_label.visible = false
+	var lost := ItemInstance.from_dict(player.inventory.stolen) if not player.inventory.stolen.is_empty() else null
+	if lost:
+		show_banner("The Watcher carries your %s.\nKill him to take it back." % lost.display_name(), 6.0)
 
 
 # --- Chat ---------------------------------------------------------------------

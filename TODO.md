@@ -384,3 +384,5 @@ Design: [`GULLET_DESIGN.md`](GULLET_DESIGN.md) and `GULLET_MAP.svg`. Replaces th
 - [ ] 🧪 Fight a bandit group at level 1-5 and a Mire group at level 12+: dangerous but fair?
 - [ ] 🧪 Can you still pull one enemy away from a camp?
 - [x] Vanguard stays as tough as before (owner 2026-12-26)
+
+- [ ] Watcher (merged 2026-12-30): playtest his difficulty and tune it.

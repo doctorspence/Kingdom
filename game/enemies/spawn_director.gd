@@ -17,10 +17,25 @@ var _rng := RandomNumberGenerator.new()
 var _counter := 0
 var _patrols := 0
 
+## The Watcher (watcher.gd): one hunter at most, who comes for a player some minutes after they set out, never in sight.
+## (Automated checks run without him: they start the game through a script of their own.)
+const HUNTER := "res://game/enemies/watcher.tscn"
+const HUNTER_FIRST := Vector2(300.0, 540.0)     # seconds in this zone before the first
+const HUNTER_AGAIN := Vector2(1500.0, 2400.0)   # ... and after one has died
+const HUNTER_ROBBED := 180.0                    # ... at most, while he has a weapon of yours (whatever your level)
+const HUNTER_LEVEL := 4                         # leaves beginners alone
+var _hunter_in := 0.0
+var _hunter: Node
+
 
 func _ready() -> void:
 	add_to_group(&"spawn_directors")
 	_rng.randomize()
+	for n in get_parent().get_children():   # friends' games must know him too
+		if n is MultiplayerSpawner and enemies_root and n.get_node_or_null(n.spawn_path) == enemies_root:
+			(n as MultiplayerSpawner).add_spawnable_scene(HUNTER)
+	_hunter_in = _rng.randf_range(HUNTER_FIRST.x, HUNTER_FIRST.y)
+	set_process(get_tree().get_script() == null)
 	if multiplayer.is_server():
 		if spread:
 			_populate_spread.call_deferred()
@@ -161,3 +176,69 @@ func _spawn(sp: SpawnPoint, scene: PackedScene, index: int, count: int) -> void:
 ## Someone rested: bring the zone back to life.
 func on_rest() -> void:
 	populate(false)
+
+
+func _process(delta: float) -> void:
+	if not multiplayer.is_server() or enemies_root == null or terrain == null:
+		return
+	var prey := _hunted()
+	if prey == null:
+		return
+	if is_instance_valid(_hunter):
+		if (_hunter as Enemy).state != Enemy.State.DEAD:
+			return
+		_hunter = null
+		_hunter_in = _rng.randf_range(HUNTER_AGAIN.x, HUNTER_AGAIN.y)
+	if prey.net_stolen != &"":
+		_hunter_in = minf(_hunter_in, HUNTER_ROBBED)
+	_hunter_in -= delta
+	if _hunter_in <= 0.0:
+		_hunter_in = 5.0   # nowhere to put him just now: tries again
+		send_hunter(prey)
+
+
+## Test key (editor and debug builds only): F8 sends him now, whatever your level, and he won't watch for long.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("debug_hunter") or not multiplayer.is_server() or enemies_root == null or terrain == null:
+		return
+	var prey := _hunted(1)
+	if prey:
+		var w := send_hunter(prey)
+		if w:
+			w._patience = 20.0
+			Net.system_message("The Watcher has your trail (F8 test key).")
+
+
+## A player in this zone who is far enough along.
+func _hunted(from_level := HUNTER_LEVEL) -> Player:
+	var found: Player
+	for n in get_tree().get_nodes_in_group(&"player"):
+		var p := n as Player
+		if p == null or p.is_out_of_fight() or (maxi(p.level(), p.net_level) < from_level and p.net_stolen == &""):
+			continue
+		var at := terrain.to_zone(p.global_position)
+		if terrain.outside(at.x, at.z) < 0.0 and absf(at.y - terrain.height_at(at.x, at.z)) < 12.0:
+			if p.net_stolen != &"":
+				return p   # he has your weapon: you first
+			if found == null:
+				found = p   # (not one down in a cave)
+	return found
+
+
+## Host: the Watcher takes up your trail, somewhere out of your sight. Null if there is no such place, or he is about already.
+func send_hunter(prey: Player) -> Watcher:
+	for n in get_tree().get_nodes_in_group(&"hunters"):
+		if (n as Enemy).state != Enemy.State.DEAD:
+			return null
+	var w := (load(HUNTER) as PackedScene).instantiate() as Watcher
+	_counter += 1
+	w.name = "Watcher_%d" % _counter
+	w.position = enemies_root.to_local(prey.global_position + Vector3.UP * 0.5)
+	enemies_root.add_child(w, true)
+	w.remove_from_group(&"respawn_on_rest")
+	w.set_party_size(maxi(get_tree().get_nodes_in_group(&"player").size(), 1))
+	if not w.arrive(prey):
+		w.queue_free()
+		return null
+	_hunter = w
+	return w

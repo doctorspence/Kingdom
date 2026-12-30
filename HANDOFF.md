@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
+
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
   bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the
   clock by an old name (nothing loaded), and the Vale's gate archer never shot, because a fort witch 48 m under him counted as "a friend in the way" (`Enemy.LEVEL_APART`: enemies on
@@ -582,3 +584,15 @@ un_net_check.ps1`: remote sprint is heard, crouch stays hidden, the friend sees 
 
 **Classic Mystic Robes in game (2026-12-10):** six new armor items, `item_mystic_hat` / `_hood` / `_robe_top` / `_robe_skirt` / `_gloves` / `_shoes`, plus the `item_knotted_staff` weapon, built with the character kit (`hero_armor.gd build_mystic`). Head pieces in `KEEP_HAIR` now leave the hair showing (`eq_outcast.gd`). They are not yet in any loot table, shop or starting kit. Details: `docs/concept/mystic/MYSTIC_EQUIPMENT_CONCEPTS.md` §6c.
 **Mystic base look (2026-12-10):** Mystics (broad body) now wear a brown monk robe as their base outfit, with a bare body under it, in place of the Outcast clothes. Armor replaces the robe and covers the bare body. See `docs/concept/mystic/MYSTIC_EQUIPMENT_CONCEPTS.md` §6d. Female Mystics still wear the Outcast clothes.
+
+## The Watcher, the first hunter (2026-12-29, owner asked in chat; branch `claude/watcher-hunter`, merged into `codex/witch-atlas` 2026-12-30)
+- **Who:** `game/enemies/watcher.gd` (extends Enemy), numbers and attacks in `data/enemies/enemy_watcher.tres`, model `assets/characters/hunter/` (the player's high-detail body in a new hood, torn cloak, face wrap, mail and trophies; made by `tools/watcher/`).
+- **How he plays:** follows a player at 30-48 m, strikes when they are hurt, busy or his patience ends; bow from afar, keeps his space, blocks and rolls (both cost him wind), long wind-ups (0.9-1.9 s), runs at 38% health to heal once, and for good at 14%. The boss bar shows from the first blow or arrow.
+- **How he comes:** `spawn_director.gd` sends him 5-9 minutes into a zone to players of level 4 and up, out of sight. **F8** (editor and debug builds) sends him now.
+- **Checks:** `watcher_check [1-3]`, `watcher_zone_check [x,z]`, `net_watcher_check host/guest`; pictures: `visual_watcher`, `visual_watcher_ridge`, `visual_watcher_fight`.
+- **Weapons:** the Assassin's tier 2 Sootsteel shortsword and hooked knife in his hands, the dagger at his belt, all of which he can drop; the hunting bow for range (that set has no bow).
+- **He takes your weapon:** if he kills you, the weapon in your hand goes to him (`EnemyData.takes_weapon`, `Player._robbed_by`), at most one per player. It is kept in the player's own save (`Inventory.stolen`), so it can't be lost by quitting; he wears it on his back once you are up again. Killing him, by anybody, gives it back. While he has it he comes back within 3 minutes, whatever your level. A build without this code drops `stolen` from the save: don't open such a save in an older build. Check: `watcher_theft_check`.
+- **Not done:** difficulty is a first guess and needs a playtest; he wears the stolen weapon but does not fight with it; he has no voice or music of his own.
+
+## Stragglers brought in (2026-12-30)
+Four finished branches that had never been merged are now in: the Shield Throw far-from-origin fix, the sewer and crypt pass, the Crossroads Shrine polish and rain thunderstorms. Not playtested by hand. `keep_check` runs past 15 minutes both with and without them.

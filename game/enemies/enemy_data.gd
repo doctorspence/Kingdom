@@ -119,6 +119,8 @@ extends Resource
 ## A boss: huge poise (a break = stance break, kneeling open to a critical),
 ## switches target only at the start of attacks, has a bar at the screen bottom.
 @export var boss := false
+## Kills you and it takes the weapon out of your hand; you get it back by killing it (Player.robbed_by, watcher.gd).
+@export var takes_weapon := false
 ## Phase 2 starts below this share of health (0 = no second phase).
 @export_range(0.0, 1.0) var phase2_at := 0.0
 ## Used instead of `attacks` in phase 2.

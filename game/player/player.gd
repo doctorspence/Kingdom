@@ -70,7 +70,7 @@ const SHRINE_FIND_RANGE := 14.0
 @export var tuning: PlayerTuning = preload("res://data/balance/player_tuning.tres")
 ## Used when no class was picked (e.g. running a test map straight from the editor).
 @export var default_class: ClassData = preload("res://data/classes/class_bulwark.tres")
-## Gear weight ÷ carrying capacity. Phase 6 will compute this from your gear.
+## Gear weight Ã· carrying capacity. Phase 6 will compute this from your gear.
 @export var equip_load := 0.2
 
 ## Behind the travel screen, waiting for a zone to load (Net.wait_for_zone): you stand still and nothing can hurt you.
@@ -234,6 +234,11 @@ var _seen_react := 0.0
 var net_subclass := &""
 ## Item IDs in your hands (so friends see your weapon and shield).
 var net_main := &""
+## The weapon a hunter has of yours (Inventory.stolen): he wears it on his back.
+var net_stolen := &""
+var _last_foe: Enemy       # who hurt you last, and when
+var _last_foe_at := -99.0
+var _downed_by: Enemy
 var net_off := &""
 ## Worn armor item IDs (head / chest / legs), so friends see your armor too.
 var net_head := &""
@@ -243,6 +248,8 @@ var net_legs := &""
 var net_hands := &""
 var net_feet := &""
 var net_cloak := &""
+## Cosmetic detail levels for head, chest and legs. Item IDs and saves are unchanged.
+var net_finish := Vector3i.ZERO
 var spawn_yaw := 0.0
 var player_name := ""
 
@@ -363,6 +370,7 @@ func _refresh_gear() -> void:
 		var off := inventory.off_hand()
 		net_main = main.base.id if main and main.base.weapon else &""
 		net_off = off.base.id if off and off.base.shield else &""
+		net_stolen = StringName(inventory.stolen.get("id", ""))
 		net_head = _worn_id("head")
 		net_shoulders = _worn_id("shoulders")
 		net_chest = _worn_id("chest")
@@ -370,6 +378,7 @@ func _refresh_gear() -> void:
 		net_hands = _worn_id("hands")
 		net_feet = _worn_id("feet")
 		net_cloak = _worn_id("cloak")
+		net_finish = Vector3i(_finish("head"), _finish("chest"), _finish("legs"))
 	var main_item := ItemDB.get_item(net_main) if net_main != &"" else null
 	var off_item := ItemDB.get_item(net_off) if net_off != &"" else null
 	weapon = main_item.weapon if main_item and main_item.weapon else FISTS
@@ -408,8 +417,14 @@ func toggle_own_hood() -> void:
 	save_character()
 
 
+func _finish(slot: String) -> int:
+	var item: ItemInstance = inventory.equipped.get(slot)
+	return item.rarity if item else 0
+
+
 func _apply_look() -> void:
 	var key := "%s/%s/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_face, net_style, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
+	key += str(net_finish)
 	if key == _shown_look:
 		return
 	_shown_look = key
@@ -427,9 +442,11 @@ func _apply_look() -> void:
 	model.set_style(net_style)
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1, preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id))
+	var finishes := {"head": net_finish.x, "chest": net_finish.y, "legs": net_finish.z}
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
-		model.set_armor(pair[0], worn.model_scene if worn else null)
+		var finish: int = finishes.get(pair[0], 0)
+		model.set_armor(pair[0], worn.model_scene if worn else null, finish)
 	model.set_tint(Classes.body_color(net_color, net_face))
 
 
@@ -701,6 +718,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 		_react(-to_attacker, weight * (1.3 if heavy_blow else 1.0) * (1.0 if held else 1.2), &"block")
 		var chip := damage * (1.0 - reduction)
 		if chip > 0.0:
+			_note_foe(hit)
 			_apply_damage(chip)
 			_hurt_number(chip)
 		if state == State.DEAD or state == State.DOWNED:
@@ -728,6 +746,7 @@ func receive_hit(hit: HitInfo) -> HitInfo.Result:
 	_knock_back(-to_attacker, damage)
 	caster.on_hit_taken()
 	caster.on_struck(hit)
+	_note_foe(hit)
 	_apply_damage(damage)
 	_hurt_number(damage)
 	if state == State.DEAD or state == State.DOWNED:
@@ -3243,6 +3262,7 @@ func _go_down() -> void:
 	var times := tuning.downed_bleed_times
 	_bleed = times[mini(_downs, times.size() - 1)]
 	_downs += 1
+	_downed_by = _recent_foe()
 	is_sprinting = false
 	is_blocking = false
 	_cast = null
@@ -3329,6 +3349,7 @@ func _net_revive(reviver_name: String) -> void:
 func _on_revived(reviver_name: String) -> void:
 	if state != State.DOWNED:
 		return
+	_downed_by = null
 	health = max_health() * tuning.revive_health
 	health_changed.emit(health, max_health())
 	_set_state(State.MOVE)
@@ -3398,8 +3419,58 @@ func _die() -> void:
 	model.play_death()
 	if is_multiplayer_authority():
 		Audio.sfx(&"death_sting")
+		_robbed_by(_downed_by if is_instance_valid(_downed_by) else _recent_foe())
+		_downed_by = null
 		_drop_belongings()
 	died.emit()
+
+
+func _note_foe(hit: HitInfo) -> void:
+	if hit.attacker is Enemy:
+		_last_foe = hit.attacker
+		_last_foe_at = _clock
+
+
+## Whose doing your death is: the last one to hurt you, a moment ago (you may bleed out, or fall while he hunts you).
+func _recent_foe() -> Enemy:
+	return _last_foe if is_instance_valid(_last_foe) and _clock - _last_foe_at < 12.0 else null
+
+
+## A hunter who kills you takes the weapon out of your hand (EnemyData.takes_weapon). It is kept in your own save.
+func _robbed_by(foe: Enemy) -> void:
+	if foe == null or not foe.data.takes_weapon or foe.health <= 0.0:
+		return
+	var it := inventory.rob_main_hand()
+	if it:
+		Net.system_message("%s took your %s. Kill him to get it back." % [foe.data.display_name, it.display_name()])
+
+
+## Host: the hunter fell, and this player has their weapon back (their own game puts it in their hand).
+func give_back_stolen() -> void:
+	if is_multiplayer_authority():
+		_have_back_stolen()
+	else:
+		_net_give_back_stolen.rpc_id(get_multiplayer_authority())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_give_back_stolen() -> void:
+	if multiplayer.get_remote_sender_id() == 1 and is_multiplayer_authority():
+		_have_back_stolen()
+
+
+func _have_back_stolen() -> void:
+	var back := inventory.take_back_stolen()
+	if back.is_empty():
+		return
+	var it: ItemInstance = back[0]
+	if not back[1]:
+		Loot.drop_item(it, global_position)
+	rewarded.emit(&"item", 1, it)
+	CombatFx.word(global_position + Vector3.UP * 2.2, "%s taken back" % it.display_name())
+	Audio.sfx(&"pile_recover")
+	Net.system_message("You have your %s back." % it.display_name())
+	save_character()
 
 
 ## DESIGN.md 10: you keep your 3 most valuable items (equipped ones stay

@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/characters/hunter/ragged_cloth.gdshader" id="1_yllou"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/cloth_stains.png" id="2_y3bhd"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/linen_weave.png" id="3_81s1j"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/linen_weave_normal.png" id="4_bjgra"]
+
+[resource]
+resource_name = "watcher_linen_wrap"
+render_priority = 0
+shader = ExtResource("1_yllou")
+shader_parameter/tex_weave = ExtResource("3_81s1j")
+shader_parameter/tex_weave_normal = ExtResource("4_bjgra")
+shader_parameter/tex_stains = ExtResource("2_y3bhd")
+shader_parameter/color = Color(0.3019608, 0.27450982, 0.23137255, 1)
+shader_parameter/worn = Color(0.54509807, 0.5019608, 0.4117647, 1)
+shader_parameter/dirt = null
+shader_parameter/stains = 0.3
+shader_parameter/weave_size = 0.1
+shader_parameter/fuzz = 0.06
+shader_parameter/bump = 0.4
+shader_parameter/rough = null
+shader_parameter/shine = null
+shader_parameter/tatter = null
+shader_parameter/hem_span = null
+shader_parameter/seed = null
+shader_parameter/depth = null
+shader_parameter/outer_side_only = null
