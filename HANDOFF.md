@@ -583,3 +583,6 @@ un_net_check.ps1`: remote sprint is heard, crouch stays hidden, the friend sees 
 - **Weapons:** the Assassin's tier 2 Sootsteel shortsword and hooked knife in his hands, the dagger at his belt, all of which he can drop; the hunting bow for range (that set has no bow).
 - **He takes your weapon:** if he kills you, the weapon in your hand goes to him (`EnemyData.takes_weapon`, `Player._robbed_by`), at most one per player. It is kept in the player's own save (`Inventory.stolen`), so it can't be lost by quitting; he wears it on his back once you are up again. Killing him, by anybody, gives it back. While he has it he comes back within 3 minutes, whatever your level. A build without this code drops `stolen` from the save: don't open such a save in an older build. Check: `watcher_theft_check`.
 - **Not done:** difficulty is a first guess and needs a playtest; he wears the stolen weapon but does not fight with it; he has no voice or music of his own.
+
+## Stragglers brought in (2026-12-30)
+Four finished branches that had never been merged are now in: the Shield Throw far-from-origin fix, the sewer and crypt pass, the Crossroads Shrine polish and rain thunderstorms. Not playtested by hand. `keep_check` runs past 15 minutes both with and without them.
