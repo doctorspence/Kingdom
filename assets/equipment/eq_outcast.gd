@@ -76,7 +76,8 @@ static func has_hero(female: bool) -> bool:
 ## body wears them; the slender body keeps the Outcast clothes until she has her own.
 const LOOKS := {"mystic": ["res://assets/characters/hero/cloth/hero_mystic_hd.scn", "res://assets/characters/hero/hero_mystic_hd.gd"],
 		"vanguard": ["res://assets/characters/hero/cloth/hero_vanguard_hd.scn", "res://assets/characters/hero/hero_vanguard_hd.gd"],
-		"martial": ["res://assets/characters/hero/martial/hero_martial.scn", "res://assets/characters/hero/hero_martial.gd"]}
+		"martial": ["res://assets/characters/hero/martial/hero_martial.scn", "res://assets/characters/hero/hero_martial.gd"],
+		"watcher": ["res://assets/characters/hunter/watcher.scn", "res://assets/characters/hunter/watcher_look.gd"]}   # an enemy (watcher_model.gd)
 ## Which classes start in which look (anything else: the Outcast).
 const CLASS_LOOK := {&"class_lamplighter": "mystic", &"class_bulwark": "vanguard", &"class_headsman": "martial"}
 

@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_albedo.png" id="1_7qtep"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_orm.png" id="2_ephuy"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/martial/martial_gear_normal.png" id="3_ex41o"]
+
+[resource]
+resource_name = "watcher_martial_gear"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_7qtep")
+metallic = 1.0
+metallic_specular = 0.34
+metallic_texture = ExtResource("2_ephuy")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_ephuy")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_ex41o")
+ao_enabled = true
+ao_light_affect = 0.15
+ao_texture = ExtResource("2_ephuy")
+texture_filter = 5
