@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/characters/hunter/ragged_cloth.gdshader" id="1_tht35"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero/cloth/cloth_stains.png" id="2_ue8di"]
+[ext_resource type="Texture2D" path="res://assets/characters/hunter/leather_grain.png" id="3_drvb0"]
+[ext_resource type="Texture2D" path="res://assets/characters/hunter/leather_grain_normal.png" id="4_57c3q"]
+
+[resource]
+resource_name = "watcher_gloves"
+render_priority = 0
+shader = ExtResource("1_tht35")
+shader_parameter/tex_weave = ExtResource("3_drvb0")
+shader_parameter/tex_weave_normal = ExtResource("4_57c3q")
+shader_parameter/tex_stains = ExtResource("2_ue8di")
+shader_parameter/color = Color(0.14117648, 0.101960786, 0.078431375, 1)
+shader_parameter/worn = Color(0.35686275, 0.2627451, 0.1882353, 1)
+shader_parameter/dirt = null
+shader_parameter/stains = 0.14
+shader_parameter/weave_size = 0.12
+shader_parameter/fuzz = 0.0
+shader_parameter/bump = 0.55
+shader_parameter/rough = 0.58
+shader_parameter/shine = 0.34
+shader_parameter/tatter = null
+shader_parameter/hem_span = null
+shader_parameter/seed = null
+shader_parameter/depth = null
+shader_parameter/outer_side_only = null

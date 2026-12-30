@@ -1,0 +1,238 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://game/combat/attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://game/enemies/enemy_data.gd" id="2_data"]
+[ext_resource type="Resource" path="res://data/loot/loot_zone_named.tres" id="3_loot"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Weapons/Swords/sootsteel_shortsword.scn" id="4_sword"]
+
+[sub_resource type="Resource" id="A_cut"]
+script = ExtResource("1_attack")
+display_name = "Quick cut"
+anim = &"ual2/Sword_Regular_B"
+recovery_anim = &"ual2/Sword_Regular_B_Rec"
+anim_speed = 0.85
+windup_until = 0.15
+windup_speed_mult = 0.32
+hit_start = 0.17
+hit_end = 0.31
+end_time = 1.1
+track_until = 0.14
+telegraph_time = 0.02
+base_damage = 44.0
+base_poise_damage = 16.0
+hit_stop = 0.06
+reach = 2.35
+arc_degrees = 140.0
+lunge_distance = 0.7
+lunge_start = 0.1
+lunge_end = 0.3
+weight = 1.6
+max_use_distance = 2.65
+
+[sub_resource type="Resource" id="A_string"]
+script = ExtResource("1_attack")
+display_name = "Three cuts, to deflect in rhythm"
+anim = &"ual2/Sword_Regular_Combo"
+anim_speed = 0.85
+windup_until = 0.12
+windup_speed_mult = 0.35
+hit_start = 0.15
+hit_end = 0.3
+end_time = 2.6
+track_until = 1.4
+telegraph_time = 0.02
+extra_hits = PackedVector2Array(0.62, 0.76, 1.47, 1.62)
+base_damage = 34.0
+base_poise_damage = 12.0
+hit_stop = 0.06
+reach = 2.35
+arc_degrees = 140.0
+lunge_distance = 0.7
+lunge_start = 0.1
+lunge_end = 1.6
+weight = 1.6
+max_use_distance = 2.65
+
+[sub_resource type="Resource" id="A_reaper"]
+script = ExtResource("1_attack")
+display_name = "Long overhead (about 1.3 s of warning)"
+anim = &"Sword_Attack"
+anim_speed = 0.85
+windup_until = 0.33
+windup_speed_mult = 0.2
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.5
+track_until = 0.3
+telegraph_time = 0.22
+base_damage = 78.0
+base_poise_damage = 32.0
+hit_stop = 0.1
+reach = 2.65
+arc_degrees = 70.0
+lunge_distance = 1.4
+lunge_start = 0.3
+lunge_end = 0.45
+weight = 1.3
+max_use_distance = 3.2
+
+[sub_resource type="Resource" id="A_leap"]
+script = ExtResource("1_attack")
+display_name = "Lunge from afar (about 1 s of warning)"
+anim = &"Sword_Attack"
+anim_speed = 0.85
+windup_until = 0.3
+windup_speed_mult = 0.24
+hit_start = 0.36
+hit_end = 0.48
+end_time = 1.5
+track_until = 0.31
+telegraph_time = 0.2
+base_damage = 66.0
+base_poise_damage = 32.0
+hit_stop = 0.1
+reach = 2.45
+arc_degrees = 70.0
+lunge_distance = 5.2
+lunge_start = 0.28
+lunge_end = 0.44
+weight = 1.4
+min_use_distance = 4.0
+max_use_distance = 7.0
+
+[sub_resource type="Resource" id="A_scythe"]
+script = ExtResource("1_attack")
+display_name = "Red sweep (about 1.2 s of warning): roll it"
+anim = &"ual2/Sword_Heavy_Combo"
+anim_speed = 0.8
+windup_until = 0.3
+windup_speed_mult = 0.21
+hit_start = 0.36
+hit_end = 0.56
+end_time = 1.35
+track_until = 0.28
+telegraph_time = 0.0
+base_damage = 70.0
+base_poise_damage = 40.0
+hit_stop = 0.12
+reach = 3.15
+arc_degrees = 260.0
+lunge_distance = 0.6
+lunge_start = 0.3
+lunge_end = 0.5
+parryable = false
+unblockable = true
+weight = 0.9
+max_use_distance = 3.2
+
+[sub_resource type="Resource" id="A_arrow"]
+script = ExtResource("1_attack")
+display_name = "Arrow"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+windup_until = 0.2
+windup_speed_mult = 0.21
+hit_start = 0.22
+hit_end = 0.26
+end_time = 0.8
+track_until = 0.21
+base_damage = 40.0
+base_poise_damage = 10.0
+reach = 48.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+parryable = false
+projectile_speed = 34.0
+projectile_range = 55.0
+weight = 2.0
+min_use_distance = 5.0
+max_use_distance = 48.0
+
+[sub_resource type="Resource" id="A_snap"]
+script = ExtResource("1_attack")
+display_name = "Snap shot"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.9
+windup_until = 0.2
+windup_speed_mult = 0.38
+hit_start = 0.22
+hit_end = 0.26
+end_time = 0.7
+track_until = 0.2
+base_damage = 26.0
+base_poise_damage = 8.0
+reach = 26.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+parryable = false
+projectile_speed = 30.0
+projectile_range = 32.0
+weight = 1.4
+min_use_distance = 5.0
+max_use_distance = 20.0
+
+[sub_resource type="Resource" id="A_heavy"]
+script = ExtResource("1_attack")
+display_name = "Full draw (red, about 2 s of warning): roll it"
+anim = &"Spell_Simple_Shoot"
+anim_speed = 0.8
+windup_until = 0.2
+windup_speed_mult = 0.095
+hit_start = 0.22
+hit_end = 0.26
+end_time = 0.95
+track_until = 0.19
+telegraph_time = 0.05
+base_damage = 72.0
+base_poise_damage = 40.0
+hit_stop = 0.1
+reach = 48.0
+arc_degrees = 30.0
+lunge_distance = 0.0
+parryable = false
+unblockable = true
+projectile_speed = 52.0
+projectile_range = 60.0
+weight = 1.0
+min_use_distance = 9.0
+max_use_distance = 48.0
+
+[resource]
+script = ExtResource("2_data")
+id = &"enemy_watcher"
+display_name = "The Watcher"
+max_health = 620.0
+level = 6
+armor = 35.0
+xp = 900
+loot_table = ExtResource("3_loot")
+poise = 110.0
+poise_regen_delay = 4.0
+balance_regen = 0.12
+guard_time = 1.1
+counter_chance = 0.6
+combo_chance = 0.25
+walk_speed = 1.7
+run_speed = 5.6
+turn_speed = 360.0
+sight_range = 80.0
+sight_angle = 360.0
+hearing_range = 12.0
+named = true
+faction = &"none"
+leash_range = 100000.0
+attack_range = 2.65
+attack_cooldown_min = 0.7
+attack_cooldown_max = 1.9
+attacks = Array[ExtResource("1_attack")]([SubResource("A_cut"), SubResource("A_string"), SubResource("A_reaper"), SubResource("A_leap"), SubResource("A_scythe"), SubResource("A_arrow"), SubResource("A_snap"), SubResource("A_heavy")])
+calm_style = "none"
+body_tint = Color(0.4, 0.38, 0.33, 1)
+scale = 1.03
+weapon_scene = ExtResource("4_sword")
+lock_height = 1.35
+bar_height = 2.3
+boss = true
+stance_time = 2.8
+parry_poise_damage = 24.0
+far_attacks = true
+takes_weapon = true
