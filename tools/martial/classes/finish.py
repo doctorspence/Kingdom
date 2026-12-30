@@ -9,6 +9,7 @@ if name=='robe': w_=sst(.80,.34,v[:,1])*(np.abs(v[:,0])<.36); v[:,0]*=1+.12*w_; 
 if name=='robe': b_=sst(.06,-.06,v[:,2])*sst(.12,.24,v[:,1])*sst(.62,.44,v[:,1]); v[:,2]-=.044*b_; v[:,0]*=1+.05*b_
 hood=name.startswith('hood')
 if hood: ao=.30+.70*ao
+if name=='hood_up': h_=np.load(O+name+'_hi.npz')['v0']; v[:,0]+=np.sign(v[:,0])*.021*np.clip(1-h_[:,0]/.11,0,1)*np.exp(-((h_[:,1]-.665)/.13)**2); v[:,1]-=.003*np.clip(1-h_[:,0]/.05,0,1)      # its seam meets the habit's neckline at the sides too
 if name=='robe':      # the simulated sleeve ends are torn at the back: cut straight above the tear
     def bounds(t):
         e_=np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1); u_,c_=np.unique(e_,axis=0,return_counts=True); return np.unique(u_[c_==1])
@@ -152,7 +153,12 @@ for a0 in list(nb):
     P=v[lp]; WL=W[lp]
     for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
     ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; k=int(max(24,ln[-1]/.016)); s_=np.linspace(0,ln[-1],k,endpoint=False); P=np.stack([np.interp(s_,ln,np.r_[P[:,j],P[0,j]]) for j in range(3)],1)
-    w_,a_,dd,od=cw(P); wl=np.stack([np.interp(s_,ln,np.r_[WL[:,j],WL[0,j]]) for j in range(WL.shape[1])],1); w_=top4(wl); th_=np.arange(6)/6*2*np.pi; r=1+.10*np.sin(s_*70)[:,None]; seam_=hood and P[:,1].min()<1.45 and P[:,2].min()<-.10 and P[:,1].max()<1.60; r=r*(.55 if seam_ else 1); sweep_(P,np.cos(th_)[None]*(.0044 if hood else .0030)*r,np.sin(th_)[None]*(.0085 if hood else .0072)*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
+    w_,a_,dd,od=cw(P); wl=np.stack([np.interp(s_,ln,np.r_[WL[:,j],WL[0,j]]) for j in range(WL.shape[1])],1); w_=top4(wl); th_=np.arange(6)/6*2*np.pi; r=1+.10*np.sin(s_*70)[:,None]; seam_=hood and P[:,1].min()<1.45 and P[:,2].min()<-.10 and P[:,1].max()<1.60; r=r*(.55 if seam_ else 1)
+    if hood:      # the roll does not twist where the two sides meet at the throat
+        if not seam_: od=nrm(P-P.mean(0))
+        for _ in range(12): od=nrm(np.roll(od,1,0)+2*od+np.roll(od,-1,0))
+        for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
+    sweep_(P,np.cos(th_)[None]*((.0044 if seam_ or name=='hood_up' else .0058) if hood else .0030)*r,np.sin(th_)[None]*((.0085 if seam_ or name=='hood_up' else .0062) if hood else .0072)*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
 # ---- the rope: three strands twisted, twice round, knotted at the left hip, two ends hanging
 from geo import Hull
 rr=.0062
