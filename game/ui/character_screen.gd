@@ -69,6 +69,7 @@ var _stage: Control
 var _grid: Control
 var _preview: CharacterPreview
 var _set_toggle: Control
+var _hood_button: Button
 var _overlay: Control
 var _tab_icons := {}
 var _slots := {}  # slot name (LEFT_SLOTS / RIGHT_SLOTS) -> Control
@@ -167,6 +168,16 @@ func _ready() -> void:
 			_swap_sets()
 			_set_toggle.accept_event())
 	_stage.add_child(_set_toggle)
+
+	_hood_button = Button.new()
+	_hood_button.theme = UiStyle.theme()
+	_hood_button.position = Vector2(CENTER.get_center().x - 80, CENTER.end.y - 62)
+	_hood_button.size = Vector2(160, 40)
+	_hood_button.pressed.connect(func() -> void:
+		Audio.sfx(&"ui_click")
+		player.toggle_own_hood()
+		_on_changed())
+	_stage.add_child(_hood_button)
 
 	for i in ABILITY_SLOTS:
 		_add_ability_tile(i)
@@ -301,6 +312,7 @@ func set_page(which: String) -> void:
 	_grid.visible = page == "inventory"
 	_preview.visible = own
 	_set_toggle.visible = own
+	_show_hood_button()
 	for s in _slots:
 		_slots[s].visible = own
 	_hover_ability = -1
@@ -316,9 +328,17 @@ func set_page(which: String) -> void:
 	_redraw()
 
 
+## Only for a class with a hood of its own, and only while no helmet or chest armor covers it.
+func _show_hood_button() -> void:
+	_hood_button.visible = page in OWN_PAGES and player != null and player.has_own_hood() and _slot_item("head") == null and _slot_item("chest") == null
+	if _hood_button.visible:
+		_hood_button.text = "Lower hood" if player.own_hood_up() else "Raise hood"
+
+
 func _on_changed() -> void:
 	if not visible:
 		return
+	_show_hood_button()
 	_layout_grid()
 	_refresh_abilities()
 	if player:

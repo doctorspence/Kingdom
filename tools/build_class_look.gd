@@ -8,8 +8,10 @@ const OUT := "res://assets/characters/hero/cloth/"
 const HAUBERK := "res://assets/equipment/Armor/NormanMail/norman_hauberk.scn"
 const HOSE := "res://assets/equipment/Armor/NormanMail/norman_hose.scn"
 const CLOTHS := {
-	"wool": {"weave": "wool", "color": Color("5a4634"), "worn": Color("7d6a54"), "dirt": Color("2a221a"), "stains": 0.22, "weave_size": 0.11, "fuzz": 0.12, "tuck": 0.05},
+	"wool": {"weave": "habit", "color": Color("75634c"), "worn": Color("9c8a70"), "dirt": Color("3a2e21"), "stains": 0.24, "weave_size": 0.13, "fuzz": 0.14, "bump": 0.8, "tuck": 0.05},
 	"linen": {"weave": "linen", "color": Color("9a8f78"), "worn": Color("bdb39d"), "dirt": Color("4a3d2d"), "stains": 0.36, "weave_size": 0.10, "fuzz": 0.06, "bump": 0.35, "tuck": -0.022},
+	"shirt": {"weave": "linen", "color": Color("8a7a62"), "worn": Color("a99a80"), "dirt": Color("443726"), "stains": 0.3, "weave_size": 0.10, "fuzz": 0.06, "bump": 0.35},
+	"wood": {"weave": "wool", "color": Color("4a3222"), "worn": Color("7a5a3e"), "dirt": Color("22170f"), "stains": 0.2, "weave_size": 0.30, "fuzz": 0.0, "bump": 0.15, "tuck": 0.05},
 	"rope": {"weave": "wool", "color": Color("9a8258"), "worn": Color("b7a27a"), "dirt": Color("4d3c26"), "stains": 0.15, "weave_size": 0.06, "fuzz": 0.3},
 }
 
@@ -38,16 +40,24 @@ func _run() -> void:
 		body.free()
 		_draped(root, look[0], "cloth", mats[look[2]])
 		_draped(root, "rope", "rope", mats["rope"])
-		if look[1] == "vanguard":
-			# below the rope the coat is a piece of its own, so that it can come off when leg armor goes on
-			var whole := [root.get_node("coat"), root.get_node("rope")]
-			var meshes := whole.map(func(n: MeshInstance3D) -> Mesh: return n.mesh)
-			for n: Node in whole:
-				root.remove_child(n)
-				n.free()
-			_cut(root, "coat", [meshes[0]], func(c: Vector3, _s: String) -> bool: return c.y > 1.016)
-			_cut(root, "rope", [meshes[1]], func(c: Vector3, _s: String) -> bool: return c.y > 1.016)
-			_cut(root, "skirt", meshes, func(c: Vector3, _s: String) -> bool: return c.y <= 1.016)
+		if look[1] == "mystic":
+			_draped(root, "undersleeves", "under", mats["shirt"])
+			_draped(root, "cross", "wood", mats["wood"])
+			for hood: Array in [["hood", "hood_up"], ["hood_down", "hood_down"]]:
+				_info = JSON.parse_string(FileAccess.get_file_as_string(from + "/" + hood[1] + ".json"))
+				_bin = FileAccess.get_file_as_bytes(from + "/" + hood[1] + ".bin")
+				_draped(root, hood[0], "cloth", mats["wool"])
+		# below the rope the coat is a piece of its own, so that it can come off when leg armor goes on; the loose habit keeps
+		# a hand's breadth of cloth that hangs over the armor's waist
+		var low := 0.955 if look[1] == "mystic" else 1.016
+		var whole := [root.get_node(look[0]), root.get_node("rope")]
+		var meshes := whole.map(func(n: MeshInstance3D) -> Mesh: return n.mesh)
+		for n: Node in whole:
+			root.remove_child(n)
+			n.free()
+		_cut(root, look[0], [meshes[0]], func(c: Vector3, _s: String) -> bool: return c.y > low)
+		_cut(root, "rope", [meshes[1]], func(c: Vector3, _s: String) -> bool: return c.y > 1.016)
+		_cut(root, "skirt", meshes, func(c: Vector3, s: String) -> bool: return c.y <= (1.016 if s == "rope" else low))
 		if look[1] == "vanguard":
 			_draped(root, "collar", "steel", _steel())
 			# the shirt of rings: neck, sleeves and skirt; the forearm plates over their quilted sleeve
@@ -84,7 +94,7 @@ func _piece(root: Node3D, called: String, mesh: Mesh) -> void:
 func _robe_tucks() -> void:
 	for s in ["", "_gear"]:
 		var m: ShaderMaterial = (load(DIR + "martial_tucked%s.tres" % s) as ShaderMaterial).duplicate()
-		m.set_shader_parameter("depth", 0.11)
+		m.set_shader_parameter("depth", 0.16)
 		ResourceSaver.save(m, OUT + "under_robe%s.tres" % s)
 
 
@@ -94,10 +104,13 @@ func _tuckable(mesh: Mesh) -> Mesh:
 	for s in mesh.get_surface_count():
 		var a := mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var c := PackedColorArray()
 		c.resize(v.size())
 		for i in v.size():
 			c[i] = Color(smoothstep(0.15, 0.20, v[i].y), 1, 1, 1)
+			v[i] -= normals[i] * (0.009 * smoothstep(0.15, 0.20, v[i].y) + 0.014 * smoothstep(0.24, 0.32, v[i].y))   # and drawn in, so they do not push out the back of it
+		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_COLOR] = c
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_material(s), (mesh as ArrayMesh).surface_get_name(s))
 	im.generate_lods(25.0, 60.0, [])

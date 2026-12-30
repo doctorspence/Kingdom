@@ -27,6 +27,7 @@ const PARTS := {
 		["Tall egg", {"who": 8, "crown": 1.42, "w": 0.94, "jaw": 0.85}, true],
 		["Narrow hatchet", {"who": 9, "w": 0.78, "d": 1.08, "long": 1.1}, false],
 		["Wide cheeks", {"who": 10, "cheek": 1.2, "jaw": 0.88, "long": 0.94}, false],
+		["Scholar", {"who": 11}, false],
 	],
 	"brow": [
 		["Plain", {}, false],
@@ -167,11 +168,11 @@ const PARTS := {
 ## The sculpted head (hd_face.gd) offers only these: enough to make him yours, and every one looks like a real man.
 ## part -> [[place in PARTS, its name here]...]
 const PICKS := {
-	"shape": [[0, "Even"], [1, "Long"], [2, "Full"], [3, "Square"], [6, "Lean"], [10, "Broad"]],
+	"shape": [[0, "Even"], [1, "Long"], [2, "Full"], [3, "Square"], [6, "Lean"], [10, "Broad"], [11, "Fine"]],
 	"brow": [[0, "Natural"], [2, "Heavy"], [7, "Thin"], [5, "Arched"], [9, "Low and straight"], [11, "Split by a scar"]],
 	"eyes": [[0, "Grey"], [15, "Blue"], [13, "Green"], [14, "Hazel"], [12, "Brown"]],
 	"nose": [[0, "Straight"], [7, "Roman"], [1, "Hooked"], [3, "Broken"], [9, "Small"], [6, "Broad"]],
-	"hair": [[14, "Rough crop"], [0, "Short"], [13, "Swept back"], [15, "Side-swept"], [16, "Curly"], [6, "Long"], [4, "Receding"], [1, "Shaved"]],
+	"hair": [[14, "Rough crop"], [3, "Bowl cut"], [0, "Short"], [13, "Swept back"], [15, "Side-swept"], [16, "Curly"], [6, "Long"], [4, "Receding"], [1, "Shaved"]],
 	"beard": [[0, "Clean"], [1, "Stubble"], [10, "Trimmed"], [4, "Full"], [2, "Moustache"], [8, "Goatee"]],
 	"marks": [[0, "None"], [1, "Eye scar"], [2, "Cheek scar"], [6, "Freckles"], [7, "Weathered"], [9, "Wind-burned"]],
 }

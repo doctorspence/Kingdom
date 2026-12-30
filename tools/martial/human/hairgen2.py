@@ -88,6 +88,7 @@ STY={
  'hair_4':dict(n=3200,front=[.2,.1,-.5],top=.030,side=.022,fringe=.022,recede=.022,lift=(.0025,.0060),mess=.24,w=.0055,seg=4,drop=.2),
  'hair_6':dict(n=2300,front=[1.3,.25,-1.3],top=.20,side=.125,fringe=.19,sideback=-.35,lift=(.0050,.0120),mess=.10,w=.0105,seg=11,drop=.42),
  'hair_16':dict(n=2700,front=[.3,.1,.5],top=.058,side=.036,fringe=.050,lift=(.0060,.0190),mess=.45,w=.0062,seg=7,drop=.12,curl=.95,turns=9),
+ 'hair_17':dict(n=3300,front=[.10,-.55,.80],top=.082,side=.050,fringe=.052,sideback=-.10,lift=(.0045,.0130),mess=.13,w=.0068,seg=7,drop=.55,cap=True),      # bowl cut
  'beard_10':dict(B0,n=4600,region=near(np.maximum(_bz,_mus)),len=blen(.010,.013,.0075),lift=(.0012,.0012),mess=.20,w=.0050,drop=.1),
  'beard_4':dict(B0,n=3600,region=near(np.maximum(_bz,_mus)),len=blen(.020,.040,.0095),lift=(.0036,.0036),mess=.26,w=.0052,seg=5,drop=.45),
  'beard_2':dict(B0,n=1000,region=near(_mus),len=blen(.013,.013,.0100),lift=(.0012,.0012),mess=.22,w=.0034,drop=.1),
@@ -111,7 +112,7 @@ BROWS={'brow_1':dict(),'brow_2':dict(thick=1.5,n=560,L=.0098,seed=2),'brow_3':di
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as PE
     def one(k): d=grow(STY[k],3); d['fine']=k[:5]=='beard'; d['look']=STY[k].get('look',False); d['beard']=bool(STY[k].get('beard')); return k,d
-    ks=[k for k in STY if len(sys.argv)<2 or k in sys.argv[1:]]; out={}
+    ks=[k for k in STY if len(sys.argv)<2 or k in sys.argv[1:]]; out=pickle.load(open(H+'hair2.pkl','rb')) if len(sys.argv)>1 else {}
     for k,d in map(one,ks): out[k]=d; print(k,len(d['v']),len(d['t']))
     for k,a in BROWS.items(): out[k]=dict(brow(**a),look=k=='brow_1',beard=False,fine=True)
     pickle.dump(out,open(H+'hair2.pkl','wb')); print('brow',len(out['brow_1']['t']))

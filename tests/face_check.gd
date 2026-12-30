@@ -6,6 +6,7 @@ extends Node
 const Kit := preload("res://game/characters/faces/face_kit.gd")
 const Presets := preload("res://game/characters/faces/face_presets.gd")
 const Style := preload("res://game/characters/looks/style_kit.gd")
+const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 const Bandits := preload("res://game/characters/faces/bandit_faces.gd")
 const HELM := "Leather/leather_hood"
 var bad := 0
@@ -101,6 +102,13 @@ func _run() -> void:
 			cm.set_outfit(true, female, look)
 			await get_tree().process_frame
 			var tag := "%s%s" % [look, " slender" if female else ""]
+			if look == "mystic" and not female:   # the habit's own hood is up until it is lowered
+				_check(_shown(cm, "kit_helm") and not _shown(cm, "kit_hair") and _shown(cm, "hood"), tag + ": hood up, hair away")
+				var down := Style.default_choice()
+				down.hood = 1
+				cm.set_style(Style.encode(down))
+				cm.set_outfit(true, female, look)
+				await get_tree().process_frame
 			_check(_shown(cm, "kit_head") and _shown(cm, "kit_hair") and not _shown(cm, "kit_helm"), tag + ": face and hair on")
 			_check(not _any(cm, ["head", "hair", "scalp", "beard"]), tag + ": the old head is gone")
 			var helm: PackedScene = load("res://assets/equipment/Armor/%s.scn" % HELM)
@@ -164,7 +172,18 @@ func _run() -> void:
 	creator.surprise()
 	_check(not Kit.decode(menu._face).is_empty() and Style.encode(Style.decode(menu._style)) == menu._style, "Surprise Me makes a sound look")
 	creator._class_cards[1].pressed.emit()
-	_check(not creator._tabs[&"clothes"].visible and menu._class_id == Classes.ALL[1].id, "a class without its own clothes has no Clothes page")
+	_check(creator._tabs[&"clothes"].visible and creator._clothes_rows == ["hood"] and menu._class_id == Classes.ALL[1].id, "the Mystic's Clothes page has only the hood")
+	creator.open_page(&"face")
+	await _frames(3)
+	_check(not _shown(menu._hero._model, "hood") and _shown(menu._hero._model, "hood_down"), "the hood is laid back while his face is chosen")
+	creator.open_page(&"clothes")
+	await _frames(3)
+	_check(_shown(menu._hero._model, "hood"), "and up again on the Clothes page")
+	for i in Classes.ALL.size():
+		if Outcast.look_for(Classes.ALL[i].id) == "vanguard":
+			creator._class_cards[i].pressed.emit()
+			_check(not creator._tabs[&"clothes"].visible, "a class without its own clothes has no Clothes page")
+	creator._class_cards[1].pressed.emit()
 	creator.name_edit.text = ""
 	creator.name_edit.text_changed.emit("")
 	menu._on_enter()

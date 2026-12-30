@@ -55,7 +55,7 @@ print('lip gap mm',((X[LM[62]]-X[LM[66]])*1000).round(2)); X=lipsmeet(X); print(
 # ---- sliders, worked out where each point lies on the plain head
 KV=cKDTree(V0); g=1/(KV.query(F0[:NEv],k=4)[0]+1e-4); ear=(EAR[KV.query(F0[:NEv],k=4)[1]]*g).sum(1)/g.sum(1); D=shapes(F0[:NEv],vn(F0,TE),low,ear)
 base={'brow out':.8,'bridge':.7,'eye open':-.3,'brow high':-.6}; h=shape(HERO)
-for i,(w,kk) in enumerate(WHO): D['who%d'%(i+1)]=(shape(ask({**base,**w},seed=kk,temp=.95))-h)[:NEv]
+for i,(w,kk,*tt) in enumerate(WHO): D['who%d'%(i+1)]=(shape(ask({**base,**w},seed=kk,temp=(tt or [.95])[0]))-h)[:NEv]
 fade=sst(.006,.044,X[:,1]-YC(X))[:,None]; D={k_:v*fade for k_,v in D.items()}
 # the lids: rims must not cross; the inner rows follow their edge
 # ---- the mouth inside: rings going back from the lips

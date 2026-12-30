@@ -19,7 +19,7 @@ const EYE_SHADER := preload("res://assets/characters/hero/martial/eye.gdshader")
 ## The skin colour the texture is painted in: the fairest of face_parts.gd SKINS gives it back almost untouched.
 const PAINTED := Color(0.930, 0.740, 0.622)
 ## Places in face_parts.gd's lists -> the hair, beard and eyebrows this head has.
-const HAIRS := {0: 0, 2: 4, 3: 14, 4: 4, 5: 4, 6: 6, 7: 16, 8: 13, 9: 13, 10: 6, 11: 11, 12: 12, 13: 13, 14: 14, 15: 15, 16: 16, 17: 13}
+const HAIRS := {0: 0, 2: 4, 3: 17, 4: 4, 5: 4, 6: 6, 7: 16, 8: 13, 9: 13, 10: 6, 11: 11, 12: 12, 13: 13, 14: 14, 15: 15, 16: 16, 17: 13}
 const BEARDS := {2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 10, 8: 8, 9: 10, 10: 10}
 const BROWS := [1, 2, 2, 5, 1, 4, 1, 3, 1, 5, 0, 6]
 const CLOTH_HATS := [11, 12]

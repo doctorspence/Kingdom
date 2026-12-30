@@ -54,6 +54,7 @@ const ALL := [
 ## Ready-made men for the sculpted head (face_parts.gd PICKS).
 const SCULPTED := [
 	["Wandering fighter", 0, 1, {"hair": 14, "beard": 1}],
+	["Young friar", 0, 0, {"shape": 11, "brow": 7, "hair": 3, "eyes": 12}],
 	["Old soldier", 0, 5, {"shape": 1, "nose": 7, "hair": 4, "beard": 4, "marks": 7}],
 	["Blacksmith", 1, 0, {"shape": 3, "brow": 2, "nose": 6, "hair": 1, "beard": 4, "eyes": 12}],
 	["Outlaw", 0, 0, {"shape": 6, "brow": 9, "nose": 3, "hair": 6, "beard": 1, "marks": 2}],

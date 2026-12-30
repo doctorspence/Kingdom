@@ -185,7 +185,7 @@ func _select(index: int) -> void:
 
 func _show_hero() -> void:
 	var inv: Dictionary = _saves[_sel].get("inventory", {}) if _sel >= 0 else {}
-	_hero.show_look(_class_id, _body, _color, inv, _face, _style)
+	_hero.show_look(_class_id, _body, _color, inv, _face, _creator.shown_style() if _customizing else _style)
 
 
 ## Open or close the customization screen. The menu steps aside and the camera moves in.
