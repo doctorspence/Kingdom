@@ -2,6 +2,10 @@
 
 The chest, legs and head items use independent meshes in `assets/equipment/Armor/Sunseam`. The red and grey versions instance the same hat. The five rarities use the same plain cut, with the weave, dye and finish set per wearer. The lower robe has overlapping vents. Its free hem trails movement with a damped spring, and its waist tucks under other coats. There is no shoulder mantle. The separate back-slot item is outside this set.
 
+## Play in Wickweir
+
+Double-click Play-Wizard.cmd to enter the Sallow Mire at Wickweir with the robe, hat and wooden staff equipped. This offline session starts at level 20 with saving disabled. In normal play, the same robe and hats use the regular equipment slots and existing item IDs.
+
 ## Preview
 
 Run `tools/sunseam/inspect.tscn` in Godot 4.7.2. Drag to turn, scroll to zoom, use Up or Down to move the camera, H to toggle the hat, G to toggle the set, F1–F5 for rarity, 1–6 for lighting and Space for poses.
