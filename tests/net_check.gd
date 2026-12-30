@@ -81,8 +81,7 @@ func _physics_process(delta: float) -> void:
 			rich.signature = sig
 			rich.materials = none
 			rich.consumables = none
-			rich.equipment_chance = 0.0
-			rich.uncommon_chance = 0.0
+			rich.main_rolls = 0
 			ItemDB.set_enemy_loot(enemy.data.id, rich)
 			enemy.global_position = Vector3(3, 0, -3)
 			enemy.health = 0.0

@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="gear_feet"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="gear_hands"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="gear_chest"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_w0hj6"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="3_x5tq1"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="4_ienrm"]
@@ -44,6 +47,9 @@ rarity = 2
 [resource]
 script = ExtResource("12_4t5wm")
 enemy_id = &"enemy_da_blackguard"
+feet = ExtResource("gear_feet")
+hands = ExtResource("gear_hands")
+chest = ExtResource("gear_chest")
 tier = 1
 main_hand = ExtResource("8_bemm7")
 off_hand = ExtResource("11_p3gq0")

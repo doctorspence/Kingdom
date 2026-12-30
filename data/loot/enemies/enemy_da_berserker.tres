@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="gear_shoulders"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_whkvp"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="2_jxplp"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_health_potion.tres" id="3_4h25a"]
@@ -52,6 +53,7 @@ rarity = 2
 [resource]
 script = ExtResource("10_imf32")
 enemy_id = &"enemy_da_berserker"
+shoulders = ExtResource("gear_shoulders")
 tier = 1
 main_hand = ExtResource("6_uai2h")
 legs = ExtResource("5_rgu2d")

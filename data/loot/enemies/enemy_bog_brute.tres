@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="gear_chest"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="gear_shoulders"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_lgx5k"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="2_0v3w2"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="3_78v7s"]
@@ -31,6 +33,8 @@ rarity = 0
 [resource]
 script = ExtResource("8_mjmea")
 enemy_id = &"enemy_bog_brute"
+chest = ExtResource("gear_chest")
+shoulders = ExtResource("gear_shoulders")
 main_hand = ExtResource("5_pijsa")
 legs = ExtResource("4_kw5bo")
 feet = ExtResource("3_78v7s")

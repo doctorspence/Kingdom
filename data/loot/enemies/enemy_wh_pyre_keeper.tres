@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="gear_legs"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="gear_head"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_qyy2a"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_hcfd1"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_xubtt"]
@@ -48,6 +50,8 @@ rarity = 0
 [resource]
 script = ExtResource("11_nbyck")
 enemy_id = &"enemy_wh_pyre_keeper"
+legs = ExtResource("gear_legs")
+head = ExtResource("gear_head")
 main_hand = ExtResource("7_28j0n")
 chest = ExtResource("1_qyy2a")
 hands = ExtResource("6_hy4kr")

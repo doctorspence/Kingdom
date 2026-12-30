@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_breeches.tres" id="gear_legs"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_5fuf1"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_pgk2l"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_qb7jn"]
@@ -54,6 +55,7 @@ first_time_flag = &"vale_finder_hat_found"
 [resource]
 script = ExtResource("10_4ir1g")
 enemy_id = &"enemy_wh_witchfinder"
+legs = ExtResource("gear_legs")
 tier = 1
 main_hand = ExtResource("7_un85s")
 chest = ExtResource("1_5fuf1")

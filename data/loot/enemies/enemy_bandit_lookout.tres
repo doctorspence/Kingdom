@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="gear_chest"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_opkde"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="3_ne824"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="4_faudk"]
@@ -48,6 +49,7 @@ rarity = 0
 [resource]
 script = ExtResource("14_s822t")
 enemy_id = &"enemy_bandit_lookout"
+chest = ExtResource("gear_chest")
 main_hand = ExtResource("10_l8m6v")
 off_hand = ExtResource("13_1jrb7")
 head = ExtResource("8_1autq")

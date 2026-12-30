@@ -498,16 +498,20 @@ def read_enemy_loot(eid, looks, rules):
 
     def chance(field):  # -1 means "use the rules file's number for this tier"
         return r[field] if r[field] >= 0 else rules[field][min(tier, len(rules[field]) - 1)]
-    # One piece at most per roll, picked by slot weight; with several looks the chance is their average.
-    gear_chance = min(1.0, chance('equipment_chance') + chance('uncommon_chance')) if r.get('kind') != 1 else 0.0
-    weights = rules.get('slot_weights', {})
+    # The main table: one roll out of 128 per kill, a line per piece (EnemyLootRules.slices, ItemDB.main_table).
+    # With several looks the chance is their average.
+    own = r.get('slot_slices') or {}
+
+    def slot_chance(slot):
+        return (own[slot] if slot in own else rules['slot_slices'][slot][min(tier, 2)]) / 128.0
+    gear_chance = 0.0
     outfits = [dressed_for(r, k) for k in (looks or [None])] if r.get('kind') != 1 else []
     worn = {}
     for gear in outfits:
-        total = sum(weights.get(s, 1.0) for s in gear) or 1.0
         for s, p in gear.items():
             w = worn.setdefault((s, p), {'slot': s.replace('_', ' '), 'path': p, 'chance': 0.0, 'looks': 0, **item_info(p)})
-            w['chance'] += min(1.0, gear_chance * r['max_equipment'] * weights.get(s, 1.0) / total) / len(outfits)
+            w['chance'] += slot_chance(s) * r['main_rolls'] / len(outfits)
+            gear_chance += slot_chance(s) * r['main_rolls'] / len(outfits)
             w['looks'] += 1
     worn = sorted(worn.values(), key=lambda w: LOOT_SLOTS.index(w['slot'].replace(' ', '_')))
     drops = read_entries(r.get('signature'), 'special')
@@ -523,7 +527,7 @@ def read_enemy_loot(eid, looks, rules):
         money['souls'] = [a + b for a, b in zip(money['souls'], table['souls'])]
         if not coins_chance:
             money['coins'], coins_chance = table['coins'], table['coins_chance']
-    return {'file': rel(f), 'worn': worn, 'outfits': len(outfits), 'gear_chance': gear_chance, 'uncommon_chance': chance('uncommon_chance'),
+    return {'file': rel(f), 'worn': worn, 'outfits': len(outfits), 'gear_chance': gear_chance, 'uncommon_share': chance('uncommon_share'),
             'drops': drops, 'coins': money['coins'] if coins_chance else None, 'coins_chance': coins_chance, 'souls': money['souls'],
             'item_level': r['item_level']}
 

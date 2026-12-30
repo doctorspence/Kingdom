@@ -100,6 +100,8 @@ Legend: `[x]` done · `[ ]` to do · 🧪 = something for **you** to test
 - [x] Shrine menu: Rest / Bank. Bank 12×4, more rows for coins, safe and saved with your character
 - [x] Characters saved on your PC (`%APPDATA%Godotpp_userdataKingdomaracters`): class, level, XP, talents, gear, backpack, bank, coins, souls. Autosave every 5 min, on rest, level-up and leaving. Continue a saved character from the main menu
 - [x] Automated `tests/loot_check.gd`: all 23 pass; 3-player check now also covers loot rolls and pickup
+- [x] Old-school drop tables: one roll out of 128 per kill, a line for each worn piece (2026-12-30, `DROP_TABLES.md`)
+- [ ] 🧪 Farm bandits and White Knights: does gear drop often enough, or too often?
 - [x] Enemies drop only what they carry (2026-11-29, `LOOT_PLAN.md`): a loot file per enemy in `data/loot/enemies/`, creature materials, chances in `data/balance/enemy_loot_rules.tres`, `tests/enemy_loot_check.gd`
 - [ ] 🧪 Kill bandits, Knights and wolves for a while: does gear feel rare but reachable? Do the materials feel worth picking up?
 - [ ] Owner to answer `LOOT_PLAN.md` open questions (player crossbow, uses for materials, the Gullet's Black Pick on the Captain and Rook)

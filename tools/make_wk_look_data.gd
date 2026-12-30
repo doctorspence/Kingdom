@@ -21,7 +21,7 @@ const WEARS := {
 	"mantle": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots", "", ""],
 	"levy": ["", "leather_gloves", "leather_breeches", "leather_boots", "kettle_hat", ""],
 	"fur": ["chainmail_body", "mail_gauntlets", "mail_chausses", "leather_boots", "", ""],
-	"recruit": ["", "", "leather_breeches", "leather_boots", "", ""],
+	"recruit": ["", "leather_gloves", "leather_breeches", "leather_boots", "leather_hood", ""],
 }
 ## Models of the Order's own for an item (otherwise the item's model is held).
 const MODELS := {"heater": ["kite_shield", WK % "heater_shield"], "red_heater": ["kite_shield", WK % "heater_shield_red"],

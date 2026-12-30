@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Old-school drop tables (2026-12-30, owner asked in chat; branch `claude/drop-tables`):** every kill rolls once out of 128 on a main table where each worn or held piece is its own line (weapon and shield 3/128, armor 2/128; named 6 and 4, bosses 12 and 8), beside food, coins or nothing. Named enemies and bosses always give coins.
+  31 enemies now also drop hoods, pauldrons, gloves and so on that their models already showed. Read all tables in `DROP_TABLES.md`; numbers in `data/balance/enemy_loot_rules.tres`. The code is `ItemDB.main_table` and `roll_enemy`. Checks: `enemy_loot_check`, `wk_looks_check`, `loot_check`, `net_check`. Not playtested by hand. `gatebar_check` fails on two weapon numbers, also without this change.
 - **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
 
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new

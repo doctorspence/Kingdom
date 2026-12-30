@@ -96,12 +96,26 @@ func roll(table: LootTable, rng: RandomNumberGenerator = null) -> Dictionary:
 	}
 
 
-## Roll one enemy's drops (LOOT_PLAN.md). Same result shape as roll().
-##   - Materials and consumables: each line rolls on its own.
-##   - Equipment: one roll per max_equipment. Uncommon chance first, then the Common chance;
-##     if either hits, ONE piece of the enemy's own equipped gear drops. Never anything else.
-##   - Creatures never drop equipment.
-##   - Signature lines and table on top (named enemies and bosses).
+## An enemy's main drop table, like the old-school ones: lines that share 128 slots, one roll per kill.
+## Each piece it wears or holds is a line of its own, then its food, then its coins; the rest is nothing.
+## {"what": &"gear" / &"food" / &"coins", "slices": out of 128, "item": ItemData, "slot" or "entry"}
+func main_table(loot: EnemyLoot) -> Array[Dictionary]:
+	var rules := enemy_rules if enemy_rules else EnemyLootRules.new()
+	var lines: Array[Dictionary] = []
+	if loot.main_rolls <= 0:
+		return lines
+	for p in loot.equipped():
+		lines.append({"what": &"gear", "slices": rules.slices(p.slot, loot), "item": p.item, "slot": p.slot})
+	for e in loot.consumables:
+		if e and e.item and e.chance < 1.0:
+			lines.append({"what": &"food", "slices": roundi(e.chance * EnemyLootRules.TABLE_SIZE), "item": e.item, "entry": e})
+	var coins := rules.pick(rules.coins_chance, loot.tier, loot.coins_chance)
+	if coins > 0.0 and coins < 1.0:
+		lines.append({"what": &"coins", "slices": roundi(coins * EnemyLootRules.TABLE_SIZE), "item": null})
+	return lines
+
+
+## What one kill gives: what always drops, one roll on the main table, the materials, the signature lines.
 func roll_enemy(loot: EnemyLoot, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -109,29 +123,27 @@ func roll_enemy(loot: EnemyLoot, rng: RandomNumberGenerator = null) -> Dictionar
 	var rules := enemy_rules if enemy_rules else EnemyLootRules.new()
 	var out: Array[ItemInstance] = []
 	_roll_entries(loot.materials, loot.item_level, rng, out)
-	_roll_entries(loot.consumables, loot.item_level, rng, out)
-	var pieces := loot.equipped()
-	var common_chance := rules.pick(rules.equipment_chance, loot.tier, loot.equipment_chance)
-	var green_chance := rules.pick(rules.uncommon_chance, loot.tier, loot.uncommon_chance)
-	for k in loot.max_equipment:
-		if pieces.is_empty():
-			break
-		var r := rng.randf()
-		var rarity := -1
-		if r < green_chance:
-			rarity = ItemInstance.Rarity.UNCOMMON
-		elif r < green_chance + common_chance:
-			rarity = ItemInstance.Rarity.COMMON
-		if rarity < 0:
-			continue
-		var piece := _pick_piece(pieces, rules, rng)
-		pieces.erase(piece)
-		var base: ItemData = piece.item
-		out.append(make_item(base, rng.randi_range(loot.item_level.x, loot.item_level.y), maxi(rarity, base.min_rarity), rng))
-	_roll_entries(loot.signature, loot.item_level, rng, out)
+	for e in loot.consumables:
+		if e and e.item and e.chance >= 1.0:
+			_drop_entry(e, loot.item_level, rng, out)
 	var coins := 0
-	if rng.randf() < rules.pick(rules.coins_chance, loot.tier, loot.coins_chance):
-		coins = rng.randi_range(loot.coins.x, loot.coins.y)
+	if rules.pick(rules.coins_chance, loot.tier, loot.coins_chance) >= 1.0:
+		coins += rng.randi_range(loot.coins.x, loot.coins.y)
+	var lines := main_table(loot)
+	for k in loot.main_rolls:
+		var line := _pick_line(lines, rng)
+		match line.get("what", &""):
+			&"gear":
+				lines.erase(line)
+				var base: ItemData = line.item
+				var green := rng.randf() < rules.pick(rules.uncommon_share, loot.tier, loot.uncommon_share)
+				var rarity := ItemInstance.Rarity.UNCOMMON if green else ItemInstance.Rarity.COMMON
+				out.append(make_item(base, rng.randi_range(loot.item_level.x, loot.item_level.y), maxi(rarity, base.min_rarity), rng))
+			&"food":
+				_drop_entry(line.entry, loot.item_level, rng, out)
+			&"coins":
+				coins += rng.randi_range(loot.coins.x, loot.coins.y)
+	_roll_entries(loot.signature, loot.item_level, rng, out)
 	var souls := rng.randi_range(loot.souls.x, loot.souls.y)
 	if loot.signature_table:
 		var extra := roll(loot.signature_table, rng)
@@ -141,16 +153,14 @@ func roll_enemy(loot: EnemyLoot, rng: RandomNumberGenerator = null) -> Dictionar
 	return {"items": out, "coins": coins, "souls": souls}
 
 
-func _pick_piece(pieces: Array[Dictionary], rules: EnemyLootRules, rng: RandomNumberGenerator) -> Dictionary:
-	var total := 0.0
-	for p in pieces:
-		total += float(rules.slot_weights.get(String(p.slot), 1.0))
-	var r := rng.randf() * total
-	for p in pieces:
-		r -= float(rules.slot_weights.get(String(p.slot), 1.0))
-		if r <= 0.0:
-			return p
-	return pieces.back()
+## One roll out of 128. An empty Dictionary = the roll landed on nothing.
+func _pick_line(lines: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
+	var r := rng.randi_range(0, EnemyLootRules.TABLE_SIZE - 1)
+	for line in lines:
+		r -= int(line.slices)
+		if r < 0:
+			return line
+	return {}
 
 
 ## Old-school lines: each one rolls on its own (shared by loot tables and enemy loot).
@@ -158,16 +168,21 @@ func _roll_entries(entries: Array[LootEntry], item_level: Vector2i, rng: RandomN
 	for entry in entries:
 		if entry == null or entry.item == null or rng.randf() >= entry.chance:
 			continue
-		var level := rng.randi_range(item_level.x, item_level.y)
-		var n := rng.randi_range(entry.count.x, entry.count.y)
-		var rarity := maxi(entry.rarity, entry.item.min_rarity) if entry.rarity < 0 else entry.rarity
-		if entry.item.stack_max > 1:
-			var stack := make_item(entry.item, level, rarity, rng)
-			stack.count = mini(n, entry.item.stack_max)
-			out.append(stack)
-		else:
-			for i in n:
-				out.append(make_item(entry.item, level, rarity, rng))
+		_drop_entry(entry, item_level, rng, out)
+
+
+## A line that came up: its item, as many as it says.
+func _drop_entry(entry: LootEntry, item_level: Vector2i, rng: RandomNumberGenerator, out: Array[ItemInstance]) -> void:
+	var level := rng.randi_range(item_level.x, item_level.y)
+	var n := rng.randi_range(entry.count.x, entry.count.y)
+	var rarity := maxi(entry.rarity, entry.item.min_rarity) if entry.rarity < 0 else entry.rarity
+	if entry.item.stack_max > 1:
+		var stack := make_item(entry.item, level, rarity, rng)
+		stack.count = mini(n, entry.item.stack_max)
+		out.append(stack)
+	else:
+		for i in n:
+			out.append(make_item(entry.item, level, rarity, rng))
 
 
 ## Make a real item with random bonus rolls for its rarity.

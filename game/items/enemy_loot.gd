@@ -5,6 +5,9 @@ extends Resource
 ## it by enemy_id (the id inside the enemy's data file), so that file doesn't change. The chances live in one place:
 ## data/balance/enemy_loot_rules.tres (a -1 here means "use that file's number").
 ##
+## Rolled like an old-school drop table: one main roll out of 128 per kill (gear, food, coins or nothing),
+## plus what always drops, the materials and the signature lines (ItemDB.main_table, ItemDB.roll_enemy).
+##
 ## The rule: an enemy can only drop equipment it is visibly wearing or holding (the slots below).
 ## A creature never drops equipment at all, only parts of itself (its materials).
 
@@ -32,22 +35,23 @@ enum Tier { ORDINARY, ELITE, BOSS }
 @export var cloak: ItemData
 @export var accessory: ItemData
 
-@export_group("Equipment roll")
-## Chance of one ordinary (Common) piece of its gear. -1 = the tier's number in the rules file.
-@export_range(-1.0, 1.0) var equipment_chance := -1.0
-## Chance of one Uncommon piece instead. -1 = the tier's number in the rules file.
-@export_range(-1.0, 1.0) var uncommon_chance := -1.0
-## Most pieces of gear one kill can drop (each is a separate roll, never the same piece twice).
-@export var max_equipment := 1
+@export_group("Main table (one roll out of 128)")
+## How many times a kill rolls on the main table (the same piece of gear never comes twice).
+## 0 = no main table: only the lines that always drop, the side rolls and the signature.
+@export var main_rolls := 1
+## This enemy's own slots out of 128 for a piece, like {"main_hand": 5}. Not listed = the rules file's number.
+@export var slot_slices := {}
+## How many of the pieces that drop are Uncommon. -1 = the tier's number in the rules file.
+@export_range(-1.0, 1.0) var uncommon_share := -1.0
 @export var item_level := Vector2i(1, 3)
 
 @export_group("Other drops")
-## Parts and trophies (pelts, fangs, scraps, seals...). Each line rolls on its own.
+## Parts and trophies (pelts, fangs, scraps, seals...). Each line rolls on its own, beside the main table.
 @export var materials: Array[LootEntry] = []
-## Food and potions. Each line rolls on its own.
+## Food and potions: lines on the main table (chance 0.12 = 15 slots out of 128). 1.0 = always.
 @export var consumables: Array[LootEntry] = []
 @export var coins := Vector2i(3, 10)
-## Chance the coins drop at all. -1 = the tier's number in the rules file. Creatures: 0.
+## Chance of coins: a line on the main table, or always at 1.0. -1 = the tier's number in the rules file. Creatures: 0.
 @export_range(-1.0, 1.0) var coins_chance := -1.0
 @export var souls := Vector2i(5, 12)
 

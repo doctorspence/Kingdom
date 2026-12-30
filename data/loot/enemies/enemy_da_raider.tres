@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_pauldrons.tres" id="gear_shoulders"]
 [ext_resource type="Resource" path="res://data/items/armor/item_leather_body.tres" id="1_ayi0m"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_10vv5"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_cooked_meat.tres" id="3_owp0l"]
@@ -41,6 +42,7 @@ rarity = 0
 [resource]
 script = ExtResource("12_0y1m0")
 enemy_id = &"enemy_da_raider"
+shoulders = ExtResource("gear_shoulders")
 main_hand = ExtResource("8_u62vn")
 off_hand = ExtResource("11_ufjlf")
 chest = ExtResource("1_ayi0m")

@@ -97,7 +97,9 @@ func _small(id: String, r: Rect2) -> void:
 	var hi := ItemInstance.make(item, loot.item_level.y, 0)
 	_text("Damage %s" % _span(item.weapon.damage * lo.scale(), item.weapon.damage * hi.scale()), Rect2(x, r.position.y + 68, w, 26), 18, UiStyle.GOLD_BRIGHT)
 	var rules := ItemDB.enemy_rules
-	var any := rules.pick(rules.equipment_chance, loot.tier, loot.equipment_chance) + rules.pick(rules.uncommon_chance, loot.tier, loot.uncommon_chance)
+	var any := 0.0
+	for p in loot.equipped():
+		any += rules.slices(p.slot, loot) / float(EnemyLootRules.TABLE_SIZE)
 	_text("A piece of its gear:\n%d%% of kills" % roundi(any * 100.0), Rect2(x, r.position.y + 98, w, 50), 16, UiStyle.IVORY_DIM)
 
 

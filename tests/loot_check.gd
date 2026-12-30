@@ -104,8 +104,7 @@ func _run() -> void:
 	rich.signature = sig
 	rich.materials = none
 	rich.consumables = none
-	rich.equipment_chance = 0.0
-	rich.uncommon_chance = 0.0
+	rich.main_rolls = 0
 	rich.coins_chance = 1.0
 	ItemDB.set_enemy_loot(enemy.data.id, rich)
 	var coins_before := inv.coins

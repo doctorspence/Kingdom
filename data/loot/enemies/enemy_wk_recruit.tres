@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="gear_hands"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_hood.tres" id="gear_head"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="2_a46ft"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bandage.tres" id="3_fjr4a"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_bread.tres" id="4_024qi"]
@@ -39,6 +41,8 @@ rarity = 0
 [resource]
 script = ExtResource("11_qpato")
 enemy_id = &"enemy_wk_recruit"
+hands = ExtResource("gear_hands")
+head = ExtResource("gear_head")
 main_hand = ExtResource("8_0g5c2")
 legs = ExtResource("7_kx6ru")
 feet = ExtResource("5_q0bb1")

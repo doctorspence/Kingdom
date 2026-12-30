@@ -2,12 +2,14 @@
 
 Built 2026-11-29 from the owner's brief ("Enemy-specific loot and equipment drop redesign", filed in `DESIGN_INBOX.md`).
 
+**Since 2026-12-30 (owner: "similar to old school runescape drop tables"):** every kill makes one roll out of 128 on a main table, and each piece an enemy wears or holds is its own line on it. **All 60 tables, ready to read: `DROP_TABLES.md`** (made from the game's files by `tools/make_drop_tables_doc.gd`; run it again after changing a number).
+
 ## The rule
 - An enemy can only drop equipment it is **visibly wearing or holding**. A bandit with a sword and shield can drop that sword or that shield; it can't drop a wizard robe.
 - **Confirmed by the owner, 2026-12-26: "No, only what they carry."** The "pouch" of hidden rare finds from the 17 Dec review is turned down. A rare find has to be something you can see on the enemy.
 - **Kept as exceptions (owner, 2026-12-26: "keep them"):** Harl's Black Pick on the Captain and Rook, Harl's steel sword and Blackstone amulet. No new exceptions without asking. (The list also named the Blackthorn Vale Executioner's greatsword; the same night, in the Executioner's own chat, the owner asked for his axe as the drop instead, so that one is swapped.)
 - **Creatures** (wolves, war dogs) never drop weapons, armor or coins, only parts of themselves: pelt or hide, fangs, claws, meat.
-- Equipment is **rare**: an ordinary enemy drops one piece of its gear about 4 kills in 100, and never more than one piece per kill.
+- Equipment is a **find**: an ordinary enemy drops one piece of its gear in 2 to 14 kills out of 100, depending on how much it wears (it was a flat 4 before 2026-12-30), and never more than one piece per kill from the main table.
 - Named enemies and bosses have **signature** drops: their uniques (Hobb's Noose, Odo's gatebar, Harl's Black Pick) and a better chance of a Rare piece of their own gear.
 
 ## Where things live
@@ -32,23 +34,32 @@ The White Knight Zealot, Crossbowman, Cleanser and Recruit each have several **l
 - **Kind**: Humanoid or Creature. Creatures can't have gear, and the roll ignores gear for them anyway.
 - **Tier**: Ordinary, Elite (named) or Boss. Picks the chances from the rules file.
 - **Equipped**: main hand, off hand, head, shoulders, chest, hands, legs, feet, cloak, accessory. Empty = not wearing anything there = can't drop anything from that slot. Uniques never go here.
-- **Equipment roll**: chances (-1 = the rules file's number), most pieces per kill (1), item levels.
-- **Materials** and **consumables**: lines that each roll on their own.
+- **Main table**: how many rolls (1), this enemy's own slots for a piece (`slot_slices`, empty = the rules file's), its Uncommon share, item levels.
+- **Materials**: side rolls, each on its own. **Consumables**: lines on the main table.
 - **Coins** (range and chance) and **souls**.
 - **Signature**: lines with their own chance (1.0 = guaranteed), and optionally a whole old table on top (Harl keeps his Gullet table this way).
 
 ## The numbers (starting values for playtesting)
-| | Ordinary | Elite (named) | Boss |
-|---|---|---|---|
-| One Common piece of its gear | 3% | 8% | 20% |
-| One Uncommon piece instead | 1% | 3% | 8% |
-| Coins | 45% | 80% | 100% |
+One roll out of 128 per kill. Each line fills some of the slots; what is left over is nothing.
 
-- The equipment roll is a single roll: Uncommon is checked first, then Common, so the two never both happen. Which piece drops is weighted: weapons and shields 2, armor 1, accessory 0.5.
-- Materials: each ordinary humanoid has a 65-80% chance of at least one. Food and potions: 12-19%.
+| Slots out of 128 | Ordinary | Elite (named) | Boss |
+|---|---|---|---|
+| Weapon, and shield (each) | 3 (1 in 43) | 6 (1 in 21) | 12 (1 in 11) |
+| Each piece of armor | 2 (1 in 64) | 4 (1 in 32) | 8 (1 in 16) |
+| Amulet or ring | 1 | 2 | 4 |
+| Of the gear that drops, Uncommon | 25% | 30% | 35% |
+| Coins | 58 (45%), a line on the table | every kill | every kill |
+
+- The table comes from the gear slots, so an enemy's table can't list something it doesn't wear. A White Knight's table follows the outfit that one spawned in.
+- Food and potions are lines on the same table, so an ordinary enemy gives gear, food, coins or nothing. Materials and signature lines roll beside it.
+- Lines with a chance of 1.0 always drop. Harl has the main table for his gear beside his Gullet table.
+- No shared "rare drop table" (gems and the like, as in old-school games): that would break the rule above, which the owner confirmed on 2026-12-26.
+- Each ordinary humanoid has a 50-80% chance of at least one material.
 - Rare and better gear only comes from signature lines (named enemies, bosses, and the Gullet's chase item).
 
 ## Who carries what (summary)
+- **Gaps filled (2026-12-30):** enemies whose model shows a hood, leather pauldrons, jerkin, gloves, boots or breeches that others already dropped now drop them too (31 enemies; the exact lists are in `DROP_TABLES.md`). The Vale's Templar Champion drops the great helm and spaudlers he wears, the Hunter Crossbowman his great helm, Harl his mail shirt. Where the lines below disagree, `DROP_TABLES.md` is right.
+- **Still worn but with no item, so they can't drop:** crossbows; the iron nasal cap and plate shoulders of the Captain and the Blackguard (the Highcrown Executioner has the shoulders too); the Knights' steel boots; cloaks, fur mantles and capelets; the coloured robes; the Hunter's roped hat; Harl's candle helmet; the Last Brother's bell clapper (he drops an iron mace).
 - **Tier 2 weapons (planned; owner, 2026-12-28):** they drop from tier-two enemies who carry them (list: `CLASS_PLAN.md`, "Tier 2 weapons"). Those enemies aren't built yet; when one is, put the weapon it holds in its loot file.
 - **Bandits**: leather jerkin, gloves, breeches and boots, plus what each holds: steel sword and round wooden shield (swordsman), iron mace and pauldrons (pick), steel dagger, iron shield, hood and tattered cloak (lookout), woodcutter's axe (marauder). Materials: scrap leather, frayed rope.
 - **Bandit crossbowmen**: leathers and crossbow bolts only (see open questions).
@@ -63,7 +74,7 @@ The White Knight Zealot, Crossbowman, Cleanser and Recruit each have several **l
 - **Sallow Mire**: the Drowned only their dagger (rags aren't worth taking; 20% coins); witch, brute and Bog Lantern their own staff, mace, cowl and robe; bog moss.
 - **Dark Ages**: raider leathers, axe and iron shield; shaman and cultist hood/robe and staff; blackguard kettle helm, mantle, rusty hauberk; black iron scrap and bone fetishes.
 - **Wolves** (forest and mire): wolf pelt, fangs, claws, raw meat. **War dogs**: coarse hide instead of a pelt.
-- **Bosses**: Harl keeps his whole Gullet table (no extra gear rolls, per `GULLET_DESIGN.md` 5). Odo Vane: his gatebar 10% (always Legendary), a Rare mail shirt 50%, Order Seals. Aubrecht and Aldous Grey: their weapon Rare 50%, shield or mail Rare 25%.
+- **Bosses**: Harl keeps his whole Gullet table, and since 2026-12-30 his mail shirt, pauldrons and boots. Odo Vane: his gatebar 10% (always Legendary), a Rare mail shirt 50%, Order Seals. Aubrecht and Aldous Grey: their weapon Rare 50%, shield or mail Rare 25%.
 
 ## Multiplayer
 Nothing new on the network: the host rolls (as before) and each item goes through the same drop, Need/Greed and pickup code. The 3-player check still passes.
@@ -77,4 +88,4 @@ Chests (`loot_gullet_chest`), the camp raid chest, vendors' stock and the old lo
 3. **The Gullet's Harl's Black Pick** stays on the Captain (1/200) and Rook (1/50), as `GULLET_DESIGN.md` 5 asks, even though neither holds it: they serve Harl. **Kept (owner, 2026-12-26).**
 4. **Harl's table** still has a steel sword and the Blackstone amulet that he doesn't visibly carry (also from `GULLET_DESIGN.md`). **Kept (owner, 2026-12-26).**
 5. White Knights wear a great helm that has no matching item, so their head slot is empty and drops nothing.
-6. Ordinary bandits now drop the **steel** sword they hold (it's the model they carry), not the bronze sword the old table gave, just much more rarely (3% Common, 1% Uncommon instead of 8%).
+6. Ordinary bandits now drop the **steel** sword they hold (it's the model they carry), not the bronze sword the old table gave, at 3/128 per kill.

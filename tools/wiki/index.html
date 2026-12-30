@@ -461,7 +461,7 @@ function pageMonster(id) {
       <h2>Loot</h2>
       ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${L.coins ? `${range(L.coins)}${L.coins_chance < 1 ? ` (${odds(L.coins_chance)} of the time)` : ""}` : "none"} · Souls ${range(L.souls)} · Item level ${range(L.item_level)}</div>
         ${L.drops.length ? lootTable(L.drops) : ""}
-        ${L.worn.length && L.gear_chance ? `<h3>Its own gear</h3><div class="muted" style="font-size:13px;margin-bottom:8px">${odds(L.gear_chance)} chance that one piece of what it wears or holds drops${L.uncommon_chance ? `; ${odds(L.uncommon_chance)} that it is an Uncommon one` : ""}.${L.outfits > 1 ? ` It comes in ${L.outfits} looks with different gear, so these chances are the average over all of them.` : ""}</div>${lootTable(L.worn)}` : ""}
+        ${L.worn.length && L.gear_chance ? `<h3>Its own gear</h3><div class="muted" style="font-size:13px;margin-bottom:8px">One roll out of 128 per kill, shared with food and coins: ${odds(L.gear_chance)} chance that one piece of what it wears or holds drops; ${pct(L.uncommon_share)} of those are Uncommon.${L.outfits > 1 ? ` It comes in ${L.outfits} looks with different gear, so these chances are the average over all of them.` : ""}</div>${lootTable(L.worn)}` : ""}
         <div class="src">Loot file: <code>${esc(L.file)}</code> · shared chances: <code>data/balance/enemy_loot_rules.tres</code></div>`
       : '<div class="muted">No loot file.</div>'}
     ${e.looks.length ? `<h2>Its looks (${e.looks.length})</h2><div class="muted" style="margin:-4px 0 12px;font-size:13px">Each one that appears wears one of these, picked so that neighbours differ, and can drop only what it carries.</div>
@@ -484,7 +484,7 @@ const WHENCE = { special: "special drop", always: "always", materials: "material
 function lootTable(list) {
   return `<table><thead><tr><th>Item</th><th></th><th class="num">Chance</th></tr></thead><tbody>${list.map(d => `<tr>
     <td>${itemLink(d, (d.count && d.count[1] > 1 ? ` <span class="muted">×${range(d.count)}</span>` : "") + rarity(d.rarity))}${d.stats ? `<div style="font-size:12px;color:var(--amber)">${esc(d.stats)}</div>` : ""}</td>
-    <td class="muted">${esc(d.slot || WHENCE[d.group] || d.group)}</td><td class="num" title="${n(d.chance * 100)}%">${d.first_time ? "always the first time,<br>then " : ""}${odds(d.chance)}</td></tr>`).join("")}</tbody></table>`;
+    <td class="muted">${esc(d.slot || WHENCE[d.group] || d.group)}</td><td class="num" title="${n(d.chance * 100)}%, about ${n(Math.round(d.chance * 1280) / 10)}/128">${d.first_time ? "always the first time,<br>then " : ""}${odds(d.chance)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 // ---------------- items ----------------

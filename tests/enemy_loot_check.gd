@@ -1,6 +1,6 @@
 extends Node
 ## Enemy loot check (LOOT_PLAN.md): enemies drop only what they carry, creatures drop only
-## parts of themselves, and the drop rates match data/balance/enemy_loot_rules.tres over
+## parts of themselves, and the main table (128 slots) matches data/balance/enemy_loot_rules.tres over
 ## large simulated samples. Pure data, no level needed.
 ##   ... --headless --script res://tests/run.gd -- enemy_loot_check
 
@@ -109,10 +109,10 @@ func _named_cases() -> void:
 	_check("crossbow bandit: no swords or other weapons (%s), bolts drop (%d)" % [weapons, archer.get(&"item_crossbow_bolts", 0)],
 			weapons.is_empty() and archer.get(&"item_crossbow_bolts", 0) > 0)
 	var acolyte := _drops_of("enemy_wk_acolyte", n)
-	var allowed := [&"item_wooden_staff", &"item_leather_boots"]
+	var allowed := [&"item_wooden_staff", &"item_leather_boots", &"item_leather_hood"]
 	var gear := acolyte.keys().filter(func(k: StringName) -> bool: return ItemDB.get_item(k).is_equipment())
-	_check("robed acolyte (caster): only its staff and boots %s" % [gear],
-			gear.all(func(k: StringName) -> bool: return k in allowed) and gear.size() >= 2)
+	_check("robed acolyte (caster): only its staff, hood and boots %s" % [gear],
+			gear.all(func(k: StringName) -> bool: return k in allowed) and gear.size() == 3)
 
 
 func _creatures() -> void:
@@ -136,65 +136,88 @@ func _creatures() -> void:
 			func(k: StringName) -> bool: return wolf.has(k)))
 
 
-## Ordinary enemies: the configured chances, measured over 100,000 kills.
+## The main table: every line comes up as often as its slots out of 128 say, one line per kill.
 func _rates() -> void:
-	var rules := ItemDB.enemy_rules
-	var n := 100000
-	var loot := _loot("enemy_bandit_sword")
-	var common := 0
-	var green := 0
-	var rare_up := 0
-	var more_than_one := 0
-	var any_material := 0
-	var any_food := 0
-	var coins := 0
-	for i in n:
-		var r := ItemDB.roll_enemy(loot, rng)
-		var pieces := 0
-		var mat := false
-		var food := false
-		for it: ItemInstance in r.items:
-			if it.base.is_equipment():
-				pieces += 1
-				if it.rarity == ItemInstance.Rarity.COMMON:
-					common += 1
-				elif it.rarity == ItemInstance.Rarity.UNCOMMON:
-					green += 1
-				else:
-					rare_up += 1
-			elif it.base.slot == ItemData.Slot.NONE:
-				mat = true
-			else:
-				food = true
-		more_than_one += 1 if pieces > 1 else 0
-		any_material += 1 if mat else 0
-		any_food += 1 if food else 0
-		coins += 1 if r.coins > 0 else 0
-	var c := common / float(n)
-	var g := green / float(n)
-	_check("bandit: Common gear %.2f%% (set %.0f%%), Uncommon %.2f%% (set %.0f%%), over %d kills" % [100 * c, 100 * rules.equipment_chance[0], 100 * g, 100 * rules.uncommon_chance[0], n],
-			absf(c - rules.equipment_chance[0]) < 0.003 and absf(g - rules.uncommon_chance[0]) < 0.0015)
-	_check("bandit: never Rare+ gear (%d) and never two pieces from one kill (%d)" % [rare_up, more_than_one], rare_up == 0 and more_than_one == 0)
-	_check("bandit: materials %.0f%% (50-80), coins %.0f%% (30-60), food %.0f%% (10-20)" % [100.0 * any_material / n, 100.0 * coins / n, 100.0 * any_food / n],
-			_in(any_material / float(n), 0.5, 0.8) and _in(coins / float(n), 0.3, 0.6) and _in(any_food / float(n), 0.1, 0.2))
-	# Every ordinary humanoid: inside the brief's bands, and its gear stays in the 2-5% / 0.5-1.5% bands.
+	for id: String in ["enemy_bandit_sword", "enemy_da_raider", "enemy_wk_sergeant", "enemy_hc_aubrecht"]:
+		_table_rates(id, 60000)
+	# Every enemy, in every outfit: the table never overflows, each piece it has is a line, creatures have none.
 	var bad := []
+	for f in DirAccess.get_files_at("res://data/enemies"):
+		var data := load("res://data/enemies/" + f) as EnemyData
+		var base := ItemDB.enemy_loot(data.id)
+		var worn: Array = data.looks.map(func(l: EnemyLook) -> EnemyLoot: return l.loot(base)) if not data.looks.is_empty() else [base]
+		for l: EnemyLoot in worn:
+			var used := 0
+			var gear := 0
+			for line in ItemDB.main_table(l):
+				used += line.slices
+				gear += 1 if line.what == &"gear" else 0
+				if line.slices < 1:
+					bad.append("%s: %s has no slots" % [data.id, line.item])
+			if used > EnemyLootRules.TABLE_SIZE:
+				bad.append("%s: %d slots" % [data.id, used])
+			if gear != l.equipped().size() or (gear == 0) != (l.kind == EnemyLoot.Kind.CREATURE):
+				bad.append("%s: %d gear lines for %d pieces" % [data.id, gear, l.equipped().size()])
+	_check("every enemy and outfit: a line for each piece it wears, and at most 128 slots %s" % [bad], bad.is_empty())
+	# Ordinary enemies: gear stays a find, materials and food stay in the brief's bands.
+	bad = []
 	for l: EnemyLoot in ItemDB.all_enemy_loot():
 		if l.tier != EnemyLoot.Tier.ORDINARY or l.kind != EnemyLoot.Kind.HUMANOID:
 			continue
-		var eq := rules.pick(rules.equipment_chance, l.tier, l.equipment_chance)
-		var un := rules.pick(rules.uncommon_chance, l.tier, l.uncommon_chance)
+		var gear := 0
+		var food := 0
+		for line in ItemDB.main_table(l):
+			gear += line.slices if line.what == &"gear" else 0
+			food += line.slices if line.what == &"food" else 0
 		var p_mat := 1.0 - _none_chance(l.materials)
-		var p_food := 1.0 - _none_chance(l.consumables)
-		if not (_in(eq, 0.02, 0.05) and _in(un, 0.005, 0.015) and _in(p_mat, 0.5, 0.8) and _in(p_food, 0.1, 0.2)):
-			bad.append("%s (gear %.3f/%.3f, materials %.2f, food %.2f)" % [l.enemy_id, eq, un, p_mat, p_food])
+		if gear < 3 or gear > 20 or not _in(food / 128.0, 0.1, 0.21) or not _in(p_mat, 0.5, 0.8):
+			bad.append("%s (gear %d/128, food %d/128, materials %.2f)" % [l.enemy_id, gear, food, p_mat])
 		for e in l.signature:
 			if e.item.is_equipment():
 				bad.append("%s has signature gear but is ordinary" % l.enemy_id)
-	_check("every ordinary enemy's numbers sit in the brief's bands %s" % [bad], bad.is_empty())
+	_check("every ordinary enemy: gear 3 to 20 slots, food 10-21%%, materials 50-80%% %s" % [bad], bad.is_empty())
 	# Rare stays rare: the Gullet's chase item on the Captain, 1 in 200.
 	var picks := int(_drops_of("enemy_bandit_captain", 100000).get(&"item_harls_pick", 0))
 	_check("Captain: Harl's Black Pick %d in 100000 (about 1/200)" % picks, picks > 380 and picks < 620)
+
+
+## Only the main table of one enemy, over many kills: each line within 5 standard deviations of its slots.
+func _table_rates(id: String, n: int) -> void:
+	var loot: EnemyLoot = _loot(id).duplicate()
+	var none: Array[LootEntry] = []
+	loot.materials = none
+	loot.signature = none
+	var seen := {}
+	var two := 0
+	var green := 0
+	var gear := 0
+	var rare_up := 0
+	var lines := ItemDB.main_table(loot)
+	var coins_line := lines.any(func(l: Dictionary) -> bool: return l.what == &"coins")
+	for i in n:
+		var r := ItemDB.roll_enemy(loot, rng)
+		var hits: int = r.items.size() + (1 if coins_line and r.coins > 0 else 0)
+		two += 1 if hits > 1 else 0
+		if r.coins > 0:
+			seen[null] = int(seen.get(null, 0)) + 1
+		for it: ItemInstance in r.items:
+			seen[it.base] = int(seen.get(it.base, 0)) + 1
+			if it.base.is_equipment():
+				gear += 1
+				green += 1 if it.rarity == ItemInstance.Rarity.UNCOMMON else 0
+				rare_up += 1 if it.rarity > ItemInstance.Rarity.UNCOMMON else 0
+	var off := []
+	for line in lines:
+		var p: float = line.slices / 128.0
+		var got := int(seen.get(line.item, 0))
+		if absf(got - n * p) > 5.0 * sqrt(n * p * (1.0 - p)):
+			off.append("%s %.2f/128, set %d" % [line.item.id if line.item else &"coins", 128.0 * got / n, line.slices])
+	_check("%s: %d lines drop as often as their slots say over %d kills %s" % [id, lines.size(), n, off], off.is_empty() and lines.size() >= 8)
+	_check("%s: one line per kill (%d with two), no Rare gear (%d)" % [id, two, rare_up], two == 0 and rare_up == 0)
+	var share := ItemDB.enemy_rules.uncommon_share[loot.tier]
+	_check("%s: %.1f%% of its gear is Uncommon (set %.0f%%)" % [id, 100.0 * green / gear, 100 * share], absf(green / float(gear) - share) < 5.0 * sqrt(share * (1 - share) / gear))
+	if not coins_line:
+		_check("%s: coins on every kill" % id, int(seen.get(null, 0)) == n)
 
 
 func _none_chance(entries: Array[LootEntry]) -> float:
@@ -240,9 +263,12 @@ func _bosses_and_named() -> void:
 	_check("Hobb always drops his noose (%d / 2000)" % nooses, nooses == 2000)
 	_witchfinders_hat()
 	# Bosses and elites get better gear odds than ordinary enemies.
-	var rules := ItemDB.enemy_rules
-	_check("gear odds rise with tier (ordinary < elite < boss)", rules.equipment_chance[0] < rules.equipment_chance[1]
-			and rules.equipment_chance[1] < rules.equipment_chance[2] and rules.uncommon_chance[0] < rules.uncommon_chance[2])
+	var bad := []
+	for slot: String in ItemDB.enemy_rules.slot_slices:
+		var s: PackedInt32Array = ItemDB.enemy_rules.slot_slices[slot]
+		if s.size() != 3 or not (0 < s[0] and s[0] < s[1] and s[1] < s[2]):
+			bad.append(slot)
+	_check("gear slots rise with tier (ordinary < elite < boss) %s" % [bad], bad.is_empty())
 
 
 ## He wears it, so he can drop it: always the first time in a world, then about 1 kill in 50.

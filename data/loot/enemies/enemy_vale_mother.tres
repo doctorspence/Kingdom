@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyLoot" format=3]
 
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_boots.tres" id="gear_feet"]
+[ext_resource type="Resource" path="res://data/items/armor/item_leather_gloves.tres" id="gear_hands"]
 [ext_resource type="Script" path="res://game/items/loot_entry.gd" id="1_3ko4h"]
 [ext_resource type="Resource" path="res://data/items/consumables/item_antidote.tres" id="2_xqxi8"]
 [ext_resource type="Resource" path="res://data/items/weapons/item_knotted_staff.tres" id="3_352iq"]
@@ -30,6 +32,8 @@ rarity = 0
 [resource]
 script = ExtResource("6_dipbs")
 enemy_id = &"enemy_vale_mother"
+feet = ExtResource("gear_feet")
+hands = ExtResource("gear_hands")
 tier = 1
 main_hand = ExtResource("3_352iq")
 item_level = Vector2i(16, 20)

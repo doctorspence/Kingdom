@@ -4,18 +4,17 @@
 
 [resource]
 script = ExtResource("1_rules")
-equipment_chance = PackedFloat32Array(0.03, 0.08, 0.2)
-uncommon_chance = PackedFloat32Array(0.01, 0.03, 0.08)
-coins_chance = PackedFloat32Array(0.45, 0.8, 1)
-slot_weights = {
-"accessory": 0.5,
-"chest": 1.0,
-"cloak": 1.0,
-"feet": 1.0,
-"hands": 1.0,
-"head": 1.0,
-"legs": 1.0,
-"main_hand": 2.0,
-"off_hand": 2.0,
-"shoulders": 1.0
+slot_slices = {
+"accessory": PackedInt32Array(1, 2, 4),
+"chest": PackedInt32Array(2, 4, 8),
+"cloak": PackedInt32Array(2, 4, 8),
+"feet": PackedInt32Array(2, 4, 8),
+"hands": PackedInt32Array(2, 4, 8),
+"head": PackedInt32Array(2, 4, 8),
+"legs": PackedInt32Array(2, 4, 8),
+"main_hand": PackedInt32Array(3, 6, 12),
+"off_hand": PackedInt32Array(3, 6, 12),
+"shoulders": PackedInt32Array(2, 4, 8)
 }
+uncommon_share = PackedFloat32Array(0.25, 0.3, 0.35)
+coins_chance = PackedFloat32Array(0.45, 1, 1)
