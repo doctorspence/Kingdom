@@ -507,8 +507,10 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	var weapon: WeaponData = main.base.weapon if main and main.base.weapon else null
 	var shield: ShieldData = off.base.shield if off and off.base.shield and not (weapon and weapon.two_handed) else null
 	var armor := {}
+	var finish := {}
 	for s in ["head", "shoulders", "chest", "legs", "hands", "feet", "cloak"]:
 		var it: ItemInstance = inv.equipped.get(s)
+		finish[s] = it.rarity if it else 0
 		armor[s] = it.base.model_scene if it and it.base.model_scene else null
 		if not _gear:
 			armor[s] = null
@@ -518,6 +520,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	if _view == &"face":
 		armor["head"] = null   # any helmet comes off while the camera is on the face
 	var key := "%s/%s/%s/%d/%d/%s/%s/%s" % [look, face, style, net_body, net_color, weapon.id if weapon else &"", shield.id if shield else &"", armor]
+	key += str(finish)
 	if key == _look_key and _model:
 		return
 	_look_key = key
@@ -543,7 +546,7 @@ func _dress(inv: Inventory, net_body: int, net_color: int, class_id := &"", face
 	_model.set_body(net_body == 1)
 	_model.set_outfit(true, net_body == 1, look)
 	for s in armor:
-		_model.set_armor(s, armor[s])
+		_model.set_armor(s, armor[s], finish[s])
 	_model.set_tint(Classes.body_color(net_color, face))
 	_has_shield = shield != null and weapon != null
 	_has_weapon = weapon != null and not weapon.id == &"weapon_fists"

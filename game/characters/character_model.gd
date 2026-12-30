@@ -987,9 +987,12 @@ const SLENDER_FIT := {
 }
 
 
+const SunseamHem := preload("res://assets/equipment/Armor/Sunseam/hem.gd")
+
+
 ## Wear armor in a slot (null takes it off). The armor scene holds skinned meshes built on this
 ## skeleton (assets/equipment); they are copied onto it so they move with every animation.
-func set_armor(slot: String, scene: PackedScene) -> void:
+func set_armor(slot: String, scene: PackedScene, rarity := 0) -> void:
 	for old in _armor.get(slot, []):
 		if is_instance_valid(old):
 			old.queue_free()
@@ -1005,9 +1008,12 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		if ResourceLoader.exists(alt):
 			scene = load(alt)
 	var inst: Node = scene.instantiate()
+	var tailored: String = inst.get_meta("sunseam", "")
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var src := mi as MeshInstance3D
-		var n := MeshInstance3D.new()
+		if tailored != "" and (rarity < src.get_meta("first", 0) or rarity > src.get_meta("last", 4)):
+			continue
+		var n: MeshInstance3D = SunseamHem.new() if tailored == "bottom" and made.is_empty() else MeshInstance3D.new()
 		n.name = "Armor_" + slot
 		if inst.get_meta("kit", "") == "hero":
 			n.set_meta(&"soft", true)
@@ -1019,6 +1025,11 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		n.skin = src.skin
 		_skeleton.add_child(n)
 		n.skeleton = NodePath("..")
+		if tailored == "bottom":
+			n.set_meta(&"skirt", true)
+		if tailored != "":
+			n.set_instance_shader_parameter(&"grade", float(rarity))
+			n.set_instance_shader_parameter(&"dye", float(inst.get_meta("dye", 0)))
 		made.append(n)
 	inst.free()
 	_armor[slot] = made
@@ -1179,6 +1190,9 @@ func _refresh_outfit() -> void:
 				for n: MeshInstance3D in _outfit[piece]:
 					HdFace.make_helm(n.mesh)
 		var tuck: Dictionary = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look, off)
+		# These hose finish inside the boot wraps. Keep the wraps at their actual depth.
+		if piece == "leg_wraps" and _armor.get("legs", []).any(func(n): return n.has_meta(&"skirt")):
+			tuck = {}
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
@@ -1191,6 +1205,10 @@ func _refresh_outfit() -> void:
 							want = StyleKit.dyed(want, _style)
 						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
+	for panel in _armor.get("legs", []):
+		if panel.has_meta(&"skirt"):
+			var matching: bool = _armor.get("chest", []).any(func(n): return n.get_meta(&"item", "") == "sunseam_top")
+			panel.set_instance_shader_parameter(&"tucked", 0.0 if matching else 1.0)
 	_tuck_shafts()
 
 

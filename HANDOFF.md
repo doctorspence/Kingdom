@@ -12,6 +12,8 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
+
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
   bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the
   clock by an old name (nothing loaded), and the Vale's gate archer never shot, because a fort witch 48 m under him counted as "a friend in the way" (`Enemy.LEVEL_APART`: enemies on

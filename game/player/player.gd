@@ -70,7 +70,7 @@ const SHRINE_FIND_RANGE := 14.0
 @export var tuning: PlayerTuning = preload("res://data/balance/player_tuning.tres")
 ## Used when no class was picked (e.g. running a test map straight from the editor).
 @export var default_class: ClassData = preload("res://data/classes/class_bulwark.tres")
-## Gear weight ÷ carrying capacity. Phase 6 will compute this from your gear.
+## Gear weight Ã· carrying capacity. Phase 6 will compute this from your gear.
 @export var equip_load := 0.2
 
 ## Behind the travel screen, waiting for a zone to load (Net.wait_for_zone): you stand still and nothing can hurt you.
@@ -248,6 +248,8 @@ var net_legs := &""
 var net_hands := &""
 var net_feet := &""
 var net_cloak := &""
+## Cosmetic detail levels for head, chest and legs. Item IDs and saves are unchanged.
+var net_finish := Vector3i.ZERO
 var spawn_yaw := 0.0
 var player_name := ""
 
@@ -376,6 +378,7 @@ func _refresh_gear() -> void:
 		net_hands = _worn_id("hands")
 		net_feet = _worn_id("feet")
 		net_cloak = _worn_id("cloak")
+		net_finish = Vector3i(_finish("head"), _finish("chest"), _finish("legs"))
 	var main_item := ItemDB.get_item(net_main) if net_main != &"" else null
 	var off_item := ItemDB.get_item(net_off) if net_off != &"" else null
 	weapon = main_item.weapon if main_item and main_item.weapon else FISTS
@@ -393,8 +396,14 @@ func _on_gear_changed() -> void:
 		stamina_changed.emit(stamina, max_stamina())
 
 
+func _finish(slot: String) -> int:
+	var item: ItemInstance = inventory.equipped.get(slot)
+	return item.rarity if item else 0
+
+
 func _apply_look() -> void:
 	var key := "%s/%s/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_face, net_style, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
+	key += str(net_finish)
 	if key == _shown_look:
 		return
 	_shown_look = key
@@ -412,9 +421,11 @@ func _apply_look() -> void:
 	model.set_style(net_style)
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1, preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id))
+	var finishes := {"head": net_finish.x, "chest": net_finish.y, "legs": net_finish.z}
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
-		model.set_armor(pair[0], worn.model_scene if worn else null)
+		var finish: int = finishes.get(pair[0], 0)
+		model.set_armor(pair[0], worn.model_scene if worn else null, finish)
 	model.set_tint(Classes.body_color(net_color, net_face))
 
 
