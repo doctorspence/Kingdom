@@ -58,7 +58,21 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var path := OS.get_cmdline_user_args()[0]
+		DirAccess.make_dir_recursive_absolute(path)
 		preview._vp.get_texture().get_image().save_png(path+"/inventory.png")
+		# A turn and a short stride should move both free edges. Teleports reset the springs.
+		for slot in ["chest","legs"]:
+			var cloth: MeshInstance3D = hero.model._armor[slot][0]
+			cloth._process(1./60.)
+			hero.rotate_y(0.2)
+			hero.position.x += .08
+			cloth._process(1./60.)
+			var twist: float = cloth.get_instance_shader_parameter(&"twist")
+			var trail: Vector2 = cloth.get_instance_shader_parameter(&"trail")
+			check(absf(twist) > .0001 and trail.length() > .0001,"motion "+slot)
+			hero.position.x += 2.
+			cloth._process(1./60.)
+			check(cloth.get_instance_shader_parameter(&"trail")==Vector2.ZERO,"reset "+slot)
 	for slot: String in IDS:
 		check(hero.inventory.unequip(slot)=="","unequip "+slot)
 		check(not hero.model.armor_in(slot),"clear "+slot)

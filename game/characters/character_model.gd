@@ -1013,7 +1013,7 @@ func set_armor(slot: String, scene: PackedScene, rarity := 0) -> void:
 		var src := mi as MeshInstance3D
 		if tailored != "" and (rarity < src.get_meta("first", 0) or rarity > src.get_meta("last", 4)):
 			continue
-		var n: MeshInstance3D = SunseamHem.new() if tailored == "bottom" and made.is_empty() else MeshInstance3D.new()
+		var n: MeshInstance3D = SunseamHem.new() if tailored in ["top", "bottom"] and made.is_empty() else MeshInstance3D.new()
 		n.name = "Armor_" + slot
 		if inst.get_meta("kit", "") == "hero":
 			n.set_meta(&"soft", true)

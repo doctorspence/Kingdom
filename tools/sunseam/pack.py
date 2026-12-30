@@ -30,7 +30,12 @@ for part in sys.argv[2:] or ['top','bottom','hat']:
     for a in [lo,hi,p['mat']]: assert not np.ptp(a[t],axis=1).any()
     for arr in p.values(): assert np.isfinite(arr).all()
     occlusion=bake(v,n,t[hi[t[:,0]]==4])
-    flex=1.5-v[:,1] if part=='bottom' else v[:,0]*0.
+    # Keep the hose fixed to the legs. Negative values identify only the two cord ends.
+    flex=np.zeros(len(v))
+    if part=='bottom':
+        flex=np.where(p['mat']==4,0.,1.5-v[:,1])
+    if part=='top':
+        flex=np.where(p['mat']==5,-np.clip((.994-v[:,1])/.17,0,1),0.)
     attrs=dict(v=v,n=n,uv=p['uv'],b=p['b'].astype(int),w=p['w'].astype(float),
                c=np.c_[p['c'],occlusion],uv2=np.c_[p['mat'],flex])
     groups=[]
