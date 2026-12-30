@@ -72,6 +72,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_in = move_toward(_in, 1.0 if now != &"" else 0.0, delta * (IN if now != &"" else OUT))
 	left_closed = false
 	right_closed = false
+	on_haft = Vector2.ZERO
 	if _in <= 0.001 or kind != _what:
 		_in = 0.0 if kind != _what else _in
 		return
@@ -118,7 +119,7 @@ func _draw_string(skeleton: Skeleton3D) -> void:
 		_string.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bow.add_child(_string)
 	var hand := skeleton.get_bone_global_pose(_arms["r"][2]) * Vector3(-GripPose.GRIP.x, GripPose.GRIP.y, GripPose.GRIP.z)
-	var bow_pose := skeleton.get_bone_global_pose(_arms["l"][2]) * bow.transform
+	var bow_pose: Transform3D = skeleton.get_bone_global_pose(_arms["l"][2]) * _model.call(&"place_in_hand", bow)
 	var nock := bow_pose.affine_inverse() * hand
 	var m := _string.mesh as ImmediateMesh
 	m.clear_surfaces()
@@ -234,6 +235,7 @@ func _thrust(skeleton: Skeleton3D, frame: Basis, clip: StringName, t: float, w: 
 		apart -= 0.02
 	_hold(skeleton, "l", grip + axis * apart, axis, (-frame.x * 0.6 - frame.y).normalized(), frame.x, w)
 	left_closed = w > 0.5
+	on_haft = Vector2(w, -apart)
 
 
 ## Turns the chest round the upright axis; the head keeps looking where it looked.

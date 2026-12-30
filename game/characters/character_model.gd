@@ -102,6 +102,10 @@ const AIM_HOLD := preload("res://game/characters/aim_hold.gd")
 var _aim_hold: SkeletonModifier3D
 
 const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
+var _weapon_guard: SkeletonModifier3D
+## Runs over every arm pose above: no bent wrists, no weapon through the body (straight_wrist.gd).
+const STRAIGHT_WRIST := preload("res://game/characters/straight_wrist.gd")
+var _wrists: SkeletonModifier3D
 const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
 const COMBAT_BODY := preload("res://game/characters/combat_body.gd")
 
@@ -189,6 +193,7 @@ func _ready() -> void:
 	guard.name = "WeaponGuard"
 	if guard.setup(_skeleton, _anim, self, ANIM_BLOCK, ANIM_BLOCK_HIT):
 		_skeleton.add_child(guard)
+		_weapon_guard = guard
 	else:
 		guard.free()
 	# after the guard, which it pushes forward
@@ -231,6 +236,14 @@ func _ready() -> void:
 		_ladder_climb = ladder_mod
 	else:
 		ladder_mod.free()
+	# over all of those: the wrists straight, the weapon clear of the body
+	var wrists: SkeletonModifier3D = STRAIGHT_WRIST.new()
+	wrists.name = "StraightWrist"
+	if wrists.setup(_skeleton, self):
+		_skeleton.add_child(wrists)
+		_wrists = wrists
+	else:
+		wrists.free()
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"
@@ -257,6 +270,13 @@ func _ready() -> void:
 	audio.name = "CharacterAudio"
 	add_child(audio)
 	play(idle_anim, 0.0)
+
+
+## One more arm pose (a crossbow, a long axe): it goes before the wrists are straightened and the fingers close.
+func add_hold(hold: SkeletonModifier3D) -> void:
+	_skeleton.add_child(hold)
+	if _wrists:
+		_skeleton.move_child(hold, _wrists.get_index())
 
 
 func _merge_extra_libraries() -> void:
@@ -598,6 +618,11 @@ func current_anim() -> StringName:
 	return _current
 
 
+## Seconds into the clip that is playing.
+func anim_time() -> float:
+	return _anim.current_animation_position if _anim and _anim.is_playing() else 0.0
+
+
 # --- Weapons ------------------------------------------------------------------
 
 var _held: Array[Node] = []
@@ -708,6 +733,57 @@ func _place_in_hand(item: Node3D) -> void:
 		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
 	if both_hands and mirror < 0.0:
 		item.position -= item.basis.y.normalized() * hands_choke
+	item.set_meta(&"in_hand", item.transform)
+
+
+# What straight_wrist.gd asks about the things in the hands ------------------------
+
+## Where an item sits in the hand bone when the handle lies square across the palm. (Its transform is this, turned a little in the grip.)
+func place_in_hand(item: Node3D) -> Transform3D:
+	return item.get_meta(&"in_hand", item.transform)
+
+
+## What a hand is holding right now (a bow counts for the hand it is in), or null.
+func in_hand(side: String) -> Node3D:
+	if not _sheathed or not _hand_items.has(side):
+		var item: Variant = _hand_items.get("r" if side == "l" and bow_in_left() else side)
+		if is_instance_valid(item):
+			var at: Node = (item as Node3D).get_parent()
+			if at == (_bow_holder if side == "l" and bow_in_left() else _hand_holders.get(side)):
+				return item
+	var carried: Variant = _carried.get(side)
+	if is_instance_valid(carried) and (carried as Node3D).get_child_count() > 0:
+		return (carried as Node3D).get_child(0) as Node3D
+	return null
+
+
+## x: how much the left hand is on the haft the right one holds (0 to 1); y: how far below the right hand (metres, negative = above).
+func off_hand_on_haft() -> Vector2:
+	if both_hands and _two_hand_hold:
+		return _two_hand_hold.on_haft
+	for hold in [_aim_hold, _weapon_guard]:
+		if hold and hold.on_haft.x > 0.0:
+			return hold.on_haft
+	return Vector2.ZERO
+
+
+## Holds a crossbow: the hands come to the stock, not the other way round.
+func holds_stock() -> bool:
+	return get(&"holds_crossbow") == true
+
+
+func is_shield(item: Node3D) -> bool:
+	var n := String(item.name).to_lower()
+	return "shield" in n or "buckler" in n
+
+
+func on_ladder() -> bool:
+	return _ladder_climb != null and (_ladder_climb.climbing or _ladder_climb.weight > 0.01)
+
+
+## How a handle lies in the palm (radians from square across it): the fingers close round it like that (grip_pose.gd).
+func grip_tilt(side: String) -> float:
+	return _wrists.tilt[side] if _wrists else 0.0
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):
@@ -782,6 +858,7 @@ func _bow_to_its_hand(clip: StringName) -> void:
 	# upright along the fist, the string toward the archer
 	item.position = GripPose.GRIP
 	item.basis = Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0))
+	item.set_meta(&"in_hand", item.transform)
 
 
 var _carried := {}  # side -> BoneAttachment3D holding a carried item
@@ -962,6 +1039,11 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 
 ## The middle of an item's meshes, in the item's own space.
 func _middle_of(item: Node3D) -> Vector3:
+	return box_of(item).get_center()
+
+
+## The box round an item's meshes, in the item's own space.
+func box_of(item: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
 	for m in item.find_children("*", "MeshInstance3D", true, false):
@@ -970,7 +1052,7 @@ func _middle_of(item: Node3D) -> Vector3:
 		var b := to_item * mi.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
-	return box.get_center() if not first else Vector3.ZERO
+	return box
 
 
 # --- Worn armor ----------------------------------------------------------------

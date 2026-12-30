@@ -12,7 +12,12 @@ extends "res://game/characters/weapon_guard.gd"
 ## (right, up, forward) from the point between the shoulders, as in weapon_guard.gd.
 const CARRY := {"grip": Vector3(0.13, -0.40, 0.31), "blade": Vector3(-0.38, 0.86, 0.34)}
 const CARRY_CLIPS: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"Crouch_Idle",
-		&"Crouch_Fwd", &"Jump_Start", &"Jump", &"Jump_Land"]
+		&"Crouch_Fwd", &"Jump_Start", &"Jump", &"Jump_Land",
+		&"ual2/Melee_Hook_Rec"]
+## The sprinting swing is a punch: past this many seconds (its blow is over at 0.32) it would take a long shaft through the hips and
+## chest, so the weapon comes back to the carry instead.
+const HOOK := &"ual2/Melee_Hook"
+const HOOK_OVER := 0.34
 ## Eating and drinking, doors and levers, throws and spells, falling dead.
 const LET_GO := ["Consume", "Interact", "Death", "Knock", "Spell", "Throw", "Surge", "PickUp"]
 const TAKE_SPEED := 9.0    # per second: the left hand back onto the haft
@@ -41,6 +46,7 @@ func setup_hold(skeleton: Skeleton3D, model: Node3D) -> bool:
 
 func _process_modification_with_delta(delta: float) -> void:
 	holding = false
+	on_haft = Vector2.ZERO
 	var skeleton := get_skeleton()
 	if skeleton == null or _model == null or not _model.get(&"both_hands") or not _model.call(&"is_gripping", "r"):
 		_carry = 0.0
@@ -48,7 +54,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var clip := String(_model.call(&"current_anim"))
 	_left = move_toward(_left, 0.0 if _lets_go(clip) else 1.0, delta * TAKE_SPEED)
-	var carrying := StringName(clip) in CARRY_CLIPS
+	var carrying := StringName(clip) in CARRY_CLIPS or (StringName(clip) == HOOK and float(_model.call(&"anim_time")) > HOOK_OVER)
 	_carry = move_toward(_carry, 1.0 if carrying else 0.0, delta * (CARRY_IN if carrying else CARRY_OUT))
 
 	var to_skel := skeleton.global_basis.orthonormalized().inverse()
@@ -65,6 +71,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _left <= 0.001:
 		return
 	var w := smoothstep(0.0, 1.0, _left)
+	on_haft = Vector2(w, float(_model.get(&"hands_apart")))
 	var pole := (-right - up * 0.8).normalized()
 	var arm := _length("l", skeleton) * 0.985
 	# out of the left arm's reach: draw the right hand, and the weapon with it, toward the left shoulder

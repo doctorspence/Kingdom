@@ -25,6 +25,8 @@ var _was_resting := false
 ## How far each hand ended up from the haft it should be round (0 = seated). For the tests.
 var miss := {"l": 0.0, "r": 0.0}
 var _hands := {"l": false, "r": false}
+## True while the left hand is on the haft the right one swings (straight_wrist.gd keeps it there).
+var swinging := false
 
 
 ## True while this hold has that hand on the haft (the model closes its fingers).
@@ -37,6 +39,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if sk == null or model == null:
 		return
 	_hands = {"l": false, "r": false}
+	swinging = false
 	var axe: Node3D = model.carried_axe()
 	if axe == null:
 		return
@@ -96,7 +99,7 @@ func _rest(sk: Skeleton3D) -> void:
 func _two_handed(sk: Skeleton3D, axe: Node3D) -> void:
 	var hand_r := sk.find_bone("hand_r")
 	var pose_r := sk.get_bone_global_pose(hand_r)
-	var held := pose_r * axe.transform   # the axe, in the skeleton's space
+	var held: Transform3D = pose_r * model.place_in_hand(axe)   # the axe, in the skeleton's space
 	var along := held.basis.y.normalized()
 	var point := held * Vector3(0, FIGHT_LEFT + model.RIGHT_HAND_UP, 0)
 	var shoulder := sk.get_bone_global_pose(sk.find_bone("upperarm_l")).origin
@@ -124,6 +127,7 @@ func _two_handed(sk: Skeleton3D, axe: Node3D) -> void:
 		if moved.origin.distance_to(old.origin) < 0.002 or s_r.distance_to(moved.origin) < 0.05:
 			break
 	_hands["r"] = true
+	swinging = true
 	_seat(sk, "l", point, _square_to(point - shoulder, along), along, pole)
 
 

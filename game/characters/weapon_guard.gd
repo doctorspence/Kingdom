@@ -51,6 +51,8 @@ var _weight := 0.0
 var _pose: Dictionary = {}
 var _turns := {}   # bone -> its rotation in the guard clip
 var _places := {}  # bone -> its position in the guard clip
+## x: how much the second hand is on the handle (0 to 1), y: how far below the first (m, negative = above). For straight_wrist.gd.
+var on_haft := Vector2.ZERO
 var _held := 0.0   # how much of that pose is held over the playing clip (after a blow)
 
 
@@ -86,6 +88,7 @@ func setup(skeleton: Skeleton3D, anim: AnimationPlayer, model: Node3D, clip: Str
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
+	on_haft = Vector2.ZERO
 	if skeleton == null or _model == null:
 		return
 	# the model's own note of the clip: it stays after a one-off clip has finished
@@ -134,6 +137,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _pose.has("off"):
 		# the second hand follows the first, so it stays on the handle while blending
 		var hand := skeleton.get_bone_global_pose(_arms["r"][2])
+		on_haft = Vector2(w, -float(_pose.off))
 		var axis := hand.basis.z.normalized()
 		var held := hand * Vector3(-GripPose.GRIP.x, GripPose.GRIP.y, GripPose.GRIP.z)
 		_hold(skeleton, "l", held + axis * float(_pose.off), axis, (-right - up * 0.8).normalized(), forward, w)

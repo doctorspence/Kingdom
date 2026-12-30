@@ -112,7 +112,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if grounded:
 		side = lerpf(0.09, -0.23, smoothstep(0.32, 0.52, t))
 	var target := s + right * side + (forward * cos(angle) + up * sin(angle)) * ARC_RADIUS
-	var pole := (right - up * 0.5).normalized()
+	# the elbow leads: forward while the arm is up, down and back as it comes through, so the blade swings with the way the arm hinges
+	var pole := (right * 0.5 + forward * sin(angle) - up * cos(angle)).normalized()
 	_reach(skeleton, target, pole, weight)
 
 	# Off hand (shield): tucked in front of the body instead of flung out.

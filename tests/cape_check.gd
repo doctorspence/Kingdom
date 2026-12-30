@@ -25,6 +25,8 @@ func _ready() -> void:
 	var cape: CapeSim = cm.find_children("*", "Skeleton3D", true, false).filter(func(n): return n is CapeSim)[0]
 	var show := OS.get_cmdline_user_args().has("show")
 	var body: Skeleton3D = cape._body
+	for i in 2:   # the cloak first moves when the body has had its first pose
+		await get_tree().process_frame
 	for m in MOVES:
 		cm.play(StringName(m[0]), 0.15)
 		var t := 0.0

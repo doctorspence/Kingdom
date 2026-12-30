@@ -22,7 +22,7 @@ func _ready() -> void:
 	_hold = Hold.new()
 	_hold.name = "AxeHold"
 	_hold.model = self
-	_skeleton.add_child(_hold)   # after GripPose, which closes the fingers round the haft
+	add_hold(_hold)
 
 
 ## The axe as it is being carried (null before it is handed to him).
@@ -35,6 +35,16 @@ func _place_in_hand(item: Node3D) -> void:
 	super._place_in_hand(item)
 	if _is_axe(item):
 		item.position -= item.basis.y.normalized() * RIGHT_HAND_UP
+		item.set_meta(&"in_hand", item.transform)
+
+
+func off_hand_on_haft() -> Vector2:
+	return Vector2(1.0, -Hold.FIGHT_LEFT) if _hold and _hold.swinging else super.off_hand_on_haft()
+
+
+## Standing calm his hands are on the planted axe, and the one he will swing is out of sight.
+func in_hand(side: String) -> Node3D:
+	return null if _hold and _hold.has_hand("l") and not _hold.swinging else super.in_hand(side)
 
 
 ## Both hands close while the hold has them on the haft (the planted axe isn't a "held item").

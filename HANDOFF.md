@@ -12,6 +12,13 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Straight wrists, and weapons kept off the body (2026-12-29/30, owner: "the wrist on these models shouldn't really flex or bend for any reason ... correct angle holding weapons like swords and
+  staffs so they don't clip through body or head"; branch `claude/straight-wrists`, not merged yet):** `game/characters/straight_wrist.gd` runs after every other layer on the pose, for the player and every human enemy.
+  Hand and forearm are one straight piece; the elbow swings round to reach the handle, the handle may lie a little diagonally in the fist (`GripPose` closes the fingers round it at that angle), and only then does the
+  weapon turn. A weapon that would go through head, trunk, legs or the shield on the other arm is turned aside. Only looks: hits and timings don't come from the hands.
+  A new pose layer goes **before** it (`CharacterModel.add_hold`), and things put in a hand go through `place_in_hand`. The two-handed sprinting swing comes back through the carry pose (`two_hand_hold.gd` `HOOK_OVER`).
+  Cost: about 0.1 to 0.2 ms per fighter and frame within 32 m (busy computer), next to nothing further off or behind the camera. Before and after: `docs/straight_wrists/before_after.jpg`.
+  Check: `wrist_check` (`KINGDOM_OLD_WRISTS=1` to compare with the old wrists); pictures: `visual_wrists`. Not playtested by hand.
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
   bodies and faces, The Wickweir, the Fort Beneath the Mire and the December 25 bug fixes are in one version. Two faults only the merge made, both fixed: the save on leave called the
   clock by an old name (nothing loaded), and the Vale's gate archer never shot, because a fort witch 48 m under him counted as "a friend in the way" (`Enemy.LEVEL_APART`: enemies on
