@@ -1,7 +1,10 @@
 extends Node
 ## Automated check of character/world saving: backup copy, recovery from a
 ## crash between steps, and names that clean to the same file name.
+## Uses its own throw-away save folder, never the real saves.
 ##   ... --headless --script res://tests/run.gd -- save_check
+
+const TEST_ROOT := "user://test_saves_save_check"
 
 var _bad := 0
 
@@ -17,6 +20,7 @@ func _ck(label: String, ok: bool) -> void:
 
 
 func _run() -> void:
+	SaveSystem.test_root = TEST_ROOT
 	var a := "ZZ Check Bob!"
 	var b := "ZZ Check Bob?"
 	_cleanup([a, b])
@@ -55,8 +59,12 @@ func _run() -> void:
 	for s in [".tmp", ".bak"]:
 		if FileAccess.file_exists(hashed_path + s):
 			DirAccess.remove_absolute(hashed_path + s)
+	_ck("only the throw-away folder was used", SaveSystem.file_for(a).begins_with(TEST_ROOT))
 	_cleanup([a, b])
-	print("PASS: %d problem(s)" % _bad)
+	SaveSystem.test_root = ""
+	DirAccess.remove_absolute(TEST_ROOT.path_join("characters"))
+	DirAccess.remove_absolute(TEST_ROOT)
+	print("%s: %d problem(s)" % ["FAIL" if _bad else "PASS", _bad])
 	get_tree().quit(1 if _bad else 0)
 
 
