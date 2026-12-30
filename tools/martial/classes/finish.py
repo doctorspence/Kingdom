@@ -151,14 +151,14 @@ for a0 in list(nb):
         lp.append(nx[0]); seen.add(nx[0])
     if len(lp)<24: continue
     P=v[lp]; WL=W[lp]
-    for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
+    for _ in range(1 if name=='hood_up' else 3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
     ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; k=int(max(24,ln[-1]/.016)); s_=np.linspace(0,ln[-1],k,endpoint=False); P=np.stack([np.interp(s_,ln,np.r_[P[:,j],P[0,j]]) for j in range(3)],1)
     w_,a_,dd,od=cw(P); wl=np.stack([np.interp(s_,ln,np.r_[WL[:,j],WL[0,j]]) for j in range(WL.shape[1])],1); w_=top4(wl); th_=np.arange(6)/6*2*np.pi; r=1+.10*np.sin(s_*70)[:,None]; seam_=hood and P[:,1].min()<1.45 and P[:,2].min()<-.10 and P[:,1].max()<1.60; r=r*(.55 if seam_ else 1)
     if hood:      # the roll does not twist where the two sides meet at the throat
         if not seam_: od=nrm(P-P.mean(0))
         for _ in range(12): od=nrm(np.roll(od,1,0)+2*od+np.roll(od,-1,0))
-        for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
-    sweep_(P,np.cos(th_)[None]*((.0044 if seam_ or name=='hood_up' else .0058) if hood else .0030)*r,np.sin(th_)[None]*((.0085 if seam_ or name=='hood_up' else .0062) if hood else .0072)*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
+        for _ in range(1 if name=='hood_up' else 3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
+    sweep_(P,np.cos(th_)[None]*((.0044 if seam_ else .0058) if hood else .0030)*r,np.sin(th_)[None]*((.0085 if seam_ or name=='hood_up' else .0062) if hood else .0072)*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
 # ---- the rope: three strands twisted, twice round, knotted at the left hip, two ends hanging
 from geo import Hull
 rr=.0062
