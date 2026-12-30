@@ -11,7 +11,6 @@ const CLOTHS := {
 	"wool": {"weave": "habit", "color": Color("75634c"), "worn": Color("9c8a70"), "dirt": Color("3a2e21"), "stains": 0.24, "weave_size": 0.13, "fuzz": 0.14, "bump": 0.8, "tuck": 0.05},
 	"linen": {"weave": "linen", "color": Color("9a8f78"), "worn": Color("bdb39d"), "dirt": Color("4a3d2d"), "stains": 0.36, "weave_size": 0.10, "fuzz": 0.06, "bump": 0.35, "tuck": -0.022},
 	"shirt": {"weave": "linen", "color": Color("8a7a62"), "worn": Color("a99a80"), "dirt": Color("443726"), "stains": 0.3, "weave_size": 0.10, "fuzz": 0.06, "bump": 0.35},
-	"wood": {"weave": "wool", "color": Color("4a3222"), "worn": Color("7a5a3e"), "dirt": Color("22170f"), "stains": 0.2, "weave_size": 0.30, "fuzz": 0.0, "bump": 0.15, "tuck": 0.05},
 	"rope": {"weave": "wool", "color": Color("9a8258"), "worn": Color("b7a27a"), "dirt": Color("4d3c26"), "stains": 0.15, "weave_size": 0.06, "fuzz": 0.3},
 }
 
@@ -42,7 +41,6 @@ func _run() -> void:
 		_draped(root, "rope", "rope", mats["rope"])
 		if look[1] == "mystic":
 			_draped(root, "undersleeves", "under", mats["shirt"])
-			_draped(root, "cross", "wood", mats["wood"])
 			for hood: Array in [["hood", "hood_up"], ["hood_down", "hood_down"]]:
 				_info = JSON.parse_string(FileAccess.get_file_as_string(from + "/" + hood[1] + ".json"))
 				_bin = FileAccess.get_file_as_bytes(from + "/" + hood[1] + ".bin")

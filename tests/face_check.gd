@@ -173,6 +173,7 @@ func _run() -> void:
 	_check(not Kit.decode(menu._face).is_empty() and Style.encode(Style.decode(menu._style)) == menu._style, "Surprise Me makes a sound look")
 	creator._class_cards[1].pressed.emit()
 	_check(creator._tabs[&"clothes"].visible and creator._clothes_rows == ["hood"] and menu._class_id == Classes.ALL[1].id, "the Mystic's Clothes page has only the hood")
+	creator.style.hood = 0   # Surprise Me may have picked it down
 	creator.open_page(&"face")
 	await _frames(3)
 	_check(not _shown(menu._hero._model, "hood") and _shown(menu._hero._model, "hood_down"), "the hood is laid back while his face is chosen")

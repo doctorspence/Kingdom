@@ -6,8 +6,39 @@ _T=tris(d['li'],d['ls'],d['lt']); NV=np.zeros_like(V); _f=np.cross(V[_T[:,1]]-V[
 sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 L=np.load(O+name+'_lo.npz'); v,n,t,ao=[L[k] for k in('v','n','t','ao')]; v=v.astype(float); n=n.astype(float)
 if name=='robe': w_=sst(.80,.34,v[:,1])*(np.abs(v[:,0])<.36); v[:,0]*=1+.12*w_; v[:,2]=-.02+(v[:,2]+.02)*(1+np.where(v[:,2]<-.02,.34,.10)*w_)      # room for the wrapped calves
-if name=='robe': b_=sst(.06,-.06,v[:,2])*sst(.14,.30,v[:,1])*sst(.62,.44,v[:,1]); v[:,2]-=.030*b_; v[:,0]*=1+.05*b_
+if name=='robe': b_=sst(.06,-.06,v[:,2])*sst(.12,.24,v[:,1])*sst(.62,.44,v[:,1]); v[:,2]-=.044*b_; v[:,0]*=1+.05*b_
 hood=name.startswith('hood')
+if hood: ao=.30+.70*ao
+if name=='robe':      # the simulated sleeve ends are torn at the back: cut straight above the tear
+    def bounds(t):
+        e_=np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1); u_,c_=np.unique(e_,axis=0,return_counts=True); return np.unique(u_[c_==1])
+    for sx in(1,-1):
+        b_=bounds(t); b_=b_[(v[b_,0]*sx>.24)&(v[b_,1]>.86)&(v[b_,1]<1.03)]; P_=v[b_]; c0_=np.median(P_,0); keep_=np.ones(len(P_),bool)
+        for _ in range(8): c0_=P_[keep_].mean(0); nn_=np.linalg.svd(P_[keep_]-c0_,full_matrices=False)[2][2]; nn_*=np.sign(nn_[1]); r_=(P_-c0_)@nn_; keep_=np.abs(r_-np.median(r_))<max(.010,1.2*np.abs(r_-np.median(r_)).mean())
+        cut_=min(np.percentile(r_,99)+.003,.045); print('sleeve',sx,'plane',nn_.round(2),'edge',r_.min().round(3),r_.max().round(3),'cut',cut_.round(3)); f_=(v-c0_)@nn_-cut_
+        from scipy.sparse.csgraph import connected_components as CC_
+        lo_=t[(v[t][:,:,1]<1.08).all(1)]; e_=np.vstack([lo_[:,[0,1]],lo_[:,[1,2]]]); lb_=CC_(sp.coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),(len(v),)*2))[1]; own_=lb_==np.bincount(lb_[b_]).argmax(); print('  sleeve points',own_.sum(),'lowest',v[own_,1].min().round(2)); f_[~own_]=1      # only the sleeve itself, never the skirt beside it
+        f_[np.abs(f_)<.0008]=0
+        new_={}; Va=[]; Na=[]; Aa=[]; Ta=[]
+        def mid_(a,b):
+            k=(min(a,b),max(a,b))
+            if k not in new_: a,b=k; s_=f_[a]/(f_[a]-f_[b]); new_[k]=len(v)+len(Va); Va.append(v[a]+(v[b]-v[a])*s_); Na.append(n[a]+(n[b]-n[a])*s_); Aa.append(ao[a]+(ao[b]-ao[a])*s_)
+            return new_[k]
+        for tr in t:
+            if (f_[tr]>0).all(): Ta.append(tuple(tr)); continue
+            if not (f_[tr]>0).any(): continue
+            q=[]
+            for a,b in zip(tr,np.roll(tr,-1)):
+                if f_[a]>=0: q.append(a)
+                if f_[a]*f_[b]<0: q.append(mid_(a,b))
+            Ta+=[(q[0],q[j],q[j+1]) for j in range(1,len(q)-1)]
+        v=np.vstack([v,Va]); n=nrm(np.vstack([n,Na])); ao=np.r_[ao,Aa]; t=np.array(Ta); us_=np.unique(t); mp_=np.full(len(v),-1); mp_[us_]=np.arange(len(us_)); v,n,ao,t=v[us_],n[us_],ao[us_],mp_[t]
+if not hood:      # the cut edges run even: the cloth is smoothed along each hem, and less and less for three rows behind it
+    e_=np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1); u_,c_=np.unique(e_,axis=0,return_counts=True); b_=u_[c_==1]; M=lambda E_:(lambda A_:sp.diags(1/np.maximum(np.asarray(A_.sum(1)).ravel(),1))@A_)(sp.coo_matrix((np.ones(len(E_)*2),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),(len(v),)*2).tocsr()); AB,AA=M(b_),M(u_); ring_=np.zeros(len(v)); ring_[np.unique(b_)]=1; v0_=v.copy()
+    for _ in range(24): v=np.where(ring_[:,None]>0,.5*v+.5*(AB@v),v)
+    dv_=v-v0_
+    for _ in range(12): dv_=np.where(ring_[:,None]>0,dv_,.94*(AA@dv_))
+    print(name,'hems moved at most',np.linalg.norm(dv_,axis=1).max().round(3)); v=v0_+dv_
 if not hood:       # a clean cut under the rope: the skirt below it comes off when leg armor goes on
     YC=.955 if name=='robe' else 1.016; near_=np.abs(v[:,1]-YC)<.0012; v[near_,1]=YC; up_=v[:,1]>YC; on=v[:,1]==YC; new={}; Vn=[]; Nn=[]; An=[]; Tn=[]
     def mid(a,b):
@@ -25,7 +56,7 @@ if not hood:       # a clean cut under the rope: the skirt below it comes off wh
     v=np.vstack([v,Vn]); n=nrm(np.vstack([n,Nn])); ao=np.r_[ao,An]; t=np.array(Tn)
 f=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
 _d,_i=KB.query(v); bn=v-V[_i]; print(name,'normals out',((n*bn).sum(1)>0).mean().round(2))
-if ((n*bn).sum(1)>0).mean()<.5: n=-n
+if not hood and ((n*bn).sum(1)>0).mean()<.5: n=-n      # a hood's outside is known from how it is cut
 bad=(f*n[t].mean(1)).sum(1)<0; t[bad]=t[bad][:,::-1]
 e=np.unique(np.sort(np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1),axis=0); A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(len(v),)*2).tocsr(); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
 def near(p,k=10,drop=('Head',)):
@@ -62,7 +93,7 @@ if name=='robe':
 if name=='coat':
     for s in 'lr': W[:,I('upperarm_'+s)]*=.35; W[:,I('lowerarm_'+s)]=0
 if hood:      # the hood turns with the head, its collar lies on the shoulders
-    k=sst(1.475,1.60,v[:,1])[:,None] if name=='hood_up' else 0*v[:,:1]; X=np.zeros_like(W); X[:,I('Head')]=1; W=W/np.maximum(W.sum(1,keepdims=True),1e-9); nk_=.65*W[:,I('neck_01')]; W[:,I('neck_01')]-=nk_; W[:,I('spine_03')]+=nk_; W=W*(1-k)+X*k
+    PT=np.load(O+name+'_hi.npz'); hd_=PT['v0']; fr_=sst(.55,.15,hd_[:,1]); k=np.clip((hd_[:,0]-(.10-.07*fr_))/(.42-.18*fr_),0,1); k=(k*k*(3-2*k))[:,None] if name=='hood_up' else 0*v[:,:1]; X=np.zeros_like(W); X[:,I('Head')]=1; none_=W.sum(1)<1e-3; W[none_]=0; W[none_,I('neck_01')]=1; W=W/np.maximum(W.sum(1,keepdims=True),1e-9); nk_=.65*sst(0,.18,hd_[:,0])*W[:,I('neck_01')]; W[:,I('neck_01')]-=nk_; W[:,I('spine_03')]+=nk_; W=W*(1-k)+X*k
 z=W.sum(1)<1e-6; W[z]=near(v[z]); W/=W.sum(1,keepdims=True)
 for _ in range(14): W=.5*W+.5*(A@W)
 y=v[:,1]; HI=np.load(O+name+'_hi.npz'); x0=HI['v0'][cKDTree(HI['v']).query(v)[1],0]   # which side of the slit a point was cut on, however the flaps lie now
@@ -89,9 +120,11 @@ def chart(sel,u_of):
     T=t[sel]
     if not len(T): return
     a,per,vv=u_of; ta=a[T]; ta=np.where(ta-ta.max(1,keepdims=True)<-np.pi,ta+2*np.pi,ta); key=np.round(ta-a[T]).astype(int); ids=np.stack([T.ravel(),(key.ravel()>0).astype(int)],1); uq,inv=np.unique(ids,axis=0,return_inverse=True); inv=inv.reshape(-1,3); tv.append(uq[:,0]); tu.append(np.c_[(a[uq[:,0]]+2*np.pi*uq[:,1])*per[uq[:,0]],vv[uq[:,0]]]); tt.append(inv+o); o+=len(uq)
-chart(~sl,(th,Rm,y) if not hood else (th,np.full(len(v),.17),.85*(y-R))); 
-if sl.any() and hood: chart(sl,(np.arctan2(v[:,0],v[:,1]-1.655),np.full(len(v),.125),v[:,2]))
-elif sl.any():
+if hood:      # as it was cut: one length of cloth over the crown, sewn up the back and under the chin
+    C_=PT['v'][PT['q']].mean(1); sd_=PT['qs'][cKDTree(np.c_[C_]).query(v[t].mean(1))[1]]; vs_=hd_[t][:,:,2]; m_=np.abs(vs_).max(1)>0; sd_=np.where(m_,np.sign(vs_.sum(1)),sd_); one=np.ones(len(v))
+    for s_ in(1,-1): chart(sd_==s_,(hd_[:,1]*.43,one,hd_[:,0]*.56 if s_>0 else 1.12-hd_[:,0]*.56))
+else: chart(~sl,(th,Rm,y))
+if sl.any() and not hood:
     al=np.arctan2(vr[:,2]+.067,vr[:,1]-1.441); chart(sl,(al,np.full(len(v),.085),np.abs(vr[:,0])))
 ix=np.concatenate(tv); parts.append(('cloth',vr[ix],nr[ix],np.vstack(tu),np.vstack(tt),W[ix],np.c_[ao[ix],dirt[ix],np.exp(-ed[ix]/.007)]))
 # ---- hems: the edge is turned over and sewn, so it is a thin roll
@@ -119,7 +152,7 @@ for a0 in list(nb):
     P=v[lp]; WL=W[lp]
     for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
     ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.vstack([P,P[:1]]),axis=0),axis=1))]; k=int(max(24,ln[-1]/.016)); s_=np.linspace(0,ln[-1],k,endpoint=False); P=np.stack([np.interp(s_,ln,np.r_[P[:,j],P[0,j]]) for j in range(3)],1)
-    w_,a_,dd,od=cw(P); wl=np.stack([np.interp(s_,ln,np.r_[WL[:,j],WL[0,j]]) for j in range(WL.shape[1])],1); w_=top4(wl); th_=np.arange(6)/6*2*np.pi; r=1+.10*np.sin(s_*70)[:,None]; sweep_(P,np.cos(th_)[None]*.0030*r,np.sin(th_)[None]*.0072*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
+    w_,a_,dd,od=cw(P); wl=np.stack([np.interp(s_,ln,np.r_[WL[:,j],WL[0,j]]) for j in range(WL.shape[1])],1); w_=top4(wl); th_=np.arange(6)/6*2*np.pi; r=1+.10*np.sin(s_*70)[:,None]; seam_=hood and P[:,1].min()<1.45 and P[:,2].min()<-.10 and P[:,1].max()<1.60; r=r*(.55 if seam_ else 1); sweep_(P,np.cos(th_)[None]*(.0044 if hood else .0030)*r,np.sin(th_)[None]*(.0085 if hood else .0072)*r,od,True,'cloth',.035,w_,np.c_[np.maximum(a_,.75),np.clip(dd+.12,0,1),np.full(k,.55)]); print('  hem',k,round(ln[-1],2),'at',P.mean(0).round(2))
 # ---- the rope: three strands twisted, twice round, knotted at the left hip, two ends hanging
 from geo import Hull
 rr=.0062
@@ -159,29 +192,18 @@ if name=='robe':
     # ---- the linen shirt's sleeves, seen inside the wide ones
     ax=(H_-E)/np.linalg.norm(H_-E); lh=np.linalg.norm(H_-E); e1=np.cross(ax,[0,0,1.]); e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); vl=V*np.array([1,1,1]); hb_=[k for k,b in enumerate(BN) if any(s in b for s in('hand','lowerarm','upperarm'))]
     for sx in(1,-1):
-        q=V*[sx,1,1]-E; hh=q@ax; k=(np.abs(hh-lh/2)<lh)&(BW[:,hb_].sum(1)>.8)&(V[:,0]*sx>.2); q,hh=q[k],hh[k]; a_=np.arctan2(q@e2,q@e1); rd=np.hypot(q@e1,q@e2); m=20; ph=np.arange(m)/m*2*np.pi; s_=np.r_[np.linspace(.07,lh+.004,24),lh+.008]; R_=np.array([[(lambda c:rd[c].max() if c.any() else np.nan)((np.abs(hh-s)<.012)&(np.abs(np.angle(np.exp(1j*(a_-p))))<.30)) for p in ph] for s in s_]); R_=np.where(np.isfinite(R_),R_,np.nanmedian(R_)); from scipy.ndimage import gaussian_filter as Gf
+        q=V*[sx,1,1]-E; hh=q@ax; k=(np.abs(hh-lh/2)<lh)&(BW[:,hb_].sum(1)>.8)&(V[:,0]*sx>.2); q,hh=q[k],hh[k]; a_=np.arctan2(q@e2,q@e1); rd=np.hypot(q@e1,q@e2); m=20; ph=np.arange(m)/m*2*np.pi; s_=np.r_[np.linspace(.13,lh+.004,20),lh+.008]; R_=np.array([[(lambda c:rd[c].max() if c.any() else np.nan)((np.abs(hh-s)<.012)&(np.abs(np.angle(np.exp(1j*(a_-p))))<.30)) for p in ph] for s in s_]); R_=np.where(np.isfinite(R_),R_,np.nanmedian(R_)); from scipy.ndimage import gaussian_filter as Gf
         R_=Gf(R_,(1.2,1.2),mode=('nearest','wrap'))+.0065+.0022*np.sin(s_[:,None]*190+1.6*np.sin(ph[None]*2+s_[:,None]*30))*sst(-.02,.06,s_)[:,None]*(s_<lh-.01)[:,None]; P=(E+s_[:,None]*ax)*[sx,1,1]; O1=e1*[sx,1,1]; O2=e2*[sx,1,1]; Q=P[:,None]+R_[...,None]*(np.cos(ph)[None,:,None]*O1+np.sin(ph)[None,:,None]*O2); Q=np.concatenate([Q,Q[:,:1]],1); N_=len(s_); g=np.arange(N_*(m+1)).reshape(N_,m+1); qd=np.stack([g[:-1,:-1],g[:-1,1:],g[1:,1:],g[1:,:-1]],-1).reshape(-1,4); T_=np.vstack([qd[:,[0,1,2]],qd[:,[0,2,3]]]); du=np.gradient(Q,axis=1); du[:,0]=du[:,-1]=(Q[:,1]-Q[:,-2])/2; nn=nrm(np.cross(du,np.gradient(Q,axis=0))); nn*=np.sign((nn*(Q-P[:,None])).sum()); Q=Q.reshape(-1,3); nn=nn.reshape(-1,3); ff=np.cross(Q[T_[:,1]]-Q[T_[:,0]],Q[T_[:,2]]-Q[T_[:,0]]); bb=(ff*nn[T_].mean(1)).sum(1)<0; T_[bb]=T_[bb][:,::-1]
         d_,i_=KA.query(Q,k=8); i_=VA[i_]; w_=1/(d_+.004)**2; w_/=w_.sum(1,keepdims=True); w_=(BW[i_]*w_[...,None]).sum(1); s1='l' if sx>0 else 'r'
         for k_,b in enumerate(BN):
             if any(s in b for s in('hand','index','middle','ring','pinky','thumb')): w_[:,I('lowerarm_'+s1)]+=w_[:,k_]; w_[:,k_]=0
         w_=top4(w_/w_.sum(1,keepdims=True)); uv=np.stack(np.broadcast_arrays(np.linspace(0,.27,m+1)[None],s_[:,None]),-1).reshape(-1,2); hs=np.repeat(s_,m+1); parts.append(('under',unskin(Q,w_,BM),rot(nn,w_),uv,T_,w_,np.c_[sst(-.02,lh,hs)*.45+.5,.35*sst(lh-.03,lh+.01,hs),(hs>lh+.002)*.8]))
-    # ---- a plain wooden cross on a cord
-    fz=lambda x_,y_,r=.02:(lambda i:vf[i,2].max() if i else .1)(KV2.query_ball_point([x_,y_],r)); cy=1.262; cz=max(fz(0,cy,.03),fz(0,cy+.03,.03))+.0060; ws=cw(np.array([[0,cy,cz]]),20)[0]
-    def stick(p0,d_,L_,wd,th):
-        s_=np.array([0,.0003,.0022,L_*.33,L_*.66,L_-.0022,L_-.0003,L_]); k=np.array([.02,.80,1,1,1,1,.80,.02]); c=np.array([[1,.6],[.8,1],[-.8,1],[-1,.6],[-1,-.6],[-.8,-1],[.8,-1],[1,-.6]]); P=p0+s_[:,None]*d_; sweep_(P,k[:,None]*c[None,:,1]*th/2,k[:,None]*c[None,:,0]*wd/2,np.repeat([[0,0,1.]],8,0),False,'wood',.05,np.repeat(ws,8,0),np.repeat([[.95,.12,.25]],8,0))
-    stick(np.array([0,cy-.046,cz]),np.array([0,1.,0]),.082,.0135,.0085); stick(np.array([-.028,cy+.010,cz+.0004]),np.array([1.,0,0]),.056,.0130,.0080)
-    ph=np.arange(6)/6*2*np.pi
-    for sx in(1,-1):
-        tt=np.linspace(0,1,18); nk_=v[np.unique(bd)]; nk_=nk_[(nk_[:,1]>1.42)&(nk_[:,2]>-.06)]; e_=nk_[np.argmin(np.abs(nk_[:,0]-sx*.074)+.3*np.abs(nk_[:,2]-nk_[:,2].max()))]; X_=sx*.0015+(e_[0]-sx*.0015)*tt**1.05; Y_=cy+.034+(e_[1]+.004-cy-.034)*tt; Z_=np.array([fz(a,b,.012) for a,b in zip(X_,Y_)])+.0030; Z_[0]=cz+.001
-        for _ in range(4): Z_[1:-1]=np.maximum(Z_[1:-1],(Z_[:-2]+Z_[2:])/2)
-        Z_[-1]=e_[2]-.012; X_[-1]*=.97; Y_[-1]-=.004; Z_[-2]=e_[2]+.0045
-        P=np.c_[X_,Y_,Z_]; w_=cw(P,14)[0]; bl=np.clip(tt*3,0,1)[:,None]; w_=top4(w_*bl+ws*(1-bl)); sweep_(P,np.repeat(np.cos(ph)[None]*.0019,18,0),np.repeat(np.sin(ph)[None]*.0019,18,0),np.repeat([[0,.3,1.]],18,0),False,'wood',.012,w_,np.repeat([[.9,.45,0.]],18,0))
 # ---- out
 out=open(O+name+'.bin','wb'); off=0; J=dict(bones=BN,surfaces={})
 def put(a,ty):
     global off
     b=np.ascontiguousarray(a,dtype={'f':'<f4','i':'<i4'}[ty]).tobytes(); out.write(b); r=[off,len(b)//4]; off+=len(b); return r
-for m in('cloth','rope','steel','under','wood'):
+for m in('cloth','rope','steel','under'):
     q=[p for p in parts if p[0]==m]; o=0; T=[]
     if not q: continue
     for p in q: T.append(p[4]+o); o+=len(p[1])
