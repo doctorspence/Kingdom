@@ -13,6 +13,8 @@ const EXTRA_LIBRARIES := {
 ## An animation just started (or restarted) here, on this machine's copy of the
 ## character. Sounds listen to this, so every player hears every character.
 signal anim_started(anim_name: StringName)
+## A foot came down in the recorded stride ("l" or "r"). Footstep sounds listen to this.
+signal foot_landed(side: String)
 
 ## Makes this character's footsteps, swings and voice (see CharacterAudio).
 var audio: CharacterAudio
@@ -24,6 +26,14 @@ const ANIM_IDLE := &"Idle"
 const ANIM_WALK := &"Walk"
 const ANIM_RUN := &"Jog_Fwd"
 const ANIM_SPRINT := &"Sprint"
+## The recorded stride (real_gait): an ordinary person's jog, run and sprint, fitted to this skeleton
+## by tools/gait. While a foot is down it moves back exactly as fast as the ground, and all three
+## start as the left foot lands, so one takes over from another in mid step.
+const GAIT := {&"gait/Jog": 3.2, &"gait/Run": 6.3, &"gait/Sprint": 8.6}
+const GAIT_LIBRARY := "res://assets/characters/mannequin/gait.res"
+## Jog below this ground speed (m/s), run above it; it changes over a little later than that both ways.
+const GAIT_RUN_FROM := 4.5
+const GAIT_KEEP := 0.35
 const ANIM_JUMP_START := &"Jump_Start"
 const ANIM_FALL := &"Jump"
 const ANIM_LAND := &"Jump_Land"
@@ -60,6 +70,9 @@ static var _library_cache := {}
 ## The relaxed walk (thighs lead, knees bend less) covers this much more ground per
 ## cycle than walk_anim_speed * walk_stride_mult (measured, tests/stride_scale_check.gd).
 const RELAXED_STRIDE_GAIN := 1.06
+## Run with the recorded stride (GAIT) instead of the library's jog and sprint. The player sets it
+## (PlayerTuning.real_gait).
+@export var real_gait := false
 @export var run_anim_speed := 5.05
 @export var sprint_anim_speed := 8.33
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
@@ -269,6 +282,8 @@ func _merge_extra_libraries() -> void:
 			_library_cache[lib_name] = source.get_animation_library(&"")
 			scene.free()
 		_anim.add_animation_library(lib_name, _library_cache[lib_name])
+	if _anim.has_animation(ANIM_RUN) and not _anim.has_animation_library(&"gait"):
+		_anim.add_animation_library(&"gait", load(GAIT_LIBRARY))
 	_add_cut_clips()
 
 
@@ -384,7 +399,7 @@ func _physics_process(delta: float) -> void:
 		v = Vector3.ZERO  # a teleport or respawn, not a step
 	_step_velocity = _step_velocity.lerp(v, 1.0 - exp(-12.0 * delta))
 	var target := 0.0
-	var stepping := _current == ANIM_WALK or _current == ANIM_RUN
+	var stepping := _current == ANIM_WALK or _current == ANIM_RUN or _current == &"gait/Jog" or _current == &"gait/Run"
 	if stepping and _step_velocity.length() > 0.3:
 		var fwd := forward()
 		fwd.y = 0.0
@@ -455,6 +470,13 @@ func update_locomotion(ground_speed: float, sprinting: bool, walking: bool, back
 	var dir_sign := -1.0 if backward else 1.0
 	if ground_speed < 0.15:
 		play(idle_anim, 0.2)
+	elif real_gait and (sprinting or (not walking and ground_speed >= 2.3)):
+		# The clip's speed follows the ground covered, so the legs always fit it.
+		var clip := &"gait/Sprint"
+		if not sprinting:
+			var edge := GAIT_RUN_FROM + (GAIT_KEEP if _current == &"gait/Jog" else -GAIT_KEEP)
+			clip = &"gait/Run" if ground_speed > edge else &"gait/Jog"
+		play(clip, 0.2, dir_sign * maxf(ground_speed / GAIT[clip], 0.3))
 	elif sprinting:
 		play(ANIM_SPRINT, 0.2, clampf(ground_speed / sprint_anim_speed * leg_speed_mult, 0.6, 2.0))
 	elif walking or ground_speed < 2.3:
@@ -509,9 +531,10 @@ func play(anim_name: StringName, blend := 0.15, speed := 1.0, restart := false) 
 			play_count += 1
 			anim_started.emit(anim_name)
 		return
+	var stride := gait_phase()
 	_current = anim_name
 	_anim.play(anim_name, blend * blend_scale)
-	_offset_loop(anim_name)
+	_join_loop(anim_name, stride)
 	play_count += 1
 	anim_started.emit(anim_name)
 
@@ -523,6 +546,49 @@ var play_count := 0
 ## so a group that sets off together doesn't step in lockstep. Taken from the
 ## character's node name, so every machine picks the same one.
 var loop_phase := -1.0
+
+
+func _join_loop(anim_name: StringName, stride: float) -> void:
+	if stride >= 0.0 and GAIT.has(anim_name):  # from one running clip to another: keep the step
+		_anim.seek(stride * _anim.get_animation(anim_name).length, true)
+	else:
+		_offset_loop(anim_name)
+	_foot_phase = gait_phase()
+
+
+## Where in the recorded stride this character is (0-1, 0 = the left foot lands), or -1 when it isn't
+## running on it. When each foot is down is in the clip: gait_down().
+func gait_phase() -> float:
+	if _anim == null or not GAIT.has(_current) or _anim.current_animation != _current:
+		return -1.0
+	return fposmod(_anim.current_animation_position / _anim.current_animation_length, 1.0)
+
+
+## Left lands, left lifts, right lands, right lifts, as shares of the stride (empty = not running on it).
+func gait_down() -> PackedFloat32Array:
+	return _anim.get_animation(_current).get_meta(&"down") if _anim and GAIT.has(_current) else PackedFloat32Array()
+
+
+var _foot_phase := -1.0
+
+## Tell the sounds when a foot comes down.
+func _watch_feet() -> void:
+	var now := gait_phase()
+	var before := _foot_phase
+	_foot_phase = now
+	if now < 0.0 or before < 0.0 or now == before:
+		return
+	var back := get_speed() < 0.0
+	var from := now if back else before
+	var to := before if back else now
+	var down := gait_down()
+	for i in [0, 2]:
+		if fposmod(down[i] - from, 1.0) <= fposmod(to - from, 1.0) and not is_equal_approx(down[i], from):
+			foot_landed.emit("l" if i == 0 else "r")
+
+
+func _process(_delta: float) -> void:
+	_watch_feet()
 
 
 func _offset_loop(anim_name: StringName) -> void:
@@ -550,10 +616,11 @@ func mirror(anim_name: StringName, speed: float, count: int) -> void:
 	if count != _mirrored_count:
 		_mirrored_count = count
 		if _anim and _anim.has_animation(anim_name):
+			var stride := gait_phase()
 			_current = anim_name
 			_anim.play(anim_name, 0.1)
 			_anim.seek(0.0, true)
-			_offset_loop(anim_name)
+			_join_loop(anim_name, stride)
 			anim_started.emit(anim_name)
 	if _anim:
 		_anim.speed_scale = speed

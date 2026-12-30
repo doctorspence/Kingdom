@@ -11,7 +11,7 @@ extends "res://game/characters/weapon_guard.gd"
 ## The right hand takes the haft WeaponData.hands_choke up from the weapon's own grip point, the left hands_apart below it.
 ## (right, up, forward) from the point between the shoulders, as in weapon_guard.gd.
 const CARRY := {"grip": Vector3(0.13, -0.40, 0.31), "blade": Vector3(-0.38, 0.86, 0.34)}
-const CARRY_CLIPS: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"Crouch_Idle",
+const CARRY_CLIPS: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_Fwd", &"Sprint", &"gait/Jog", &"gait/Run", &"gait/Sprint", &"Crouch_Idle",
 		&"Crouch_Fwd", &"Jump_Start", &"Jump", &"Jump_Land"]
 ## Eating and drinking, doors and levers, throws and spells, falling dead.
 const LET_GO := ["Consume", "Interact", "Death", "Knock", "Spell", "Throw", "Surge", "PickUp"]

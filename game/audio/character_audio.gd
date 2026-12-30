@@ -23,6 +23,7 @@ func _ready() -> void:
 	model = get_parent() as CharacterModel
 	if model:
 		model.anim_started.connect(_on_anim)
+		model.foot_landed.connect(_step.unbind(1))  # the recorded stride says when
 
 
 func _process(delta: float) -> void:
@@ -43,6 +44,11 @@ func _process(delta: float) -> void:
 	_step_clock += delta * absf(model.get_speed())
 	if _step_clock >= interval:
 		_step_clock = 0.0
+		_step()
+
+
+func _step() -> void:
+	if not _dead and voice != &"beast":
 		Audio.sfx(&"footstep_heavy" if voice == &"boss" else &"footstep", model.global_position + Vector3.UP * 0.1)
 
 

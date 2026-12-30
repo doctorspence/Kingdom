@@ -5,7 +5,7 @@ extends Node
 
 const CapeSim := preload("res://game/characters/cape_sim.gd")
 ## [clip, seconds, forward speed]
-const MOVES := [["Idle", 1.5, 0.0], ["Walk", 1.0, 1.6], ["Jog_Fwd", 1.2, 4.5], ["Sprint", 1.2, 7.0], ["Idle", 1.0, 0.0], ["Sword_Attack", 1.0, 0.5],
+const MOVES := [["Idle", 1.5, 0.0], ["Walk", 1.0, 1.6], ["Jog_Fwd", 1.2, 4.5], ["Sprint", 1.2, 7.0], ["gait/Run", 1.2, 6.3], ["gait/Sprint", 1.2, 8.6], ["Idle", 1.0, 0.0], ["Sword_Attack", 1.0, 0.5],
 		["Roll", 0.9, 4.5], ["Idle", 0.8, 0.0], ["Crouch_Fwd", 1.0, 1.2], ["Jump_Start", 0.5, 4.0], ["Death01", 2.0, 0.0]]
 
 ## How far an inner fold may sink into the body. The shader draws the outer side 35 mm nearer, so shallow folds never show.
@@ -58,7 +58,7 @@ func _ready() -> void:
 		print("%-13s %3d frames  into the body %.0f mm  stretch %.2f  over the head %.2f m" % [m[0], frames, deepest * 1000.0, longest, highest])
 		_check(deepest < DEEP.get(m[0], 0.04), "%s: the cloak goes %.0f mm into the body (%s)" % [m[0], deepest * 1000.0, where])
 		_check(longest < 1.35, "%s: the cloak stretches %.2f times" % [m[0], longest])
-		if m[0] in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Fwd"]:
+		if m[0] in ["Idle", "Walk", "Jog_Fwd", "Sprint", "gait/Run", "gait/Sprint", "Crouch_Fwd"]:
 			_check(highest < 0.12, "%s: the cloak flies over the head" % m[0])
 		if show and m[0] == "Idle":
 			var inv := body.global_transform.affine_inverse()

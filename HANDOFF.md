@@ -12,6 +12,12 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **A real running stride (2026-12-30, owner: ordinary people running, with weapon and armor; branch `claude/gait-stride`, step 1 of 13 movement and combat upgrades):** the player
+  jogs, runs and sprints on a recorded person (Carnegie Mellon library) fitted by `tools/gait/` (README there). The clip follows the ground covered, feet that are down stay put on flat
+  ground (run: 1.2 cm, was 8.8), footsteps sound when a foot lands, and jog, run and sprint take over from each other in mid step. `CharacterModel.gait_phase()` and `gait_down()` say where
+  in the stride he is, for the next steps. Speeds are unchanged. Walk, crouch, guard steps and all enemies keep their old clips (`CharacterModel.real_gait`). Off switch: `PlayerTuning.real_gait`.
+  Checks: `gait_check`; film: `visual_gait`. Not playtested by hand; frame rate not measured.
+
 - **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
 
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new
