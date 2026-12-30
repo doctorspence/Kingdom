@@ -20,18 +20,22 @@ def side(sg):
     x=x+E('BO',0)*b*m*rx/rr; z=z+E('BO',0)*b*m*rz/rr; y=y-E('BD',0)*b*m
     return np.stack([sg*x,y,z],-1)
 # points: left and right panels share the crown (h=1) and the back seam (d=1)
-idx=np.zeros((2,NH,ND),int); v=[];hd=[];n=0; P=[side(1),side(-1)]
+idx=np.zeros((2,NH,ND),int); v=[];hd=[];n=0; REF=E('REF',0)>0
+if REF: sys.path.insert(0,'../classes'); from refcut import surface
+P=[surface(RG,hh,dd,s_) for s_ in(1,-1)] if REF else [side(1),side(-1)]
 for s in(0,1):
     for i in range(NH):
         for j in range(ND):
             if s==1 and (i==NH-1 or j==ND-1 or (j==0 and hh[i]<=E('V',.11))): idx[s,i,j]=idx[0,i,j]; continue
             idx[s,i,j]=n; n+=1; v.append(P[s][i,j]); hd.append((hh[i],dd[j],1-2*s))
 v=np.array(v); hd=np.array(hd); q=np.vstack([(np.stack([idx[s][:-1,:-1],idx[s][:-1,1:],idx[s][1:,1:],idx[s][1:,:-1]],-1).reshape(-1,4))[:,::(1 if s==0 else -1)] for s in(0,1)])
+v0_ref=v.copy()
 rng=np.random.default_rng(int(E('SEED',4))); asy=E('ASY',.35); ns=lambda p,f,s:np.sin(p@(np.array([1.,.6,1.3])*f)+s)*np.sin(p@(np.array([-.7,1.2,.5])*f)+2*s)
-mid=hd[:,0]*(1-hd[:,0])*4; va=np.c_[np.abs(v[:,0]),v[:,1:]]; NZ=lambda f,s:(1-asy)*ns(va,f,s)+asy*ns(v,f,s); v=v+(np.stack([NZ(38,1)*np.sign(v[:,0]),NZ(33,2.2),NZ(41,3.1)],1)*.0045+rng.normal(0,.0006,v.shape))*mid[:,None]
+mid=hd[:,0]*(1-hd[:,0])*4; va=np.c_[np.abs(v[:,0]),v[:,1:]]; NZ=lambda f,s:(1-asy)*ns(va,f,s)+asy*ns(v,f,s); v=v+(np.stack([NZ(38,1)*np.sign(v[:,0]),NZ(33,2.2),NZ(41,3.1)],1)*E('NA',.0045)+rng.normal(0,E('NA',.0045)*.13,v.shape))*mid[:,None]
 v[(hd[:,1]==1)|(hd[:,0]==1)|((hd[:,1]==0)&(hd[:,0]<=E('V',.11))),0]*=.1
 rest=np.c_[hd[:,2]*.0012*(hd[:,0]<1)*(hd[:,1]<1),hd[:,0]*L+1.,-hd[:,1]*D]
 rest[:,1]*=1; rest[:,2]*=1+.05*(1-hd[:,0])*0
+if REF: rest=v0_ref.copy()
 seam=hd[:,0]==0; edge=(hd[:,1]==0)&(hd[:,0]>E('V',.11))
 def run(v0,target,pin,frames,colls,cf=(1,14),mass=.10,bend=None,seed=0):
     clear(); o=from_faces('hood',G2B(v0),q)
@@ -46,10 +50,12 @@ def run(v0,target,pin,frames,colls,cf=(1,14),mass=.10,bend=None,seed=0):
     for f in range(1,frames+1): sc.frame_set(f)
     return B2G(verts(o,True))
 qq=R['q'][(rv[:,1]>1.20)[R['q']].all(1)]; HC=np.load(O+'head_col.npz')
-robe=lambda:collider('robe',rv,qq,.004); head=lambda:collider('head',HC['v'],HC['t'],.012)
+robe=lambda:collider('robe',rv,qq,.004); head=lambda:collider('head',HC['v'],HC['t'],E('HC',.012))
 def torso():      # neck and shoulders without the head, for laying it back
     T=tris(B['li'],B['ls'],B['lt']); V=B['vs'].astype(float); collider('torso',V,T[(V[T][:,:,1]<1.585).all(1)],.006)
-pin=np.where(seam,1.,0.); up_pin=np.maximum(pin,np.where(edge&(hd[:,0]>.30),E('PE',.05),0)); up_pin=np.maximum(up_pin,E('PC',.02)*sst(.8,1,hd[:,0]))
+pin=np.where(seam,1.,0.); up_pin=np.maximum(pin,np.where(edge&(hd[:,0]>.30),E('PE',.05),0)); up_pin=np.maximum(up_pin,E('PC',.02)*sst(.8,1,hd[:,0])*(sst(.02,.3,hd[:,1]) if REF else 1))
+up_pin=np.maximum(up_pin,E('PA',0)*sst(.30,.75,hd[:,0])*(.35+.65*sst(.2,.8,hd[:,1])))      # wool stands by itself a little, most at the back of the crown
+up_pin=np.maximum(up_pin,E('PK',0)*sst(.62,.85,hd[:,0])*sst(.35,.7,hd[:,1]))      # the sewn corner behind the crown keeps its shape
 if which=='up': w=run(v,None,up_pin,int(E('F',46)),[body_collider,robe,head])
 else:
     u=np.load(O+'hood_up'+os.environ.get('TAG','')+'_hi.npz')['v']; h=hd[:,0]; th=2.75*sst(.04,.62,h); py,pz=1.535,-.075; y,z=u[:,1]-py,u[:,2]-pz; t=u.copy(); t[:,1]=py+y*np.cos(th)+z*np.sin(th)*1.; t[:,2]=pz+z*np.cos(th)-y*np.sin(th); t[:,0]*=1+.25*sst(0,.4,h)
