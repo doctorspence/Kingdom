@@ -12,12 +12,15 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
-- **A real running stride (2026-12-30, owner: ordinary people running, with weapon and armor; branch `claude/gait-stride`, step 1 of 13 movement and combat upgrades):** the player
-  jogs, runs and sprints on a recorded person (Carnegie Mellon library) fitted by `tools/gait/` (README there). The clip follows the ground covered, feet that are down stay put on flat
-  ground (run: 1.2 cm, was 8.8), footsteps sound when a foot lands, and jog, run and sprint take over from each other in mid step. `CharacterModel.gait_phase()` and `gait_down()` say where
-  in the stride he is, for the next steps. Speeds are unchanged. Walk, crouch, guard steps and all enemies keep their old clips (`CharacterModel.real_gait`). Off switch: `PlayerTuning.real_gait`.
-  Checks: `gait_check`; film: `visual_gait`. Not playtested by hand; frame rate not measured.
-
+- **Feet that stay where they land (2026-12-30, step 2 of 13 movement and combat upgrades; branch `claude/gait-stride`):** `FootLock` (`game/characters/foot_lock.gd`), the last leg layer in
+  `CharacterModel`, holds the part of the sole that carries the weight until the foot lifts, works where the character is drawn (between physics ticks), and puts feet on the real ground.
+  Slide in a step, before and after: walk 14.9 / 0.1 cm, run 11.9 / 1.2, sprint 33.6 / 2.0; under 3 cm on slopes and on stairs. On slopes and stairs only, the hips stand down by the gap the round
+  body shape leaves (up to 16 cm). Stairs that are a slope with drawn steps tell the feet where the steps are: `FootLock.mark_treads` (done in `GrayboxStairs` and `CastleWorks._stairs`, so the castle's
+  saved copy is rebuilt once; the Vale's own stairs are not marked yet, there feet follow the slope). Only the player has it; it rests beyond 30 m from the camera; about 0.3 ms a picture for each character.
+  Known: up solid steps a landing now and then skids 5 cm. Off switch: `PlayerTuning.foot_lock`. Check: `foot_lock_check` (`--fixed-fps 100`); film: `visual_foot_lock [old]`. Not playtested by hand.
+  `movement_check` "invincible during roll" can fail when the PC stutters (same with the lock off); `--fixed-fps 60` avoids it.
+- **The recorded run is switched off (2026-12-30, owner: "the arms arent swinging enough, just use the old running animation"):** step 1's recorded person (`gait.res`, `tools/gait/README.md`) stays in the
+  project unused; `PlayerTuning.real_gait` turns it on. The next steps build on the old jog and sprint clips, which have no `gait_phase()`.
 - **Plain wizard robe and fitted hat (2026-12-30, codex/sunseam-hd)** Two independent robe pieces, no shoulder mantle, a cord tie and a hat sitting at the eyebrows with a lower back. The grey and red hats share the cut. Appearance only. Checked all five grades in the player, inventory preview and save round-trip, three lighting setups, six animation clips, mixed gear and three local peers. Run tools/sunseam/inspect.tscn for the model. See tools/sunseam/README.md.
 
 - **Everything merged for the download (2026-12-29, owner: "Merge the rest first", then "upload it to itch.io when the tests pass"; branch `claude/merge-dec29`):** the new

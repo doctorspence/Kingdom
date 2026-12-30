@@ -1160,7 +1160,7 @@ func _stairs(a: Vector3, b: Vector3, width: float, support: bool, rails: Array =
 	var ext := 0.4  # buried below the bottom floor
 	var along := slope.z
 	var center := (a0 + b0) * 0.5 - along * (ext * 0.5) - slope.y * 0.15
-	_collision_box(Transform3D(slope, center), Vector3(width, 0.3, hyp + ext))
+	FootLock.mark_treads(_collision_box(Transform3D(slope, center), Vector3(width, 0.3, hyp + ext)), a, b, steps)
 	if wood:   # a side board under the steps' ends, both sides: it closes the open gaps the solid slope showed through
 		for sx: float in [-1.0, 1.0]:
 			_box(WOOD, Transform3D(slope, center + basis.x * sx * (width * 0.5 + 0.005)), Vector3(0.05, 0.32, hyp + ext), false)
@@ -2871,13 +2871,14 @@ func _craft(what: String, builder: Callable, args: Array, xf: Transform3D, far :
 		add_child(CRAFT.node(CRAFT.made(what, builder, args), xf, far))
 
 
-func _collision_box(xf: Transform3D, size: Vector3) -> void:
+func _collision_box(xf: Transform3D, size: Vector3) -> CollisionShape3D:
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = size
 	cs.shape = bs
 	cs.transform = xf
 	_body.add_child(cs)
+	return cs
 
 
 ## The upright side of a round tower (or `share` of the way round it), its stones laid round it and its light smooth.

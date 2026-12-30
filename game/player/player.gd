@@ -276,6 +276,7 @@ func _ready() -> void:
 	add_to_group(&"player")
 	model.combat_life = true
 	model.real_gait = tuning.real_gait
+	model.foot_lock = tuning.foot_lock
 	if is_multiplayer_authority() and model._combat_body:
 		model._combat_body.set(&"duel", _pose)  # guard walk, low roll, attack variants (combat_body.gd)
 	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)

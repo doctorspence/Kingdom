@@ -69,12 +69,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 		else:
 			along = lerpf(reach, -reach, (q - 0.5) / 0.5)  # planted: slides back under the body at its speed
 		var offset := (dir * along + outward * widen * sideways) * weight
-		_bend_leg(skeleton, bones, up, right, offset / meters, up_amount * weight / meters)
+		bend_leg(skeleton, bones, up, right, offset / meters, up_amount * weight / meters)
 
 
 ## Two-bone leg IK: put this leg's foot `offset` away (skeleton units, flat) from
 ## where the animation put it, raised by `raise`, keeping the sole as it was.
-func _bend_leg(skeleton: Skeleton3D, bones: Array, up: Vector3, right: Vector3, offset: Vector3, raise: float) -> void:
+static func bend_leg(skeleton: Skeleton3D, bones: Array, up: Vector3, right: Vector3, offset: Vector3, raise: float) -> void:
 	var thigh := skeleton.get_bone_global_pose(bones[0])
 	var calf := skeleton.get_bone_global_pose(bones[1])
 	var foot := skeleton.get_bone_global_pose(bones[2])

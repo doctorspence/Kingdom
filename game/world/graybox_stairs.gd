@@ -59,6 +59,7 @@ func _rebuild() -> void:
 	])
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
+	FootLock.mark_treads(cs, Vector3.ZERO, Vector3(run, h, 0), steps)
 	body.add_child(cs)
 	add_child(body)
 	_built = body

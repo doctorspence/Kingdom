@@ -34,6 +34,8 @@ const GAIT_LIBRARY := "res://assets/characters/mannequin/gait.res"
 ## Jog below this ground speed (m/s), run above it; it changes over a little later than that both ways.
 const GAIT_RUN_FROM := 4.5
 const GAIT_KEEP := 0.35
+## Further from the camera than this nobody sees where the feet are (m): FootLock rests.
+const FEET_SEEN := 30.0
 const ANIM_JUMP_START := &"Jump_Start"
 const ANIM_FALL := &"Jump"
 const ANIM_LAND := &"Jump_Land"
@@ -73,6 +75,9 @@ const RELAXED_STRIDE_GAIN := 1.06
 ## Run with the recorded stride (GAIT) instead of the library's jog and sprint. The player sets it
 ## (PlayerTuning.real_gait).
 @export var real_gait := false
+## Planted feet stay where they came down, and feet follow slopes and stairs (FootLock). The player
+## sets it (PlayerTuning.foot_lock).
+@export var foot_lock := false
 @export var run_anim_speed := 5.05
 @export var sprint_anim_speed := 8.33
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
@@ -142,6 +147,7 @@ const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
 var _twist: LegTwist
 var _stride: StrideScale
 var _steps: StanceSteps
+var _feet: FootLock
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
 
@@ -244,6 +250,14 @@ func _ready() -> void:
 		_ladder_climb = ladder_mod
 	else:
 		ladder_mod.free()
+	# after everything that moves the legs or the hips
+	_feet = FootLock.new()
+	_feet.name = "FootLock"
+	if _feet.setup(_skeleton):
+		_skeleton.add_child(_feet)
+	else:
+		_feet.free()
+		_feet = null
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"
@@ -589,6 +603,16 @@ func _watch_feet() -> void:
 
 func _process(_delta: float) -> void:
 	_watch_feet()
+	if _feet:
+		var eye := get_viewport().get_camera_3d()
+		var near := eye == null or eye.global_position.distance_squared_to(global_position) < FEET_SEEN * FEET_SEEN
+		_feet.active = foot_lock and near
+		if _feet.active:
+			_feet.clip = _current
+			_feet.travel = _step_velocity
+			_feet.stepping = _steps != null and _steps.weight > 0.01
+			_feet.climbing = _ladder_climb != null and _ladder_climb.weight > 0.01
+			_feet.cycle = _anim.current_animation_length / maxf(absf(get_speed()), 0.2) if _anim.current_animation else 0.8
 
 
 func _offset_loop(anim_name: StringName) -> void:

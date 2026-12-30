@@ -22,6 +22,7 @@ func _run() -> void:
 	skel = player.model._skeleton
 	player.model._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS  # one pose per physics frame
 	player.model.foot_landed.connect(func(_s: String) -> void: landed.append(player.model.gait_phase()))
+	player.model.foot_lock = false  # the clips by themselves (foot_lock_check has the lock)
 	print("--- old clips, for comparison")
 	player.model.real_gait = false
 	await _measure("old run", player.tuning.run_speed, false, false)

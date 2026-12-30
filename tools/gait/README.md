@@ -1,5 +1,8 @@
 # The recorded running stride
 
+**Not in use.** Owner, 2026-12-30, after the film: "the arms arent swinging enough, just use the old running animation".
+`PlayerTuning.real_gait` switches it on.
+
 `assets/characters/mannequin/gait.res` (library "gait": Jog, Run, Sprint) is an ordinary person jogging, from the
 Carnegie Mellon motion capture library, fitted to our skeleton. Owner, 2026-12-30: "use regular humans running, not
 runners, maybe with weapon and armor in hand". All three clips are the same man (16_35; 16_45 for the sprint).

@@ -39,8 +39,11 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_range(0.0, 4.0) var impact_push := 1.65
 
 @export_group("Presentation")
-## Run with a real person's recorded stride (off = the old jog and sprint clips).
-@export var real_gait := true
+## Run with a real person's recorded stride instead of the jog and sprint clips. Off: the owner prefers
+## the old run and its bigger arm swing (2026-12-30).
+@export var real_gait := false
+## A foot that is down stays where it landed, and feet follow slopes and stairs (FootLock).
+@export var foot_lock := true
 @export_range(0.4, 1.6) var blend_scale := 0.8
 @export_range(0.0, 1.5) var weight_shift := 0.85
 @export_range(0.0, 1.5) var hitstop_scale := 0.85
