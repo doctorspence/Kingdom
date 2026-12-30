@@ -24,6 +24,8 @@ var _length := 0.45
 var _grip: Node3D        # the hip holder: where the hand goes
 var _swapped := false
 var _cancelled := false
+var _away := false       # played backwards: the weapon goes from the hand to its place
+var _over_shoulder := false  # the weapon is on the back: the hand goes up and over
 
 
 func setup(skeleton: Skeleton3D, model: CharacterModel) -> bool:
@@ -36,10 +38,12 @@ func setup(skeleton: Skeleton3D, model: CharacterModel) -> bool:
 	return _spine >= 0 and _shoulder >= 0 and _elbow >= 0 and _hand >= 0 and _shoulder_l >= 0
 
 
-func begin(duration: float, grip: Node3D) -> void:
+func begin(duration: float, grip: Node3D, over_shoulder := false, away := false) -> void:
 	_time = 0.0
 	_length = maxf(duration, 0.1)
 	_grip = grip
+	_away = away
+	_over_shoulder = over_shoulder
 	_swapped = false
 	_cancelled = false
 
@@ -48,9 +52,17 @@ func active() -> bool:
 	return _time >= 0.0
 
 
+func putting_away() -> bool:
+	return active() and _away
+
+
 ## Cut short (an attack or a hit): the sword is simply in the hand.
 func finish() -> void:
 	if not active():
+		return
+	if _away:
+		cancel()
+		_model.sheathe(false)
 		return
 	_time = -1.0
 	if not _swapped:
@@ -70,12 +82,14 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	_time += delta
 	var p := _time / _length
-	if p >= SWAP_AT and not _swapped:
+	if p >= (1.0 - SWAP_AT if _away else SWAP_AT) and not _swapped:
 		_swapped = true
 		_swap.call_deferred()  # not mid-pose: it moves nodes
 	if p >= 1.0:
 		_time = -1.0
 		return
+	if _away:
+		p = 1.0 - p
 	var skeleton := get_skeleton()
 	if skeleton == null or not is_instance_valid(_grip):
 		return
@@ -102,15 +116,19 @@ func _process_modification_with_delta(delta: float) -> void:
 	# Hand: at the grip, then out forward and up as the blade clears the scabbard.
 	var grip := skeleton.global_transform.affine_inverse() * _grip.global_position
 	var s := skeleton.get_bone_global_pose(_shoulder).origin
+	if _over_shoulder:
+		grip = s + up * 0.2 - forward * 0.12 - right * 0.04
 	var out := s + forward * 0.45 - up * 0.15 + right * 0.1
 	var target := grip.lerp(out, smoothstep(SWAP_AT, 1.0, p))
 	var pole := (right * 1.0 - forward * 0.4 - up * 0.3).normalized()
+	if _over_shoulder:
+		pole = (up * 0.8 + forward * 0.5 + right * 0.6).normalized()
 	_reach(skeleton, target, pole, weight)
 
 
 func _swap() -> void:
 	if not _cancelled:
-		_model.sheathe(false)
+		_model.sheathe(_away)
 
 
 ## Two-bone reach: bend the elbow toward `pole` so the hand lands on `target`.

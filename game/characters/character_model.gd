@@ -829,6 +829,8 @@ const STOW := {
 	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a long sword with no shield over it: close to the back, hilt over the right shoulder, point down
 	"back_sword": [&"spine_03", Vector3(0.0, -0.14, -0.2), Vector3(0.5, -0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a staff, spear or long axe with no shield under it: close to the back, head up
+	"back_haft": [&"spine_03", Vector3(0.0, -0.08, -0.21), Vector3(-0.5, 0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a pointed shield: face backward like "back", point down (a held shield's point is its +Z)
 	"back_point": [&"spine_03", Vector3(0.0, -0.12, -0.285), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), true],
 }
@@ -879,6 +881,10 @@ func _restow(places: Dictionary, sheathed: bool) -> void:
 	sheathe(sheathed)
 
 
+func is_stowed_for_climb() -> bool:
+	return _climb_stow
+
+
 func is_sheathed() -> bool:
 	return _sheathed
 
@@ -897,6 +903,24 @@ func draw_weapon(duration := 0.45) -> void:
 	_draw.begin(duration, grip)
 
 
+## The player's draw and sheathe: like draw_weapon(), but it also reaches over the shoulder
+## for a weapon on the back, and plays backwards to put the weapon away.
+func move_weapon(out: bool, duration: float) -> void:
+	if _draw and _draw.active():
+		_draw.cancel()
+	if out != _sheathed:
+		return
+	var holder := _stow_holder("r") if is_instance_valid(_hand_items.get("r")) else null
+	if _draw == null or holder == null:
+		sheathe(not out)
+		return
+	_draw.begin(duration, holder, not String(stow_places.get("r", "hip")).begins_with("hip"), not out)
+
+
+func is_putting_away() -> bool:
+	return _draw != null and _draw.putting_away()
+
+
 ## Cut a draw short (an attack, a hit): the sword is in the hand at once.
 func finish_draw() -> void:
 	if _draw:
@@ -910,7 +934,7 @@ func is_drawing() -> bool:
 ## Stow the hand items (true) or take them back in hand (false). Instant, unless
 ## draw_weapon() is used for the draw.
 func sheathe(on: bool) -> void:
-	if on and is_drawing():
+	if on and is_drawing() and not is_putting_away():
 		_draw.cancel()
 	if on == _sheathed or _skeleton == null:
 		return

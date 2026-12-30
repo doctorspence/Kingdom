@@ -40,6 +40,7 @@ func _ready() -> void:
 	for i in range(1, 11):
 		_add("ability_%d" % i, [_key((KEY_0 + i % 10) as Key)])  # 1 to 9, then 0
 	_add("swap_weapons", [_key(KEY_X), _button(JOY_BUTTON_DPAD_RIGHT)])
+	_add("sheathe", [_key(KEY_Z), _button(JOY_BUTTON_DPAD_DOWN)])  # put weapon and shield away / take them in hand
 
 	# Menus
 	_add("inventory", [_key(KEY_I), _key(KEY_TAB), _button(JOY_BUTTON_BACK)])
