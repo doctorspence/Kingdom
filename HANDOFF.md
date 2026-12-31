@@ -12,6 +12,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The game clears its own old cache copies (2026-12-31, owner said yes in chat):** C: was full, so Windows' page file couldn't grow and the game died with "Out of memory" while loading. `game/world/cache_sweep.gd` runs at the end of the
+  loading screen (`realm.gd`): it keeps the 5 newest copies of each thing in `user://bake_cache` and `user://terrain_cache_*`, and touches nothing under an hour old. About 0.2 s. It works only in games run from the project, not the download.
+  Loading the world needs about 5 GB of memory: if it dies while loading, look at free space on C: and at what else is running first. Check: `cache_sweep_check` (`list` shows what would go, removes nothing).
 - **Straight wrists, and weapons kept off the body (2026-12-29/30, owner: "the wrist on these models shouldn't really flex or bend for any reason ... correct angle holding weapons like swords and
   staffs so they don't clip through body or head"; branch `claude/straight-wrists`, merged 2026-12-30):** `game/characters/straight_wrist.gd` runs after every other layer on the pose, for the player and every human enemy.
   Hand and forearm are one straight piece; the elbow swings round to reach the handle, the handle may lie a little diagonally in the fist (`GripPose` closes the fingers round it at that angle), and only then does the
