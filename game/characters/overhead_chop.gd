@@ -35,6 +35,9 @@ const KEYS := [
 	[0.27, -48.0, 6.0],    # the blow: down past the right leg, blade in line
 	[0.55, -42.0, 8.0],
 ]
+## The high cut in one hand: with the arm up, the hand stays this much further forward (degrees) with the blade laid back over the shoulder
+## instead (degrees), and this much nearer (m). A hand behind the head with the blade up is further than a shoulder turns.
+const HIGH_ONE := Vector3(25.0, 35.0, 0.06)
 const ARC_RADIUS := 0.5       # meters from the shoulder to the hand
 const TOWARD_CENTER := 0.13   # hand pulled in toward the body's middle line while raised ...
 const END_OUTSIDE := 0.26     # ... and finishing this far out to the right, so the blow shows past the body from behind
@@ -113,7 +116,13 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var side := lerpf(-TOWARD_CENTER, END_BOTH if _model.get(&"both_hands") else END_OUTSIDE, down_by)
 	if grounded:
 		side = lerpf(0.09, -0.23, smoothstep(0.32, 0.52, t))
-	var target := s + right * side + (forward * cos(angle) + up * sin(angle)) * ARC_RADIUS
+	var radius := ARC_RADIUS
+	if grounded and not _model.get(&"both_hands"):
+		var raised := smoothstep(30.0, 90.0, key.x)
+		angle -= deg_to_rad(HIGH_ONE.x) * raised
+		cock += deg_to_rad(HIGH_ONE.y) * raised
+		radius -= HIGH_ONE.z * raised
+	var target := s + right * side + (forward * cos(angle) + up * sin(angle)) * radius
 	# the elbow leads: forward while the arm is up, down and back as it comes through, so the blade swings with the way the arm hinges
 	var pole := (right * 0.5 + forward * sin(angle) - up * cos(angle)).normalized()
 	_reach(skeleton, target, pole, weight)

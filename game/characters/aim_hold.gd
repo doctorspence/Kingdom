@@ -12,8 +12,10 @@ const THRUSTS := {&"Punch_Jab": [0.06, 0.20, 0.32, 0.62], &"Punch_Cross": [0.12,
 ## The shot: the string starts back, is at the cheek, is let go, the arms start down and are down (seconds in the clip).
 const SHOT := [0.02, 0.18, 0.225, 0.40, 0.75]
 ## From the point between the shoulders (right, up, forward), as in weapon_guard.gd.
-const BOW_AT := Vector3(-0.10, 0.03, 0.62)
-const CHEEK := Vector3(0.10, 0.09, 0.10)
+const BOW_AT := Vector3(-0.08, 0.04, 0.72)     # the bow arm nearly straight
+const CHEEK := Vector3(0.08, 0.09, 0.08)
+const STRING_HAND := Vector3(-0.3, 1.0, -0.3)  # the way its thumb points, leaning in to the jaw
+const DRAW_ELBOW := Vector3(1.0, 0.0, -0.6)    # about level, and back
 const BOW_LOW := Vector3(-0.15, -0.27, 0.44)
 const HAND_LOW := Vector3(0.20, -0.42, 0.20)
 const STRING := [Vector2(0.19, 0.0), Vector2(0.19, 0.735)]   # from its middle to the upper nock, in the bow's own space
@@ -22,7 +24,8 @@ const STRINGS := {
 	&"Weapon_hartshorn_longbow": [Vector2(0.1845, 0.0), Vector2(0.1845, 0.90), Vector2(0.172, 0.935)],
 	&"Weapon_hartshorn_shortbow": [Vector2(0.1485, 0.0), Vector2(0.1485, 0.55), Vector2(0.080, 0.672)],
 }
-const SIDE_ON := 0.62         # radians the chest turns, left shoulder to the target
+const SIDE_ON := 1.22         # radians the chest is turned while shooting, left shoulder to the target ...
+const SIDE_ON_LOW := 0.61     # ... and with the bow down again
 const SPINE := ["spine_01", "spine_02", "spine_03"]
 const IN := 12.0              # per second
 const OUT := 7.0
@@ -91,7 +94,10 @@ func _process_modification_with_delta(delta: float) -> void:
 
 func _shoot(skeleton: Skeleton3D, frame: Basis, t: float, w: float) -> void:
 	var down := smoothstep(SHOT[3], SHOT[4], t)
-	_turn_body(skeleton, frame.y, -SIDE_ON * w * (1.0 - 0.6 * down))
+	# the clip turns the chest its own way: from there to side-on
+	var across := skeleton.get_bone_global_pose(_arms["r"][0]).origin - skeleton.get_bone_global_pose(_arms["l"][0]).origin
+	var now := atan2(-across.dot(frame.z), across.dot(frame.x))   # how far the left shoulder is forward (radians)
+	_turn_body(skeleton, frame.y, -wrapf(lerpf(SIDE_ON, SIDE_ON_LOW, down) - now, -PI, PI) * w)
 	var mid := _between(skeleton)
 	var bow := mid + frame * BOW_AT.lerp(BOW_LOW, down)
 	_hold(skeleton, "l", bow, (frame * Vector3(0.10, 1.0, 0.35 * down)).normalized(), (-frame.x * 0.7 - frame.y).normalized(), frame.z, w)
@@ -102,7 +108,7 @@ func _shoot(skeleton: Skeleton3D, frame: Basis, t: float, w: float) -> void:
 	var gone := smoothstep(SHOT[2], SHOT[2] + 0.06, t)          # the hand springs back off the string
 	hand += (frame * Vector3(0.05, 0.0, -0.05)) * gone
 	hand = hand.lerp(mid + frame * HAND_LOW, down)
-	_hold(skeleton, "r", hand, frame.y, (frame.x + frame.y * 0.25).normalized(), frame.z, w)
+	_hold(skeleton, "r", hand, (frame * STRING_HAND).normalized(), (frame * DRAW_ELBOW).normalized(), frame.z, w)
 	right_closed = gone < 0.5 and w > 0.5
 	if gone <= 0.0 and w > 0.9 and pull > 0.05:
 		_draw_string(skeleton)

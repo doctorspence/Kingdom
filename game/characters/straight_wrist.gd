@@ -41,9 +41,11 @@ const SHIFT_SPEED := 5.0
 ## What a shoulder, elbow and forearm can do without strain (radians): the upper arm rolled from how it hangs, the palm turned from thumb up,
 ## the upper arm across the chest and behind the back. Past these the elbow looks for a better place (_comfort).
 const ARM_ROLL := deg_to_rad(80.0)
+const ARM_ROLL_MOST := deg_to_rad(86.0)   # from here on it counts three times for one hand: a forearm can hand its share on to the weapon (_unroll), a shoulder can't
 const FORE_ROLL := deg_to_rad(75.0)
 const ARM_CROSS := deg_to_rad(40.0)
 const ARM_BACK := deg_to_rad(50.0)
+const HINGE_FREE := deg_to_rad(35.0)     # an empty arm: this far the upper arm just rolls to the way the clip bends the elbow
 const ELBOW_MOST := deg_to_rad(146.0)
 ## ... and where the weapon itself gives way: no elbow would do, so it turns on the forearm, or its grip comes out in front of the body.
 const FORE_MOST := deg_to_rad(88.0)
@@ -160,14 +162,15 @@ func _process_modification_with_delta(delta: float) -> void:
 		elif _model.is_gripping(side):   # round something that isn't its own: a planted axe, a drawn string
 			_hold_fixed(sk, side, delta)
 		else:
-			_hang_true(sk, side)
+			_forget(side, true)
+			_hang_true(sk, side, delta)
 			_straighten(sk, side, LOOSE)
-			_forget(side)
 
 
-func _forget(side: String) -> void:
+func _forget(side: String, swinging := false) -> void:
 	tilt[side] = 0.0
-	_swing[side] = 0.0
+	if not swinging:
+		_swing[side] = 0.0
 	_ease[side] = 0.0
 	_turn[side] = Quaternion.IDENTITY
 	_shift[side] = Vector3.ZERO
@@ -188,6 +191,7 @@ func _hold_one(sk: Skeleton3D, side: String, item: Node3D, delta: float) -> void
 	var parts := _parts(sk) if _mid else []
 	var at: Vector3 = grip + _shift[side]
 	var axis: Vector3 = _turn[side] * way
+	_one = true
 	elbow = _comfort(side, shoulder, at, axis, elbow, TILT, parts, delta)
 	at += _nudge
 	var swing: float = _swing[side]
@@ -211,6 +215,7 @@ func _hold_one(sk: Skeleton3D, side: String, item: Node3D, delta: float) -> void
 	if not _same(at, axis, solved, solved_axis):
 		_solve(side, shoulder, at, axis, elbow, TILT, swing, delta)
 		at -= _short
+	_one = false
 	# the last word is the arm's: the weapon turns with it
 	axis = _toward(axis, _unroll(side, axis, shoulder), LAST_WORD * delta)
 	_turn[side] = Quaternion(way, axis) if way.dot(axis) > -0.999 else Quaternion.IDENTITY
@@ -604,6 +609,7 @@ func _comfort(side: String, shoulder: Vector3, grip: Vector3, axis: Vector3, pol
 
 
 var _nudge := Vector3.ZERO
+var _one := false   # working out an arm that holds a weapon by itself (two hands swing by the fitted places in two_hand_hold.gd)
 
 
 ## The axis, turned on the forearm _solve() found until the palm is no further round than a forearm goes.
@@ -641,7 +647,8 @@ func _discomfort(side: String, angle: float, n0: Vector3, n1: Vector3, r: float,
 	var w := smoothstep(0.1, 0.4, bent)
 	if w > 0.0:
 		hinge /= bent
-		out += w * (maxf(_square(free, a).angle_to(hinge) - ARM_ROLL, 0.0) + maxf(hinge.cross(f).angle_to(z) - FORE_ROLL, 0.0))
+		var rolled := _square(free, a).angle_to(hinge)
+		out += w * (maxf(rolled - ARM_ROLL, 0.0) + (2.0 * maxf(rolled - ARM_ROLL_MOST, 0.0) if _one else 0.0) + maxf(hinge.cross(f).angle_to(z) - FORE_ROLL, 0.0))
 	if w < 1.0:
 		out += (1.0 - w) * maxf(_square(free.cross(a), f).angle_to(z) - ARM_ROLL - FORE_ROLL, 0.0)
 	for i in range(2, mini(parts.size(), 6)):
@@ -706,22 +713,44 @@ func _write(sk: Skeleton3D, side: String, axis: Vector3) -> void:
 	sk.set_bone_global_pose(arm[2], hand)
 
 
-## An empty arm stays where the clip has it, but its upper arm is rolled so the elbow folds the way it is hinged.
-func _hang_true(sk: Skeleton3D, side: String) -> void:
+## An empty arm keeps its hand where the clip has it, but its upper arm is rolled so the elbow folds the way it is hinged. A clip that bends the
+## elbow the wrong way round (a flung-out arm) gets it swung over to the side it does bend to.
+func _hang_true(sk: Skeleton3D, side: String, delta: float) -> void:
 	var arm: Array = _arms[side]
 	var top := sk.get_bone_global_pose(arm[0])
 	var fore := sk.get_bone_global_pose(arm[1])
+	var wrist := sk.get_bone_global_pose(arm[2]).origin
 	var a := (fore.origin - top.origin).normalized()
-	var hinge := a.cross((sk.get_bone_global_pose(arm[2]).origin - fore.origin).normalized())
+	var hinge := a.cross((wrist - fore.origin).normalized())
 	var bent := hinge.length()
-	if bent < 0.1:
-		return
-	var off := _square(top.basis.x, a).signed_angle_to(hinge / bent, a) * smoothstep(0.1, 0.4, bent)
-	if absf(off) < 0.05:
-		return
-	top.basis = Basis(a, off) * top.basis
+	var last: float = _swing[side]
+	var over := 0.0
+	var off := 0.0
+	if bent >= 0.1:
+		off = _square(top.basis.x, a).signed_angle_to(hinge / bent, a)
+		off = last + wrapf(off - last, -PI, PI)   # half way round it stays on the side it was
+		over = clampf(off, -PI, PI)
+		over = signf(over) * maxf(absf(over) - HINGE_FREE, 0.0) * smoothstep(0.1, 0.3, bent)
+	over = move_toward(last, over, EASE_SPEED * 2.5 * delta)   # (a nearly straight arm: the elbow itself moves a few centimetres)
+	_swing[side] = over
+	if absf(over) > 0.01:
+		var u := (wrist - top.origin).normalized()
+		var elbow := top.origin + (fore.origin - top.origin).rotated(u, -over)
+		var b := (elbow - top.origin).normalized()
+		var f := (wrist - elbow).normalized()
+		top.basis = Basis(Quaternion(a, b)) * top.basis
+		fore.basis = Basis(Quaternion((wrist - fore.origin).normalized(), f)) * fore.basis
+		fore.origin = elbow
+		a = b
+		hinge = a.cross(f)
+		bent = hinge.length()
+	if bent >= 0.1:
+		off = _square(top.basis.x, a).signed_angle_to(hinge / bent, a) * smoothstep(0.1, 0.4, bent)
+		top.basis = Basis(a, off) * top.basis
+	var hand := sk.get_bone_global_pose(arm[2])
 	sk.set_bone_global_pose(arm[0], top)
 	sk.set_bone_global_pose(arm[1], fore)
+	sk.set_bone_global_pose(arm[2], hand)
 
 
 ## Bends the hand back in line with its forearm, to within `most`.
