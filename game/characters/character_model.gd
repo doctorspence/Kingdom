@@ -34,7 +34,7 @@ const GAIT_LIBRARY := "res://assets/characters/mannequin/gait.res"
 ## Jog below this ground speed (m/s), run above it; it changes over a little later than that both ways.
 const GAIT_RUN_FROM := 4.5
 const GAIT_KEEP := 0.35
-## Further from the camera than this nobody sees where the feet are (m): FootLock rests.
+## Further from the camera than this nobody sees it (m): FootLock and CounterTwist rest.
 const FEET_SEEN := 30.0
 const ANIM_JUMP_START := &"Jump_Start"
 const ANIM_FALL := &"Jump"
@@ -78,6 +78,8 @@ const RELAXED_STRIDE_GAIN := 1.06
 ## Planted feet stay where they came down, and feet follow slopes and stairs (FootLock). The player
 ## sets it (PlayerTuning.foot_lock).
 @export var foot_lock := false
+## The hips turn against the shoulders with every step (CounterTwist). The player sets it (PlayerTuning.counter_twist).
+@export var counter_twist := false
 @export var run_anim_speed := 5.05
 @export var sprint_anim_speed := 8.33
 ## Legs cycle this much faster than the ground needs (1 = planted feet don't slide).
@@ -147,6 +149,7 @@ const STANCE_POSES: Array[StringName] = [ANIM_IDLE, &"Sword_Idle", ANIM_BLOCK]
 var _twist: LegTwist
 var _stride: StrideScale
 var _steps: StanceSteps
+var _counter: CounterTwist
 var _feet: FootLock
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
@@ -191,6 +194,14 @@ func _ready() -> void:
 		_steps = steps
 	else:
 		steps.free()
+	# after the layers that move the legs, before those that place arms and weapons
+	_counter = CounterTwist.new()
+	_counter.name = "CounterTwist"
+	if _counter.setup(_skeleton):
+		_skeleton.add_child(_counter)
+	else:
+		_counter.free()
+		_counter = null
 	_draw = DrawReach.new()
 	_draw.name = "DrawReach"
 	if _draw.setup(_skeleton, self):
@@ -603,9 +614,16 @@ func _watch_feet() -> void:
 
 func _process(_delta: float) -> void:
 	_watch_feet()
+	var eye := get_viewport().get_camera_3d()
+	var near := eye == null or eye.global_position.distance_squared_to(global_position) < FEET_SEEN * FEET_SEEN
+	if _counter:
+		_counter.on = counter_twist and near
+		if _counter.on and _anim.current_animation == _current and _current != &"":
+			_counter.clip = _current
+			_counter.phase = _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01)
+			_counter.pace = _step_velocity.length()
+			_counter.sideways = _twist.yaw if _twist else 0.0
 	if _feet:
-		var eye := get_viewport().get_camera_3d()
-		var near := eye == null or eye.global_position.distance_squared_to(global_position) < FEET_SEEN * FEET_SEEN
 		_feet.active = foot_lock and near
 		if _feet.active:
 			_feet.clip = _current

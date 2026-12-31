@@ -44,6 +44,8 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var real_gait := false
 ## A foot that is down stays where it landed, and feet follow slopes and stairs (FootLock).
 @export var foot_lock := true
+## The hips turn against the shoulders with every step (CounterTwist).
+@export var counter_twist := true
 @export_range(0.4, 1.6) var blend_scale := 0.8
 @export_range(0.0, 1.5) var weight_shift := 0.85
 @export_range(0.0, 1.5) var hitstop_scale := 0.85

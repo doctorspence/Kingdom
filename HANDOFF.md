@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Hips turn against the shoulders (2026-12-30, step 3 of 13; branch `claude/gait-stride`):** `CounterTwist` (`game/characters/counter_twist.gd`), after the leg layers and before the arm and weapon layers.
+  The old clips swing chest and arms hard (ribs 58 degrees each way at a run) over hips that stood still, so only the hips are added: 10 degrees each way at a run, 11 at a sprint, 5 at a walk (where they
+  used to turn along with the chest). The arm swing is untouched on purpose (owner, step 1). The plan's "24 to 32 degrees apart" is therefore passed: ribs and hips come 64 apart. The clips put 43
+  degrees of that into one joint of the back; it is now spread evenly, 22 at most. Fades out in guard, swings and side-steps; less in a slow jog. Only the player has it. Off switch:
+  `PlayerTuning.counter_twist`. Check: `counter_twist_check` (`--fixed-fps 100`, `trace` for numbers); film: `visual_foot_lock [stiff] above_run ...`. Not playtested by hand.
 - **Feet that stay where they land (2026-12-30, step 2 of 13 movement and combat upgrades; branch `claude/gait-stride`):** `FootLock` (`game/characters/foot_lock.gd`), the last leg layer in
   `CharacterModel`, holds the part of the sole that carries the weight until the foot lifts, works where the character is drawn (between physics ticks), and puts feet on the real ground.
   Slide in a step, before and after: walk 14.9 / 0.1 cm, run 11.9 / 1.2, sprint 33.6 / 2.0; under 3 cm on slopes and on stairs. On slopes and stairs only, the hips stand down by the gap the round
