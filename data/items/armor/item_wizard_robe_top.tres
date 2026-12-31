@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/equipment/InventoryIcons/Armor/item_wizard_robe_top.png" id="1_lrcjn"]
-[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Wizard/wizard_robe_top.scn" id="1_nk335"]
+[ext_resource type="Texture2D" path="res://assets/equipment/Armor/Sunseam/icon_top.png" id="1_lrcjn"]
+[ext_resource type="PackedScene" path="res://assets/equipment/Armor/Sunseam/sunseam_top.scn" id="1_nk335"]
 [ext_resource type="Script" path="res://game/items/item_data.gd" id="2_lrcjn"]
 
 [resource]

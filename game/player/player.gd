@@ -70,7 +70,7 @@ const SHRINE_FIND_RANGE := 14.0
 @export var tuning: PlayerTuning = preload("res://data/balance/player_tuning.tres")
 ## Used when no class was picked (e.g. running a test map straight from the editor).
 @export var default_class: ClassData = preload("res://data/classes/class_bulwark.tres")
-## Gear weight ÷ carrying capacity. Phase 6 will compute this from your gear.
+## Gear weight Ã· carrying capacity. Phase 6 will compute this from your gear.
 @export var equip_load := 0.2
 
 ## Behind the travel screen, waiting for a zone to load (Net.wait_for_zone): you stand still and nothing can hurt you.
@@ -240,6 +240,8 @@ var _last_foe: Enemy       # who hurt you last, and when
 var _last_foe_at := -99.0
 var _downed_by: Enemy
 var net_off := &""
+## Weapon and shield in hand (true) or put away (Z). Shared, so friends see it.
+var weapons_out := true
 ## Worn armor item IDs (head / chest / legs), so friends see your armor too.
 var net_head := &""
 var net_shoulders := &""
@@ -248,11 +250,15 @@ var net_legs := &""
 var net_hands := &""
 var net_feet := &""
 var net_cloak := &""
+## Cosmetic detail levels for head, chest and legs. Item IDs and saves are unchanged.
+var net_finish := Vector3i.ZERO
 var spawn_yaw := 0.0
 var player_name := ""
 
 var _name_label: Label3D
 var _shown_look := ""
+## Where the weapon and shield go when sheathed (CharacterModel.STOW), for what is in the hands now.
+var _stow := {"r": "hip", "l": "back"}
 var _placed := true
 var _spawn_pos := Vector3.ZERO
 
@@ -376,6 +382,7 @@ func _refresh_gear() -> void:
 		net_hands = _worn_id("hands")
 		net_feet = _worn_id("feet")
 		net_cloak = _worn_id("cloak")
+		net_finish = Vector3i(_finish("head"), _finish("chest"), _finish("legs"))
 	var main_item := ItemDB.get_item(net_main) if net_main != &"" else null
 	var off_item := ItemDB.get_item(net_off) if net_off != &"" else null
 	weapon = main_item.weapon if main_item and main_item.weapon else FISTS
@@ -393,8 +400,35 @@ func _on_gear_changed() -> void:
 		stamina_changed.emit(stamina, max_stamina())
 
 
+const StyleKit := preload("res://game/characters/looks/style_kit.gd")
+
+
+## Does this character's class wear a hood of its own (the Mystic's habit)?
+func has_own_hood() -> bool:
+	return stats != null and "hood" in StyleKit.rows(preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id), net_body == 1)
+
+
+func own_hood_up() -> bool:
+	return int(StyleKit.decode(net_style).hood) == 0
+
+
+## Raise the class's own hood or lay it back. Kept with the character, and friends see it too.
+func toggle_own_hood() -> void:
+	var s := StyleKit.decode(net_style)
+	s.hood = 1 if int(s.hood) == 0 else 0
+	net_style = StyleKit.encode(s)
+	_apply_look()
+	save_character()
+
+
+func _finish(slot: String) -> int:
+	var item: ItemInstance = inventory.equipped.get(slot)
+	return item.rarity if item else 0
+
+
 func _apply_look() -> void:
 	var key := "%s/%s/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%s/%s" % [stats.class_data.id, net_face, net_style, net_body, net_color, net_main, net_off, net_head, net_shoulders, net_chest, net_legs, net_hands, net_feet, net_cloak]
+	key += str(net_finish)
 	if key == _shown_look:
 		return
 	_shown_look = key
@@ -408,13 +442,19 @@ func _apply_look() -> void:
 	if shield and shield.visual_scene:
 		model.attach_to_hand(shield.visual_scene.instantiate(), "l")
 	model.guard_style = _guard_style()
+	_stow = _stow_places()
+	if not model.is_stowed_for_climb():
+		model.stow_places = _stow.duplicate()
+		model.sheathe(not weapons_out)
 	model.set_face(net_face)
 	model.set_style(net_style)
 	model.set_body(net_body == 1)
 	model.set_outfit(true, net_body == 1, preload("res://assets/equipment/eq_outcast.gd").look_for(stats.class_data.id))
+	var finishes := {"head": net_finish.x, "chest": net_finish.y, "legs": net_finish.z}
 	for pair in [["head", net_head], ["shoulders", net_shoulders], ["chest", net_chest], ["legs", net_legs], ["hands", net_hands], ["feet", net_feet], ["cloak", net_cloak]]:
 		var worn := ItemDB.get_item(pair[1]) if pair[1] != &"" else null
-		model.set_armor(pair[0], worn.model_scene if worn else null)
+		var finish: int = finishes.get(pair[0], 0)
+		model.set_armor(pair[0], worn.model_scene if worn else null, finish)
 	model.set_tint(Classes.body_color(net_color, net_face))
 
 
@@ -431,6 +471,79 @@ func _guard_style() -> StringName:
 	if id.ends_with("dagger") or id.ends_with("knife"):
 		return &"dagger"
 	return &"two_hand" if weapon.two_handed else &"one_hand"
+
+
+# --- Weapons in hand or put away ------------------------------------------------
+
+## A bow goes across the back, long weapons over the shoulder, the rest on the hip; the shield on the back.
+func _stow_places() -> Dictionary:
+	var place := "hip"
+	if weapon and weapon.visual_scene:
+		var id := String(weapon.id)
+		if weapon.is_bow():
+			place = "bow"
+		elif id.ends_with("spear"):
+			place = "back_blade" if shield else "back_haft"
+		elif weapon.two_handed:
+			place = "back_sword" if id.ends_with("sword") else "back_haft"
+	# The metal shields are modelled with their point another way than the round, buckler and kite ones.
+	var pointed := shield and shield.visual_scene and "/Weapons/Shields/" in shield.visual_scene.resource_path
+	return {"r": place, "l": "back_point" if pointed else "back"}
+
+
+## Something is in your hands: you move at the armed pace (PlayerTuning.armed_speed).
+func is_armed() -> bool:
+	return weapons_out and (weapon != FISTS or shield != null)
+
+
+func _toggle_sheathe() -> void:
+	if weapon == FISTS and shield == null:
+		CombatFx.word(global_position + Vector3.UP * 2.2, "Nothing to draw")
+		return
+	weapons_out = not weapons_out
+	Audio.sfx(&"equip", global_position + Vector3.UP)
+
+
+## Attacking, guarding or using an ability takes the weapon in hand at once.
+func _weapons_ready() -> void:
+	weapons_out = true
+	model.finish_draw()
+	if not model.is_stowed_for_climb():
+		model.sheathe(false)
+
+
+## X: the other weapon set, drawn from its place. An empty set is not worth a fight with bare hands.
+func _swap_weapons() -> void:
+	if not inventory.other_set_filled():
+		CombatFx.word(global_position + Vector3.UP * 2.2, "No second weapon set")
+		return
+	_stop_blocking()
+	weapons_out = false  # the new weapon starts in its place, then is drawn
+	inventory.swap_weapon_set()
+	weapons_out = true
+	var main := inventory.main_hand()
+	var held := main if main else inventory.off_hand()
+	CombatFx.word(global_position + Vector3.UP * 2.2, held.base.display_name)
+	Audio.sfx(&"equip", global_position + Vector3.UP)
+
+
+## Every machine, every tick: the model follows weapons_out.
+func _update_weapons_out() -> void:
+	model.idle_anim = &"Sword_Idle" if weapons_out else &"Idle"  # at ease with the weapon away
+	if model.is_stowed_for_climb():
+		return
+	if not weapons_out and state in [State.ATTACK, State.CAST]:
+		return
+	if weapons_out and model.is_sheathed() and state in [State.ATTACK, State.CAST]:
+		model.finish_draw()
+		model.sheathe(false)
+	elif model.is_drawing():
+		if model.is_putting_away() == weapons_out:
+			model.finish_draw() if weapons_out else model.sheathe(true)
+	elif model.is_sheathed() == weapons_out:
+		if model.stow_places != _stow:
+			model._restow(_stow, model.is_sheathed())
+		model.move_weapon(weapons_out, tuning.draw_time if weapons_out else tuning.sheathe_time)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -545,6 +658,7 @@ func is_parrying() -> bool:
 ## in a hurry opens a smaller one each time (so mashing doesn't work, but a calm
 ## press for every blow of a combo does).
 func _begin_guard() -> void:
+	_weapons_ready()
 	is_blocking = true
 	is_crouching = false
 	var base := (shield.parry_window if _shield_in_hand() else tuning.deflect_window_weapon) \
@@ -1537,6 +1651,7 @@ func start_ability_strike(a: AbilityData) -> void:
 
 ## A cast ability: shouts, throws, charges, stances.
 func start_cast(a: AbilityData) -> void:
+	_weapons_ready()
 	_cast = a
 	_cast_done = false
 	_cast_hits.clear()
@@ -1734,9 +1849,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if state != State.DEAD and not targeting.toggle():
 			camera_rig.recenter(model.forward())
 	elif event.is_action_pressed("swap_weapons"):
-		if state == State.MOVE:
-			inventory.swap_weapon_set()
-			CombatFx.word(global_position + Vector3.UP * 2.2, "Weapon set %d" % inventory.active_set)
+		_buffer(&"swap")
+	elif event.is_action_pressed("sheathe"):
+		_buffer(&"sheathe")
 	elif event.is_action_pressed("debug_equip_load"):
 		var i := TEST_EXTRA_LOADS.find(_debug_load)
 		_debug_load = TEST_EXTRA_LOADS[(i + 1) % TEST_EXTRA_LOADS.size()]
@@ -1832,6 +1947,7 @@ func _physics_process(delta: float) -> void:
 		return
 	model.blend_scale = tuning.blend_scale if tuning.layered_motion else 1.0
 	_authority_update(delta)
+	_update_weapons_out()
 	if _hitstop <= 0.0:
 		_pose.update(self, delta)
 	_write_net_state()
@@ -1866,6 +1982,7 @@ func _proxy_update(delta: float) -> void:
 		global_position = global_position.lerp(net_pos, 1.0 - exp(-18.0 * delta))
 	model.rotation.y = lerp_angle(model.rotation.y, net_yaw, 1.0 - exp(-18.0 * delta))
 	model.mirror(net_anim, net_anim_speed, net_anim_count)
+	_update_weapons_out()
 	if net_react.w != _seen_react:
 		var first := _seen_react == 0.0 and net_react.w > 1.0  # just joined: an old blow, not a new one
 		_seen_react = net_react.w
@@ -2089,6 +2206,10 @@ func _state_move(delta: float) -> void:
 	if _update_revive(delta):
 		move_and_slide()
 		return
+	if _consume(&"swap"):
+		_swap_weapons()
+	if _consume(&"sheathe") and not is_blocking:
+		_toggle_sheathe()
 	if _consume(&"flask"):
 		_start_drink()
 		return
@@ -2124,7 +2245,8 @@ func _state_move(delta: float) -> void:
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
 		is_crouching = false
 
-	var speed := tuning.run_speed
+	var armed := is_armed()
+	var speed := tuning.armed_speed if armed else tuning.run_speed
 	if is_sprinting:
 		speed = tuning.sprint_speed
 	elif is_blocking:
@@ -2134,7 +2256,7 @@ func _state_move(delta: float) -> void:
 	elif is_walking:
 		speed = tuning.walk_speed
 	elif locked:
-		speed = tuning.lock_on_speed
+		speed = minf(tuning.lock_on_speed, speed)
 	speed *= effects.move_mult() * (1.0 + inventory.stat_total("move_speed")) * _water_mult()
 
 	# Combat stance (locked on, or guard up): the body faces the foe, or where the
@@ -2206,7 +2328,9 @@ func _state_move(delta: float) -> void:
 			model.play(model.idle_anim, 0.25)
 		else:
 			var backward := stance and ground.length() > 0.15 and ground.normalized().dot(model.forward()) < -0.5
-			model.update_locomotion(ground.length(), is_sprinting, is_walking, backward)
+			# The armed pace is a brisk walk; only a big speed bonus makes it a jog.
+			var brisk := armed and ground.length() < tuning.armed_speed * 1.2
+			model.update_locomotion(ground.length(), is_sprinting, is_walking or brisk, backward)
 
 
 ## Combat stance speed for a push in `dir`: full `speed` straight at the foe, slower
@@ -2380,6 +2504,7 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, abili
 		price *= tuning.attack_cost
 		if price > 0.0 and not _can_afford(price):
 			return false
+	_weapons_ready()
 	_counter_strike = _counter_left > 0.0 and a == weapon.move(&"guard_counter")
 	_counter_left = 0.0
 	_strike_heading = Vector3.ZERO

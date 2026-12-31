@@ -281,7 +281,7 @@ func _block_movement_tests(t: PlayerTuning) -> void:
 		last = _speed()
 	var max_step := t.acceleration / Engine.physics_ticks_per_second
 	_check_true("letting go of guard speeds back up smoothly (biggest frame step %.2f m/s, limit %.2f) to %.2f m/s" % [worst_jump, max_step * 1.5, last],
-			worst_jump <= max_step * 1.5 and last > t.run_speed - 0.5)
+			worst_jump <= max_step * 1.5 and last > t.armed_speed - 0.5)
 	Input.action_release("move_forward")
 	await _seconds(0.8)
 	# No foot sliding with guard up, any direction: a planted foot stays put.

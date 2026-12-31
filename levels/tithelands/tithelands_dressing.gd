@@ -213,7 +213,9 @@ var items := [
 	[SKULLS, -81.6, 55.4, 20.0],
 	[RIBS, -61.0, 62.0, 20.0],
 	# The crossroads shrine's candles.
-	[SHRINE_CANDLES, -6.6, 114.6, 30.0],
+	[SHRINE_CANDLES, -6.5, 118.0, 200.0],
+	[SHRINE_CANDLES, -11.3, 117.8, 80.0, 0.85],
+	[SHRINE_CANDLES, -12.4, 112.6, 140.0, 0.7],
 	# The ruined chapel: candles on the altar, someone who died against the west wall.
 	[SHRINE_CANDLES, -41.7, 160.0, 90.0],
 	[SLUMPED, -57.5, 158.4, -90.0],  # round 6: the 1.3x chapel put a wall over the old spot; now sitting against the outside of its west wall block (open ground west of it, checked with a physics probe)

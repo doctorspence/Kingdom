@@ -143,6 +143,7 @@ You host your world; two friends join by IP. You rest at the Crossroads shrine a
 | Interact (shrines, doors, loot, revive) | E | Y |
 | Abilities 1–6 | 1–6 | Hold LT + A / B / X / Y / RB / RT |
 | Abilities 7–8 (paths that have them) | 7–8 | Hold LT + D-pad down / right |
+| Sheathe / draw weapon and shield | Z | D-pad down |
 | Swap weapon set | X | D-pad right |
 | Inventory + character | I | View |
 | Map | M | D-pad up |
@@ -169,6 +170,7 @@ Dark Souls pace: every swing commits you, every hit hurts, and stamina is the cl
 - **Two kinds of movement (hybrid):**
   - **Exploring**: camera-relative. Push a direction and you turn and go that way.
   - **Combat stance** (locked on, or guard raised): your body faces the foe (or where the camera looks, if guarding with no target) and you move relative to it. You sidestep and backpedal, and backing off is slower (0.7× of forward speed). **Moving sideways is a slow, careful side-step** *(owner, 2026-11-23, "like Gloria Victis")*: you keep your fighting stance and the feet step out and close in (lead foot out, trail foot in, never crossing), at 1.3 m/s (owner: "a tiny bit faster" than 1.1). Moving with guard up steps the feet the same way.
+- **Weapon in hand** *(owner, 2026-12-30)*: a brisk walk, 3.2 m/s (`armed_speed`), also when locked on; hold Shift to sprint as before. Sheathed (Z) or bare-handed you run at full speed. Attacking, guarding or using an ability draws at once.
 - Speeds *(start)*: walk 1.5 m/s (a real person walks ~1.4; owner chose realistic 2026-11-23), run 5.8 m/s, sprint 8.0 m/s, locked on 5.0 m/s forward (3.5 back, 1.3 side-step). **Guard up** *(combat pass 2026-11-27, shares of the 1.5 m/s walk)*: 0.98 m/s forward (65%), 0.68 back (45%), 0.53 strafing (35%, the slowest), in the guard pose with the feet stepping. All in `game/player/player_tuning.gd` (the data file `data/balance/player_tuning.tres` uses its defaults).
 - **Jump**: ~1.1 m high, short i-frames at take-off (~0.12 s).
 - **Dodge roll** with i-frames. Speed depends on **equip load** (gear weight ÷ capacity; capacity = 60 + 0.5 × Strength *(start)*):

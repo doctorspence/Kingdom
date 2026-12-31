@@ -924,6 +924,8 @@ const STOW := {
 	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a long sword with no shield over it: close to the back, hilt over the right shoulder, point down
 	"back_sword": [&"spine_03", Vector3(0.0, -0.14, -0.2), Vector3(0.5, -0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a staff, spear or long axe with no shield under it: close to the back, head up
+	"back_haft": [&"spine_03", Vector3(0.0, -0.08, -0.21), Vector3(-0.5, 0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a pointed shield: face backward like "back", point down (a held shield's point is its +Z)
 	"back_point": [&"spine_03", Vector3(0.0, -0.12, -0.285), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), true],
 }
@@ -974,6 +976,10 @@ func _restow(places: Dictionary, sheathed: bool) -> void:
 	sheathe(sheathed)
 
 
+func is_stowed_for_climb() -> bool:
+	return _climb_stow
+
+
 func is_sheathed() -> bool:
 	return _sheathed
 
@@ -992,6 +998,24 @@ func draw_weapon(duration := 0.45) -> void:
 	_draw.begin(duration, grip)
 
 
+## The player's draw and sheathe: like draw_weapon(), but it also reaches over the shoulder
+## for a weapon on the back, and plays backwards to put the weapon away.
+func move_weapon(out: bool, duration: float) -> void:
+	if _draw and _draw.active():
+		_draw.cancel()
+	if out != _sheathed:
+		return
+	var holder := _stow_holder("r") if is_instance_valid(_hand_items.get("r")) else null
+	if _draw == null or holder == null:
+		sheathe(not out)
+		return
+	_draw.begin(duration, holder, not String(stow_places.get("r", "hip")).begins_with("hip"), not out)
+
+
+func is_putting_away() -> bool:
+	return _draw != null and _draw.putting_away()
+
+
 ## Cut a draw short (an attack, a hit): the sword is in the hand at once.
 func finish_draw() -> void:
 	if _draw:
@@ -1005,7 +1029,7 @@ func is_drawing() -> bool:
 ## Stow the hand items (true) or take them back in hand (false). Instant, unless
 ## draw_weapon() is used for the draw.
 func sheathe(on: bool) -> void:
-	if on and is_drawing():
+	if on and is_drawing() and not is_putting_away():
 		_draw.cancel()
 	if on == _sheathed or _skeleton == null:
 		return
@@ -1087,9 +1111,12 @@ const SLENDER_FIT := {
 }
 
 
+const SunseamHem := preload("res://assets/equipment/Armor/Sunseam/hem.gd")
+
+
 ## Wear armor in a slot (null takes it off). The armor scene holds skinned meshes built on this
 ## skeleton (assets/equipment); they are copied onto it so they move with every animation.
-func set_armor(slot: String, scene: PackedScene) -> void:
+func set_armor(slot: String, scene: PackedScene, rarity := 0) -> void:
 	for old in _armor.get(slot, []):
 		if is_instance_valid(old):
 			old.queue_free()
@@ -1105,9 +1132,12 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		if ResourceLoader.exists(alt):
 			scene = load(alt)
 	var inst: Node = scene.instantiate()
+	var tailored: String = inst.get_meta("sunseam", "")
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var src := mi as MeshInstance3D
-		var n := MeshInstance3D.new()
+		if tailored != "" and (rarity < src.get_meta("first", 0) or rarity > src.get_meta("last", 4)):
+			continue
+		var n: MeshInstance3D = SunseamHem.new() if tailored in ["top", "bottom"] and made.is_empty() else MeshInstance3D.new()
 		n.name = "Armor_" + slot
 		if inst.get_meta("kit", "") == "hero":
 			n.set_meta(&"soft", true)
@@ -1119,6 +1149,11 @@ func set_armor(slot: String, scene: PackedScene) -> void:
 		n.skin = src.skin
 		_skeleton.add_child(n)
 		n.skeleton = NodePath("..")
+		if tailored == "bottom":
+			n.set_meta(&"skirt", true)
+		if tailored != "":
+			n.set_instance_shader_parameter(&"grade", float(rarity))
+			n.set_instance_shader_parameter(&"dye", float(inst.get_meta("dye", 0)))
 		made.append(n)
 	inst.free()
 	_armor[slot] = made
@@ -1267,18 +1302,24 @@ func _refresh_outfit() -> void:
 		if is_instance_valid(n) and n.has_meta(&"mantle"):
 			n.visible = _outfit.is_empty() or soft or (not _armor.has("chest") and Outcast.shows_hood_cape(_outfit_look, _outfit_female))
 	var styled := StyleKit.has_style(_outfit_look, _outfit_female)
-	var off := StyleKit.left_off(_style) if styled else []
+	var chosen := StyleKit.for_look(_style, _outfit_look, _outfit_female)
+	var off := StyleKit.left_off(chosen) if styled else []
 	var bared := StyleKit.bared(off)
+	# the class's own hood, drawn up, covers the hair as a helmet does
+	var hooded := _outfit.has("hood") and not Outcast.is_hidden("hood", _outfit_female, _armor, _outfit_look, off, bared)
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look, off, bared)
 		if String(piece).begins_with("kit_"):
 			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
-			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
+			var helm := hooded or (_armor.has("head") and not Outcast._keeps_hair(_armor["head"]))
 			hidden = helm != (piece == "kit_helm")
 			if helm and piece == "kit_helm":
 				for n: MeshInstance3D in _outfit[piece]:
 					HdFace.make_helm(n.mesh)
 		var tuck: Dictionary = Outcast.tucked(piece, _outfit_female, _armor, _outfit_look, off)
+		# These hose finish inside the boot wraps. Keep the wraps at their actual depth.
+		if piece == "leg_wraps" and _armor.get("legs", []).any(func(n): return n.has_meta(&"skirt")):
+			tuck = {}
 		for n in _outfit[piece]:
 			if is_instance_valid(n):
 				n.visible = not hidden
@@ -1288,9 +1329,13 @@ func _refresh_outfit() -> void:
 						var swap: String = tuck.get(own.resource_name, "") if own else ""
 						var want: Material = load(swap) if swap != "" else own
 						if styled and want:
-							want = StyleKit.dyed(want, _style)
+							want = StyleKit.dyed(want, chosen)
 						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
+	for panel in _armor.get("legs", []):
+		if panel.has_meta(&"skirt"):
+			var matching: bool = _armor.get("chest", []).any(func(n): return n.get_meta(&"item", "") == "sunseam_top")
+			panel.set_instance_shader_parameter(&"tucked", 0.0 if matching else 1.0)
 	_tuck_shafts()
 
 
