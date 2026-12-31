@@ -12,6 +12,21 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Straight wrists, and weapons kept off the body (2026-12-29/30, owner: "the wrist on these models shouldn't really flex or bend for any reason ... correct angle holding weapons like swords and
+  staffs so they don't clip through body or head"; branch `claude/straight-wrists`, merged 2026-12-30):** `game/characters/straight_wrist.gd` runs after every other layer on the pose, for the player and every human enemy.
+  Hand and forearm are one straight piece; the elbow swings round to reach the handle, the handle may lie a little diagonally in the fist (`GripPose` closes the fingers round it at that angle), and only then does the
+  weapon turn. A weapon that would go through head, trunk, legs or the shield on the other arm is turned aside. Only looks: hits and timings don't come from the hands.
+  A new pose layer goes **before** it (`CharacterModel.add_hold`), and things put in a hand go through `place_in_hand`. The two-handed sprinting swing comes back through the carry pose (`two_hand_hold.gd` `HOOK_OVER`).
+  Cost: about 0.1 to 0.2 ms per fighter and frame within 32 m (busy computer), next to nothing further off or behind the camera. Before and after: `docs/straight_wrists/before_after.jpg`.
+  Check: `wrist_check` (`KINGDOM_OLD_WRISTS=1` to compare with the old wrists); pictures: `visual_wrists`. The Watcher, sheathing and the tier 1 Mystic weapons are merged in and covered. Not playtested by hand.
+  **Joints too (2026-12-30, owner: "make sure the elbow and shoulder and every joint isn't exceeding past max angle"):** `straight_wrist.gd` picks the elbow place that hurts shoulder, elbow and forearm least (`_comfort`, `_discomfort`).
+  Two-handed weapons (`two_hand_hold.gd`) are carried, guarded and swung head over the **right** shoulder, butt by the left hip, in front of the chest (the owner drew that line on a picture; `CARRY`, `weapon_guard.gd` `two_hand`).
+  Every enemy with a two-handed sword or a staff now holds it in both hands (`CharacterModel.hold_for`): the Executioner boss (`headsman_model.gd`) and the White Knight Executioner. Before and after: `docs/straight_wrists/executioner_before_after.jpg`.
+  Check: `joint_check` (same groups as `wrist_check`, add `table`). It still reports faults, so read it as a list, not pass or fail: fast swings pass a limit for a few frames.
+  Standing, walking and guarding are inside the limits. Arm work costs 0.11 to 0.23 ms per fighter and frame.
+  **Two-handed swings (2026-12-30):** the clips twist the chest far round, so the hands and elbows are now placed from the chest and the way the weapon points: `PLACE`, `PLACE_WIDE` and `ELBOWS` in `two_hand_hold.gd`, fitted over all directions against the limits in `joint_check` (don't tune them by hand). Elbows fold to 146 degrees at most (`ELBOW_MOST`). The crossbow is carried nearly level, clear of the belly.
+  `joint_check long` went from 65 faulty clips of 179 to 25, each a few frames long. `wrist_check` passes in every group. Before and after: `docs/straight_wrists/swings_before_after.jpg`. Still open: one-handed swings (`Sword_Regular_C` rolls the empty left arm too far, `High_Cut` the right) and the shooting pose.
+  **Seen, not from this work:** `watcher_check 2` fails about 1 run in 6 by the dice (it wants 14 blocks of 60, he averages 16 to 17); `gatebar_check` fails 2 points about weapon numbers.
 - **Sheathing, a slower armed pace, weapon swap (2026-12-30, owner asked in chat; branch `claude/sheathe-weapons`):** **Z** puts weapon and shield away or draws them; with them in hand you move at a brisk walk
   (3.2 m/s, was 6.3; `armed_speed` in `player_tuning.gd`), Shift sprints as before. Attack, guard and abilities draw at once. **X** swaps to the second weapon set (it existed already) and now shows the weapon's
   name, draws it, waits for a swing to end and refuses an empty set. Code: `Player._update_weapons_out`, `CharacterModel.move_weapon`, `draw_reach.gd`. You start with the weapon in hand. Players have no torch item yet.
