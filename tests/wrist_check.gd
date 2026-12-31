@@ -21,8 +21,8 @@ const SWINGS := ["ual2/Sword_Regular_A+ual2/Sword_Regular_A_Rec", "ual2/Sword_Re
 const ENEMY_SWINGS := ["Sword_Attack", "ual2/Sword_Regular_A+ual2/Sword_Regular_A_Rec", "ual2/Sword_Regular_B+ual2/Sword_Regular_B_Rec", "ual2/Sword_Regular_Combo", "ual2/Sword_Heavy_Combo",
 	"ual2/Shield_OneShot", "Spell_Simple_Shoot"]
 const PLAYER_GROUPS := {
-	"swords": ["rusty_sword", "steel_sword", "unsworn_longsword", "steel_dagger", "steel_mace", "reaver_axe", "harls_pick"],
-	"long": ["steel_2h_sword", "unsworn_greatsword", "executioners_axe", "reaver_maul", "knotted_staff", "mystic_staff", "odo_gatebar"],
+	"swords": ["rusty_sword", "steel_sword", "unsworn_longsword", "steel_dagger", "steel_mace", "reaver_axe", "harls_pick", "blackthorn_rod"],
+	"long": ["steel_2h_sword", "unsworn_greatsword", "executioners_axe", "reaver_maul", "knotted_staff", "mystic_staff", "odo_gatebar", "lantern_staff"],
 	"bows": ["steel_bow", "hartshorn_longbow", "hartshorn_spear", "boar_spear"],
 	"shields": ["round_wood", "kite", "steel", "buckler", "unsworn"],
 }
