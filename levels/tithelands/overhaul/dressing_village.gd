@@ -82,7 +82,7 @@ static func groups() -> Array:
 	items.append([CR + "CR08_cut_logs", -43.0, 118.4, 100.0, 0.0])
 	items.append([P + "DT12_scattered_firewood", -40.0, 116.0, 70.0, 0.0])
 	items.append([ST + "ST23_wheelbarrow", -39.2, 114.0, 35.0, 0.0])
-	items.append([CO + "CO15_household_tools", -42.4, 121.8, 90.0, 0.0])
+	items.append([CO + "CO15_household_tools", -43.0, 121.8, 90.0, 0.0])
 	items.append([CO + "CO06_vegetable_garden", -42.0, 110.6, 0.0, 0.0])
 	# ---- R7 The burned hamlet: looted, smashed, fought over.
 	items.append([P + "DT20_abandoned_spear", -81.0, 69.2, 100.0, 0.0])

@@ -719,13 +719,37 @@ var mist_spots := [
 ]
 
 
+const WALL_CLEAR := 2.4  # m from a dry-stone wall's middle to the nearest tree stem: room for its roots
+
+
+## Is this spot too close to a dry-stone wall for a tree? (Roots and trunks stood in the field walls.)
+func _by_wall(p: Vector2) -> bool:
+	for w: Dictionary in walls:
+		var pts: PackedVector2Array = w.points
+		for i in pts.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1]).distance_to(p) < WALL_CLEAR:
+				return true
+	for f: Dictionary in fields:
+		if not f.get("wall", true):
+			continue
+		var poly: PackedVector2Array = f.poly
+		for i in poly.size():
+			if Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()]).distance_to(p) < WALL_CLEAR:
+				return true
+	return false
+
+
 ## Woodland density for the Woods scatter (the old forest map, all broadleaf now).
 func woodland(x: float, z: float) -> float:
+	if _by_wall(Vector2(x, z)):
+		return 0.0
 	return forest(x, z) * smoothstep(2.5, 4.5, _line_dist(Vector2(x, z), brook).x)
 
 
 ## Lone trees in the open: hedgerow and field oaks, ash by the water.
 func lone_trees(x: float, z: float) -> float:
+	if _by_wall(Vector2(x, z)):
+		return 0.0
 	var open := 1.0 - smoothstep(0.08, 0.3, forest(x, z))
 	var dr := absf(z - river_z(x))
 	return open * (0.012 + 0.03 * (smoothstep(7.0, 10.0, dr) - smoothstep(14.0, 22.0, dr)))
@@ -827,6 +851,8 @@ func _init() -> void:
 		keep_clear.append(Vector3(s.x, s.y, 5.0))
 	keep_clear.append(Vector3(-131.0, -76.0, 7.0))  # woodcutters' work site A (architecture-artist: lean-to, sawpit, log sled)
 	keep_clear.append(Vector3(-106.0, -60.0, 3.5))  # woodcutters' work site B
+	for w: Vector3 in [Vector3(-31.8, -53.4, 0.6), Vector3(125.8, 135.8, 0.6), Vector3(108.2, 122.7, 0.6)]:
+		keep_clear.append(w)  # a trunk and stumps that stood through the dry-stone walls (tests/wall_clip_check.gd)
 	keep_clear.append(Vector3(-166.5, -98.0, 7.0))  # the Gullet door
 	keep_clear.append(Vector3(-150.0, -86.0, 4.0))  # the quarry ladder
 	for lt: Array in landmark_trees:

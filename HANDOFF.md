@@ -12,6 +12,10 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Nothing cuts through walls in the Tithelands (2027-01-01, owner's screenshot of the ford camp's tent in the tithe yard wall):** the tent now stands by the fire facing it, and the table, crates, barrels, sacks and basket
+  came over from behind the wall to the camp's side (owner asked). Props at the hamlet, village, chapel, north gate and stable and loose stones by the road walls were moved clear too, and no tree stands within 2.4 m of a dry-stone wall
+  (`_by_wall` in `tithelands_land.gd`). New check `wall_clip_check` compares the real shapes: run it headless and with a window. It does not cover the walls of Highcrown's castle or Blackthorn Vale.
+
 - **The game clears its own old cache copies (2026-12-31, owner said yes in chat):** C: was full, so Windows' page file couldn't grow and the game died with "Out of memory" while loading. `game/world/cache_sweep.gd` runs at the end of the
   loading screen (`realm.gd`): it keeps the 5 newest copies of each thing in `user://bake_cache` and `user://terrain_cache_*`, and touches nothing under an hour old. About 0.2 s. It works only in games run from the project, not the download.
   Loading the world needs about 5 GB of memory: if it dies while loading, look at free space on C: and at what else is running first. Check: `cache_sweep_check` (`list` shows what would go, removes nothing).

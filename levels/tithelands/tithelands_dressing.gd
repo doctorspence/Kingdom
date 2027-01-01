@@ -52,7 +52,7 @@ var items := [
 	["Camp_Equipment/table_trestle", -18.5, 100.0, 51.0],
 	["Camp_Equipment/stool_0", -17.4, 98.9, 20.0],
 	["Camp_Equipment/stool_1", -19.7, 101.3, 200.0],
-	["Storage_Containers/barrel_stack", -28.5, 98.5, 30.0],
+	["Storage_Containers/barrel_stack", -29.2, 99.1, 30.0],
 	["Lighting_Props/torch_stand", -19.5, 103.5, 0.0],
 	# The smithy (VillageE, where Old Wenna trades): rack, water barrel, bucket.
 	["Environmental_Props/weapon_rack", 11.2, 103.2, -55.0, 1.0, -0.53],
@@ -74,12 +74,12 @@ var items := [
 	["Storage_Containers/bucket_empty", -39.4, 115.8, 0.0],
 	["Storage_Containers/crate_small", -31.4, 117.4, 15.0],
 	# The burned hamlet: looted and smashed, bandits camped behind the one standing house.
-	["Storage_Containers/barrel_broken", -63.2, 66.0, 40.0],
+	["Storage_Containers/barrel_broken", -63.35, 66.25, 40.0],
 	["Storage_Containers/crate_broken", -64.6, 64.4, 10.0],
-	["Storage_Containers/chest_broken", -82.6, 57.4, 113.0],
+	["Storage_Containers/chest_broken", -82.85, 57.5, 113.0],
 	["Storage_Containers/sack_slumped", -66.6, 58.0, 0.0],
 	["Mining_Equipment/broken_tools", -84.0, 50.0, 30.0],
-	["Mining_Equipment/rubble_small", -57.9, 74.1, 0.0],
+	["Mining_Equipment/rubble_small", -57.7, 74.15, 0.0],
 	["Camp_Equipment/campfire_ring", -65.8, 43.8, 0.0],
 	["Camp_Equipment/stool_0", -64.3, 45.0, 0.0],
 	["Camp_Equipment/stool_2", -67.4, 42.6, 0.0],
@@ -91,13 +91,13 @@ var items := [
 	[SACKS, -95.6, 5.7, 20.0],
 	["Storage_Containers/barrel_grain", -95.8, 1.7, 0.0],
 	["Storage_Containers/crate_large", -103.4, 11.8, 15.0],
-	# The tithe yard: the village's tithe, stacked and counted.
-	["Storage_Containers/barrel_stack", 20.0, -40.0, 0.0],
-	["Storage_Containers/sack_grain", 24.0, -39.5, 0.0],
-	["Storage_Containers/sack_grain", 25.2, -40.2, 40.0],
-	["Storage_Containers/sack_grain", 23.4, -41.0, 80.0],
-	["Storage_Containers/crate_large", 30.0, -40.0, 10.0],
-	["Storage_Containers/basket_turnips", 27.6, -39.6, 0.0],
+	# The village's tithe, taken out of the yard by the ford camp: stacked on the camp's side of the wall, by its fire (owner, 2027-01-01).
+	["Storage_Containers/barrel_stack", 36.6, -34.5, 0.0],
+	["Storage_Containers/sack_grain", 38.1, -35.0, 0.0],
+	["Storage_Containers/sack_grain", 38.4, -34.1, 40.0],
+	["Storage_Containers/sack_grain", 37.9, -33.2, 80.0],
+	["Storage_Containers/crate_large", 33.4, -34.7, 4.0],
+	["Storage_Containers/basket_turnips", 32.3, -35.1, 0.0],
 	["Storage_Containers/crate_large", 20.0, -60.0, 0.0],
 	["Storage_Containers/crate_small", 21.6, -61.0, 30.0],
 	["Storage_Containers/barrel_grain", 28.0, -60.5, 0.0],
@@ -217,9 +217,9 @@ var items := [
 	[SHRINE_CANDLES, -11.3, 117.8, 80.0, 0.85],
 	[SHRINE_CANDLES, -12.4, 112.6, 140.0, 0.7],
 	# The ruined chapel: candles on the altar, someone who died against the west wall.
-	[SHRINE_CANDLES, -41.7, 160.0, 90.0],
+	[SHRINE_CANDLES, -41.48, 160.0, 90.0],
 	[SLUMPED, -57.5, 158.4, -90.0],  # round 6: the 1.3x chapel put a wall over the old spot; now sitting against the outside of its west wall block (open ground west of it, checked with a physics probe)
-	[SKULLS, -47.0, 157.4, 70.0],
+	[SKULLS, -47.1, 157.5, 70.0],
 	# The old barrow: what was left at its mouth.
 	[BONE_PILE, 142.0, -133.0, 0.0],
 	[SKULLS, 144.5, -130.5, 30.0],
@@ -245,8 +245,8 @@ var items := [
 	[STOOK, -48.6, 124.4, 20.0],
 	[SCYTHE, -42.2, 120.6, 100.0],
 	# The burned hamlet: what was dropped when the roofs caught. Pots smashed, tools left, no one tidied up.
-	[POTTERY, -83.4, 61.6, 40.0],
-	[POTTERY, -58.4, 66.2, 200.0],
+	[POTTERY, -83.55, 61.7, 40.0],
+	[POTTERY, -58.2, 65.75, 200.0],
 	[AXE_BLOCK, -76.6, 40.6, 100.0],
 	[DIG_TOOLS, -77.4, 67.2, 70.0],
 	[PITCHFORK, -88.6, 51.6, 160.0],
@@ -266,7 +266,7 @@ var items := [
 	[STOOK, 37.8, -45.6, 0.0],  # round 6: 1.5 m off the 1.3x barn's east wall (x 35.1)
 	[STOOK, 37.0, -47.6, 50.0],
 	[HAND_BARROW, 24.8, -63.2, 90.0],
-	[TABLE_SET, 33.6, -37.8, 0.0],
+	[TABLE_SET, 35.2, -31.9, 20.0],
 	# Mill Lane's woodyard and verges: a sawyer's pitch, deadfall and rot in the wood edge.
 	[SAWHORSE, -92.4, -40.4, 100.0],
 	[AXE_BLOCK, -93.6, -37.2, 0.0],

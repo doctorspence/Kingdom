@@ -32,15 +32,15 @@ static func groups() -> Array:
 	items.append([P + "DT12_scattered_firewood", -25.3, 87.6, 110.0, 0.0])
 	# S4 Smithy (VillageE): Old Wenna trades here (rack, water barrel and bucket already stand on the W side).
 	items.append(["outpost:blacksmith/BS03_anvil_on_stump", 23.2, 96.2, 70.0, 0.0])  # not solid (anvil, barrel): solid ones snagged a raider marching to the camp
-	items.append(["outpost:blacksmith/BS14_quenching_barrel", 24.2, 95.0, 0.0, 0.0])
+	items.append(["outpost:blacksmith/BS14_quenching_barrel", 25.3, 94.5, 0.0, 0.0])
 	items.append(["outpost:blacksmith/BS12_coal_pile", 24.8, 98.1, 30.0, 0.0])
 	items.append(["outpost:blacksmith/BS21_ash_pile", 25.0, 97.6, 0.0, 0.0])
 	items.append(["outpost:blacksmith/BS18_iron_tools", 23.5, 101.7, 120.0, 0.0])
 	items.append([P + "DT07_old_iron_chain", 22.8, 94.0, 60.0, 0.0])
 	# S5 VillageS: the household of the harvest cottage hangs its washing and keeps a garden going to weed.
-	items.append(["outpost:cottages/CO08_clothesline", -27.1, 121.7, 35.0, 0.0])
-	items.append(["outpost:cottages/CO09_hanging_linen", -27.1, 121.7, 35.0, 0.0])
-	items.append(["outpost:cottages/CO10_laundry_basket", -25.0, 121.2, 70.0, 0.0])
+	items.append(["outpost:cottages/CO08_clothesline", -28.0, 121.1, 35.0, 0.0])
+	items.append(["outpost:cottages/CO09_hanging_linen", -28.0, 121.1, 35.0, 0.0])
+	items.append(["outpost:cottages/CO10_laundry_basket", -26.1, 119.8, 70.0, 0.0])
 	items.append(["outpost:cottages/CO06_vegetable_garden", -13.5, 128.2, 0.0, 0.0])
 	# (its fence is in fences() below)
 	# S6 Wall feet behind the spawn: the walls along the road are old; a hurdle was propped against one.

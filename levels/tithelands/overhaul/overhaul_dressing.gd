@@ -540,6 +540,11 @@ func _debris(e: Array) -> void:
 		var z: float = s[1]
 		var y := terrain.height_at(x, z)
 		var sc: float = s[2]
+		if source.begins_with("kit:"):
+			var q := _off_walls(Vector2(x, z), Vector2(aabb.size.x, aabb.size.z).length() * 0.5 * sc + 0.45)
+			x = q.x
+			z = q.y
+			y = terrain.height_at(x, z)
 		if not _debris_ok(x, z, maxf(aabb.size.x, aabb.size.z) * sc * 0.8, aabb.size.y * sc, y):
 			continue
 		# One MultiMesh per source, two variants and a 64 m cell for the whole zone (few draw calls).
@@ -547,6 +552,19 @@ func _debris(e: Array) -> void:
 		if not _dbatch.has(key):
 			_dbatch[key] = []
 		_dbatch[key].append(Transform3D(Basis(Vector3.UP, s[3]).scaled(Vector3.ONE * sc), Vector3(x, y - sink, z)))
+
+
+## Loose stone lies beside a dry-stone wall, never inside it: push a spot out until it is `gap` from the wall's middle.
+func _off_walls(p: Vector2, gap: float) -> Vector2:
+	for w in StoneWalls.lines_of(terrain.land):
+		var pts: PackedVector2Array = w.points
+		for i in pts.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])
+			var d := p.distance_to(q)
+			if d < gap:
+				var out := (p - q) / d if d > 0.01 else (pts[i + 1] - pts[i]).normalized().orthogonal()
+				p = q + out * gap
+	return p
 
 
 ## Build the batched debris (called once after every data script has been read).
