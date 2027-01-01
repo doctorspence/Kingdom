@@ -12,6 +12,11 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **World Bible and wiki brought up to date (2027-01-01, owner asked in chat):** `WORLD_BIBLE.md` now covers how the zones join, the Sallow Mire, The Wickweir, the Fort Beneath the Mire, The Watcher, the Vale's Executioner
+  and the Hollow Templar; the master bible has a Part XII (since 7 December). Stories built without an owner decision are marked PROPOSED or OPEN. The wiki has both new dungeons and six new portraits, and reads the numbers of the
+  dungeons' witches from their scripts (`read_script_enemies` in `tools/wiki/build_wiki_data.py`: if `wickweir/witch.gd` or `fort/witch.gd` is reshaped, look there).
+  **Seen, not changed:** the Elder of the Ashes (level 19 boss) still uses the old Candle Acolyte's loot: 6 to 16 coins and, 40% of the time, one level 5 to 8 item.
+
 - **Nothing cuts through walls in the Tithelands (2027-01-01, owner's screenshot of the ford camp's tent in the tithe yard wall):** the tent now stands by the fire facing it, and the table, crates, barrels, sacks and basket
   came over from behind the wall to the camp's side (owner asked). Props at the hamlet, village, chapel, north gate and stable and loose stones by the road walls were moved clear too, and no tree stands within 2.4 m of a dry-stone wall
   (`_by_wall` in `tithelands_land.gd`). New check `wall_clip_check` compares the real shapes: run it headless and with a window. It does not cover the walls of Highcrown's castle or Blackthorn Vale.

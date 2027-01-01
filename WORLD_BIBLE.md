@@ -2,7 +2,7 @@
 
 *Dedicated source of truth for the world's setting, history, factions, cultures, mythology, regions and narrative mysteries.*
 *Created: 2026-11-30.*
-*Last updated: 2026-12-13: the Tithelands' season (late summer, kept dark; owner) and its open questions (who burned the hamlet, who broke the bridge, Hobb's band, the barrow), section 3. Before that 2026-12-07: pointer to the December as-built maps and screenshots (master bible Part XI).*
+*Last updated: 2027-01-01: how the zones join, The Wickweir, the Fort Beneath the Mire, The Watcher, Blackthorn Vale's Executioner and the Hollow Templar (sections 2, 3 and 5). What was built without an owner decision on its story is marked PROPOSED or OPEN. Before that 2026-12-28: Blackthorn Vale turned. Before that 2026-12-13: the Tithelands' season (late summer, kept dark; owner) and its open questions (who burned the hamlet, who broke the bridge, Hobb's band, the barrow), section 3. Before that 2026-12-07: pointer to the December as-built maps and screenshots (master bible Part XI).*
 *Status key: **ESTABLISHED** = supported by the owner's brief or an explicit owner decision; **PROPOSED** = a direction discussed but not approved as canon; **OPEN** = unanswered.*
 
 This document records the world as it is currently established and keeps future lore proposals separate. Do not silently turn proposals into canon. When a detail is not decided, preserve that uncertainty and ask the owner before building story-critical content around it.
@@ -103,7 +103,20 @@ The companion concept image illustrates the intended emotional range: a lone adv
 - Shobek and Kimbah are intended as recurring story characters. All players encounter and defeat them in shared boss-story encounters; afterward they become allies.
 - Their future questlines, detailed histories, designs and later campaign roles remain proposals until developed and approved. See DESIGN.md section 2.
 
+### The Watcher: a lone hunter
+*Recorded 2027-01-01. Built 2026-12-29/30 at the owner's request (`game/enemies/watcher.gd`).*
+- **What he does: ESTABLISHED (owner, 2026-12-29).** One hunter who fights like another player: he blocks, rolls, keeps his distance, shoots from far off and flees when it goes badly.
+- **As built:** he follows a traveller at the edge of sight and picks his moment. He belongs to neither faction and can turn up above ground in any zone. If he kills you he takes the weapon from your hand and wears it on his back; killing him gives it back. Hood, torn cloak, covered face, trophies.
+- **OPEN:** who he is, whether he hunts for somebody or for himself, and whether there are others. "The Watcher" is the game's name for him, not an explanation.
+
 ## 3. Current known places
+
+### How the places join: the world as built
+*Recorded 2027-01-01. Layout decisions are the owner's (2026-12-20 to 2026-12-28); numbers are in `CASTLE_SWAMP_PLAN.md`.*
+- The Tithelands, Highcrown, the Sallow Mire and Blackthorn Vale are **one continuous land, walked without loading screens or empty ground between them**.
+- The road runs north from the Tithelands, past the White Knights Outpost and the Order's siege camp, to Highcrown. The swamp begins right behind the castle's back wall, level with it, outside the North Postern. Blackthorn Vale lies east of the swamp; its track leads up to the hunters' gatehouse.
+- Dungeons under this land: the Gullet (Tithelands), Highcrown's crypt and culverts, The Wickweir and the Fort Beneath the Mire (both in the Sallow Mire). What lies under Blackthorn Abbey is not built.
+- Picture from above: `docs/realm/realm_now.jpg` (28 December, before the Vale was turned; the turned Vale: `docs/realm/vale_turned.jpg`).
 
 ### Tithelands — established
 - The countryside outside Highcrown; the first zone.
@@ -129,6 +142,27 @@ The companion concept image illustrates the intended emotional range: a lone adv
 - An abandoned quarry dungeon held by bandits, ending with Harl the Delver.
 - Blackstone is present in the wider Gullet lore. It predates the factions' present claims about forbidden magic; its full origin and meaning remain unresolved.
 - See GULLET_DESIGN.md for the dungeon's established details.
+
+### The Sallow Mire — established zone, details proposed
+*Recorded 2027-01-01; details: `CASTLE_SWAMP_PLAN.md`.*
+- **ESTABLISHED (owner, 2026-11-28):** zone 3 is a swamp reached through the castle. It starts right behind Highcrown's back wall (owner, 2026-12-28).
+- **Built, PROPOSED as lore:** the name, and what is in it: shallow pools, a raised causeway, the slow river Sallow, a drowned hamlet, a witch's hut, peat cuttings, a sunken chapel, an old barrow and a Dark Ages war camp. The Drowned, Mire Witches, Bog Brutes and Mire Hounds live here, and the Bog Lantern waits at the sunken chapel.
+- **OPEN:** who drowned the hamlet and the chapel, or what did; what the Drowned are; whether this barrow and the Tithelands' barrow belong together.
+
+#### The Wickweir: a witches' weir
+*Built 2026-12-29 (`levels/sallow_mire/wickweir/`), in the Mire's northwest, west of the sunken chapel.*
+- **As built:** one way in and two wings. The west wing has the Herb Yard, the crooked mill and the Ebb; the east wing has the Reed Chapel, the looms and the Flood. Six Swamp Witches hold it. Each wing ends at a "breath trap"; unstopping both, **the Ebb and the Flood**, breaks the coven's seal and raises the sluice under the bell tower. Behind it waits **the Coven Matriarch**.
+- **PROPOSED:** the names, and the idea that the coven holds something's breath stopped in the weir.
+- **OPEN:** whose breath it is; who the Matriarch is; who built the weir and its bell tower.
+
+#### The Fort Beneath the Mire
+*Built 2026-12-29 (`levels/sallow_mire/fort/`), entered by a ramp beside the peat cutters' track.*
+- **As built:** an older fort buried under the swamp, with the rock breaking through its masonry: the Hall of Grates, the Eagle Court with its stone eagle, a barracks, baths and a grain store; below them furnaces, a bone pit, a tool vault, the Shrine of Ashes and a haulage shaft up to the dig camp.
+- **Its story as built:** a peat cutter is missing. Three knocks answer from under the grates. The cutter is chained in the cells; there are three ways to reach them, and a hoist brings them out. Witches hold the place: Mire Reapers, Thorn Sisters and **the Elder of the Ashes**, who carries the cell key.
+- **PROPOSED:** all of the names and the missing cutter's story.
+- **OPEN:** who built the fort and what the eagle stood for; why it sank; why the witches took the cutter; what they burn at the Shrine of Ashes. Do not tie the eagle to the fallen civilization, the barrows or either faction until the owner decides.
+
+*The Wickweir's coven, the fort's witches and Blackthorn Vale's coven were built apart. Whether they are one coven, rivals or strangers is **OPEN**.*
 
 ### Other named regions — consult zone documentation
 - Greenwood and Barrow Fells appear in current zone planning. Their precise world-history relationships should be taken from ZONES_DESIGN.md and their dedicated plans, not invented here.
@@ -168,6 +202,8 @@ The companion concept image illustrates the intended emotional range: a lone adv
 - **The Witchfinder: built 2026-12-25 from the approved plan.** He stands in the Abbey church under the bell tower, over a
   chained and sealed way down before the high altar. All in black: the widest hat in the valley, a steel half-mask, a coat
   lined dark red, the chapter's cross on iron. His death breaks the seal. What is below stays **OPEN**.
+- **The Executioner: ESTABLISHED as an enemy (owner, 2026-12-25).** He leans on his axe by the pyre in the town square: a pointed sack hood, bare
+  arms, a rope belt, a long axe with one crescent blade. Who he is under the hood is not decided (**OPEN**).
 - **The Last Brother: built 2026-12-25 from the approved plan** (placeholder name). At night a hooded monk walks at the foot of the
   Forgotten Monastery's bell tower with the bell's own clapper for a weapon, and the bell is heard down the valley though
   nobody is on the rope. Whether he is alive is not decided (**OPEN**).
@@ -202,6 +238,11 @@ Do not present answers to these questions as canon without owner approval.
 - The project has a culvert/sewer concept beneath or around the fortified complex.
 - The owner has discussed a crypt beneath the keep and asked what purpose it serves in the lore and game.
 - The owner agreed with the general idea that underground routes should connect physically to upper castle spaces, rather than existing as disconnected lore locations. The exact entrances, exits and route topology are not yet approved.
+
+### As built (recorded 2027-01-01; not new canon)
+- The crypt and the culverts exist in the game and join the castle above. See `docs/highcrown/AS_BUILT.md`.
+- **The Hollow Templar** stands at the south end of the Crypt Hall: a White Knight's bones in the Order's own kit, an optional boss the owner asked for (2026-11-30; `docs/highcrown/VIGIL_KNIGHT.md`). Who he was, and what keeps him standing, is **OPEN**.
+- The corruption in the crypt and drains glows green (owner, 2026-11-29). Its cause is still open: section 6.
 
 ### Proposed narrative and gameplay direction — idea, not decided yet
 The crypt could be a burial place for members of the White Knights' order and/or important figures in Highcrown's history. This would give the fortress a sacred, institutional layer beneath its public military and political face.
@@ -320,6 +361,8 @@ When adding lore:
 
 ## 10. The land as built: terrain inspection (2026-12-06)
 
+> **Update 2027-01-01:** this section covers only the three zones of 6 December. Since then the Postern Stair and the slope behind Highcrown have gone, the Mire has moved up against the castle, and Blackthorn Vale has joined the open world. For how the land joins now, read section 3, "How the places join", and `CASTLE_SWAMP_PLAN.md`.
+>
 > **Update 2026-12-07:** the Tithelands relief pass and the opened overlooks have since changed the ground. Current topographic maps, new numbers and lighting screenshots are in `KINGDOM_MASTER_WORLDBIBLE.md`, Part XI. The pictures below show the land as it was on 2026-12-06.
 
 *A record of what the game's ground looks like today, taken from the running game (`main` at 0f00f06). It describes the current build; it is not canon and changes nothing. The improvement ideas that follow from it are in [docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md](docs/world_bible/TERRAIN_IMPROVEMENT_PLAN.md) and are all **PROPOSED**.*

@@ -1,6 +1,6 @@
 # KINGDOM --- Master World & Game Design Bible
 
-**Version:** 0.4 --- The World As Built, December 2026 (maps and lighting)\
+**Version:** 0.5 --- The World As Built, to January 1, 2027\
 **Prepared:** November 25, 2026\
 **Status:** Working document; proposed material is not approved canon\
 **Project:** KINGDOM\
@@ -963,6 +963,10 @@ that proposed features or lore have been implemented.
   -----------------------------------------------------------------------
   Version                 Date                    Change
   ----------------------- ----------------------- -----------------------
+  0.5                     January 1, 2027         Adds Part XII: what
+                                                  the world has gained
+                                                  since December 7.
+
   0.4                     December 7, 2026        Adds Part XI: recent
                                                   world updates ranked
                                                   by size, new
@@ -1589,5 +1593,45 @@ a guard walk and a low roll.
 
 ------------------------------------------------------------------------
 
-**End of Working Draft 0.4**\
+# PART XII --- THE WORLD AS BUILT SINCE DECEMBER 7 (TO JANUARY 1, 2027)
+
+*Recorded January 1, 2027 from the project files. Like Part XI, this
+says what the build contains and makes nothing canon. `WORLD_BIBLE.md`
+holds the canon labels and open questions for each item.*
+
+## 46. What changed in the world
+
+- **Blackthorn Vale, zone 4 (Dec 20--28).** The witch hunters' valley,
+  east of the Sallow Mire: a town ruled by fear, a real and hostile
+  coven in the woods, an abbey held by the Witchfinder, and night for
+  most of the day. Names are working names.
+- **One land, no gaps (Dec 26--28).** The Vale joined the open world.
+  The swamp now begins right behind Highcrown's back wall, so the
+  Postern Stair and back slope in Part XI are gone.
+- **Highcrown rebuilt inside and out (Dec 26--28).** Rough stone walls, a
+  chained drawbridge, 12th-century rooms in the Great Hall, Noble Wing,
+  Chapel and Commandery, and the Great Keep's new Throne Hall. The
+  keep's other three floors still have their old look.
+- **The Order's siege camp and the outpost's north gate rebuilt
+  (Dec 27).**
+- **Two dungeons in the Sallow Mire (Dec 29).** The Wickweir, held by
+  Swamp Witches and the Coven Matriarch, and the Fort Beneath the Mire,
+  where a peat cutter is held prisoner.
+- **The Gullet's entrance and quarry rebuilt (Dec 29)**, and the
+  Tithelands' ground and rocks repainted.
+- **The Watcher (Dec 29--30).** A lone hunter who stalks players and
+  steals the weapon of anyone he kills.
+- **Enemies live with each other (Dec 27).** They gesture, find their
+  dead, flank, lose their nerve and search together, without speech.
+- **The Martial's four paths (Dec 27--28):** Knight, Warrior, Ranger and
+  Assassin, each with a skill tree. See `CLASS_PLAN.md`.
+- **The Soul Broker was removed (Dec 26).** Souls still drop, but
+  nothing spends them now.
+
+Part XI §44 is out of date on two points: the thunderstorms and the
+second Crossroads Shrine were merged on December 30.
+
+------------------------------------------------------------------------
+
+**End of Working Draft 0.5**\
 **Status: PROPOSED / WORKING DOCUMENT --- NOT APPROVED CANON**

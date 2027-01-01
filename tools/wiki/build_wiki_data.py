@@ -5,6 +5,7 @@ so the wiki always shows what is in the project right now: change an enemy's .tr
 wiki changes with it. Hand-written text (locations, story characters, canon labels) lives in
 tools/wiki/content.json.
 """
+import ast
 import glob
 import json
 import os
@@ -206,6 +207,8 @@ ZONE_RULES = [  # (regex on the referencing file's path, zone id); first match w
     (r'^levels/tithelands|tithe|camp_raids', 'tithelands'),
     (r'^levels/witch_hunter', 'witch_hunter'),
 ]
+# The Watcher has no post: the spawn director sends him after players in any of these.
+ROAMS = {'enemy_watcher': ['tithelands', 'highcrown', 'sallow_mire', 'witch_hunter']}
 
 
 def zone_of(path):
@@ -221,6 +224,8 @@ def reference_index():
         files += glob.glob(os.path.join(ROOT, pat), recursive=True)
     refs = {}
     for f in files:
+        if re.match(r'levels/sallow_mire/(fort|wickweir)/', rel(f)):
+            continue  # these borrow other enemies' files for their own witches: read_script_enemies
         try:
             text = open(f, encoding='utf-8', errors='ignore').read()
         except OSError:
@@ -339,6 +344,11 @@ def vale_posts(enemy_of_scene, posts, shrines):
 
 # ---------- enemies ----------
 
+STATS = ('level', 'max_health', 'armor', 'poise', 'xp', 'walk_speed', 'run_speed', 'turn_speed', 'sight_range',
+         'hearing_range', 'aggro_range', 'leash_range', 'attack_range', 'attack_cooldown_min', 'attack_cooldown_max',
+         'block_chance', 'counter_chance', 'combo_chance', 'dodge_roll_chance', 'scale', 'phase2_at')
+
+
 def family_of(r, eid):
     fac = r.get('faction') or r.get('call_family') or ''
     if fac in ('white_knights',) or eid.startswith(('enemy_wk_', 'enemy_hc_')):
@@ -347,6 +357,10 @@ def family_of(r, eid):
         return 'dark_ages'
     if fac == 'mire':
         return 'mire'
+    if fac == 'coven':
+        return 'coven'
+    if fac == 'none':
+        return 'loners'
     if fac == 'bandits' or eid in ('enemy_harl', 'enemy_hobb'):
         return 'bandits'
     if eid in ('enemy_tallow', 'enemy_acolyte'):
@@ -436,10 +450,7 @@ def read_enemies(refs):
             'named': bool(r.get('named')), 'boss': bool(r.get('boss')),
             'portrait': portrait_for(key),
             'tint': r.get('body_tint', ''),
-            'stats': {k: r.get(k) for k in (
-                'level', 'max_health', 'armor', 'poise', 'xp', 'walk_speed', 'run_speed', 'turn_speed', 'sight_range',
-                'hearing_range', 'aggro_range', 'leash_range', 'attack_range', 'attack_cooldown_min', 'attack_cooldown_max',
-                'block_chance', 'counter_chance', 'combo_chance', 'dodge_roll_chance', 'scale', 'phase2_at')},
+            'stats': {k: r.get(k) for k in STATS},
             'set_in_file': sorted(k for k in own if not isinstance(own[k], (dict, list))),
             'traits': [t for t, on in (
                 ('Calls for help', r.get('caller')), ('Shield blocks', (r.get('block_chance') or 0) > 0),
@@ -536,6 +547,115 @@ def portrait_for(eid):
     return None
 
 
+# ---------- enemies made in a script (the Mire's two dungeons) ----------
+
+def gd_value(text):
+    """A number, string, list or Vector2i written in GDScript."""
+    text = re.sub(r'&"', '"', text.split('#')[0].strip())
+    text = re.sub(r'Vector2i?\(([^()]*)\)', r'[\1]', text)
+    text = re.sub(r'(?<![\d.])\.(\d)', r'0.\1', text)
+    try:
+        return ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        return None
+
+
+def script_enemy(defaults, values, key, file, zone, attacks, loot):
+    r = dict(defaults, **values)
+    return {
+        'id': key, 'game_id': r.get('id', key), 'file': file, 'scene': None, 'name': r.get('display_name', key),
+        'family': 'coven', 'faction': '', 'named': bool(r.get('named')), 'boss': bool(r.get('boss')), 'portrait': portrait_for(key),
+        'tint': '', 'stats': {k: r.get(k) for k in STATS}, 'set_in_file': sorted(values),
+        'traits': ['Two phases'] if r.get('phase2_at') else [], 'attacks': attacks, 'loot': loot, 'zones': [zone], 'looks': []}
+
+
+def table_loot(t, file):
+    return {'file': file, 'worn': [], 'outfits': 0, 'gear_chance': 0, 'uncommon_chance': 0, 'drops': t.get('drops', []),
+            'random_chance': t['random_chance'], 'random_count': t['random_count'], 'coins': t['coins'], 'coins_chance': t['coins_chance'],
+            'souls': t['souls'], 'item_level': t['item_level']}
+
+
+def read_script_enemies():
+    """The Wickweir's and the buried fort's witches have no .tres file: their scripts set the numbers. Read them there."""
+    enemies, posts = [], []
+    defaults = gd_defaults('game/enemies/enemy_data.gd')
+    blow = gd_defaults('game/combat/attack_data.gd')
+    loot_defaults = gd_defaults('game/items/loot_table.gd')
+
+    def source(path):
+        return open(os.path.join(ROOT, path), encoding='utf-8').read()
+
+    # The Wickweir: "data.level = 20 if mother else 17"
+    path = 'levels/sallow_mire/wickweir/witch.gd'
+    text = source(path)
+    for mother, key in ((False, 'swamp_witch'), (True, 'coven_matriarch')):
+        def pick(v):
+            m = re.fullmatch(r'(.+?) if mother else (.+)', v.strip())
+            return mother if v.strip() == 'mother' else gd_value(m.group(1 if mother else 2) if m else v)
+        values = {k: pick(v) for k, v in re.findall(r'(?m)^\tdata\.(\w+) = ([^\n]+)', text)}
+        loot = dict(loot_defaults, **{k: pick(v) for k, v in re.findall(r'(?m)^\tloot_table\.(\w+) = ([^\n]+)', text)})
+        if mother:
+            loot.update({k: pick(v) for k, v in re.findall(r'(?m)^\t\tloot_table\.(\w+) = ([^\n]+)', text)})
+        attacks = []
+        for only_mother, name, delay, damage, physical in re.findall(r'(?m)^\t(\t?)data\.attacks\.append\(_blow\("([^"]+)", ([\d.]+), ([^,]+), (true|false)\)\)', text):
+            if only_mother and not mother:
+                continue
+            tags = ['Block or parry' if physical == 'true' else 'Dodge it']
+            dmg = pick(damage)
+            cast = {'Briar grasp': 'ROOTS', 'Nightshade bloom': 'NIGHTSHADE'}.get(name, '-')
+            extra = {k: pick(v) for k, v in re.findall(r'(?m)^\tdata\.attacks\[Cast\.%s\]\.(\w+) = ([^\n]+)' % cast, text)}
+            if extra.get('status_amount'):
+                tags.append('Poison %g' % extra['status_amount'])
+            if extra.get('slow'):
+                tags.append('Slows %d%% for %g s' % (round(extra['slow'] * 100), extra['slow_time']))
+            attacks.append({'name': name, 'damage': dmg, 'poise': round(dmg * 0.52, 1), 'reach': 3.3 if physical == 'true' else 18.0,
+                            'telegraph': float(delay), 'phase2': False, 'tags': tags})
+        t = {'random_chance': loot['drop_chance'], 'random_count': loot['item_count'], 'coins': loot['coins'], 'coins_chance': loot['coins_chance'],
+             'souls': loot['souls'], 'item_level': loot['item_level']}
+        enemies.append(script_enemy(defaults, values, key, path, 'wickweir', attacks, table_loot(t, path)))
+    weir = source('levels/sallow_mire/wickweir/weir.gd')
+    for who, x, y, z, room in re.findall(r'_guard\(([\w\[\]]+),Vector3\(([-\d.]+),([-\d.]+),([-\d.]+)\),Plan\.(\w+)', weir):
+        posts.append({'name': {'ENTRY': 'Entrance', 'YARD': 'Herb Yard', 'MILL': 'Crooked mill', 'CHAPEL': 'Reed Chapel', 'LOOMS': 'Looms',
+                               'FLOOD': 'The Flood', 'SANCTUM': 'Behind the bell tower'}.get(room, room.capitalize()),
+                      'zone': 'wickweir', 'at': [float(x), float(y), float(z)], 'min_players': 1, 'does': '',
+                      'who': [{'enemy': 'coven_matriarch' if who == 'MOTHER' else 'swamp_witch', 'chance': 1.0, 'count': [1, 1]}]})
+
+    # The fort: "data.level = [16,16,19][kind]"
+    path = 'levels/sallow_mire/fort/witch.gd'
+    text = source(path)
+    moves = read_tres(os.path.join(ROOT, 'data/enemies/enemy_acolyte.tres'))['resource']
+    table = read_table(ext_path(moves['loot_table']))
+    keys = gd_value(re.search(r'data\.id = (\[[^\]]+\])', text).group(1))
+    base = gd_value(re.search(r'move\.base_damage = (\[[^\]]+\])', text).group(1))
+    for kind, key in enumerate(keys):
+        values = {k: gd_value(v)[kind] for k, v in re.findall(r'(?m)^\tdata\.(\w+) = (\[[^\]]+\])\[kind\]', text)}
+        values.update({k: gd_value(v) for k, v in re.findall(r'(?m)^\tdata\.(\w+) = ([\d.]+)$', text)})
+        values['attack_range'] = 2.55 if kind == 2 else 2.05
+        if kind == 2:
+            values.update(boss=True, **{k: gd_value(v) for k, v in re.findall(r'(?m)^\t\tdata\.(phase2_\w+) = ([^\n]+)', text)})
+        attacks = []
+        for i in range(2):
+            a = dict(blow, **moves['attacks'][i])
+            poison = kind == 1 or (kind == 2 and i == 1)
+            a.update(base_damage=base[kind] + 6 * i, status=0, status_amount=0, reach=round(values['attack_range'] - 0.25 + 0.2 * i, 2))
+            attacks.append({'name': a['display_name'], 'damage': a['base_damage'], 'poise': a['base_poise_damage'], 'reach': a['reach'],
+                            'telegraph': a['telegraph_time'], 'phase2': False, 'tags': attack_tags(a) + ['Poison 53' if poison else 'Bleed 28']})
+        enemies.append(script_enemy(defaults, values, key, path, 'buried_fort', attacks, table_loot(table, table['file'])))
+
+    def post(label, c, off, kind, reserve):
+        posts.append({'name': nice_name(label), 'zone': 'buried_fort', 'at': [c[0] + off[0], c[1], c[2] + off[1]], 'min_players': 1,
+                      'does': 'comes when the alarm rings' if reserve else '', 'who': [{'enemy': keys[kind], 'chance': 1.0, 'count': [1, 1]}]})
+    coven = source('levels/sallow_mire/fort/coven.gd').split('func _ready')[1].split('func _pair')[0]
+    for call, label, c, off, kind, reserve in re.findall(r'_(pair|post)\("(\w+)", Vector3\(([^)]*)\)(?:, Vector2\(([^)]*)\), (\d))?(, true)?\)', coven):
+        c = [float(v) for v in c.split(',')]
+        if call == 'pair':
+            post(label + 'Hook', c, (-3, 2), 0, False)
+            post(label + 'Thorn', c, (3, -3), 1, False)
+        else:
+            post(label, c, [float(v) for v in off.split(',')], int(kind), bool(reserve))
+    return enemies, posts
+
+
 # ---------- classes, subclasses, factions ----------
 
 def ability_rows(abilities):
@@ -595,7 +715,8 @@ def read_factions():
 
 def doc_list():
     docs = []
-    for p in sorted(glob.glob(os.path.join(ROOT, '*.md'))) + sorted(glob.glob(os.path.join(ROOT, 'docs', '**', '*.md'), recursive=True)):
+    for p in sorted(glob.glob(os.path.join(ROOT, '*.md'))) + sorted(glob.glob(os.path.join(ROOT, 'docs', '**', '*.md'), recursive=True)) \
+            + sorted(glob.glob(os.path.join(ROOT, 'levels', '*', '*.md'))):
         r = rel(p)
         try:
             first = open(p, encoding='utf-8', errors='replace').readline().strip().lstrip('# ').strip()
@@ -611,6 +732,11 @@ def main():
     read_items()  # first: everything below looks items up and notes where they come from
     enemies = read_enemies(refs)
     posts, shrines = read_places({e['scene']: e['id'] for e in enemies if e['scene']})
+    for e in enemies:
+        e['zones'] = sorted(set(e['zones']) | set(ROAMS.get(e['id'], [])))
+    made, made_posts = read_script_enemies()
+    enemies += made
+    posts += made_posts
     for e in enemies:  # a spawn point is the surest sign of where it lives
         e['zones'] = sorted(set(e['zones']) | {p['zone'] for p in posts if any(w['enemy'] == e['id'] for w in p['who'])})
     data = {

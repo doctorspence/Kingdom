@@ -285,7 +285,7 @@ function prevNext(list, id, base) {
   return `<div class="pn"><span>${a ? `<a href="${base}${esc(a.id)}">← ${esc(a.name)}</a>` : ""}</span><span>${b ? `<a href="${base}${esc(b.id)}">${esc(b.name)} →</a>` : ""}</span></div>`;
 }
 const byLevel = (a, b) => (a.stats.level - b.stats.level) || a.name.localeCompare(b.name);
-const FAMILIES = ["bandits", "beasts", "white_knights", "dark_ages", "mire", "old_gullet"];
+const FAMILIES = ["bandits", "beasts", "white_knights", "dark_ages", "mire", "coven", "loners", "old_gullet"];
 const srcLinks = list => list.map(s => `<a href="#/doc/${esc(s)}">${esc(s)}</a>`).join(", ");
 
 // ---------------- pages ----------------
@@ -460,7 +460,7 @@ function pageMonster(id) {
       </tbody></table></div>
       <h2>Loot</h2>
       ${L ? `<div class="muted" style="font-size:13px;margin-bottom:8px">Coins ${L.coins ? `${range(L.coins)}${L.coins_chance < 1 ? ` (${odds(L.coins_chance)} of the time)` : ""}` : "none"} · Souls ${range(L.souls)} · Item level ${range(L.item_level)}</div>
-        ${L.drops.length ? lootTable(L.drops) : ""}
+        ${L.random_chance ? `<div style="margin-bottom:8px">Random gear: ${range(L.random_count)} piece${L.random_count[1] > 1 ? "s" : ""}, ${odds(L.random_chance)}</div>` : ""}${L.drops.length ? lootTable(L.drops) : ""}
         ${L.worn.length && L.gear_chance ? `<h3>Its own gear</h3><div class="muted" style="font-size:13px;margin-bottom:8px">${odds(L.gear_chance)} chance that one piece of what it wears or holds drops${L.uncommon_chance ? `; ${odds(L.uncommon_chance)} that it is an Uncommon one` : ""}.${L.outfits > 1 ? ` It comes in ${L.outfits} looks with different gear, so these chances are the average over all of them.` : ""}</div>${lootTable(L.worn)}` : ""}
         <div class="src">Loot file: <code>${esc(L.file)}</code> · shared chances: <code>data/balance/enemy_loot_rules.tres</code></div>`
       : '<div class="muted">No loot file.</div>'}

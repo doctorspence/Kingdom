@@ -4,10 +4,19 @@ extends Node
 ## photographed in the combat test arena against a dark backdrop. Not a pass/fail check. Windowed.
 ##   Godot --path . --resolution 640x640 --script res://tests/run.gd -- visual_wiki_portraits [enemy or class id ... | looks]
 ## "looks" does every other way an enemy can be dressed (EnemyData.looks): portraits/looks/<look id>.png
+## Seen from behind? Set WIKI_TURN=3.74 and redo it (enemy_watcher, fort_reaper, swamp_witch, coven_matriarch need it).
 ## Saves tools/wiki/portraits/<enemy file name>.png (e.g. enemy_bandit_sword.png). With no ids it does them all.
 
 const OUT := "res://tools/wiki/portraits"
 const SPOT := Vector3(0, 0.1, -30)
+## Enemies that a level's script makes, with no file in data/enemies: [script, what its set-up takes]
+const MADE := {
+	"swamp_witch": ["res://levels/sallow_mire/wickweir/witch.gd", false],
+	"coven_matriarch": ["res://levels/sallow_mire/wickweir/witch.gd", true],
+	"fort_reaper": ["res://levels/sallow_mire/fort/witch.gd", 0],
+	"fort_thorn": ["res://levels/sallow_mire/fort/witch.gd", 1],
+	"fort_elder": ["res://levels/sallow_mire/fort/witch.gd", 2],
+}
 
 
 func _ready() -> void:
@@ -53,6 +62,9 @@ func _run() -> void:
 		if (only.is_empty() or only.has("looks")) and f.begins_with("enemy_"):
 			for i in (load("res://data/enemies/" + f) as EnemyData).looks.size():
 				jobs.append([f, i])
+	for id: String in MADE:
+		if only.is_empty() or only.has(id):
+			jobs.append([id, -1])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "/looks"))
 	for job in jobs:
 		var f: String = job[0]
@@ -62,6 +74,11 @@ func _run() -> void:
 		var e: Node3D
 		if is_class:
 			e = _class_model(load("res://data/classes/" + f), world)
+		elif MADE.has(id):
+			e = _made(id)
+			e.position = SPOT
+			e.rotation.y = facing
+			world.add_child(e)
 		else:
 			var scene_path := _scene_for(id)
 			if scene_path == "":
@@ -157,6 +174,21 @@ func _class_model(c: ClassData, world: Node) -> Node3D:
 			cm.set_armor(slots[it.slot], it.model_scene)
 	cm.play(&"Sword_Idle", 0.0)
 	return cm
+
+
+func _made(id: String) -> Node3D:
+	var e: Node3D
+	if MADE[id][1] is bool:
+		e = (load(MADE[id][0]) as GDScript).new()
+		e.setup(MADE[id][1], Rect2(SPOT.x - 9, SPOT.z - 9, 18, 18))
+	else:
+		e = (load("res://game/enemies/acolyte.tscn") as PackedScene).instantiate()
+		e.set_script(load(MADE[id][0]))
+		e.half = Vector2(8, 9)
+		e.room = SPOT
+		e.configure(MADE[id][1])
+	e.name = "Portrait"
+	return e
 
 
 func _scene_for(id: String) -> String:

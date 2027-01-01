@@ -14,10 +14,12 @@
     "premise_source": "WORLD_BIBLE.md section 1 (established)"
   },
   "families": {
-    "white_knights": {"name": "White Knights", "color": "#e5e0ce", "text": "The zealous order that holds Highcrown. Recruits, zealots, crossbowmen and casters, with rare named knights as tier 2."},
+    "white_knights": {"name": "White Knights", "color": "#e5e0ce", "text": "The zealous order that holds Highcrown. Recruits, zealots, crossbowmen and casters, with rare named knights as tier 2. The witch hunters of Blackthorn Vale are a chapter of the same order."},
     "dark_ages": {"name": "Dark Ages", "color": "#a5492f", "text": "Raiders, cultists and warlords in rust, black iron and trophies. Their war band camps in the Sallow Mire."},
     "bandits": {"name": "Bandits and outlaws", "color": "#8a6d4b", "text": "Desperate outlaws of the Tithelands and the Gullet quarry."},
     "mire": {"name": "Creatures of the Mire", "color": "#5f8a5b", "text": "What lives, and what does not quite die, in the drowned forest of the Sallow Mire."},
+    "coven": {"name": "Witches and covens", "color": "#8a6fa8", "text": "The coven of Blackthorn Vale and what serves it, the Swamp Witches of The Wickweir and the witches of the Fort Beneath the Mire. Whether they belong together is not decided."},
+    "loners": {"name": "Lone figures", "color": "#b08a3e", "text": "Those who answer to neither faction: The Watcher, who stalks travellers, and the Last Brother at his bell."},
     "beasts": {"name": "Beasts", "color": "#9b9488", "text": "Hounds and other animals of the roads and woods."},
     "old_gullet": {"name": "Old Gullet (unused)", "color": "#6c6a75", "text": "Brother Tallow and his candle acolytes from the first Gullet design, kept as hidden, unused data (GULLET_DESIGN.md, 2026-11-21)."}
   },
@@ -57,12 +59,30 @@
     },
     {
       "id": "sallow_mire", "name": "The Sallow Mire", "zone": "Zone 3", "levels": "12 to 15", "status": "established zone, details proposed", "built": "Built (first version)",
-      "summary": "A drowned forest in a basin behind Highcrown, reached through the North Postern: shallow pools everywhere, a raised causeway, the slow river Sallow, a drowned hamlet, a witch's hut, peat cuttings, a sunken chapel, an old barrow and a Dark Ages war camp. Greener, murkier air.",
-      "places": ["The causeway", "The drowned hamlet", "The witch's hut", "The peat cuttings", "The sunken chapel", "The Dark Ages war camp"],
+      "summary": "A drowned forest in a basin behind Highcrown, starting right behind the castle's back wall, outside the North Postern: shallow pools everywhere, a raised causeway, the slow river Sallow, a drowned hamlet, a witch's hut, peat cuttings, a sunken chapel, an old barrow and a Dark Ages war camp. Two dungeons open off it: The Wickweir and the Fort Beneath the Mire. Greener, murkier air.",
+      "places": ["The causeway", "The drowned hamlet", "The witch's hut", "The peat cuttings", "The sunken chapel", "The Dark Ages war camp", "The Wickweir (dungeon)", "The Fort Beneath the Mire (dungeon)"],
       "map": null,
       "gallery": ["docs/concept/swamp_look/swamp_wide.png", "docs/concept/swamp_look/swamp_hero.png", "docs/concept/swamp_look/swamp_lanterns.png"],
-      "sources": ["CASTLE_SWAMP_PLAN.md"],
+      "sources": ["WORLD_BIBLE.md", "CASTLE_SWAMP_PLAN.md"],
       "lore_note": "The owner decided zone 3 is a swamp reached through the castle (2026-11-28). The name, levels and what is in it are Claude Code's suggestions in CASTLE_SWAMP_PLAN.md ('tell me what to change'), built but not owner canon."
+    },
+    {
+      "id": "wickweir", "name": "The Wickweir", "zone": "Dungeon, Sallow Mire", "levels": "17 to 20", "status": "proposed", "built": "Built",
+      "summary": "A witches' weir in the Mire's northwest, west of the sunken chapel. One way in, two wings: the Herb Yard, the crooked mill and the Ebb to the west; the Reed Chapel, the looms and the Flood to the east. Unstop the Ebb and the Flood to break the coven's seal under the bell tower. The Coven Matriarch waits behind it.",
+      "places": ["The Herb Yard", "The crooked mill", "The Ebb", "The Reed Chapel", "The looms", "The Flood", "The bell tower", "Two hidden caches"],
+      "map": null,
+      "gallery": ["docs/world_bible/screenshots/jan1/wickweir_entry.jpg"],
+      "sources": ["WORLD_BIBLE.md"],
+      "lore_note": "Built, but its names and story are proposals. Whose breath is held in the weir, and who the Matriarch is, are open."
+    },
+    {
+      "id": "buried_fort", "name": "The Fort Beneath the Mire", "zone": "Dungeon, Sallow Mire", "levels": "16 to 19", "status": "proposed", "built": "Built",
+      "summary": "An old fort buried under the swamp, entered by a ramp beside the peat cutters' track. A cutter is missing, and something knocks three times under the grates. Three ways lead to the prisoner, and a hoist leads out. Witches hold the halls; the Elder of the Ashes carries the cell key.",
+      "places": ["The Hall of Grates", "The Eagle Court", "The barracks", "The baths", "The grain store", "The furnaces", "The bone pit", "The tool vault", "The Shrine of Ashes", "The haulage shaft"],
+      "map": null,
+      "gallery": ["docs/world_bible/screenshots/jan1/fort_entrance.jpg"],
+      "sources": ["WORLD_BIBLE.md"],
+      "lore_note": "Built, but its names and the cutter's story are proposals. Who built the fort, what its stone eagle stood for and why the witches took the cutter are open."
     },
     {
       "id": "barrow_fells", "name": "The Barrow Fells", "zone": "Zone 4 or later", "levels": "11 to 17 (old plan)", "status": "plan", "built": "Not built",
@@ -74,9 +94,9 @@
     },
     {
       "id": "witch_hunter", "name": "Blackthorn Vale (working name)", "zone": "Zone 4", "levels": "15 to 20", "status": "established zone, names proposed", "built": "Built, with its enemies, boss and lore",
-      "summary": "The witch hunters' valley, east of the Sallow Mire. A hard-line chapter of the White Knights rules it by fear, with a pyre, accusations and cages. Most of the people they burned were innocent, but a real and hostile coven also lives in the valley's mire and woods. It is night most of the time; the day is only a dim sunrise and sunset under heavy cloud.",
+      "summary": "The witch hunters' valley, east of the Sallow Mire and joined to it without a loading screen; the track climbs straight to the hunters' gatehouse. A hard-line chapter of the White Knights rules it by fear, with a pyre, accusations and cages. Most of the people they burned were innocent, but a real and hostile coven also lives in the valley's mire and woods. It is night most of the time; the day is only a dim sunrise and sunset under heavy cloud.",
       "places": ["Marshwatch", "The hunters' town", "The south gate", "The Drowned Mire", "The Blackwood", "The Hollow", "Cemetery Hill", "Hunter's Ridge", "The Forgotten Monastery", "The Old Keep ruins", "Blackthorn Abbey"],
-      "map": null,
+      "map": "docs/realm/vale_turned.jpg",
       "gallery": ["docs/witch_hunter/last_brother.jpg", "docs/witch_hunter/new_loot.jpg", "docs/witch_hunter/night_sunrise_sunset.jpg", "docs/witch_hunter/cages.jpg", "docs/witch_hunter/ledger.jpg", "docs/witch_hunter/witchfinder.jpg", "docs/witch_hunter/witchfinder_abbey.jpg", "docs/witch_hunter/sealed_undercroft.jpg", "docs/witch_hunter/hunters_lineup.jpg", "docs/witch_hunter/witch_hunter.jpg", "docs/witch_hunter/hunter_crossbowman.jpg", "docs/witch_hunter/pyre_keepers.jpg", "docs/witch_hunter/hound_handler.jpg", "docs/witch_hunter/coven_mother.jpg", "docs/witch_hunter/inquisitor.jpg", "docs/witch_hunter/coven_fire.jpg", "docs/witch_hunter/marshwatch.jpg", "docs/witch_hunter/south_gate.jpg"],
       "sources": ["WORLD_BIBLE.md", "levels/witch_hunter/ENEMIES_AND_LORE_PLAN.md"],
       "lore_note": "The place, its cruel rulers, the real coven and the hunters' look are the owner's decisions. The names Blackthorn Vale, Blackthorn Abbey and the Ashen Chapter are working names. What lies under the Abbey is open."
