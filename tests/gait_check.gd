@@ -41,6 +41,7 @@ func _run() -> void:
 func _go(speed: float, sprint: bool) -> void:
 	player.global_position = Vector3(60, 0.05, 70)
 	player.velocity = Vector3.ZERO
+	player.weapons_out = false  # with a weapon in hand he only walks
 	player.reset_physics_interpolation()
 	player.model.face_instantly(Vector3.FORWARD)
 	player.stamina = player.tuning.max_stamina

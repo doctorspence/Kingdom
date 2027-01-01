@@ -417,7 +417,7 @@ func _reset() -> void:
 		mind.reset()
 	_shove = Vector3.ZERO
 	collision_layer = 4
-	_blow = {}
+	_last_blow = {}
 	_set_state(State.IDLE)
 	CombatFx.make_whole(model)
 	model.set_overlay("")
@@ -705,8 +705,8 @@ func _hit_look(hit: HitInfo) -> Dictionary:
 
 
 func _show_hit(hit: HitInfo) -> void:
-	_blow = _hit_look(hit)
-	_blow["at"] = Time.get_ticks_msec()
+	_last_blow = _hit_look(hit)
+	_last_blow["at"] = Time.get_ticks_msec()
 	var damage := hit.damage
 	var is_crit := hit.is_crit
 	var origin := hit.origin
@@ -2363,7 +2363,7 @@ func _die() -> void:
 
 
 ## The last blow that landed, as every machine saw it (_hit_look, and when).
-var _blow := {}
+var _last_blow := {}
 ## Killed men fall where the blow sends them (Ragdoll). Off: the same death clip every time.
 static var ragdolls := true
 
@@ -2374,10 +2374,10 @@ func _fall() -> void:
 	var push := Vector3.ZERO
 	var wait := 0.0
 	var struck := &""
-	if not _blow.is_empty() and Time.get_ticks_msec() - int(_blow.at) < 700:
-		push = _shove_of(_blow.o, _blow.dr, _blow.hs, _blow.c)
-		wait = clampf(_blow.wa + _blow.hs, 0.0, 0.3)
-		struck = _blow.pa
+	if not _last_blow.is_empty() and Time.get_ticks_msec() - int(_last_blow.at) < 700:
+		push = _shove_of(_last_blow.o, _last_blow.dr, _last_blow.hs, _last_blow.c)
+		wait = clampf(_last_blow.wa + _last_blow.hs, 0.0, 0.3)
+		struck = _last_blow.pa
 	var going := Vector3(velocity.x, 0.0, velocity.z) - _shoved if _is_host() else (net_pos - global_position).limit_length(0.3) * 18.0
 	model.fall_dead(push, going.limit_length(7.0), struck, wait)
 

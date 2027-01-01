@@ -56,9 +56,13 @@ func _run() -> void:
 	await _seconds(3.0)
 	_check("the head is off", CombatFx.LimbGore.is_severed(e.model))
 	_check("it lies in the world", _pieces() >= 1)
+	var fell := e.model.ragdoll
+	var went := (fell.chest() - e.global_position) * Vector3(1, 0, 1) if fell else Vector3.ZERO
+	_check("he fell by himself, away from the blow (%s)" % went.snappedf(0.01), fell != null and went.z < -0.2)
 	if role == "host":
 		e.reset_from_rest()
 	await _seconds(3.0)
+	_check("...and standing", e.model.ragdoll == null)
 	_check("a rest makes it whole", not CombatFx.LimbGore.is_severed(e.model) and _pieces() == 0)
 	await _seconds(2.0 if role == "host" else 0.2)
 	get_tree().quit()

@@ -92,7 +92,7 @@ func _run() -> void:
 	await _frames(3)
 	_check_true("crouch toggles on again", player.is_crouching)
 	await _tap("jump")
-	await _frames(3)
+	await _frames(8)  # he gathers for 0.08 s first (PlayerTuning.jump_windup)
 	_check_true("jump clears crouch", not player.is_crouching)
 	await _seconds(1.5)
 	await _tap("crouch")

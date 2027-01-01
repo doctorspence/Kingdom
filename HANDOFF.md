@@ -12,6 +12,20 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **Movement and combat steps 4 to 13, all at once (2027-01-01, owner: "do all the next steps at once, same time. the shoulders are swaying too much rn"; branch `claude/gait-stride`, not merged):**
+  each has its own switch in `PlayerTuning`, so one can be turned off without the others. All of it is looks, except jump timing, the dive's path and where a dead body lies. None of it is playtested by hand.
+  - *Shoulders:* `CounterTwist.CALM`: the chest keeps only a share of the clip's sway (line of the shoulders 42 to 17 degrees at a run), the arms swing that much more, so the hands go as far as before.
+  - *4 Loose gear:* `LooseGear` (`loose_gear`): belt ends, pouches, satchel, rope ends, the hood's tip and stowed weapons are small springs on bones added at run time (names `loose_*`); the cloak ripples and lags (`CapeSim.lively`).
+    Still stiff: robe and coat hems, hair, armor pieces, the Outcast look, and everything enemies wear. Check `loose_gear_check`.
+  - *5 Lean, 6 Stride, 7 Wind-up, 8 Hang time, 9 Landing:* `turn_lean`, `run_stride`, `jump_windup` 0.08 s, `hang_gravity` 0.7 (same height, a sprint jump goes about 5.8 m instead of 5.0), `soft_landing`. Check `body_motion_check`.
+  - *10 Dive:* `Dive` (`dive`): let go of sprint and tap it again within about a second in front of something 0.35 to 1.05 m high and up to 0.85 m deep. Costs and protects like a roll. Check `dive_check [armed]`.
+  - *11 Inertia, 12 Swings from the hips up:* `Inertia`, `KineticChain`, `SwingTiming` (`inertia`, `kinetic_chain`). Nothing moves the moment a blow lands. Checks `inertia_check`, `kinetic_check` (`--fixed-fps 360`).
+    Human enemies that are no bosses use both, and `FootLock`, since 2027-01-01 (`Enemy.lifelike`): their feet used to glide up to 1.4 m in a swing. Check `enemy_motion_check`: same timing, about 0.17 ms for each man near the camera.
+  - *13 Falling bodies:* `Ragdoll` and `RagdollPose` (`game/combat/`), `Enemy.ragdolls`. 14 weights, from the exact pose of the blow's freeze, pushed by `Enemy._shove_of`; muscles follow the death clip, then stretch him out, always equal on
+    both ends of a joint. At most 4 move at once; beyond 35 m, for bosses, animals and players the clip plays. Every machine makes its own fall from the same blow (`Enemy._last_blow`), so bodies lie a little differently on each screen;
+    loot stays where he was killed (up to about 2 m away). Weapon and shield fall by themselves. **Free a joint before its weight leaves the tree** (`_unhook`), or the engine crashes. The engine's hinge limits count the other way round.
+    Check `ragdoll_check` (`half0`, `half1`, `four`).
+  - Film of all of them: `visual_moves [old] [shot ...]`. Gaps the longer jump opens: `gap_scan <level>`.
 - **Hips turn against the shoulders (2026-12-30, step 3 of 13; branch `claude/gait-stride`):** `CounterTwist` (`game/characters/counter_twist.gd`), after the leg layers and before the arm and weapon layers.
   The old clips swing chest and arms hard (ribs 58 degrees each way at a run) over hips that stood still, so only the hips are added: 10 degrees each way at a run, 11 at a sprint, 5 at a walk (where they
   used to turn along with the chest). The arm swing is untouched on purpose (owner, step 1). The plan's "24 to 32 degrees apart" is therefore passed: ribs and hips come 64 apart. The clips put 43
