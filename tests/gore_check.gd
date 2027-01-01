@@ -118,7 +118,7 @@ func _run() -> void:
 	await _seconds(1.0)
 	await _wait_for_pieces(2)
 	_check("the sword arm is off", CombatFx.LimbGore.is_severed(e.model) and _meshes(e) != mesh_before)
-	_check("...the piece and the sword it held are in the world", _bodies() == 2)
+	_check("...the piece, the sword it held and the shield he dropped are in the world", _bodies() == 3)
 	_check("...and the hand's sword is gone from the body", not (e.model._hand_items["r"] as Node3D).visible)
 	e.reset_from_rest()
 	await _frames(3)
@@ -137,7 +137,7 @@ func _run() -> void:
 	e.receive_hit(_hit(e, &"head", Trace.Edge.BLADE))
 	await _seconds(0.8)
 	await _wait_for_pieces(1)
-	_check("...and killed again, it loses its head", CombatFx.LimbGore.is_severed(e.model) and _bodies() == 1)
+	_check("...and killed again, it loses its head", CombatFx.LimbGore.is_severed(e.model) and _pieces() == 1)
 	_clear()
 
 	# --- What each weapon may do ----------------------------------------------------------
@@ -198,6 +198,11 @@ func _wait_for_pieces(count: int) -> void:
 
 func _bodies() -> int:
 	return CombatFx.world().get_children().filter(func(n: Node) -> bool: return n is RigidBody3D and not n.is_queued_for_deletion()).size()
+
+
+## Limbs on the ground (not the weapons a dead man drops).
+func _pieces() -> int:
+	return CombatFx.world().get_children().filter(func(n: Node) -> bool: return n is RigidBody3D and not n.is_queued_for_deletion() and n.get(&"land_cue") != &"clang_block").size()
 
 
 static func _area(v: PackedVector3Array, idx: PackedInt32Array) -> float:

@@ -633,6 +633,22 @@ func play_land(hard: bool) -> void:
 	play(ANIM_LAND, 0.08, 1.0 if hard else 2.2, true)
 
 
+## The body of a killed enemy, falling or lying where the blow sent it (Ragdoll); null: the death clip does.
+var ragdoll: Ragdoll
+
+## Dead: fall as the blow sends him. False: this body can't (an animal, or too far away to see).
+func fall_dead(push: Vector3, going: Vector3, struck: StringName, wait: float) -> bool:
+	end_fall()
+	ragdoll = Ragdoll.fall(self, push, going, struck, wait)
+	return ragdoll != null
+
+
+func end_fall() -> void:
+	if is_instance_valid(ragdoll):
+		ragdoll.end()
+	ragdoll = null
+
+
 func play_death() -> void:
 	play(ANIM_DEATH, 0.15, 1.0, true)
 

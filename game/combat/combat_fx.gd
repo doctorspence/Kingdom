@@ -249,11 +249,15 @@ func bleed_out(who: Node3D, model: CharacterModel) -> void:
 	var sk := model._skeleton
 	var chest := sk.find_bone("spine_02")
 	var at := (sk.global_transform * sk.get_bone_global_pose(maxi(chest, 0))).origin
+	if is_instance_valid(model.ragdoll):
+		at = model.ragdoll.chest()
 	gore_fx.pool(at, randf_range(0.8, 1.15) if gore == 2 else 0.5, 14.0)
 
 
 ## An enemy stands up again at a rest: limbs and skin as they were.
 func make_whole(model: CharacterModel) -> void:
+	if model:
+		model.end_fall()
 	if model and limbs:
 		limbs.restore(model)
 

@@ -254,6 +254,7 @@ func _ready() -> void:
 		net_look = pick_look(data.looks, global_position, self, get_tree())
 	_wear_look()
 	_arm()
+	_move_like_a_man()
 	post = EnemyPost.new(self)
 	fight = EnemyFight.new(self)
 	rivals = EnemyRivals.new(self)
@@ -269,6 +270,21 @@ func _ready() -> void:
 	max_poise = data.poise
 	_reset()
 	net_pos = global_position
+
+
+## Men flow from one movement into the next, swing from the hips up and keep their feet planted, like the player
+## (Inertia, KineticChain, FootLock). Looks only: when a blow lands and how long its wind-up is stay as they were.
+## Bosses and animals move as before. Every machine does this for itself.
+static var lifelike := true
+
+func _move_like_a_man() -> void:
+	if not lifelike or data.boss or model._skeleton == null or model._skeleton.find_bone("upperarm_l") < 0:
+		return
+	model.inertia = true
+	model.kinetic_chain = true
+	model.foot_lock = true
+	for a in data.attacks + data.phase2_attacks:
+		model.learn_swing(a)
 
 
 ## Put on the clothes of its look, and take that look's weapon and shield into its data.
@@ -401,6 +417,7 @@ func _reset() -> void:
 		mind.reset()
 	_shove = Vector3.ZERO
 	collision_layer = 4
+	_blow = {}
 	_set_state(State.IDLE)
 	CombatFx.make_whole(model)
 	model.set_overlay("")
@@ -688,6 +705,8 @@ func _hit_look(hit: HitInfo) -> Dictionary:
 
 
 func _show_hit(hit: HitInfo) -> void:
+	_blow = _hit_look(hit)
+	_blow["at"] = Time.get_ticks_msec()
 	var damage := hit.damage
 	var is_crit := hit.is_crit
 	var origin := hit.origin
@@ -1157,6 +1176,7 @@ func _mirror(delta: float) -> void:
 	var was := state
 	state = net_state as State
 	if state == State.DEAD and was != State.DEAD:
+		_fall()
 		_bleed_out()
 	elif was == State.DEAD and state != State.DEAD:
 		CombatFx.make_whole(model)
@@ -2125,6 +2145,7 @@ func start_attack(index: int, hold := -1.0) -> void:
 		_grip_ready = false
 	_fire_dropped = false
 	_set_state(State.ATTACK)
+	model.swing_weight(clampf(chosen.hit_stop / 0.06, 0.8, 1.5))
 	_attack.start(_attacks()[index], model)
 	_attack.windup_scale = hold if hold > 0.0 else _roll_hold(chosen)
 	if target and not data.boss:
@@ -2319,6 +2340,7 @@ func _die() -> void:
 	collision_layer = 0
 	model.set_overlay("")
 	model.play_death()
+	_fall()
 	_bleed_out()
 	died.emit()
 	if not _rival_blow and is_instance_valid(_last_hitter):
@@ -2338,6 +2360,26 @@ func _die() -> void:
 	# Loot, coins, souls and XP for everyone nearby (DESIGN.md 6.4 and 9).
 	# Killed by the other faction: the XP only goes to players who hurt it (loot still drops).
 	Loot.enemy_died(self, data.loot_table, data.xp, _hurt_by.keys() if _rival_blow else null)
+
+
+## The last blow that landed, as every machine saw it (_hit_look, and when).
+var _blow := {}
+## Killed men fall where the blow sends them (Ragdoll). Off: the same death clip every time.
+static var ragdolls := true
+
+## Every machine: the body of a man falls by itself, from the same blow. Bosses and animals keep their clip.
+func _fall() -> void:
+	if not ragdolls or data.boss:
+		return
+	var push := Vector3.ZERO
+	var wait := 0.0
+	var struck := &""
+	if not _blow.is_empty() and Time.get_ticks_msec() - int(_blow.at) < 700:
+		push = _shove_of(_blow.o, _blow.dr, _blow.hs, _blow.c)
+		wait = clampf(_blow.wa + _blow.hs, 0.0, 0.3)
+		struck = _blow.pa
+	var going := Vector3(velocity.x, 0.0, velocity.z) - _shoved if _is_host() else (net_pos - global_position).limit_length(0.3) * 18.0
+	model.fall_dead(push, going.limit_length(7.0), struck, wait)
 
 
 ## Every machine: blood gathers under the body once it is down.
@@ -2367,6 +2409,8 @@ func _lose_limb(cuts: Array, push: Vector3, crush: bool, wait: float) -> void:
 	if CombatFx.gore < 2:
 		return
 	await CombatFx.sever(model, cuts, push, not data.dry_bones, crush, wait)
+	if is_instance_valid(model.ragdoll) and model._skeleton.has_meta(&"severed"):
+		model.ragdoll.lose(cuts)
 	# Nobody stands on a leg that isn't there.
 	if state == State.DEAD and cuts.any(func(c: Array) -> bool: return String(c[0]).begins_with("thigh") or String(c[0]).begins_with("shin")):
 		model.set_speed(1.9)
@@ -2384,20 +2428,28 @@ const SHOVE_FADE := 17.0
 const BUMP_AT := 1.8
 
 
+## Which way a blow sends this body, and how fast (m/s), by how heavy the blow was.
+func _shove_of(origin: Vector3, dir: Vector3, hit_stop: float, crit: bool) -> Vector3:
+	var away := global_position - origin
+	away.y = 0.0
+	if away.length() < 0.05:
+		return Vector3.ZERO
+	away = away.normalized()
+	if dir.length() > 0.1:  # a sweep also carries it along the swing
+		away = (away + Vector3(dir.x, 0, dir.z).normalized() * 0.35).normalized()
+	return away * SHOVE * clampf(hit_stop / 0.06, 0.6, 2.4) * (1.25 if crit else 1.0) * pow(1.12 / maxf(data.scale, 0.5), 2.0)
+
+
 ## Host: knocked back by a blow, by how heavy it was. Bosses and big ones barely move,
 ## a raised guard soaks up half, a killing blow throws it further.
 func _take_shove(hit: HitInfo, guarded: bool) -> void:
 	if _perched or data.boss or hit.is_riposte:
 		return
-	var away := global_position - hit.origin
-	away.y = 0.0
-	if away.length() < 0.05:
+	var push := _shove_of(hit.origin, hit.dir, hit.hit_stop, hit.is_crit)
+	if push == Vector3.ZERO:
 		return
-	away = away.normalized()
-	if hit.dir.length() > 0.1:  # a sweep also carries it along the swing
-		away = (away + Vector3(hit.dir.x, 0, hit.dir.z).normalized() * 0.35).normalized()
-	var speed := SHOVE * clampf(hit.hit_stop / 0.06, 0.6, 2.4) * (1.25 if hit.is_crit else 1.0)
-	speed *= pow(1.12 / maxf(data.scale, 0.5), 2.0)
+	var away := push.normalized()
+	var speed := push.length()
 	if guarded:
 		speed *= 0.5
 	elif health <= 0.0:

@@ -194,34 +194,42 @@ func _let_go(model: CharacterModel, sk: Skeleton3D, job: Cutter, i: int, push: V
 		var hand := sk.find_bone("hand_" + side)
 		if hand < 0 or job.below[i][hand] == 0:
 			continue
-		var torch: Variant = model._carried.get(side)
-		if torch != null and is_instance_valid(torch) and (torch as Node3D).visible:
-			(torch as Node3D).visible = false
-			state.hidden.append(torch)
-		var item: Variant = model._hand_items.get(side)
-		if item == null or not is_instance_valid(item) or not (item as Node3D).visible or (item as Node3D).get_parent() != model._hand_holders.get(side):
-			continue
-		var held := item as Node3D
-		var body := SeveredPart.new()
-		body.name = "DroppedWeapon"
-		body.bleeds = false
-		body.land_cue = &"clang_block"
-		body.mass = 3.0
-		var box := _bounds(held)
-		var size := held.global_basis.get_scale()
-		var place := Transform3D(held.global_basis.orthonormalized(), held.global_transform * box.get_center())
-		var shape := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = (box.size * size).max(Vector3.ONE * 0.03)
-		shape.shape = b
-		body.add_child(shape)
-		var copy := held.duplicate(0) as Node3D
-		body.add_child(copy)
-		copy.transform = place.affine_inverse() * held.global_transform
-		held.visible = false
-		state.hidden.append(held)
-		_drop_in(body, place, push * randf_range(0.6, 1.4) + Vector3.UP * randf_range(0.8, 1.6), state)
-		body.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 8.0
+		var body := drop_held(model, side, push * randf_range(0.6, 1.4) + Vector3.UP * randf_range(0.8, 1.6), state.hidden)
+		if body:
+			state.added.append(body)
+
+
+## What a hand holds falls by itself (the item in the hand is hidden and added to `hidden`). Null: nothing in it.
+func drop_held(model: CharacterModel, side: String, v: Vector3, hidden: Array) -> RigidBody3D:
+	var torch: Variant = model._carried.get(side)
+	if torch != null and is_instance_valid(torch) and (torch as Node3D).visible:
+		(torch as Node3D).visible = false
+		hidden.append(torch)
+	var item: Variant = model._hand_items.get(side)
+	if item == null or not is_instance_valid(item) or not (item as Node3D).visible or (item as Node3D).get_parent() != model._hand_holders.get(side):
+		return null
+	var held := item as Node3D
+	var body := SeveredPart.new()
+	body.name = "DroppedWeapon"
+	body.bleeds = false
+	body.land_cue = &"clang_block"
+	body.mass = 3.0
+	var box := _bounds(held)
+	var size := held.global_basis.get_scale()
+	var place := Transform3D(held.global_basis.orthonormalized(), held.global_transform * box.get_center())
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = (box.size * size).max(Vector3.ONE * 0.03)
+	shape.shape = b
+	body.add_child(shape)
+	var copy := held.duplicate(0) as Node3D
+	body.add_child(copy)
+	copy.transform = place.affine_inverse() * held.global_transform
+	held.visible = false
+	hidden.append(held)
+	_drop_in(body, place, v, {"added": []})
+	body.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 8.0
+	return body
 
 
 static func _bounds(item: Node3D) -> AABB:
