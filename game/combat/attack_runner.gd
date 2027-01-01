@@ -22,7 +22,7 @@ var _model: CharacterModel
 var _in_recovery := false
 
 
-func start(a: AttackData, model: CharacterModel, clip := &"") -> void:
+func start(a: AttackData, model: CharacterModel, clip := &"", heavy := false) -> void:
 	attack = a
 	_model = model
 	t = 0.0
@@ -35,6 +35,7 @@ func start(a: AttackData, model: CharacterModel, clip := &"") -> void:
 	_in_recovery = false
 	hit_targets.clear()
 	_last_window = -1
+	model.learn_swing(a, clip, heavy)
 	model.play(clip if clip != &"" else a.anim, 0.08, a.anim_speed, true)
 
 

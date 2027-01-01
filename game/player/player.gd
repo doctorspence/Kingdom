@@ -282,6 +282,11 @@ func _ready() -> void:
 	model.real_gait = tuning.real_gait
 	model.foot_lock = tuning.foot_lock
 	model.counter_twist = tuning.counter_twist
+	model.turn_lean = tuning.turn_lean
+	model.run_stride = tuning.run_stride
+	model.soft_landing = tuning.soft_landing
+	model.inertia = tuning.inertia
+	model.kinetic_chain = tuning.kinetic_chain
 	if is_multiplayer_authority() and model._combat_body:
 		model._combat_body.set(&"duel", _pose)  # guard walk, low roll, attack variants (combat_body.gd)
 	model.walk_stride_mult = tuning.walk_stride  # longer, slower steps (StrideScale)
@@ -389,6 +394,10 @@ func _refresh_gear() -> void:
 	var main_item := ItemDB.get_item(net_main) if net_main != &"" else null
 	var off_item := ItemDB.get_item(net_off) if net_off != &"" else null
 	weapon = main_item.weapon if main_item and main_item.weapon else FISTS
+	model.swing_weight(weapon.impact * (1.25 if weapon.two_handed else 1.0))
+	if not is_multiplayer_authority():  # his own machine tells the model as each swing starts
+		for a: AttackData in weapon.light_combo + [weapon.heavy, weapon.running_attack]:
+			model.learn_swing(a, &"", a == weapon.heavy)
 	shield = off_item.shield if off_item and off_item.shield and not weapon.two_handed else null
 	if stats:
 		equip_load = inventory.equipped_weight() / (60.0 + 0.5 * stats.strength()) + _debug_load
@@ -944,6 +953,7 @@ var _knock := Vector3.ZERO
 
 
 func _knock_back(away: Vector3, damage: float) -> void:
+	_drop_windup()  # hit while gathering: no jump
 	away.y = 0.0
 	if not tuning.deliberate_combat or away.length() < 0.05 or state == State.CLIMB:
 		return
@@ -996,6 +1006,7 @@ func rest_at(spawn_point: Transform3D, shrine_id := &"") -> void:
 	save_character()
 
 func respawn() -> void:
+	_drop_windup()
 	_died_falling = false
 	_jump_left = 0.0
 	_counter_left = 0.0
@@ -2084,6 +2095,8 @@ func _tick_effects(delta: float) -> void:
 
 
 func _set_state(new_state: State) -> void:
+	if new_state != State.MOVE and new_state != State.AIR:
+		_drop_windup()
 	if state == State.CLIMB and new_state != State.CLIMB:
 		model.ladder_pose(false)
 	# Leaving a cast by any road (stagger, guard break, roll, down, death...) interrupts
@@ -2173,6 +2186,9 @@ func heard_mult() -> float:
 
 
 func _state_move(delta: float) -> void:
+	if _windup >= 0.0:
+		_state_gather(delta)
+		return
 	# Walked off a ledge? A short grace period still lets you jump.
 	if is_on_floor():
 		_off_floor_time = 0.0
@@ -2543,7 +2559,8 @@ func _start_attack(a: AttackData, dir: Vector3, aim := true, cost := -1.0, abili
 	if tuning.layered_motion and not ability and not weapon.two_handed and a.anim == &"ual2/Sword_Heavy_Combo" \
 			and (a == weapon.heavy or _counter_strike) and model.has_anim(OverheadChop.HIGH):
 		clip = OverheadChop.HIGH
-	_attack.start(a, model, clip)
+	model.swing_weight(weapon.impact * (1.25 if weapon.two_handed else 1.0), 1.25 if _counter_strike or _is_riposte else 1.0)
+	_attack.start(a, model, clip, weapon.is_heavy(a) or _is_riposte)
 	model.audio.timed_swing = false
 	_attack.sweep = tuning.deliberate_combat and not ability and a.projectile_speed <= 0.0
 	# Heavy swings take their time: the raise plays slower, so they hit with weight (and can be read).
@@ -3278,17 +3295,79 @@ func _can_jump() -> bool:
 
 
 func _start_jump() -> void:
-	velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height)
+	_spend_stamina(tuning.jump_stamina)
+	if tuning.jump_windup <= 0.0:
+		_leave_ground()
+		return
+	_windup = minf(tuning.jump_windup, 0.12)
+	model.gather(_windup)
+	if Net.is_online():
+		_net_gather.rpc(_windup)
+
+
+## Gathering for the jump: hips down, still going as fast as before. It comes even if the ground ends now.
+var _windup := -1.0
+
+func _state_gather(delta: float) -> void:
+	_windup -= delta
+	if _windup <= delta * 0.5:
+		_leave_ground()
+		return
+	velocity.y = 0.0 if not is_on_floor() else velocity.y
+	move_and_slide()
+
+
+func _drop_windup() -> void:
+	if _windup >= 0.0:
+		_windup = -1.0
+		model.gather_off()
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _net_gather(seconds: float) -> void:
+	model.gather(seconds)
+
+
+func _leave_ground() -> void:
+	_windup = -1.0
+	_jump_speed = launch_speed()
+	velocity.y = _jump_speed
 	if tuning.responsive_motion:
 		velocity.y += 0.5 * tuning.gravity * get_physics_process_delta_time()
 	_iframe_timer = maxf(_iframe_timer, tuning.jump_iframes)
-	_spend_stamina(tuning.jump_stamina)
 	_enter_air(true)
+	_hangs = tuning.hang_gravity < 1.0
+	_jump_from = global_position.y
+	model.launch()
 	model.play_jump()
+
+
+# --- Hang time: gravity is weaker around the top of a jump ---
+## Full gravity while going up or down faster than this share of the launch speed, all of the weaker one below the other.
+const HANG_FROM := 0.60
+const HANG_ALL := 0.35
+var _hangs := false        # this is a real jump, not yet below where it started
+var _jump_speed := 0.0
+var _jump_from := 0.0
+
+
+## Share of gravity at a speed up or down.
+func hang(speed: float, launch: float) -> float:
+	return lerpf(tuning.hang_gravity, 1.0, smoothstep(HANG_ALL, HANG_FROM, absf(speed) / maxf(launch, 0.01)))
+
+
+## As fast as it takes to reach jump_height with that gravity, so the jump is no higher for hanging longer.
+func launch_speed() -> float:
+	var sum := 0.0
+	for i in 60:  # height = launch speed² / gravity x the sum of share-of-speed / share-of-gravity
+		var s := (i + 0.5) / 60.0
+		sum += s / hang(s, 1.0) / 60.0
+	return sqrt(tuning.gravity * tuning.jump_height / sum)
 
 
 func _enter_air(jumped: bool) -> void:
 	_jumped = jumped
+	_hangs = false
 	_fall_peak_y = global_position.y
 	is_sprinting = false
 	_set_state(State.AIR)
@@ -3300,7 +3379,12 @@ func _state_air(delta: float) -> void:
 	_fall_peak_y = maxf(_fall_peak_y, global_position.y)
 	if _try_air_attack():
 		return
-	velocity.y -= tuning.gravity * delta
+	if _hangs and global_position.y < _jump_from:
+		_hangs = false
+	var pull := hang(velocity.y, _jump_speed) if _hangs else 1.0
+	velocity.y -= tuning.gravity * pull * delta
+	if _jumped:
+		model.set_speed(CharacterModel.JUMP_SPEED * pull)  # the widest pose is held where he hangs
 
 	# A little steering in the air, but you can't stop or turn around.
 	var dir := _input_direction()
@@ -3323,7 +3407,8 @@ func _state_air(delta: float) -> void:
 
 func _land() -> void:
 	last_fall_height = maxf(0.0, _fall_peak_y - global_position.y)
-	_pose.land(last_fall_height)
+	if not tuning.soft_landing:
+		_pose.land(last_fall_height)
 	if tuning.contact_feedback and last_fall_height > 0.9 and _water_mult() >= 1.0:
 		CombatFx.dust(global_position, clampf(last_fall_height, 1.1, 2.5))
 	_off_floor_time = 0.0

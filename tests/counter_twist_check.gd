@@ -133,12 +133,8 @@ func _quiet() -> void:
 	_check("none stepping sideways", c._now.length() < 0.01)
 	await _go("run")
 	await _seconds(0.2)
-	player.model.play(&"ual2/Sword_Regular_A", 0.05)
-	var held := 0
-	for i in 40:
-		player.model._current = &"ual2/Sword_Regular_A"
-		await get_tree().process_frame
-		held += 1
+	player._start_attack(player.weapon.light_combo[0], Vector3.FORWARD)
+	await _seconds(0.22)
 	_check("fades in a swing", absf(rows[-1].added) < 3.0)
 	await _stop()
 

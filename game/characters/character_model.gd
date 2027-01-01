@@ -78,6 +78,14 @@ const RELAXED_STRIDE_GAIN := 1.06
 ## Planted feet stay where they came down, and feet follow slopes and stairs (FootLock). The player
 ## sets it (PlayerTuning.foot_lock).
 @export var foot_lock := false
+## More layers of the movement and combat upgrades, each with its own switch (player.gd sets them from
+## PlayerTuning): BodyMotion's lean, the longer steps of RunStride, Inertia and KineticChain.
+@export var turn_lean := false
+@export var run_stride := false
+@export var inertia := false
+@export var kinetic_chain := false
+## The knees take a landing (BodyMotion), instead of only the short clip.
+@export var soft_landing := false
 ## The hips turn against the shoulders with every step (CounterTwist). The player sets it (PlayerTuning.counter_twist).
 @export var counter_twist := false
 @export var run_anim_speed := 5.05
@@ -155,6 +163,11 @@ var _stride: StrideScale
 var _steps: StanceSteps
 var _counter: CounterTwist
 var _feet: FootLock
+var _inertia: Inertia
+var _run_stride: RunStride
+var _motion: BodyMotion
+var _kinetic: KineticChain
+var _timing: SwingTiming
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
 
@@ -177,6 +190,21 @@ func _ready() -> void:
 	for m in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(m)
 	_merge_extra_libraries()
+	# first of all: the clip itself, without a jump when it changes
+	_inertia = Inertia.new()
+	_inertia.name = "Inertia"
+	if _inertia.setup(_skeleton):
+		_skeleton.add_child(_inertia)
+	else:
+		_inertia.free()
+		_inertia = null
+	_timing = SwingTiming.new()
+	_timing.name = "SwingTiming"
+	if _timing.setup(_skeleton, _anim):
+		_skeleton.add_child(_timing)
+	else:
+		_timing.free()
+		_timing = null
 	var twist := LegTwist.new()
 	twist.name = "LegTwist"
 	if leg_twist_max > 0.0 and twist.setup(_skeleton):
@@ -191,6 +219,13 @@ func _ready() -> void:
 		_stride = stride
 	else:
 		stride.free()
+	_run_stride = RunStride.new()
+	_run_stride.name = "RunStride"
+	if _run_stride.setup(_skeleton, _anim):
+		_skeleton.add_child(_run_stride)
+	else:
+		_run_stride.free()
+		_run_stride = null
 	var steps := StanceSteps.new()
 	steps.name = "StanceSteps"
 	if steps.setup(_skeleton):
@@ -241,6 +276,16 @@ func _ready() -> void:
 		_combat_body = body
 	else:
 		body.free()
+	# the swing travels from the feet up, before both hands are put back on a long weapon
+	_kinetic = KineticChain.new()
+	_kinetic.name = "KineticChain"
+	if _kinetic.setup(_skeleton, _anim):
+		_skeleton.add_child(_kinetic)
+		if _timing:
+			_timing.chain = _kinetic
+	else:
+		_kinetic.free()
+		_kinetic = null
 	var aim: SkeletonModifier3D = AIM_HOLD.new()
 	aim.name = "AimHold"
 	if aim.setup_aim(_skeleton, _anim, self):
@@ -266,6 +311,14 @@ func _ready() -> void:
 		_ladder_climb = ladder_mod
 	else:
 		ladder_mod.free()
+	# the whole body tips into a turn, gathers for a jump and gives on landing
+	_motion = BodyMotion.new()
+	_motion.name = "BodyMotion"
+	if _motion.setup(_skeleton):
+		_skeleton.add_child(_motion)
+	else:
+		_motion.free()
+		_motion = null
 	# after everything that moves the legs or the hips
 	_feet = FootLock.new()
 	_feet.name = "FootLock"
@@ -434,6 +487,7 @@ func _physics_process(delta: float) -> void:
 		_stride.amount = move_toward(_stride.amount, want, delta / 0.2 * maxf(walk_stride_mult - 1.0, 0.01))
 		var relax := walk_relax if _current == ANIM_WALK else 0.0
 		_stride.relax = move_toward(_stride.relax, relax, delta / 0.25)
+	_watch_fall()
 	if _twist == null or delta <= 0.0:
 		return
 	var moved := global_position - _last_pos
@@ -443,6 +497,8 @@ func _physics_process(delta: float) -> void:
 	if v.length() > 20.0:
 		v = Vector3.ZERO  # a teleport or respawn, not a step
 	_step_velocity = _step_velocity.lerp(v, 1.0 - exp(-12.0 * delta))
+	if _motion:
+		_motion.turn(v, delta)
 	var target := 0.0
 	var stepping := _current == ANIM_WALK or _current == ANIM_RUN or _current == &"gait/Jog" or _current == &"gait/Run"
 	if stepping and _step_velocity.length() > 0.3:
@@ -523,11 +579,18 @@ func update_locomotion(ground_speed: float, sprinting: bool, walking: bool, back
 			clip = &"gait/Run" if ground_speed > edge else &"gait/Jog"
 		play(clip, 0.2, dir_sign * maxf(ground_speed / GAIT[clip], 0.3))
 	elif sprinting:
-		play(ANIM_SPRINT, 0.2, clampf(ground_speed / sprint_anim_speed * leg_speed_mult, 0.6, 2.0))
+		play(ANIM_SPRINT, 0.2, clampf(ground_speed / (sprint_anim_speed * _step_share(ANIM_SPRINT, ground_speed)) * leg_speed_mult, 0.6, 2.0))
 	elif walking or ground_speed < 2.3:
 		play(ANIM_WALK, 0.2, dir_sign * clampf(ground_speed / (walk_anim_speed * walk_stride_mult * lerpf(1.0, RELAXED_STRIDE_GAIN, walk_relax)), 0.5, 3.4))
 	else:
-		play(ANIM_RUN, 0.2, dir_sign * clampf(ground_speed / run_anim_speed * leg_speed_mult, 0.6, 2.0))
+		play(ANIM_RUN, 0.2, dir_sign * clampf(ground_speed / (run_anim_speed * _step_share(ANIM_RUN, ground_speed)) * leg_speed_mult, 0.6, 2.0))
+
+
+## How long the step is now, as a share of the clip's own (RunStride).
+func _step_share(clip: StringName, speed: float) -> float:
+	if not run_stride or _run_stride == null:
+		return 1.0
+	return _run_stride.amount if _run_stride._was == clip and _run_stride._w > 0.5 else RunStride.share(clip, speed)
 
 
 func play_roll(duration: float) -> void:
@@ -540,13 +603,16 @@ func play_roll_backward(duration: float) -> void:
 		return
 	_current = ANIM_ROLL
 	_anim.speed_scale = anim_length(ANIM_ROLL) * roll_anim_portion / duration
-	_anim.play_backwards(ANIM_ROLL, 0.06)
+	_anim.play_backwards(ANIM_ROLL, 0.0 if _melts(ANIM_ROLL, ANIM_ROLL, _anim.speed_scale) else 0.06)
 	play_count += 1
 	anim_started.emit(ANIM_ROLL)
 
 
+## How fast the jump clip plays.
+const JUMP_SPEED := 1.6
+
 func play_jump() -> void:
-	play(ANIM_JUMP_START, 0.08, 1.6, true)
+	play(ANIM_JUMP_START, 0.08, JUMP_SPEED, true)
 
 
 func play_fall() -> void:
@@ -572,14 +638,17 @@ func play(anim_name: StringName, blend := 0.15, speed := 1.0, restart := false) 
 	_anim.speed_scale = speed
 	if _current == anim_name:
 		if restart:
+			_melts(anim_name, anim_name, speed)
 			_anim.seek(0.0, true)
 			play_count += 1
 			anim_started.emit(anim_name)
 		return
 	var stride := gait_phase()
+	var step := step_phase()
+	var before := _current
 	_current = anim_name
-	_anim.play(anim_name, blend * blend_scale)
-	_join_loop(anim_name, stride)
+	_anim.play(anim_name, 0.0 if blend > 0.0 and _melts(before, anim_name, speed) else blend * blend_scale)
+	_join_loop(anim_name, stride, step)
 	play_count += 1
 	anim_started.emit(anim_name)
 
@@ -593,12 +662,94 @@ var play_count := 0
 var loop_phase := -1.0
 
 
-func _join_loop(anim_name: StringName, stride: float) -> void:
-	if stride >= 0.0 and GAIT.has(anim_name):  # from one running clip to another: keep the step
+## Clips in the air, and clips that step: the left foot lands at about the same share of each (LANDS).
+const IN_AIR: Array[StringName] = [ANIM_JUMP_START, ANIM_FALL]
+const STEPPING: Array[StringName] = [ANIM_WALK, ANIM_RUN, ANIM_SPRINT]
+const LANDS := 0.06
+
+
+## From one clip to another without mixing them (Inertia): what the body was doing dies away on top of the
+## new clip. False when that layer is off or he is too far away to see: then the two are mixed as before.
+func _melts(before: StringName, to: StringName, speed: float) -> bool:
+	if not inertia or _inertia == null or not _inertia.busy_near or before == &"":
+		return false
+	var quick := 0.0
+	if _kinetic and _kinetic.swings.has(to):
+		# all gone before the blow can land
+		quick = clampf(float(_kinetic.starts.get(to, 0.15)) / maxf(absf(speed), 0.1) * 0.8, 0.05, 0.14)
+	elif to == ANIM_ROLL or to == ANIM_JUMP_START or to == ANIM_LAND:
+		quick = 0.10
+	elif to == ANIM_BLOCK or to == ANIM_BLOCK_HIT:
+		quick = 0.14
+	elif not (STEPPING.has(to) or STANCE_POSES.has(to) or to == ANIM_FALL or GAIT.has(to) or String(to).begins_with("Crouch") or String(to).ends_with("_Rec")):
+		quick = 0.12  # a flinch, a spell, a drink
+	_inertia.begin(quick, IN_AIR.has(before) or before == ANIM_LAND)
+	return true
+
+
+## Where in the step he is (0-1), or -1 when he isn't stepping.
+func step_phase() -> float:
+	if _anim == null or not STEPPING.has(_current) or _anim.current_animation != _current:
+		return -1.0
+	return fposmod(_anim.current_animation_position / _anim.current_animation_length, 1.0)
+
+
+## When each clip's blow can land and how heavy it is (KineticChain, Inertia).
+func learn_swing(a: AttackData, clip := &"", heavy := false) -> void:
+	if a == null or _kinetic == null or a.projectile_speed > 0.0:
+		return
+	var which := clip if clip != &"" else a.anim
+	if _anim.has_animation(which):
+		_kinetic.learn(a, which, heavy)
+		_kinetic.starts[which] = a.hit_start
+
+
+func swing_weight(mass: float, hard := 1.0) -> void:
+	if _kinetic:
+		_kinetic.mass = mass
+		_kinetic.hard = hard
+
+
+var _fall_top := -INF
+
+## How far he falls, seen from the clips: so copies of other players land as deep as he does.
+func _watch_fall() -> void:
+	if IN_AIR.has(_current):
+		_fall_top = maxf(_fall_top, global_position.y)
+	elif _current != ANIM_LAND:
+		_fall_top = -INF
+
+
+## He gathers himself for a jump that comes in `seconds` / leaves the ground / does not jump after all.
+func gather(seconds: float) -> void:
+	if _motion:
+		_motion.gather(seconds, _step_velocity.length() > 1.5)
+
+
+func launch() -> void:
+	if _motion:
+		_motion.launch()
+
+
+func gather_off() -> void:
+	if _motion:
+		_motion.cancel()
+
+
+func _join_loop(anim_name: StringName, stride: float, step := -1.0) -> void:
+	if step < 0.0 and soft_landing and _fall_top > -INF and STEPPING.has(anim_name) and _skeleton:
+		# back on the ground: the lower foot takes the weight, and the run goes on from that step
+		var low := func(b: String) -> float: return (_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(b)).origin).y
+		_anim.seek((LANDS + 0.03 + (0.0 if low.call("ball_l") <= low.call("ball_r") else 0.5)) * _anim.get_animation(anim_name).length, true)
+	elif step >= 0.0 and STEPPING.has(anim_name):
+		_anim.seek(step * _anim.get_animation(anim_name).length, true)
+	elif stride >= 0.0 and GAIT.has(anim_name):  # from one running clip to another: keep the step
 		_anim.seek(stride * _anim.get_animation(anim_name).length, true)
 	else:
 		_offset_loop(anim_name)
 	_foot_phase = gait_phase()
+	if anim_name == ANIM_LAND and soft_landing and _motion and _fall_top > -INF:
+		_motion.land(maxf(0.0, _fall_top - global_position.y))
 
 
 ## Where in the recorded stride this character is (0-1, 0 = the left foot lands), or -1 when it isn't
@@ -643,8 +794,37 @@ func _process(_delta: float) -> void:
 			_counter.phase = _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01)
 			_counter.pace = _step_velocity.length()
 			_counter.sideways = _twist.yaw if _twist else 0.0
+	var climbs := _ladder_climb != null and _ladder_climb.weight > 0.01
+	if _inertia:
+		_inertia.active = inertia and near and not climbs
+		_inertia.busy_near = near and not climbs
+		if not _inertia.active:
+			_inertia.reset()
+	var both := _two_hand_hold != null and bool(_two_hand_hold.get(&"holding"))
+	if _run_stride:
+		_run_stride.active = run_stride and near
+		_run_stride.on = true
+		_run_stride.clip = _current
+		_run_stride.pace = _step_velocity.length()
+		_run_stride.free_left = _sheathed or not _hand_items.has("l") and not both
+		_run_stride.free_right = _sheathed or not _hand_items.has("r")
+	if _kinetic:
+		_kinetic.active = kinetic_chain and near
+		_kinetic.on = true
+		if _timing:
+			_timing.active = _kinetic.active
+	if _motion:
+		_motion.active = near
+		_motion.lean_on = turn_lean
+		_motion.clip = _current
+		_motion.travel = _step_velocity
+		_motion.facing = _twist.yaw if _twist else 0.0
+		_motion.free_left = _sheathed or not _hand_items.has("l")
+		_motion.free_right = _sheathed or not _hand_items.has("r")
+		_motion.held_both = both
 	if _feet:
 		_feet.active = foot_lock and near
+		_feet.plants = inertia or kinetic_chain
 		if _feet.active:
 			_feet.clip = _current
 			_feet.travel = _step_velocity
@@ -679,10 +859,12 @@ func mirror(anim_name: StringName, speed: float, count: int) -> void:
 		_mirrored_count = count
 		if _anim and _anim.has_animation(anim_name):
 			var stride := gait_phase()
+			var step := step_phase()
+			var before := _current
 			_current = anim_name
-			_anim.play(anim_name, 0.1)
+			_anim.play(anim_name, 0.0 if _melts(before, anim_name, speed) else 0.1)
 			_anim.seek(0.0, true)
-			_join_loop(anim_name, stride)
+			_join_loop(anim_name, stride, step)
 			anim_started.emit(anim_name)
 	if _anim:
 		_anim.speed_scale = speed

@@ -211,7 +211,8 @@ func _still() -> void:
 	await _seconds(0.5)
 	var out := _read(rows.duplicate())
 	_check("standing across a slope, feet not in it (%.1f cm)" % (out.deep * 100), out.deep < SUNK)
-	_check("standing still, no foot is held", not player.model._feet._feet[0].down and not player.model._feet._feet[1].down)
+	var feet: Array = player.model._feet._feet
+	_check("standing still, the feet rest and do not step about (%.1f, %.1f cm)" % [feet[0].off.length() * 100, feet[1].off.length() * 100], feet.all(func(f: Variant) -> bool: return f.step < 0.0 and f.off.length() < 0.075))
 
 
 ## What one layer takes on the processor for one character.

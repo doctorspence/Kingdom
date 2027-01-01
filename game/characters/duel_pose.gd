@@ -25,8 +25,9 @@ func update(player: Player, dt: float) -> void:
 	var hips := Vector2.ZERO
 	_landing = maxf(0.0, _landing - dt)
 	if player.state == Player.State.MOVE and not player.is_blocking and not player.is_crouching:
-		angles.x = -0.22 * accel.dot(f) - (4.0 if player.is_sprinting else 0.0)
-		angles.y = clampf(-turn * v.length() * 0.19, -9.0, 9.0)
+		angles.x = -0.22 * accel.dot(f) - (4.0 if player.is_sprinting and not t.run_stride else 0.0)
+		if not t.turn_lean:  # BodyMotion leans the whole body
+			angles.y = clampf(-turn * v.length() * 0.19, -9.0, 9.0)
 		angles.z = clampf(turn * 0.9, -7.0, 7.0)
 		if v.length() < 0.1 and player.targeting.has_target():
 			bend = 0.03 + 0.006 * sin(player._clock * 3.6)
@@ -45,11 +46,12 @@ func update(player: Player, dt: float) -> void:
 		var through := release * recover
 		var size := mass * (1.25 if heavy else 0.86)
 		var bias := 1.35 if player._counter_strike or player._is_riposte else 1.0
-		angles.z = sign_side * (through * 12.0 - load * 9.0) * size
-		angles.x = (load * 4.0 - through * 9.0 * bias) * size
 		angles.y = sign_side * (load * 3.0 - through * 4.0)
-		bend = (0.035 * load + 0.055 * through) * size
-		hips = Vector2(sign_side * 0.024 * (load - through), 0.065 * through - 0.035 * load) * size
+		if not t.kinetic_chain:  # KineticChain turns each part in its own time
+			angles.z = sign_side * (through * 12.0 - load * 9.0) * size
+			angles.x = (load * 4.0 - through * 9.0 * bias) * size
+			bend = (0.035 * load + 0.055 * through) * size
+			hips = Vector2(sign_side * 0.024 * (load - through), 0.065 * through - 0.035 * load) * size
 		if not player.weapon.two_handed:
 			arm = (11.0 if heavy else 6.0) * load - 4.0 * through
 	elif player.state == Player.State.MOVE and player._guard_react > 0.0 and player._perfect_guard:

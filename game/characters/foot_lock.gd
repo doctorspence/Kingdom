@@ -20,7 +20,7 @@ const AIRBORNE: Array[StringName] = [&"Jump_Start", &"Jump", &"Roll", &"Death01"
 const DOWN := 0.03
 const UP := 0.045
 ## A held foot may be this far from where the clip has it (m); beyond that it lets go.
-const FAR := 0.24
+const FAR := 0.30
 ## The leg is never made straighter than this (share of its full length), unless the clip does.
 const REACH := 0.985
 ## and it slows down over the last bit (m).
@@ -33,6 +33,8 @@ const RAY_DOWN := 0.7
 const SKIM := 0.018
 ## A foot that lands this high or lower over the ground is let down onto it (m).
 const SETTLE := 0.03
+## A foot that is down is turned back by this much at most while the body turns over it (radians).
+const TWIST := 0.45
 ## The most he stands down on a slope or stair (m).
 const DOWN_MOST := 0.16
 ## Rising faster than this (m/s, beyond the slope) is a hop up a step.
@@ -46,6 +48,14 @@ var stepping := false   # StanceSteps moves the feet now
 var climbing := false
 var cycle := 0.8        # seconds in one stride
 var travel := Vector3.ZERO  # over the ground (m/s)
+## Standing and fighting too: a foot stays where it is, and when it ends up in the wrong place it takes a
+## small step there instead of sliding (Inertia and KineticChain count on it).
+var plants := false
+const PLANT_REST := 0.07    # this far off, a foot steps over (m) ...
+const PLANT_BACK := 0.34    # ... the back foot in a lunge: it pushes as long as it can
+const PLANT_FRONT := 0.12
+const PLANT_TIME := 0.13    # seconds for such a step
+const PLANT_LIFT := 0.055   # and how high it goes (m)
 
 var _feet: Array[Foot] = []
 var _pelvis := -1
@@ -57,6 +67,7 @@ var _down := 0.0        # how far he stands down into a slope (m)
 
 
 class Foot:
+	var other: Foot
 	var bones: Array = []          # thigh, calf, foot
 	var toe := -1
 	var sole: Array[Vector3] = []  # heel and ball in the foot's space, toes in the toe bone's
@@ -72,14 +83,24 @@ class Foot:
 	var fade := 0.2
 	var rise := 0.0                # ground here above the slope under the body (smoothed)
 	var tilt := Vector3.UP
+	var face := NAN                # which way it pointed when it came down (flat, world)
+	var twist := 0.0               # how far it is turned back to that now (radians)
+	var twist_from := 0.0
 	var skim := 0.0
 	var settle := 0.0
 	var roll := 0.0                # heel raised by this much more (radians)
 	var out: Array[Vector3] = []   # heel, ball and toes as last put out (world)
 	var short := 0.0               # how much the leg lacked to get to the ground (m)
 	var level := NAN               # the drawn step this foot is on or over (world height)
+	var aim := 0.0                 # the one it is going to
 	var tread := 0.0               # 0 = goes by the slope of a stair, 1 = by the drawn step
 	var stretch := 1.0             # 0-1, how much this foot reaches for lower ground
+	var planted := false           # held in place while standing or fighting
+	var place := Vector3.ZERO      # where (the ball, world)
+	var step := -1.0               # 0-1 while it steps over
+	var step_from := Vector3.ZERO  # how far off it was then
+	var step_to := Vector3.ZERO
+	var step_at := Vector3.ZERO    # and the spot it left (world)
 
 
 func setup(skeleton: Skeleton3D) -> bool:
@@ -109,6 +130,9 @@ func reset() -> void:
 		f.off = Vector3.ZERO
 		f.since = 9.0
 		f.rise = 0.0
+		f.face = NAN
+		f.twist = 0.0
+		f.twist_from = 0.0
 		f.skim = 0.0
 		f.settle = 0.0
 		f.roll = 0.0
@@ -116,6 +140,8 @@ func reset() -> void:
 		f.level = NAN
 		f.short = 0.0
 		f.before.clear()
+		f.planted = false
+		f.step = -1.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -131,12 +157,18 @@ func _process_modification_with_delta(delta: float) -> void:
 	var moved := Vector3.ZERO if fresh else base - _last
 	_last = base
 	var hips := (world * skeleton.get_bone_global_pose(_pelvis).origin).y - base.y
-	var stands := not climbing and not AIRBORNE.has(clip) and hips > 0.5
-	_fit = move_toward(_fit, 1.0 if stands else 0.0, delta / 0.12)
+	var stands := not climbing and not AIRBORNE.has(clip) and hips > 0.34
+	if stands and _fit <= 0.0:  # just landed: what the ground was like in the air does not count
+		for f in _feet:
+			f.rise = 0.0
+	_fit = move_toward(_fit, 1.0 if stands else 0.0, delta / (0.03 if plants and stands else 0.12))
 	var walking := stands and not stepping and LOCKED.has(clip) and travel.length() > 0.3
+	var still := plants and stands and not stepping and not walking
 	if _fit <= 0.0 and _feet[0].since > 1.0 and _feet[1].since > 1.0:
 		_feet[0].down = false
 		_feet[1].down = false
+		if plants and AIRBORNE.find(clip) in [0, 1]:
+			_clear(skeleton, world, base)
 		return
 	var space := skeleton.get_world_3d().direct_space_state
 	var under := _ground(space, base, base)
@@ -158,7 +190,27 @@ func _process_modification_with_delta(delta: float) -> void:
 		pose.origin += world.basis.inverse() * Vector3(0, -lower, 0)
 		skeleton.set_bone_global_pose(_pelvis, pose)
 	for i in 2:
+		_feet[i].other = _feet[1 - i]
+		if not still or not _plant(_feet[i], world * (was[i * 2] as Transform3D), base, space, delta):
+			_unplant(_feet[i])
 		_do_foot(_feet[i], skeleton, world, base, space, walking, delta, world * (was[i * 2] as Transform3D), world * (was[i * 2 + 1] as Transform3D))
+	if not stands and plants and AIRBORNE.find(clip) in [0, 1]:
+		_clear(skeleton, world, base)
+
+
+## Just off the ground, or about to land: no shoe goes through it.
+func _clear(skeleton: Skeleton3D, world: Transform3D, base: Vector3) -> void:
+	var ray := PhysicsRayQueryParameters3D.create(base + Vector3.UP * 0.3, base + Vector3.DOWN * 1.0, 1)
+	var hit := skeleton.get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		return
+	var up := (world.basis.inverse() * Vector3.UP).normalized()
+	for f in _feet:
+		var foot := world * skeleton.get_bone_global_pose(f.bones[2])
+		var toe := world * skeleton.get_bone_global_pose(f.toe)
+		var low := minf(minf((foot * f.sole[0]).y, (foot * f.sole[1]).y), (toe * f.sole[2]).y)
+		if low < hit.position.y:
+			StanceSteps.bend_leg(skeleton, f.bones, up, (world.basis.inverse() * world.basis.x).normalized(), world.basis.inverse() * Vector3(0, hit.position.y - low, 0), 0.0)
 
 
 ## Most flights are a smooth slope with steps drawn on it. This tells the feet where the steps are:
@@ -202,7 +254,9 @@ func _do_foot(f: Foot, skeleton: Skeleton3D, world: Transform3D, base: Vector3, 
 		var v := (sole[low] - f.before[low]) / delta
 		v.y = 0.0
 		slips = v.length()
-		if f.down:
+		if f.planted:
+			pass  # _plant() has it
+		elif f.down:
 			var next := f.pivot
 			if low != f.pivot:  # it rolls on: from heel to ball, from ball to toes
 				next = low
@@ -226,16 +280,39 @@ func _do_foot(f: Foot, skeleton: Skeleton3D, world: Transform3D, base: Vector3, 
 			f.pivot = low
 			f.spot = sole[low] + f.off
 	f.before = sole
-	if not f.down:
+	if f.planted:
+		f.down = f.step < 0.0
+		f.pivot = 1
+		f.off = f.place - sole[1]
+		f.off.y = 0.0
+		f.spot = f.place
+	elif not f.down:
 		f.since += delta
 		f.off = f.from * (1.0 - smoothstep(0.0, 1.0, f.since / f.fade))
 
+	# in a bend the body turns over a foot that is down: the foot keeps pointing where it did
+	var points_to := Vector2(sole[1].x - sole[0].x, sole[1].z - sole[0].z)
+	if f.down and walking and points_to.length() > 0.02:
+		if is_nan(f.face):
+			f.face = points_to.angle() - f.twist
+		f.twist = clampf(wrapf(points_to.angle() - f.face, -PI, PI), -TWIST, TWIST)
+		f.twist_from = f.twist
+	else:
+		f.face = NAN
+		f.twist = f.twist_from * (1.0 - smoothstep(0.0, 1.0, f.since / f.fade)) if walking else f.twist * exp(-15.0 * delta)
+		if not walking:
+			f.twist_from = f.twist
+
 	f.skim = lerpf(f.skim, SKIM * smoothstep(0.5, 2.5, slips) if walking and not f.down else 0.0, 1.0 - exp(-90.0 * delta))
+	if f.planted and f.step >= 0.0:
+		f.skim = PLANT_LIFT * clampf(f.step_from.length() / 0.25, 0.45, 1.2) * sqrt(maxf(sin(PI * f.step), 0.0))  # up at once and down late, so it never scrapes along
 	f.settle = lerpf(f.settle, clampf(height, 0.0, SETTLE) if f.down and low < 2 else 0.0, 1.0 - exp(-22.0 * delta))
 
 	# --- The ground under it ---
 	var flat := _fit * (1.0 - smoothstep(0.02, 0.16, height))  # the sole follows the slope as it comes down
 	var turn := Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, f.tilt), flat) if f.tilt.y < 0.9995 else Quaternion.IDENTITY
+	if absf(f.twist) > 0.001:
+		turn = turn * Quaternion(Vector3.UP, f.twist)
 	var at := sole[low] + f.off
 	# over a stair it swings above the edges of the steps, and comes down on a step
 	var landing := 1.0 if f.down or not walking else (1.0 - smoothstep(0.04, 0.13, height)) * (1.0 - smoothstep(3.0, 8.0, slips))
@@ -249,8 +326,10 @@ func _do_foot(f: Foot, skeleton: Skeleton3D, world: Transform3D, base: Vector3, 
 	else:  # one step for the whole foot, and the same one until it lifts
 		if is_nan(f.level):
 			f.level = step
-		elif not f.down:
-			f.level = lerpf(f.level, step, 1.0 - exp((-40.0 if step > f.level else -14.0) * delta))
+			f.aim = step
+		if not f.down:
+			f.aim = step
+		f.level = lerpf(f.level, f.aim, 1.0 - exp((-40.0 if f.aim > f.level else -14.0) * (2.0 if f.down else 1.0) * delta))
 		for g: Array in [heel, tip, toes]:
 			var y := lerpf(maxf(g[0], g[4] if not is_nan(g[4]) else -INF), f.level, f.tread)
 			g[2] += y - g[0]
@@ -282,7 +361,7 @@ func _do_foot(f: Foot, skeleton: Skeleton3D, world: Transform3D, base: Vector3, 
 	var sunk := 0.0
 	for i in 3:
 		var ground: float = [heel, tip, toes][i][0]
-		var allowed := 0.0 if walking or f.down else minf(sole[i].y - base.y, 0.0)
+		var allowed := 0.0 if walking or f.down or f.planted else minf(sole[i].y - base.y, 0.0)
 		sunk = maxf(sunk, ground + allowed + f.skim - points[i].y)
 	ankle.y += clampf(sunk, 0.0, STEP) * _fit
 	f.out = points
@@ -342,7 +421,60 @@ func _do_foot(f: Foot, skeleton: Skeleton3D, world: Transform3D, base: Vector3, 
 			skeleton.set_bone_global_pose(f.toe, toe_pose)
 
 
+## Standing or fighting: this foot keeps its place, or is on its way to a better one. False: the clip has it in the air.
+func _plant(f: Foot, foot: Transform3D, base: Vector3, space: PhysicsDirectSpaceState3D, delta: float) -> bool:
+	var ball := foot * f.sole[1]
+	if ball.y - base.y > (UP + 0.06 if f.planted else UP):
+		return false
+	var under := PhysicsRayQueryParameters3D.create(base + Vector3.UP * 0.4, base + Vector3.DOWN * 0.3, 1)
+	if space.intersect_ray(under).is_empty():
+		return false  # he is in the air, whatever the clip
+	if not f.planted:
+		f.planted = true
+		f.step = -1.0
+		f.place = ball + f.off
+	var gap := f.place - ball
+	gap.y = 0.0
+	if f.step < 0.0:
+		var most := PLANT_REST
+		var speed := travel.length()
+		if speed > 0.6:  # a lunge: the front foot goes, the back one pushes until the leg is straight
+			most = PLANT_BACK if (ball - base).dot(travel) < 0.0 else PLANT_FRONT
+		if gap.length() > most and (f.other.step < 0.0 or gap.length() > most * 2.5):
+			f.step = 0.0
+			f.step_from = gap
+			f.step_at = f.place
+	if f.step >= 0.0:
+		f.step += delta / PLANT_TIME
+		# from the spot it stood on to where the clip has it by then: it does not move while it is still down
+		if f.step < 0.7:  # and then it comes down at one spot
+			f.step_to = ball
+		f.place = f.step_at.lerp(f.step_to, smoothstep(0.06, 0.9, f.step))
+		if f.step >= 1.0:
+			f.step = -1.0
+	else:
+		f.place = ball + gap
+	return true
+
+
+func _unplant(f: Foot) -> void:
+	if not f.planted:
+		return
+	f.planted = false
+	f.step = -1.0
+	f.down = false
+	f.spent = false
+	f.from = f.off
+	f.since = 0.0
+	f.fade = 0.14
+
+
 func _let_go(f: Foot, early: bool) -> void:
+	if f.planted:
+		f.step = 0.0
+		f.step_from = f.off
+		f.step_at = f.place
+		return
 	f.down = false
 	f.spent = early
 	f.from = f.off

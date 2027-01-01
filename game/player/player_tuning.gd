@@ -46,6 +46,18 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var foot_lock := true
 ## The hips turn against the shoulders with every step (CounterTwist).
 @export var counter_twist := true
+## The body tips into a bend (BodyMotion).
+@export var turn_lean := true
+## Steps grow longer with speed, and a sprint leans further forward (RunStride).
+@export var run_stride := true
+## The knees and back take a landing, deeper the further the fall (BodyMotion). Looks only.
+@export var soft_landing := true
+## One move melts into the next instead of two clips being mixed (Inertia).
+@export var inertia := true
+## Swings start in the feet and hips and travel up to the weapon (KineticChain).
+@export var kinetic_chain := true
+## Belt ends, pouches and sheathed weapons swing a little late (LooseGear).
+@export var loose_gear := true
 @export_range(0.4, 1.6) var blend_scale := 0.8
 @export_range(0.0, 1.5) var weight_shift := 0.85
 @export_range(0.0, 1.5) var hitstop_scale := 0.85
@@ -134,6 +146,11 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 ## Invincible for this long right after jumping (seconds).
 @export var jump_iframes := 0.12
 @export var jump_stamina := 12.0
+## He gathers himself for this long before he leaves the ground (seconds; 0 = at once, as before; at most 0.12).
+@export_range(0.0, 0.12) var jump_windup := 0.08
+## Gravity around the top of a jump, as a share of normal: he hangs there a little. 1 = as before.
+## The jump stays exactly jump_height high.
+@export_range(0.4, 1.0) var hang_gravity := 0.7
 ## Grace period to still jump after walking off a ledge (seconds).
 @export var coyote_time := 0.12
 
