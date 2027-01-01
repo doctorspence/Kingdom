@@ -2100,6 +2100,7 @@ func _set_state(new_state: State) -> void:
 		_drop_windup()
 	if state == State.CLIMB and new_state != State.CLIMB:
 		model.ladder_pose(false)
+	_end_dive()
 	# Leaving a cast by any road (stagger, guard break, roll, down, death...) interrupts
 	# a channel that has not released yet. The caster knows whether one is running.
 	if state == State.CAST and new_state != State.CAST and caster != null:
@@ -2262,6 +2263,8 @@ func _state_move(delta: float) -> void:
 		is_walking = not run_wanted
 	is_sprinting = _wants_sprint() and amount > 0.3 and not overloaded and not _sprint_locked \
 			and stamina > 0.0 and not is_blocking and (not exhausted or not tuning.deliberate_combat)
+	if is_sprinting:
+		_sprinted_at = Engine.get_physics_frames()
 	if is_crouching and (is_sprinting or is_blocking or overloaded or _water_mult() < 1.0):
 		is_crouching = false
 
@@ -3216,6 +3219,11 @@ func _start_roll(dir: Vector3) -> void:
 		_iframe_timer = minf(_iframe_timer * tuning.iframe_scale, _roll_duration * 0.75)
 	_roll_backward = dir.length() <= 0.1
 	_evaded_this_roll = false
+	var dive: Dive = null
+	var speed := Vector2(velocity.x, velocity.z).length()
+	# (sprint and roll are the same button: to roll he let go of the sprint a moment ago)
+	if tuning.dive and not _roll_backward and is_on_floor() and speed > 5.0 and Engine.get_physics_frames() - _sprinted_at < 54:
+		dive = Dive.find(self, dir, speed, 1.8)
 	if _roll_backward:
 		# Standing still: roll straight back, still facing forward.
 		_roll_dir = -model.forward()
@@ -3225,13 +3233,104 @@ func _start_roll(dir: Vector3) -> void:
 	_spend_stamina(roll_cost(), tuning.roll_regen_delay)
 	is_sprinting = false
 	_set_state(State.ROLL)
-	if _roll_backward:
+	if dive:
+		_start_dive(dive)
+	elif _roll_backward:
 		model.play_roll_backward(_roll_duration)
 	else:
 		model.play_roll(_roll_duration)
 
 
+# --- Dive: a roll that goes over something low (dive.gd) ---
+var _dive: Dive
+var _sprinted_at := -999     # physics frame
+var _dive_time := 0.0
+var _dive_part := 0          # 0 still running, 1 pushing off, 2 in the air
+var _dive_shape: Shape3D     # the standing body's, while he flies with a small one
+var _dive_shape_at := Vector3.ZERO
+
+
+func _start_dive(dive: Dive) -> void:
+	_dive = dive
+	_dive_time = 0.0
+	_dive_part = 0
+	_state_dive(0.0)
+
+
+func _state_dive(delta: float) -> void:
+	_dive_time += delta
+	var was := _dive_part
+	if _dive_part == 0:
+		# the last steps before it; his invincible time starts with the jump
+		_iframe_timer = tuning.roll_iframes[load_tier()] * (tuning.iframe_scale if tuning.responsive_motion else 1.0)
+		if _dive_time >= _dive.run_up / _dive.pace:
+			_dive_part = 1
+			_dive_time -= _dive.run_up / _dive.pace
+			model.play(CharacterModel.ANIM_ROLL, 0.06, Dive.PUSH_SPEED, true)
+	if _dive_part == 1 and _dive_time >= Dive.FLY_FROM / Dive.PUSH_SPEED:
+		_dive_time -= Dive.FLY_FROM / Dive.PUSH_SPEED
+		_dive_part = 2
+		model.set_speed((Dive.FLY_TO - Dive.FLY_FROM) / _dive.time)
+		var shape: CollisionShape3D = $CollisionShape3D
+		_dive_shape = shape.shape
+		_dive_shape_at = shape.position
+		var ball := SphereShape3D.new()
+		ball.radius = Dive.BALL - 0.02
+		shape.shape = ball
+		shape.position = Vector3.UP * Dive.BALL_AT
+		collision_mask = 1
+		floor_snap_length = 0.0
+	if _dive_part < 2:
+		velocity.x = _dive.dir.x * _dive.pace
+		velocity.z = _dive.dir.z * _dive.pace
+		if not is_on_floor():
+			velocity.y -= tuning.gravity * delta
+		if delta > 0.0:
+			move_and_slide()
+		return
+	if was != 2:  # from where he really left the ground
+		_dive.away = global_position
+	var u := clampf(_dive_time / _dive.time, 0.0, 1.0)
+	var to := _dive.flight(u)
+	velocity = (to - global_position) / maxf(delta, 0.001)
+	move_and_slide()
+	var off := global_position.distance_to(to)
+	if off > 0.3:  # something came in the way
+		velocity = Vector3(0, minf(velocity.y, 0.0), 0)
+		_end_dive()
+		_enter_air(false)
+		return
+	if u >= 1.0:
+		_end_dive()
+		# the rest is the same as in any roll
+		velocity = _dive_out() * _roll_dir
+		_state_time = _roll_duration * Dive.FLY_TO / (model.anim_length(CharacterModel.ANIM_ROLL) * model.roll_anim_portion)
+		model.set_speed(model.anim_length(CharacterModel.ANIM_ROLL) * model.roll_anim_portion / _roll_duration)
+		_off_floor_time = 0.0
+
+
+func _dive_out() -> float:
+	return _roll_distance / _roll_duration
+
+
+## Back to the standing body (landed, or knocked out of the air).
+func _end_dive() -> void:
+	if _dive == null:
+		return
+	_dive = null
+	if _dive_shape:
+		var shape: CollisionShape3D = $CollisionShape3D
+		shape.shape = _dive_shape
+		shape.position = _dive_shape_at
+		_dive_shape = null
+		collision_mask = 5
+		floor_snap_length = tuning.floor_snap if tuning.responsive_motion else 0.5
+
+
 func _state_roll(delta: float) -> void:
+	if _dive:
+		_state_dive(delta)
+		return
 	var u := _state_time / _roll_duration
 	# Strike out of the roll (a rolling or backstep attack); straight away after a perfect dodge.
 	var attack_from := 0.2 if _evade_timer > 0.0 else tuning.roll_attack_from

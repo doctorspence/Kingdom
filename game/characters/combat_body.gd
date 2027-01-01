@@ -81,6 +81,7 @@ const VARIANTS := [
 	[-10.0, 14.0, -3.0, 0.04, 17.0, -0.06],  # driving
 ]
 
+var _dives := 0.0   # 1 = flying over something (dive.gd), not rolling low
 var duel: RefCounted
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -311,6 +312,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			var portion: float = _model.get(&"roll_anim_portion")
 			var u := _anim.current_animation_position / maxf(_anim.current_animation_length * portion, 0.01)
 			var tuck := smoothstep(0.02, 0.14, u) * (1.0 - smoothstep(0.55, 0.8, u))
+			# a dive (dive.gd) plays its flight slowly and stretched out; it tucks in as the hands come down
+			var flies := (_anim.speed_scale < 1.4 and _anim.speed_scale > 0.0) or (_dives > 0.5 and _anim.current_animation_position < 0.5)
+			_dives = move_toward(_dives, 1.0 if flies else 0.0, delta / (0.02 if flies else 0.16))
+			tuck *= 1.0 - _dives
 			pitch += deg_to_rad(-ROLL_TUCK) * tuck
 			head += deg_to_rad(-ROLL_CHIN) * tuck
 			thigh_tuck += deg_to_rad(ROLL_KNEES) * tuck

@@ -58,6 +58,8 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export var kinetic_chain := true
 ## Belt ends, pouches and sheathed weapons swing a little late (LooseGear).
 @export var loose_gear := true
+## A roll out of a sprint at a low rail, wall or crate dives over it (Dive).
+@export var dive := true
 @export_range(0.4, 1.6) var blend_scale := 0.8
 @export_range(0.0, 1.5) var weight_shift := 0.85
 @export_range(0.0, 1.5) var hitstop_scale := 0.85
