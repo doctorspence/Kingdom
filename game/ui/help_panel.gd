@@ -74,6 +74,7 @@ func _fill() -> void:
 		["Lock on", k.call(&"lock_on"), "Click right stick"],
 		["Switch target", "Mouse wheel", "Flick right stick"],
 		["Abilities", "%s to %s" % [k.call(&"ability_1"), k.call(&"ability_6")], "LT + a button"],
+		["Sheathe or draw your weapon", k.call(&"sheathe"), "D-pad down"],
 		["Swap weapon set", k.call(&"swap_weapons"), "D-pad right"],
 		["SHOW OR HIDE", "", ""],
 		["Enemy health bars", k.call(&"toggle_health_bars"), ""],

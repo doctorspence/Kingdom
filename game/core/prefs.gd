@@ -15,7 +15,7 @@ const REBINDABLE := [
 	["jump", "Jump"], ["dodge_sprint", "Roll / sprint"], ["walk", "Walk (hold)"], ["crouch", "Crouch (toggle)"],
 	["light_attack", "Light attack"], ["heavy_attack", "Heavy attack"], ["block", "Block / parry"],
 	["lock_on", "Lock on"], ["target_next", "Next target"], ["target_prev", "Previous target"],
-	["flask", "Drink flask"], ["interact", "Interact"], ["swap_weapons", "Swap weapons"],
+	["flask", "Drink flask"], ["interact", "Interact"], ["swap_weapons", "Swap weapons"], ["sheathe", "Sheathe / draw weapon"],
 	["ability_1", "Ability 1"], ["ability_2", "Ability 2"], ["ability_3", "Ability 3"],
 	["ability_4", "Ability 4"], ["ability_5", "Ability 5"], ["ability_6", "Ability 6"],
 	["ability_7", "Ability 7"], ["ability_8", "Ability 8"], ["ability_9", "Ability 9"],

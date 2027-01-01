@@ -76,6 +76,8 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_range(0.0, 1.0) var walk_relax := 1.0
 @export var run_speed := 6.3
 @export var sprint_speed := 8.6
+## Weapon or shield in hand: a brisk walk instead of a run (sprinting is unchanged). Sheathed, you run.
+@export var armed_speed := 3.2
 ## Movement speed while locked on to a target (strafing), going forward.
 @export var lock_on_speed := 5.0
 ## Combat stance (locked on or guarding): backing away is this share of forward speed ...
@@ -314,6 +316,9 @@ enum LoadTier { LIGHT, MEDIUM, HEAVY, OVERLOADED }
 @export_group("Input feel")
 ## A button pressed slightly early (during a roll) still counts (seconds).
 @export var input_buffer_time := 0.2
+## How long drawing and sheathing take (seconds). An attack, guard or ability cuts it short.
+@export var draw_time := 0.45
+@export var sheathe_time := 0.6
 ## Shift / gamepad B held longer than this is a sprint, not a roll (seconds).
 @export var dodge_hold_time := 0.2
 

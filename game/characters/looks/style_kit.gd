@@ -1,6 +1,6 @@
 extends RefCounted
 ## The clothes a character wears under their armor, chosen at character creation: which garments, and what colour each
-## was dyed. Only looks with their own dye maps have it (the Martial: assets/characters/hero/hero_martial.gd STYLED).
+## was dyed. A look names the rows it offers in its STYLED (hero_martial.gd: his clothes and dyes, hero_mystic_hd.gd: the hood).
 ## A choice travels as a short code like a face does (face_kit.gd): numbers with dots between, in the order of ORDER.
 ## Saved characters store places in these lists: add new entries at the END, never reorder.
 
@@ -8,8 +8,9 @@ const Outcast := preload("res://assets/equipment/eq_outcast.gd")
 const SHADER := preload("res://assets/characters/hero/martial/tucked.gdshader")
 const DIR := "res://assets/characters/hero/martial/"
 
-const ORDER: Array[String] = ["cloak", "shirt", "arms", "kit", "legs", "cloak_dye", "shirt_dye", "sash_dye", "trousers_dye", "leather_dye"]
-const TITLES := {"cloak": "Cloak", "shirt": "Shirt", "arms": "Forearms", "kit": "Belt kit", "legs": "Lower legs",
+const ORDER: Array[String] = ["cloak", "shirt", "arms", "kit", "legs", "cloak_dye", "shirt_dye", "sash_dye", "trousers_dye", "leather_dye", "hood"]
+const OLD_SIZE := 10   # codes saved before the hood was added
+const TITLES := {"hood": "Hood", "cloak": "Cloak", "shirt": "Shirt", "arms": "Forearms", "kit": "Belt kit", "legs": "Lower legs",
 		"cloak_dye": "Cloak", "shirt_dye": "Shirt", "sash_dye": "Sash", "trousers_dye": "Trousers", "leather_dye": "Leather"}
 ## Garment choices: [name, the outfit pieces that come off].
 const GARMENTS := {
@@ -18,6 +19,7 @@ const GARMENTS := {
 	"arms": [["Laced bracers", []], ["Bare forearms", ["bracers"]]],
 	"kit": [["Belt and satchel", []], ["Belt only", ["satchel"]]],
 	"legs": [["Wrapped shins", []], ["Bare shins", ["leg_wraps"]]],
+	"hood": [["Hood up", ["hood_down"]], ["Hood down", ["hood"]], ["No hood", ["hood", "hood_down"]]],
 }
 ## Dyes a poor traveller could get: [name, colour]. The first is the garment's own colour.
 const DYES := [["Its own", Color(0, 0, 0, 0)], ["Moss", Color("4a4a26")], ["Oxblood", Color("611d17")], ["Rust", Color("83401e")],
@@ -60,8 +62,21 @@ static var _made := {}
 
 ## Can this look's clothes be chosen?
 static func has_style(look: String, slender: bool) -> bool:
+	return not rows(look, slender).is_empty()
+
+
+## The rows of ORDER this look offers.
+static func rows(look: String, slender: bool) -> Array:
 	look = Outcast._worn_look(look, slender)
-	return look != "outcast" and (load(Outcast.LOOKS[look][1]) as GDScript).get_script_constant_map().get("STYLED", false)
+	return [] if look == "outcast" else (load(Outcast.LOOKS[look][1]) as GDScript).get_script_constant_map().get("STYLED", [])
+
+
+## A choice with only this look's own rows in it: what was picked for another class does nothing here.
+static func for_look(choice: Dictionary, look: String, slender: bool) -> Dictionary:
+	var o := default_choice()
+	for k: String in rows(look, slender):
+		o[k] = choice.get(k, 0)
+	return o
 
 
 static func default_choice() -> Dictionary:
@@ -88,12 +103,12 @@ static func decode(code: String) -> Dictionary:
 	if code.length() > 48:
 		return o
 	var bits := code.split(".")
-	if bits.size() != ORDER.size():
+	if bits.size() < OLD_SIZE or bits.size() > ORDER.size():
 		return o
 	for b in bits:
 		if not b.is_valid_int():
 			return o
-	for i in ORDER.size():
+	for i in bits.size():
 		o[ORDER[i]] = clampi(bits[i].to_int(), 0, options(ORDER[i]).size() - 1)
 	return o
 
@@ -110,6 +125,7 @@ static func random_choice() -> Dictionary:
 		o[k] = quiet.pick_random()
 	o[["cloak_dye", "sash_dye", "sash_dye"].pick_random()] = [2, 3, 4, 7, 8].pick_random()
 	o.leather_dye = randi() % HIDES.size()
+	o.hood = [0, 0, 1].pick_random()
 	return o
 
 

@@ -121,6 +121,7 @@ func run() -> void:
 	check(p.state == Player.State.MOVE and not p.is_invulnerable(), "no stuck counter or i-frames")
 	p.respawn()
 	await ticks(5)
+	p.weapons_out = false  # at a run
 	p.global_position = Vector3(10, 0.05, 12)
 	await ticks(10)
 	Input.action_press("move_forward")
@@ -129,6 +130,7 @@ func run() -> void:
 	check(p.global_position.y > 1.85, "steps to deck " + str(p.global_position))
 	p.respawn()
 	await ticks(4)
+	p.weapons_out = false  # at a run
 	p.global_position = Vector3(15, 0.04, 12)
 	await ticks(8)
 	Input.action_press("move_forward")

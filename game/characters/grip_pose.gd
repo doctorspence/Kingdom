@@ -22,6 +22,10 @@ const FINGER_HALF := 0.016
 const THUMB_PATH := [Vector3(0.056, 0.060, 0.042), Vector3(0.088, 0.096, 0.048), Vector3(0.094, 0.138, 0.050)]
 ## How quickly a hand closes or opens (per second).
 const SPEED := 10.0
+## A handle that lies diagonally in the palm (CharacterModel.grip_tilt) crosses each finger higher or lower: the bends are worked out
+## for this many steps of so many metres either way.
+const STEPS := 6
+const STEP := 0.01
 
 const FINGERS := ["index", "middle", "ring", "pinky"]
 
@@ -31,7 +35,7 @@ var grip_radius := GRIP_RADIUS
 var thumb_path: Array = THUMB_PATH
 
 var _model: Node3D
-## side -> {hand, mirror, fingers: [[bone, bone, bone]], angles: [[a, a, a]], thumb: [bone x 4], weight}
+## side -> {hand, mirror, fingers: [[bone, bone, bone]], angles: [[[a, a, a] per step]], along: [z of each finger], thumb: [bone x 4], weight}
 var _hands := {}
 
 
@@ -46,6 +50,7 @@ func setup(skeleton: Skeleton3D, model: Node3D) -> bool:
 		var grip := Vector2(GRIP.x * mirror, GRIP.y)
 		var fingers: Array = []
 		var angles: Array = []
+		var along: Array = []
 		for f in FINGERS:
 			var chain: Array = []
 			var pts: Array = []
@@ -56,15 +61,20 @@ func setup(skeleton: Skeleton3D, model: Node3D) -> bool:
 				chain.append(b)
 				var p: Vector3 = to_hand * skeleton.get_bone_global_rest(b).origin
 				pts.append(Vector2(p.x, p.y))
+				if pts.size() == 1:
+					along.append(p.z)
 			fingers.append(chain.slice(0, 3))
-			angles.append(_wrap(pts, grip, grip_radius + FINGER_HALF, mirror))
+			var bends: Array = []
+			for i in range(-STEPS, STEPS + 1):
+				bends.append(_wrap(pts, grip + Vector2(0.0, i * STEP), grip_radius + FINGER_HALF, mirror))
+			angles.append(bends)
 		var thumb: Array = []
 		for j in ["_01_", "_02_", "_03_", "_04_leaf_"]:
 			var tb := skeleton.find_bone("thumb" + j + side)
 			if tb < 0:
 				return false
 			thumb.append(tb)
-		_hands[side] = {"hand": hand, "mirror": mirror, "fingers": fingers, "angles": angles, "thumb": thumb, "weight": 0.0}
+		_hands[side] = {"hand": hand, "mirror": mirror, "fingers": fingers, "angles": angles, "along": along, "thumb": thumb, "weight": 0.0}
 	return true
 
 
@@ -102,17 +112,22 @@ func _process_modification_with_delta(delta: float) -> void:
 		if w <= 0.001:
 			continue
 		var smooth := w * w * (3.0 - 2.0 * w)
+		var tilt: float = clampf(_model.call(&"grip_tilt", side), -0.8, 0.8) if _model.has_method(&"grip_tilt") else 0.0
+		var slope := tan(tilt)
 		for i in h.fingers.size():
 			var chain: Array = h.fingers[i]
+			var step := clampf((h.along[i] - GRIP.z) * slope / STEP, -STEPS, STEPS) + STEPS
+			var low: Array = h.angles[i][int(step)]
+			var high: Array = h.angles[i][mini(int(step) + 1, STEPS * 2)]
 			for j in 3:
 				var b: int = chain[j]
-				var bent := skeleton.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, h.angles[i][j])
+				var bent := skeleton.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, lerpf(low[j], high[j], step - int(step)))
 				skeleton.set_bone_pose_rotation(b, skeleton.get_bone_pose_rotation(b).slerp(bent, smooth))
 		# the thumb: each joint turned to point at its place round the handle
 		var hand_pose := skeleton.get_bone_global_pose(h.hand)
 		var thumb: Array = h.thumb
 		for j in 3:
-			var t: Vector3 = thumb_path[j]
+			var t: Vector3 = GRIP + Basis(Vector3.RIGHT, -tilt) * ((thumb_path[j] as Vector3) - GRIP)
 			var target := hand_pose * Vector3(t.x * h.mirror, t.y, t.z)
 			_aim(skeleton, thumb[j], thumb[j + 1], target, smooth)
 

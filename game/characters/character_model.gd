@@ -122,6 +122,10 @@ const AIM_HOLD := preload("res://game/characters/aim_hold.gd")
 var _aim_hold: SkeletonModifier3D
 
 const WEAPON_GUARD := preload("res://game/characters/weapon_guard.gd")
+var _weapon_guard: SkeletonModifier3D
+## Runs over every arm pose above: no bent wrists, no weapon through the body (straight_wrist.gd).
+const STRAIGHT_WRIST := preload("res://game/characters/straight_wrist.gd")
+var _wrists: SkeletonModifier3D
 const GUARD_SHOVE := preload("res://game/characters/guard_shove.gd")
 const COMBAT_BODY := preload("res://game/characters/combat_body.gd")
 
@@ -219,6 +223,7 @@ func _ready() -> void:
 	guard.name = "WeaponGuard"
 	if guard.setup(_skeleton, _anim, self, ANIM_BLOCK, ANIM_BLOCK_HIT):
 		_skeleton.add_child(guard)
+		_weapon_guard = guard
 	else:
 		guard.free()
 	# after the guard, which it pushes forward
@@ -269,6 +274,14 @@ func _ready() -> void:
 	else:
 		_feet.free()
 		_feet = null
+	# over all of those: the wrists straight, the weapon clear of the body
+	var wrists: SkeletonModifier3D = STRAIGHT_WRIST.new()
+	wrists.name = "StraightWrist"
+	if wrists.setup(_skeleton, self):
+		_skeleton.add_child(wrists)
+		_wrists = wrists
+	else:
+		wrists.free()
 	# last, so the fingers close round the handle whatever the arms were moved to
 	var grip := GripPose.new()
 	grip.name = "GripPose"
@@ -295,6 +308,13 @@ func _ready() -> void:
 	audio.name = "CharacterAudio"
 	add_child(audio)
 	play(idle_anim, 0.0)
+
+
+## One more arm pose (a crossbow, a long axe): it goes before the wrists are straightened and the fingers close.
+func add_hold(hold: SkeletonModifier3D) -> void:
+	_skeleton.add_child(hold)
+	if _wrists:
+		_skeleton.move_child(hold, _wrists.get_index())
 
 
 func _merge_extra_libraries() -> void:
@@ -707,6 +727,11 @@ func current_anim() -> StringName:
 	return _current
 
 
+## Seconds into the clip that is playing.
+func anim_time() -> float:
+	return _anim.current_animation_position if _anim and _anim.is_playing() else 0.0
+
+
 # --- Weapons ------------------------------------------------------------------
 
 var _held: Array[Node] = []
@@ -775,6 +800,17 @@ func _show_body() -> void:
 
 const SHIELD_HOLD := preload("res://game/characters/shield_hold.gd")
 
+## How an enemy takes a two-handed sword or a staff: both hands, where the player has them (WeaponData.hands_choke, hands_apart).
+## Call it before the weapon goes in the hand.
+func hold_for(weapon: PackedScene, other_hand_full: bool) -> void:
+	var path := weapon.resource_path if weapon else ""
+	var staff := "/Staves/" in path
+	both_hands = not other_hand_full and (staff or "/TwoHandedSwords/" in path)
+	if both_hands:
+		hands_choke = 0.06 if staff else 0.0
+		hands_apart = 0.34 if staff else 0.14
+
+
 ## Put a weapon (or shield) in a hand. Weapons are built with the grip at their
 ## origin and the blade pointing up (+Y). `side` is "r" or "l".
 func attach_to_hand(item: Node3D, side: String) -> void:
@@ -817,6 +853,64 @@ func _place_in_hand(item: Node3D) -> void:
 		item.basis = Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(AXE_EDGE_TURN) * -mirror)
 	if both_hands and mirror < 0.0:
 		item.position -= item.basis.y.normalized() * hands_choke
+	item.set_meta(&"in_hand", item.transform)
+
+
+# What straight_wrist.gd asks about the things in the hands ------------------------
+
+## Where an item sits in the hand bone when the handle lies square across the palm. (Its transform is this, turned a little in the grip.)
+func place_in_hand(item: Node3D) -> Transform3D:
+	return item.get_meta(&"in_hand", item.transform)
+
+
+## What a hand is holding right now (a bow counts for the hand it is in), or null.
+func in_hand(side: String) -> Node3D:
+	if not _sheathed or not _hand_items.has(side):
+		var item: Variant = _hand_items.get("r" if side == "l" and bow_in_left() else side)
+		if is_instance_valid(item):
+			var at: Node = (item as Node3D).get_parent()
+			if at == (_bow_holder if side == "l" and bow_in_left() else _hand_holders.get(side)):
+				return item
+	var carried: Variant = _carried.get(side)
+	if is_instance_valid(carried) and (carried as Node3D).get_child_count() > 0:
+		return (carried as Node3D).get_child(0) as Node3D
+	return null
+
+
+## Which way the elbows point from the shoulders while both hands swing one weapon (skeleton space), and how far that goes (w).
+func elbows_in_swing() -> Dictionary:
+	if both_hands and _two_hand_hold:
+		return {"w": _two_hand_hold.elbows, "l": _two_hand_hold.elbow.l, "r": _two_hand_hold.elbow.r}
+	return {"w": 0.0}
+
+
+## x: how much the left hand is on the haft the right one holds (0 to 1); y: how far below the right hand (metres, negative = above).
+func off_hand_on_haft() -> Vector2:
+	if both_hands and _two_hand_hold:
+		return _two_hand_hold.on_haft
+	for hold in [_aim_hold, _weapon_guard]:
+		if hold and hold.on_haft.x > 0.0:
+			return hold.on_haft
+	return Vector2.ZERO
+
+
+## Holds a crossbow: the hands come to the stock, not the other way round.
+func holds_stock() -> bool:
+	return get(&"holds_crossbow") == true
+
+
+func is_shield(item: Node3D) -> bool:
+	var n := String(item.name).to_lower()
+	return "shield" in n or "buckler" in n
+
+
+func on_ladder() -> bool:
+	return _ladder_climb != null and (_ladder_climb.climbing or _ladder_climb.weight > 0.01)
+
+
+## How a handle lies in the palm (radians from square across it): the fingers close round it like that (grip_pose.gd).
+func grip_tilt(side: String) -> float:
+	return _wrists.tilt[side] if _wrists else 0.0
 
 
 ## Whether a hand is closed round something right now (GripPose reads this):
@@ -891,6 +985,7 @@ func _bow_to_its_hand(clip: StringName) -> void:
 	# upright along the fist, the string toward the archer
 	item.position = GripPose.GRIP
 	item.basis = Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0))
+	item.set_meta(&"in_hand", item.transform)
 
 
 var _carried := {}  # side -> BoneAttachment3D holding a carried item
@@ -938,6 +1033,8 @@ const STOW := {
 	"back_blade": [&"spine_03", Vector3(0.0, -0.08, -0.33), Vector3(-0.55, 0.83, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a long sword with no shield over it: close to the back, hilt over the right shoulder, point down
 	"back_sword": [&"spine_03", Vector3(0.0, -0.14, -0.2), Vector3(0.5, -0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
+	# a staff, spear or long axe with no shield under it: close to the back, head up
+	"back_haft": [&"spine_03", Vector3(0.0, -0.08, -0.21), Vector3(-0.5, 0.86, 0.0), Vector3(0.0, 0.0, -1.0), true],
 	# a pointed shield: face backward like "back", point down (a held shield's point is its +Z)
 	"back_point": [&"spine_03", Vector3(0.0, -0.12, -0.285), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0), true],
 }
@@ -988,6 +1085,10 @@ func _restow(places: Dictionary, sheathed: bool) -> void:
 	sheathe(sheathed)
 
 
+func is_stowed_for_climb() -> bool:
+	return _climb_stow
+
+
 func is_sheathed() -> bool:
 	return _sheathed
 
@@ -1006,6 +1107,24 @@ func draw_weapon(duration := 0.45) -> void:
 	_draw.begin(duration, grip)
 
 
+## The player's draw and sheathe: like draw_weapon(), but it also reaches over the shoulder
+## for a weapon on the back, and plays backwards to put the weapon away.
+func move_weapon(out: bool, duration: float) -> void:
+	if _draw and _draw.active():
+		_draw.cancel()
+	if out != _sheathed:
+		return
+	var holder := _stow_holder("r") if is_instance_valid(_hand_items.get("r")) else null
+	if _draw == null or holder == null:
+		sheathe(not out)
+		return
+	_draw.begin(duration, holder, not String(stow_places.get("r", "hip")).begins_with("hip"), not out)
+
+
+func is_putting_away() -> bool:
+	return _draw != null and _draw.putting_away()
+
+
 ## Cut a draw short (an attack, a hit): the sword is in the hand at once.
 func finish_draw() -> void:
 	if _draw:
@@ -1019,7 +1138,7 @@ func is_drawing() -> bool:
 ## Stow the hand items (true) or take them back in hand (false). Instant, unless
 ## draw_weapon() is used for the draw.
 func sheathe(on: bool) -> void:
-	if on and is_drawing():
+	if on and is_drawing() and not is_putting_away():
 		_draw.cancel()
 	if on == _sheathed or _skeleton == null:
 		return
@@ -1073,6 +1192,11 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 
 ## The middle of an item's meshes, in the item's own space.
 func _middle_of(item: Node3D) -> Vector3:
+	return box_of(item).get_center()
+
+
+## The box round an item's meshes, in the item's own space.
+func box_of(item: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
 	for m in item.find_children("*", "MeshInstance3D", true, false):
@@ -1081,7 +1205,7 @@ func _middle_of(item: Node3D) -> Vector3:
 		var b := to_item * mi.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
-	return box.get_center() if not first else Vector3.ZERO
+	return box
 
 
 # --- Worn armor ----------------------------------------------------------------
@@ -1287,13 +1411,16 @@ func _refresh_outfit() -> void:
 		if is_instance_valid(n) and n.has_meta(&"mantle"):
 			n.visible = _outfit.is_empty() or soft or (not _armor.has("chest") and Outcast.shows_hood_cape(_outfit_look, _outfit_female))
 	var styled := StyleKit.has_style(_outfit_look, _outfit_female)
-	var off := StyleKit.left_off(_style) if styled else []
+	var chosen := StyleKit.for_look(_style, _outfit_look, _outfit_female)
+	var off := StyleKit.left_off(chosen) if styled else []
 	var bared := StyleKit.bared(off)
+	# the class's own hood, drawn up, covers the hair as a helmet does
+	var hooded := _outfit.has("hood") and not Outcast.is_hidden("hood", _outfit_female, _armor, _outfit_look, off, bared)
 	for piece in _outfit:
 		var hidden: bool = Outcast.is_hidden(piece, _outfit_female, _armor, _outfit_look, off, bared)
 		if String(piece).begins_with("kit_"):
 			# under a helmet: the head made to fit in one, and no hair (unless it is a hat worn over hair)
-			var helm := _armor.has("head") and not Outcast._keeps_hair(_armor["head"])
+			var helm := hooded or (_armor.has("head") and not Outcast._keeps_hair(_armor["head"]))
 			hidden = helm != (piece == "kit_helm")
 			if helm and piece == "kit_helm":
 				for n: MeshInstance3D in _outfit[piece]:
@@ -1311,7 +1438,7 @@ func _refresh_outfit() -> void:
 						var swap: String = tuck.get(own.resource_name, "") if own else ""
 						var want: Material = load(swap) if swap != "" else own
 						if styled and want:
-							want = StyleKit.dyed(want, _style)
+							want = StyleKit.dyed(want, chosen)
 						n.set_surface_override_material(i, want if want != own else null)
 					n.set_meta(&"tucked", true)
 	for panel in _armor.get("legs", []):

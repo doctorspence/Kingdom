@@ -27,8 +27,8 @@ void fragment() {
 	thin = orm.b * 0.8;
 	scatter = 0.8;
 	ALBEDO = texture(tex_albedo, UV).rgb * tint * pow(vec3(mix(orm.r, 1.0, 0.35)), vec3(0.42, 0.56, 0.62));
-	ROUGHNESS = orm.g;
-	SPECULAR = 0.35;
+	ROUGHNESS = dry_skin(orm.g);
+	SPECULAR = SKIN_SPECULAR;
 	vec3 n = texture(tex_normal, UV).rgb;
 	n.rg += (texture(tex_pores, UV * 34.0).rg - 0.5) * 0.40;
 	NORMAL_MAP = n;
@@ -37,5 +37,5 @@ void fragment() {
 }
 
 void light() {
-	skin_light(NORMAL, VIEW, LIGHT, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL, ROUGHNESS, ALBEDO, 0.028, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+	skin_light(NORMAL, VIEW, LIGHT, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL, ROUGHNESS, ALBEDO, SKIN_SHINE, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

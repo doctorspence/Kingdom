@@ -25,6 +25,14 @@ func _run() -> void:
 	player.reset_physics_interpolation()
 	await _frames(5)
 
+	# Weapon in hand: a brisk walk. Everything below about running is with it sheathed (sheathe_check has the rest).
+	Input.action_press("move_forward")
+	await _seconds(1.5)
+	_check("armed speed", _speed(), t.armed_speed, 0.15)
+	Input.action_release("move_forward")
+	await _seconds(0.5)
+	player.weapons_out = false
+
 	# Running (WASD alone), walking (caps lock held), sprinting (shift held)
 	Input.action_press("move_forward")
 	await _seconds(1.5)
@@ -123,6 +131,7 @@ func _run() -> void:
 	await _seconds(0.5)
 
 	# Quick direction changes: full reversal back to running speed
+	player.weapons_out = false  # guarding above drew the weapon
 	Input.action_press("move_forward")
 	await _seconds(1.0)
 	Input.action_release("move_forward")

@@ -52,8 +52,8 @@ def grow(st,seed=1):
     order=[0]; d=np.linalg.norm(P-P[0],axis=1)
     for _ in range(n-1): j=int(d.argmax()); order.append(j); d=np.minimum(d,np.linalg.norm(P-P[j],axis=1))
     P=P[order]; nw=int(n*(.05 if 'region' in st else .10)); a_=r.uniform(0,6.28,nw); rr=.016*np.sqrt(r.random(nw)); P[-nw:]=P[-nw:] if 'region' in st else SP[KS.query(WH+np.c_[np.cos(a_)*rr,0*rr,np.sin(a_)*rr])[1]]; nn=surf(P)[1]; y=P[:,1]; a=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2])); hl=y-hairline(P,st.get('recede',0)) if 'region' not in st else (st['region'](P)-.3)*.03; top=sst(1.725,1.775,y); frt=top*sst(.0,.06,P[:,2])
-    L=st['side']+(st['top']-st['side'])*top+(st['fringe']-st['top'])*frt; L=(st['len'](P) if 'len' in st else L)*(.55+.45*sst(0,.016,hl)*1)*r.uniform(.72,1.25,n); layer=r.random(n); H_=(st['lift'][0]+(st['lift'][1]-st['lift'][0])*top)*(.25+.95*layer)
-    FL=st.get('flow',flow); D=FL(P,nn,st); L=L*(1+.16*np.sin(P[:,0]*210+1.3)*frt); clump=np.sin(P@r.normal(0,150,(3,3))+r.uniform(0,6,3))@np.array([.5,.35,.3]); ang=clump*st['mess']+r.normal(0,st['mess']*.55,n)
+    L=st['side']+(st['top']-st['side'])*top+(st['fringe']-st['top'])*frt; L=(st['len'](P) if 'len' in st else L)*(.55+.45*sst(0,.016,hl)*1)*r.uniform(*st.get('even',(.72,1.25)),n); layer=r.random(n); H_=(st['lift'][0]+(st['lift'][1]-st['lift'][0])*top)*(.25+.95*layer)
+    FL=st.get('flow',flow); D=FL(P,nn,st); L=L*(1+(0 if 'even' in st else .16)*np.sin(P[:,0]*210+1.3)*frt); clump=np.sin(P@r.normal(0,150,(3,3))+r.uniform(0,6,3))@np.array([.5,.35,.3]); ang=clump*st['mess']+r.normal(0,st['mess']*.55,n)
     side=np.cross(nn,D); D=nrm(D*np.cos(ang)[:,None]+side*np.sin(ang)[:,None]); K=st.get('seg',6); W_=st['w']*r.uniform(.7,1.25,n)*(.55+.45*sst(.0,.014,hl)); q=P-nn*.0015; pts=[q]; dirs=[D]; bend=r.normal(0,st['mess']*1.0,n)+clump*st['mess']*.8; cur=D; curl=st.get('curl',0); ph=r.uniform(0,6.28,n)
     for j in range(1,K+1):
         t=j/K; s,nb=surf(q); gv=np.array([0,-1.,0])*st.get('drop',.25)*t; f=FL(q,nb,st); cur=nrm(cur*.8+f*.2+gv); sd=np.cross(nb,cur); th=bend/K+curl*np.cos(ph+t*st.get('turns',7)); cur=nrm(cur*np.cos(th)[:,None]+sd*np.sin(th)[:,None]); cur=nrm(cur-(cur*nb).sum(1,keepdims=True)*nb*(.75))
@@ -61,10 +61,10 @@ def grow(st,seed=1):
         de,ie=KE.query(q); push=np.clip(.0065-de,0,1); q=q+nb*push[:,None]; pts.append(q); dirs.append(cur)
     PT=np.stack(pts,1)
     if 'region' not in st and st['side']<.06:   # short hair stops above the ear
-        bad=KE.query(PT)[0]<.0046; bad[:,0]=False; jb=np.where(bad.any(1),bad.argmax(1),K+1); end=np.clip(jb-1,.45,K)/K; end=np.where(jb>K,1,end)
+        bad=KE.query(PT)[0]<(.0085 if 'even' in st else .0046); bad[:,0]=False; jb=np.where(bad.any(1),bad.argmax(1),K+1); end=np.clip(jb-1,.05 if 'even' in st else .45,K)/K; end=np.where(jb>K,1,end)
         for i in np.where(end<1)[0]: x_=np.linspace(0,end[i]*K,K+1); PT[i]=np.stack([np.interp(x_,np.arange(K+1),PT[i][:,c]) for c in range(3)],1); W_[i]*=.6+.4*end[i]
-    TG=nrm(np.gradient(PT,axis=1)); Nr=np.stack([surf(PT[:,j])[1] for j in range(K+1)],1); roll=r.normal(0,.22,n)[:,None,None]; SD=nrm(np.cross(Nr,TG)); SD=nrm(SD*np.cos(roll)+Nr*np.sin(roll)); t=np.linspace(0,1,K+1); prof=np.interp(t,[0,.12,.6,1],[.6,1,.9,.35]); A=PT-SD*(W_[:,None]*prof)[...,None]/2; B=PT+SD*(W_[:,None]*prof)[...,None]/2
-    lock=np.where(hl<.006,r.integers(4,8,n),np.where(layer>.8,r.integers(3,8,n),r.integers(0,5,n))); V=np.stack([A,B],2).reshape(-1,3); nv=2*(K+1); u=np.stack([np.broadcast_to((lock[:,None]+.03)/NL,(n,K+1)),np.broadcast_to((lock[:,None]+.97)/NL,(n,K+1))],2); fl=r.random(n)<.5; u[fl]=u[fl][:,:,::-1]; vv=np.broadcast_to((.01+.97*t)[None,:,None],(n,K+1,2)); UV=np.stack([u,vv],-1).reshape(-1,2)
+    TG=nrm(np.gradient(PT,axis=1)); Nr=np.stack([surf(PT[:,j])[1] for j in range(K+1)],1); roll=r.normal(0,.22,n)[:,None,None]; SD=nrm(np.cross(Nr,TG)); SD=nrm(SD*np.cos(roll)+Nr*np.sin(roll)); t=np.linspace(0,1,K+1); prof=np.interp(t,[0,.12,.6,1],[.6,1,.92,.50] if 'even' in st else [.6,1,.9,.35]); A=PT-SD*(W_[:,None]*prof)[...,None]/2; B=PT+SD*(W_[:,None]*prof)[...,None]/2
+    lock=np.where(hl<.006,r.integers(4,8,n),np.where(layer>.8,r.integers(3,8,n),r.integers(0,5,n))); lock=r.integers(0,4,n) if 'even' in st else lock; V=np.stack([A,B],2).reshape(-1,3); nv=2*(K+1); u=np.stack([np.broadcast_to((lock[:,None]+.03)/NL,(n,K+1)),np.broadcast_to((lock[:,None]+.97)/NL,(n,K+1))],2); fl=r.random(n)<.5; u[fl]=u[fl][:,:,::-1]; vv=np.broadcast_to((.01+(.84 if 'even' in st else .97)*t)[None,:,None],(n,K+1,2)); UV=np.stack([u,vv],-1).reshape(-1,2)
     nn2=nrm(Nr*1.0+np.cross(TG,SD)*np.sign((np.cross(TG,SD)*Nr).sum(-1,keepdims=True))*.06); nn2=np.repeat(nn2[:,:,None],2,2).reshape(-1,3); TGs=nrm(TG-.85*(TG*Nr).sum(-1,keepdims=True)*Nr); tg=np.repeat(TGs[:,:,None],2,2).reshape(-1,3); occ=np.clip((.66+.34*layer)[:,None]*(.74+.26*sst(0,.6,t))[None],0,1); hue=r.random(n); C=np.stack([np.repeat(occ[...,None],2,2),np.repeat(np.broadcast_to(hue[:,None],occ.shape)[...,None],2,2),np.repeat(np.broadcast_to(t[None],occ.shape)[...,None],2,2),np.ones(occ.shape+(2,))],-1).reshape(-1,4)
     lay=np.argsort(layer,kind='stable'); b=(np.arange(K)[:,None]*2+np.array([[0,1,3,0,3,2]])).reshape(-1,3); T_=(b[None]+(lay*nv)[:,None,None]).reshape(-1,3); order=np.argsort(np.argsort(r.random(n))); half=T_.reshape(n,-1,3)[order[:]<n*.5].reshape(-1,3)
     return dict(per=nv,v=V,n=nn2,uv=UV,t=T_,lod=half,c=C,tan=np.c_[tg,np.ones(len(tg))])
@@ -88,6 +88,7 @@ STY={
  'hair_4':dict(n=3200,front=[.2,.1,-.5],top=.030,side=.022,fringe=.022,recede=.022,lift=(.0025,.0060),mess=.24,w=.0055,seg=4,drop=.2),
  'hair_6':dict(n=2300,front=[1.3,.25,-1.3],top=.20,side=.125,fringe=.19,sideback=-.35,lift=(.0050,.0120),mess=.10,w=.0105,seg=11,drop=.42),
  'hair_16':dict(n=2700,front=[.3,.1,.5],top=.058,side=.036,fringe=.050,lift=(.0060,.0190),mess=.45,w=.0062,seg=7,drop=.12,curl=.95,turns=9),
+ 'hair_17':dict(n=3900,front=[.28,-.32,.85],top=.066,side=.034,fringe=.036,sideback=-.10,lift=(.0040,.0110),mess=.17,w=.0068,seg=7,drop=.42,cap=True,even=(.84,1.10)),      # bowl cut: thick, one clean edge
  'beard_10':dict(B0,n=4600,region=near(np.maximum(_bz,_mus)),len=blen(.010,.013,.0075),lift=(.0012,.0012),mess=.20,w=.0050,drop=.1),
  'beard_4':dict(B0,n=3600,region=near(np.maximum(_bz,_mus)),len=blen(.020,.040,.0095),lift=(.0036,.0036),mess=.26,w=.0052,seg=5,drop=.45),
  'beard_2':dict(B0,n=1000,region=near(_mus),len=blen(.013,.013,.0100),lift=(.0012,.0012),mess=.22,w=.0034,drop=.1),
@@ -111,7 +112,7 @@ BROWS={'brow_1':dict(),'brow_2':dict(thick=1.5,n=560,L=.0098,seed=2),'brow_3':di
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor as PE
     def one(k): d=grow(STY[k],3); d['fine']=k[:5]=='beard'; d['look']=STY[k].get('look',False); d['beard']=bool(STY[k].get('beard')); return k,d
-    ks=[k for k in STY if len(sys.argv)<2 or k in sys.argv[1:]]; out={}
+    ks=[k for k in STY if len(sys.argv)<2 or k in sys.argv[1:]]; out=pickle.load(open(H+'hair2.pkl','rb')) if len(sys.argv)>1 else {}
     for k,d in map(one,ks): out[k]=d; print(k,len(d['v']),len(d['t']))
     for k,a in BROWS.items(): out[k]=dict(brow(**a),look=k=='brow_1',beard=False,fine=True)
     pickle.dump(out,open(H+'hair2.pkl','wb')); print('brow',len(out['brow_1']['t']))

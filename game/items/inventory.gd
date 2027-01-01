@@ -195,6 +195,11 @@ func swap_weapon_set() -> void:
 	changed.emit()
 
 
+## Is there a weapon or shield in the set you are not using?
+func other_set_filled() -> bool:
+	return equipped.has("main%d" % (3 - active_set)) or equipped.has("off%d" % (3 - active_set))
+
+
 ## Gear that counts right now (the other weapon set doesn't).
 func worn() -> Array[ItemInstance]:
 	var out: Array[ItemInstance] = []

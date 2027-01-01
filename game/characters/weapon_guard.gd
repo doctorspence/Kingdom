@@ -24,9 +24,9 @@ const POSES := {
 	# dagger: short, so it is held higher and flatter
 	&"dagger": {"grip": Vector3(0.12, -0.12, 0.38), "blade": Vector3(-0.88, 0.46, 0.1)},
 	# greatsword: both hands low on the right, the long blade rising across
-	&"two_hand": {"grip": Vector3(0.15, -0.29, 0.36), "blade": Vector3(-0.58, 0.81, 0.08), "off": -0.13},
+	&"two_hand": {"grip": Vector3(0.13, -0.24, 0.43), "blade": Vector3(0.42, 0.89, 0.16), "off": -0.13},
 	# staff, spear: held crosswise with the hands apart
-	&"staff": {"grip": Vector3(0.24, -0.23, 0.38), "blade": Vector3(-0.95, 0.3, 0.0), "off": 0.46},
+	&"staff": {"grip": Vector3(0.20, -0.20, 0.42), "blade": Vector3(0.95, 0.3, 0.0), "off": -0.46},
 	# bow: held upright in front
 	&"bow": {"grip": Vector3(0.1, -0.2, 0.42), "blade": Vector3(-0.42, 0.9, 0.0)},
 }
@@ -51,6 +51,8 @@ var _weight := 0.0
 var _pose: Dictionary = {}
 var _turns := {}   # bone -> its rotation in the guard clip
 var _places := {}  # bone -> its position in the guard clip
+## x: how much the second hand is on the handle (0 to 1), y: how far below the first (m, negative = above). For straight_wrist.gd.
+var on_haft := Vector2.ZERO
 var _held := 0.0   # how much of that pose is held over the playing clip (after a blow)
 
 
@@ -86,6 +88,7 @@ func setup(skeleton: Skeleton3D, anim: AnimationPlayer, model: Node3D, clip: Str
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
+	on_haft = Vector2.ZERO
 	if skeleton == null or _model == null:
 		return
 	# the model's own note of the clip: it stays after a one-off clip has finished
@@ -127,13 +130,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	var mid := (skeleton.get_bone_global_pose(_arms["l"][0]).origin \
 			+ skeleton.get_bone_global_pose(_arms["r"][0]).origin) * 0.5
 	var kick := sin(PI * _since_hit / KICK_TIME)  # 0, hardest halfway, 0
-	var grip: Vector3 = mid + frame * ((_pose.grip as Vector3) + Vector3(0.0, -0.02, -KICK_BACK) * kick)
+	var spread := maxf(float(_model.get(&"hands_apart")) - 0.14, 0.0) if _model.get(&"both_hands") and float(_pose.get("off", 0.0)) == -0.13 else 0.0
+	var grip: Vector3 = mid + frame * ((_pose.grip as Vector3) + Vector3(0.0, 0.5, 0.2) * spread + Vector3(0.0, -0.02, -KICK_BACK) * kick)
 	var blade := (frame * ((_pose.blade as Vector3) + Vector3(0.0, 0.0, -0.3) * kick)).normalized()
 	_hold(skeleton, "r", grip, blade, (right - up * 0.8).normalized(), forward, w)
 
 	if _pose.has("off"):
 		# the second hand follows the first, so it stays on the handle while blending
 		var hand := skeleton.get_bone_global_pose(_arms["r"][2])
+		on_haft = Vector2(w, -float(_pose.off))
 		var axis := hand.basis.z.normalized()
 		var held := hand * Vector3(-GripPose.GRIP.x, GripPose.GRIP.y, GripPose.GRIP.z)
 		_hold(skeleton, "l", held + axis * float(_pose.off), axis, (-right - up * 0.8).normalized(), forward, w)

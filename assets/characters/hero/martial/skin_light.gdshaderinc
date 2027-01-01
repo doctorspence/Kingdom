@@ -1,10 +1,18 @@
 // How living skin takes light, shared by the head (face_skin.gdshader) and the body (body_skin.gdshader).
 // Light that enters skin comes out again a little further on, red furthest of all: so red wraps past the edge of the
-// shadow and does not see the pores, blue stays where it hit. Two layers of shine: the skin itself and the thin oil on it.
+// shadow and does not see the pores, blue stays where it hit. The shine is one broad, weak layer.
 
 varying vec3 smooth_n;   // the shape without the pores
 varying float thin;      // how much light comes through from behind (ears, nostrils, lids)
 varying float scatter;   // how far light spreads (less on hands than on the face)
+
+// Dry, matte skin (owner, 2026-12-30: "less shiny"). One place for every face, neck and hand, so they always match.
+const float SKIN_SHINE = 0.010;     // how strongly it mirrors a lamp or the sun
+const float SKIN_SPECULAR = 0.10;   // the same for the sky and the room around it
+
+float dry_skin(float rough) {   // no spot is glossier than soft cloth, but nose and lips still differ a little from the cheeks
+	return mix(rough, 1.0, 0.55);
+}
 
 float skin_ggx(float nh, float nl, float nv, float r) {
 	float a = r * r;
@@ -31,7 +39,7 @@ void skin_light(vec3 n, vec3 v, vec3 l, vec3 light, float att, bool sun, float r
 		float nh = clamp(dot(n, h), 0.0, 1.0);
 		float nv = clamp(dot(n, v), 0.02, 1.0);
 		float f = spec + min(1.0, spec * 36.0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
-		float s = mix(skin_ggx(nh, nl, nv, rough), skin_ggx(nh, nl, nv, rough * 0.58), 0.16);
+		float s = skin_ggx(nh, nl, nv, rough);
 		specular += min(s * f * nl, 4.0) * att * light;
 	}
 }

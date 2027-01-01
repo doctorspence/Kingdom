@@ -20,7 +20,7 @@ func _ready() -> void:
 		var hold := CrossbowHold.new()
 		hold.name = "CrossbowHold"
 		if hold.setup(_skeleton, self):
-			_skeleton.add_child(hold)
+			add_hold(hold)
 		else:
 			hold.free()
 

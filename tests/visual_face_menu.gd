@@ -5,7 +5,7 @@ extends Node
 
 const Kit := preload("res://game/characters/faces/face_kit.gd")
 const Style := preload("res://game/characters/looks/style_kit.gd")
-## name -> [class number, body, page, ready-made Martial or -1, face parts, starting gear]
+## name -> [class number, body, page, ready-made Martial or -1 (-2: his own default face), face parts, starting gear]
 const LOOKS := {
 	"class": [2, 0, &"class", 0, {}, false],
 	"face": [2, 0, &"face", 6, {}, false],
@@ -15,6 +15,8 @@ const LOOKS := {
 	"gear": [2, 0, &"class", 7, {}, true],
 	"vanguard": [0, 0, &"face", -1, {"chin": 1, "hair": 9, "skin": 3}, false],
 	"mystic": [1, 0, &"class", -1, {"hair": 2, "shape": 2, "nose": 10, "mood": 6}, true],
+	"mystic_face": [1, 0, &"face", -2, {}, false],
+	"mystic_clothes": [1, 0, &"clothes", -2, {}, false],
 	"slender": [2, 1, &"hair", -1, {"hair": 10, "marks": 6, "brow": 6, "hair_color": 3}, false],
 }
 
@@ -42,7 +44,7 @@ func _run() -> void:
 		menu._body = l[1]
 		var c := Kit.default_choice()
 		c.merge(l[4], true)
-		menu._face = Style.version_face(l[3]) if l[3] >= 0 else Kit.encode(c)
+		menu._face = Style.version_face(l[3]) if l[3] >= 0 else ("" if l[3] == -2 else Kit.encode(c))
 		menu._style = Style.version_style(l[3]) if l[3] >= 0 else ""
 		menu._creator._gear.button_pressed = l[5]
 		menu._customize(true)

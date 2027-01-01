@@ -76,6 +76,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_lean(sk, to_sk)
 	for limb in _limbs:
 		var bones: Array = limb["bones"]
+		if limb["hand"]:   # no bent wrists: the hand follows on from the forearm
+			sk.set_bone_pose_rotation(bones[2], sk.get_bone_pose_rotation(bones[2]).slerp(sk.get_bone_rest(bones[2]).basis.get_rotation_quaternion(), weight))
 		var side: float = limb["side"]
 		var rp := rung_of_pair(limb["pair"], progress)
 		var reaching := sin(PI * rp.y)
