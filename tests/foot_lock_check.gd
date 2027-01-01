@@ -90,6 +90,7 @@ func _measure(course: String, lock: bool) -> Dictionary:
 	player.reset_physics_interpolation()
 	player.camera_rig.set(&"yaw", atan2(-c[1].x, -c[1].z))
 	player.stamina = player.tuning.max_stamina
+	player.weapons_out = c[4] == "walk"  # with a weapon in hand he doesn't run
 	if c[4] == "walk":
 		Input.action_press("walk")
 	Input.action_press("move_forward")

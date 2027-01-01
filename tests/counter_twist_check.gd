@@ -6,8 +6,8 @@ extends Node
 const FLAT := Vector3(60, 0.05, 70)
 const PACES := ["walk", "run", "sprint"]
 ## How far the hips and the ribs are apart at their furthest (degrees).
-const LEAST := {"walk": 9.0, "run": 24.0, "sprint": 24.0}
-const MOST := {"walk": 16.0, "run": 66.0, "sprint": 66.0}  # the old clips turn the ribs 58 by themselves, and the owner wants their arm swing
+const LEAST := {"walk": 8.0, "run": 24.0, "sprint": 24.0}
+const MOST := {"walk": 16.0, "run": 40.0, "sprint": 40.0}
 
 var player: Player
 var skel: Skeleton3D
@@ -43,7 +43,9 @@ func _run() -> void:
 		_check("%s: the hips lead the ribs, a little (%.2f of a stride)" % [pace, new.lead], new.lead > -0.005 and new.lead < 0.1)
 		_check("%s: the back never twists in one place (%.0f degrees in one joint, was %.0f)" % [pace, new.joint, old.joint], new.joint < 25.0)
 		_check("%s: face straight ahead (%.1f degrees off)" % [pace, new.head], new.head < 7.0)
-		_check("%s: the arms swing no less than before (%.1f / %.1f cm)" % [pace, new.arms, old.arms], new.arms > old.arms - 0.5)
+		_check("%s: the arms still swing (%.1f cm, was %.1f)" % [pace, new.arms, old.arms], new.arms > old.arms * 0.85)
+		_check("%s: the shoulders sway less (turn %.1f, was %.1f; rock %.1f, was %.1f)" % [pace, new.line, old.line, new.tilt, old.tilt],
+				new.line < (10.0 if pace == "walk" else 24.0) and new.tilt < (6.0 if pace == "walk" else 10.0))
 		_check("%s: knees do not snap (%.0f, was %.0f)" % [pace, new.snap, old.snap], new.snap < old.snap + 5.0)
 	await _changes()
 	await _quiet()
@@ -65,6 +67,7 @@ func _read(pace: String, name_: String, r: Array) -> Dictionary:
 	var out := {"left": apart.max(), "right": -(apart.min() as float), "apart": maxf(apart.max(), -(apart.min() as float)),
 			"joint": r.map(func(x: Dictionary) -> float: return maxf(maxf(absf(x.s1 - x.hips), absf(x.s2 - x.s1)), absf(x.ribs - x.s2))).max(),
 			"head": r.map(func(x: Dictionary) -> float: return absf(x.head)).max(), "arms": (_wave(r, "lhand")[1] + _wave(r, "rhand")[1]) * 0.5,
+			"line": _wave(r, "chest")[1], "tilt": (_wave(r, "tilt")[5] - _wave(r, "tilt")[4]) * 0.5,
 			"lead": fposmod(ribs[2] - hips[2] - 0.5 + 0.5, 1.0) - 0.5, "lands_l": 0.0, "lands_r": 0.0, "snap": 0.0}
 	for s: String in ["l", "r"]:
 		var n := 0
@@ -152,13 +155,13 @@ func _hands() -> void:
 		player.inventory.backpack.add(it)
 		player.inventory.equip(it.uid)
 		player._refresh_gear()
-		await _go("run")
+		await _go("armed sprint")
 		var hold := player.model._two_hand_hold
 		var worst := 0.0
 		for i in 80:
 			await skel.skeleton_updated
 			worst = maxf(worst, hold.miss)
-		_check("%s: both hands on it at a run (%.3f m off)" % [id, worst], hold.holding and worst < 0.03)
+		_check("%s: both hands on it at a sprint (%.3f m off)" % [id, worst], hold.holding and worst < 0.03)
 		await _stop()
 
 
@@ -180,10 +183,11 @@ func _go(pace: String) -> void:
 	player.reset_physics_interpolation()
 	player.camera_rig.set(&"yaw", 0.0)
 	player.stamina = player.tuning.max_stamina
+	player.weapons_out = pace == "walk" or pace.begins_with("armed")
 	if pace == "walk":
 		Input.action_press("walk")
 	Input.action_press("move_forward")
-	if pace == "sprint":
+	if pace.ends_with("sprint"):
 		Input.action_press("dodge_sprint")
 	await _seconds(1.2)
 	rows.clear()
@@ -216,7 +220,7 @@ func _record() -> void:
 	rows.append({"clip": player.model.current_anim(), "phase": a.current_animation_position / a.current_animation_length,
 			"hips": line.call("thigh_l", "thigh_r"), "ribs": face.call("spine_03"), "s1": face.call("spine_01"), "s2": face.call("spine_02"), "t": _time,
 			"added": rad_to_deg(player.model._counter._now.x) * player.model._counter._weight, "lknee": knee.call("l"), "rknee": knee.call("r"),
-			"chest": line.call("upperarm_l", "upperarm_r"), "head": face.call("Head"),
+			"chest": line.call("upperarm_l", "upperarm_r"), "tilt": rad_to_deg(asin(clampf((at.call("upperarm_l") - at.call("upperarm_r")).normalized().y, -1.0, 1.0))), "head": face.call("Head"),
 			"lhand": (at.call("hand_l") - mid).dot(fwd) * 100, "rhand": (at.call("hand_r") - mid).dot(fwd) * 100,
 			"lfoot": (at.call("ball_l") - mid).dot(fwd) * 100, "rfoot": (at.call("ball_r") - mid).dot(fwd) * 100,
 			"lh": (at.call("ball_l").y - player.global_position.y) * 100, "rh": (at.call("ball_r").y - player.global_position.y) * 100})

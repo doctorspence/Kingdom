@@ -98,6 +98,7 @@ func _run() -> void:
 		player.reset_physics_interpolation()
 		player.camera_rig.set(&"yaw", atan2(-_shot[1].x, -_shot[1].z))
 		player.stamina = player.tuning.max_stamina
+		player.weapons_out = _shot[2] in ["walk", "armed", ""]
 		if _shot[2] != "":
 			Input.action_press("move_forward")
 		if _shot[2] == "walk":
