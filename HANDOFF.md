@@ -12,6 +12,9 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
 
 ## Where we are
 
+- **The game clears its own old cache copies (2026-12-31, owner said yes in chat):** C: was full, so Windows' page file couldn't grow and the game died with "Out of memory" while loading. `game/world/cache_sweep.gd` runs at the end of the
+  loading screen (`realm.gd`): it keeps the 5 newest copies of each thing in `user://bake_cache` and `user://terrain_cache_*`, and touches nothing under an hour old. About 0.2 s. It works only in games run from the project, not the download.
+  Loading the world needs about 5 GB of memory: if it dies while loading, look at free space on C: and at what else is running first. Check: `cache_sweep_check` (`list` shows what would go, removes nothing).
 - **Straight wrists, and weapons kept off the body (2026-12-29/30, owner: "the wrist on these models shouldn't really flex or bend for any reason ... correct angle holding weapons like swords and
   staffs so they don't clip through body or head"; branch `claude/straight-wrists`, merged 2026-12-30):** `game/characters/straight_wrist.gd` runs after every other layer on the pose, for the player and every human enemy.
   Hand and forearm are one straight piece; the elbow swings round to reach the handle, the handle may lie a little diagonally in the fist (`GripPose` closes the fingers round it at that angle), and only then does the
@@ -25,9 +28,7 @@ KINGDOM (working title) is a dark fantasy co-op action RPG in Godot 4.7.2 (GDScr
   Check: `joint_check` (same groups as `wrist_check`, add `table`). It still reports faults, so read it as a list, not pass or fail: fast swings pass a limit for a few frames.
   Standing, walking and guarding are inside the limits. Arm work costs 0.11 to 0.23 ms per fighter and frame.
   **Two-handed swings (2026-12-30):** the clips twist the chest far round, so the hands and elbows are now placed from the chest and the way the weapon points: `PLACE`, `PLACE_WIDE` and `ELBOWS` in `two_hand_hold.gd`, fitted over all directions against the limits in `joint_check` (don't tune them by hand). Elbows fold to 146 degrees at most (`ELBOW_MOST`). The crossbow is carried nearly level, clear of the belly.
-  `joint_check long` went from 65 faulty clips of 179 to 25, each a few frames long. `wrist_check` passes in every group. Before and after: `docs/straight_wrists/swings_before_after.jpg`.
-  **One hand and the bow (2026-12-31, branch `claude/one-handed-arms`, not merged yet):** `joint_check swords` and `shields` report no faults now (were 32 and 20 clips). An empty arm the clip bends the wrong way gets its elbow swung round (`_hang_true`), a one-handed swing spares the shoulder (`ARM_ROLL_MOST`), the high cut winds up in front of the head (`HIGH_ONE` in `overhead_chop.gd`),
-  and the archer stands side-on with the bow arm out (`SIDE_ON`, `BOW_AT` in `aim_hold.gd`). Before and after: `docs/straight_wrists/one_handed_before_after.jpg`. Still open: a few frames in two-handed swings.
+  `joint_check long` went from 65 faulty clips of 179 to 25, each a few frames long. `wrist_check` passes in every group. Before and after: `docs/straight_wrists/swings_before_after.jpg`. Still open: one-handed swings (`Sword_Regular_C` rolls the empty left arm too far, `High_Cut` the right) and the shooting pose.
   **Seen, not from this work:** `watcher_check 2` fails about 1 run in 6 by the dice (it wants 14 blocks of 60, he averages 16 to 17); `gatebar_check` fails 2 points about weapon numbers.
 - **Sheathing, a slower armed pace, weapon swap (2026-12-30, owner asked in chat; branch `claude/sheathe-weapons`):** **Z** puts weapon and shield away or draws them; with them in hand you move at a brisk walk
   (3.2 m/s, was 6.3; `armed_speed` in `player_tuning.gd`), Shift sprints as before. Attack, guard and abilities draw at once. **X** swaps to the second weapon set (it existed already) and now shows the weapon's

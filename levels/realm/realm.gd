@@ -158,6 +158,9 @@ func _read_ahead() -> void:
 		remove_child(root)
 		root.free()
 	BakeScene.keeping = false
+	var swept: int = preload("res://game/world/cache_sweep.gd").sweep()
+	if swept > 0:
+		print("CacheSweep: removed %d old copies" % swept)
 
 
 ## Leaving the world (quitting, travelling to another map) while a zone is still loading: free what is
@@ -680,12 +683,22 @@ func _show_grounds() -> void:
 			g.call(&"set_camera", cam)
 
 
+## The way down to the Gullet (and the west end of its yard) runs under the hills past the Tithelands' western
+## edge: there is floor there although it is outside the zone's square. The box round the tunnel's corners,
+## with room for the yard.
+func _on_dug_ground(p: Vector3) -> bool:
+	var box := Rect2(QuarryDescent.CORNERS[0], Vector2.ZERO)
+	for c: Vector2 in QuarryDescent.CORNERS:
+		box = box.expand(c)
+	return p.y < QuarryDescent.MOUTH_Y + 4.0 and box.grow(12.0).has_point(Vector2(p.x, p.z))
+
+
 ## Your character stands still (no falling) while the ground under it isn't loaded yet.
 func _hold_unplaced(_delta: float) -> void:
 	var me := get_tree().get_first_node_in_group(&"local_player") as Node3D
 	if me == null:
 		return
-	var inside := false
+	var inside: bool = _state.get("tithelands", "") == "loaded" and _on_dug_ground(me.global_position)
 	for id: String in zones:
 		# (Grown a little: right on the border between two loaded zones counts as on the ground.)
 		if _state.get(id, "") == "loaded" and _square(id).grow(2.0).has_point(Vector2(me.global_position.x, me.global_position.z)):
