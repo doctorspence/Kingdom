@@ -84,6 +84,8 @@ const RELAXED_STRIDE_GAIN := 1.06
 @export var run_stride := false
 @export var inertia := false
 @export var kinetic_chain := false
+## Belt ends, pouches and stowed weapons swing (LooseGear). Set before the clothes go on.
+@export var loose_gear := false
 ## The knees take a landing (BodyMotion), instead of only the short clip.
 @export var soft_landing := false
 ## The hips turn against the shoulders with every step (CounterTwist). The player sets it (PlayerTuning.counter_twist).
@@ -168,6 +170,7 @@ var _run_stride: RunStride
 var _motion: BodyMotion
 var _kinetic: KineticChain
 var _timing: SwingTiming
+var _loose: LooseGear
 var _last_pos := Vector3.ZERO
 var _step_velocity := Vector3.ZERO
 
@@ -343,6 +346,13 @@ func _ready() -> void:
 		_grip_pose = grip
 	else:
 		grip.free()
+	_loose = LooseGear.new()
+	_loose.name = "LooseGear"
+	if _loose.setup(_skeleton, self):
+		_skeleton.add_child(_loose)
+	else:
+		_loose.free()
+		_loose = null
 	_last_pos = global_position
 	for anim_name in FORCE_LOOP:
 		if _anim.has_animation(anim_name):
@@ -1369,6 +1379,8 @@ func _stow_holder(side: String) -> BoneAttachment3D:
 		# an axe: the blade turned up, so the head clears the ground
 		local *= Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	holder.set_meta(&"stow", local)
+	if _loose and loose_gear:
+		holder.bone_name = _loose.hang_up(side, spec[0], model_from_skel.affine_inverse() * (rest.origin + (spec[1] as Vector3)))
 	return holder
 
 
@@ -1562,6 +1574,7 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 			if (pair[0] as Mesh).has_meta(&"cape"):
 				var cape := CapeSim.new()
 				_skeleton.add_child(cape)
+				cape.lively = loose_gear or look == "watcher"
 				var cloth := cape.hang(_skeleton, pair[0], "Outfit_" + piece)
 				cloth.material_overlay = _overlay if _overlay_kind != "" else null
 				made.append(cloth)
@@ -1581,6 +1594,8 @@ func set_outfit(on: bool, female := false, look := "outcast") -> void:
 				n.material_overlay = _overlay
 			made.append(n)
 		_outfit[piece] = made
+	if _loose and loose_gear:
+		_loose.dress(Outcast._worn_look(look, female), _outfit)
 	_refresh_outfit()
 	_show_body()
 

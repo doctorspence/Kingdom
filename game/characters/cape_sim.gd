@@ -9,11 +9,19 @@ extends Skeleton3D
 ## character_model.gd set_outfit() puts one on for any outfit piece whose mesh has that meta.
 
 const GRAVITY := 13.0
-## How hard the air holds the cloak back while running, and how fast its own swinging dies down (per second).
+## How hard the air holds the cloak back while running (per second).
 const AIR := 1.15
-const CALM := 3.2
-## How strongly each row leans towards its made shape (per 1/60 s), top row first.
-const HOLD := [1.0, 0.42, 0.16, 0.085, 0.055, 0.040, 0.032, 0.026]
+## Each row is on a spring towards the shape the cloak was made in: swings a second at the shoulders and at the
+## hem, and how much it is braked (1 = no swinging at all). The first rows lie on the shoulders and are held more.
+const SWING := [1.8, 1.1]
+const BRAKE := 0.5
+const SHOULDERS := [1.0, 0.42, 0.10]
+## Ripples run down the cloth: how many a second, how long until one reaches the hem (s), how hard standing
+## still and for each m/s (m/s2).
+const RIPPLE := [0.55, 0.9, 0.25, 0.42]
+## The stiffer cloak from before (PlayerTuning.loose_gear off): held per 1/60 s in each row, and its brake.
+const OLD_HOLD := [1.0, 0.42, 0.16, 0.085, 0.055, 0.040, 0.032, 0.026]
+const OLD_CALM := 3.2
 const STEP := 1.0 / 75.0
 ## It never swings faster than this against the body (m/s), and keeps this little of the speed of a shove.
 const TOP_SPEED := 4.0
@@ -64,6 +72,11 @@ var _time := 0.0
 ## A cloak's own numbers from its meta (the Watcher's is longer, and stirs while he stands far off).
 var _far := FAR
 var _breeze := 0.35
+var _wool := 1.0     # heavier cloth ripples less (meta "heavy")
+var _seed := randf() * 60.0
+## Things on his back outside the cloak: [end, end, half width, half depth] in the body skeleton's space (LooseGear).
+var lids: Array = []
+var lively := true
 
 
 ## Hang the cloak on a body. Add this node to the body skeleton first.
@@ -102,6 +115,7 @@ func hang(body: Skeleton3D, mesh: Mesh, node_name: String) -> MeshInstance3D:
 		_rest_basis.append(_basis_at(_rest, i).inverse())
 	_far = info.get("far", FAR)
 	_breeze = info.get("breeze", 0.35)
+	_wool = 1.0 / info.get("heavy", 1.0)
 	for s: Array in info.get("solids", SOLIDS):
 		var points := PackedInt32Array()
 		var room := PackedFloat32Array()
@@ -214,22 +228,36 @@ func _step(dt: float, xf: Transform3D, carried: Vector3, ends: Array, t: float) 
 	var scale_ := xf.basis.get_scale().y
 	var back := -xf.basis.z.normalized()
 	var fall := Vector3.DOWN * GRAVITY * dt * dt
-	var calm := 1.0 - CALM * dt
+	var speed := carried.length() / dt
+	var blown := (RIPPLE[2] + RIPPLE[3] * minf(speed, 9.0)) * _wool if lively else 0.0
 	var air := 1.0 - AIR * dt
 	var floor_y := xf.origin.y + 0.015
 	for c in _cols:
 		_x[c] = _last_top[c].lerp(_goal[c], t)
 	for r in range(1, _rows):
 		# in a roll or a fall it wraps round the body instead of flying about
-		var hold: float = 1.0 - pow(1.0 - lerpf(HOLD[mini(r, HOLD.size() - 1)], 0.4, _tumble), dt * 60.0)
+		var down := float(r - 1) / maxf(_rows - 2, 1)
+		var w: float = TAU * lerpf(SWING[0], SWING[1], down)
+		var spring := w * w / 3600.0   # (per 1/60 s, as all the holds here)
+		if r < SHOULDERS.size():
+			spring = maxf(spring, SHOULDERS[r])
+		var hold: float = 1.0 - pow(1.0 - lerpf(spring, 0.4, _tumble), dt * 60.0)
+		var calm := exp(-2.0 * BRAKE * w * dt)
+		if not lively:
+			hold = 1.0 - pow(1.0 - lerpf(OLD_HOLD[mini(r, OLD_HOLD.size() - 1)], 0.4, _tumble), dt * 60.0)
+			calm = 1.0 - OLD_CALM * dt
 		var breeze := (back * sin(_time * 1.7 + r * 0.6) + xf.basis.x * sin(_time * 1.1 + r * 0.4) * 0.6) * _breeze * dt * dt * r / _rows
+		# two slow waves that never fall together, running down the cloth and a little across it
+		var when := _time + _seed
 		for c in _cols:
 			var i := r * _cols + c
 			var p := _x[i]
+			var across := float(c) / maxf(_cols - 1, 1)
+			var wave := sin(TAU * (RIPPLE[0] * (1.0 + speed * 0.14) * (when - down * RIPPLE[1]) + across * 0.35)) + 0.7 * sin(TAU * (RIPPLE[0] * 1.63 * (1.0 + speed * 0.14) * (when - down * RIPPLE[1] * 0.8) - across * 0.55 + 0.3))
 			var v := carried + (p - _was[i] - carried) * calm
 			v = carried + (v * air - carried).limit_length(TOP_SPEED * dt)
 			_was[i] = p
-			p += v + fall + breeze
+			p += v + fall + breeze + back * (wave * blown * down * dt * dt)
 			p += (_goal[i] - p) * hold
 			# not longer than the cloth is (and not crumpled into the point above)
 			var above := _x[i - _cols]
@@ -253,6 +281,8 @@ func _step(dt: float, xf: Transform3D, carried: Vector3, ends: Array, t: float) 
 				_x[i + 1] -= fix
 	for pass_ in 2:
 		_push_out(ends, t, back, scale_)
+		if not lids.is_empty():
+			_under(xf)
 		for i in range(_cols, _n):
 			var d := _x[i] - _x[i - _cols]
 			var l := d.length()
@@ -263,6 +293,30 @@ func _step(dt: float, xf: Transform3D, carried: Vector3, ends: Array, t: float) 
 				_was[i] += fix * (1.0 - KICK)
 			if _x[i].y < floor_y:
 				_x[i].y = floor_y
+
+
+## Under what hangs on his back.
+func _under(xf: Transform3D) -> void:
+	var inv := xf.affine_inverse()
+	for l: Array in lids:
+		var a: Vector3 = l[0]
+		var b: Vector3 = l[1]
+		if a.y > b.y:
+			var c := a
+			a = b
+			b = c
+		for i in range(_cols, _n):
+			var p := inv * _x[i]
+			if p.y < a.y - 0.02 or p.y > b.y + 0.02:
+				continue
+			var at := a.lerp(b, clampf((p.y - a.y) / maxf(b.y - a.y, 0.01), 0.0, 1.0))
+			if absf(p.x - at.x) > l[2] + 0.02:
+				continue
+			var most: float = minf(at.z + l[3], (inv * _goal[i]).z)
+			if p.z < most:
+				var out := xf * Vector3(p.x, p.y, most)
+				_was[i] += out - _x[i]
+				_x[i] = out
 
 
 ## Out of the legs and the back.
