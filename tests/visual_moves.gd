@@ -104,9 +104,12 @@ func _put(at: Vector3, way: Vector3, armed: bool) -> void:
 
 
 func _tap(action: String) -> void:
-	Input.action_press(action)
-	await _wait(0.05)
-	Input.action_release(action)
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await _wait(0.05)
 
 
 ## A real swing of what he holds: 0 = the next light one, 1 = the heavy one.
@@ -169,7 +172,7 @@ func _shot_stride() -> void:
 func _shot_jump() -> void:
 	_hold(&"item_rusty_sword")
 	_put(Vector3(60, 0.05, 68), Vector3.FORWARD, false)
-	_beside = Vector3(6.4, 0.3, 0)
+	_beside = Vector3(5.6, 0.45, 0)
 	_start("jump", 4.0)
 	await _wait(0.3)
 	_tap("jump")
@@ -265,6 +268,7 @@ func _plain(e: Enemy) -> void:
 	e.data = e.data.duplicate()
 	e.data.xp = 0
 	e.data.loot_table = null
+	e.data.id = &"film"  # no list of what he carries
 
 
 func _kill(title: String, k: Array) -> void:
@@ -287,6 +291,9 @@ func _kill(title: String, k: Array) -> void:
 	_high = 0.75
 	_beside = aside * 4.6 + Vector3.UP * 1.2 - ahead * 1.2
 	_fixed = at
+	if title == "kill_stairs":  # he goes down them
+		_fixed = at + ahead * 1.0 + Vector3.DOWN * 0.9
+		_beside = aside * 6.0 + Vector3.UP * 1.0
 	await get_tree().physics_frame
 	_start(title, 4.0)
 	await _wait(0.15)

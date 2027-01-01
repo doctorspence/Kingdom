@@ -9,6 +9,7 @@ const SETTLED := 3.7
 var failures := 0
 var _scene: Node
 var _ends: Array = []
+var _lengths: Array = []
 var _cam: Camera3D
 
 
@@ -111,6 +112,7 @@ func _kill(k: Array) -> void:
 	var t := 0.0
 	var settled := -1.0
 	var deepest := 0.0
+	var sank := ""
 	var fastest := 0.0
 	var bent := 0.0
 	var which := ""
@@ -127,6 +129,7 @@ func _kill(k: Array) -> void:
 			settled = t
 			break
 		if r.stage != Ragdoll.Stage.FALL:
+			before = _pose(sk, e)  # as last drawn before the weights take over
 			continue
 		if start_gap < 0.0:
 			start_gap = 0.0
@@ -137,7 +140,9 @@ func _kill(k: Array) -> void:
 			var b: RigidBody3D = p.body
 			var c := b.global_transform * b.center_of_mass
 			fastest = maxf(fastest, b.linear_velocity.length())
-			deepest = maxf(deepest, _ground(c) - c.y)
+			if _ground(c) - c.y > deepest:
+				deepest = _ground(c) - c.y
+				sank = "%s at %.2f s" % [n, t]
 			if p.parent:
 				var q: RigidBody3D = p.parent.body
 				var held: Vector3 = _joint_at(r, n)
@@ -167,7 +172,7 @@ func _kill(k: Array) -> void:
 			print("   %.2f hips %s head %.2f fastest %s %.2f" % [t, (h.global_position - from).snappedf(0.01), hd.global_position.y - from.y, most, v])
 	_check("%s: starts from the pose he was in (%.1f cm off)" % [k[0], start_gap * 100.0], start_gap < 0.12)
 	_check("%s: lies still after %.1f s" % [k[0], settled], settled > 0.5 and settled < SETTLED + 0.3)
-	_check("%s: nothing sinks (%.1f cm), joints give %.1f cm at most (not drawn)" % [k[0], deepest * 100.0, give * 100.0], deepest < 0.03 and give < 0.08)
+	_check("%s: nothing sinks (%.1f cm %s), joints give %.1f cm at most (not drawn)" % [k[0], deepest * 100.0, sank, give * 100.0], deepest < 0.03 and give < 0.08)
 	_check("%s: knees and elbows bend the right way (%.0f degrees %s)" % [k[0], bent, which], bent < 12.0)
 	_check("%s: no part faster than a man falls (%.1f m/s)" % [k[0], fastest], fastest < 11.0)
 	if settled > 0.0:
@@ -194,6 +199,12 @@ func _kill(k: Array) -> void:
 			var at := sk.global_transform * r._pose.place(StringName(s)).origin
 			up = maxf(up, at.y - _ground(at))
 		_check("%s: no hand or foot is left in the air (%.2f m)" % [k[0], up], up < 0.42)
+		var tall := 0.0
+		for s: String in ["foot_l", "foot_r"]:
+			tall = maxf(tall, lies["head"].distance_to(lies[s]))
+		tall /= e.model.scale.y
+		_lengths.append(tall)
+		_check("%s: lies stretched out, not in a ball (head to foot %.2f m)" % [k[0], tall], tall > 0.75)
 		_ends.append([k[0], _turns(sk, r)])
 		await _wait(0.2)
 		var later := _pose(sk, e)

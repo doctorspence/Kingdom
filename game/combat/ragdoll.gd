@@ -36,12 +36,12 @@ const PARTS := {
 	"farm_l": [&"lowerarm_l", &"hand_l", 0.042, 2.0, 0.4, "uarm_l", "hinge", 145.0, 0.0, 20.0],
 	"uarm_r": [&"upperarm_r", &"lowerarm_r", 0.05, 2.6, 0.8, "chest", "ball", 88.0, 40.0, 36.0],
 	"farm_r": [&"lowerarm_r", &"hand_r", 0.042, 2.0, 0.4, "uarm_r", "hinge", 145.0, 0.0, 20.0],
-	"thigh_l": [&"thigh_l", &"calf_l", 0.075, 8.5, 0.95, "hips", "ball", 62.0, 28.0, 130.0],
-	"shin_l": [&"calf_l", &"foot_l", 0.055, 4.0, 0.4, "thigh_l", "hinge", 145.0, 0.0, 75.0],
-	"foot_l": [&"foot_l", &"ball_l", 0.04, 1.5, 0.05, "shin_l", "ball", 32.0, 14.0, 14.0],
-	"thigh_r": [&"thigh_r", &"calf_r", 0.075, 8.5, 0.95, "hips", "ball", 62.0, 28.0, 130.0],
-	"shin_r": [&"calf_r", &"foot_r", 0.055, 4.0, 0.4, "thigh_r", "hinge", 145.0, 0.0, 75.0],
-	"foot_r": [&"foot_r", &"ball_r", 0.04, 1.5, 0.05, "shin_r", "ball", 32.0, 14.0, 14.0],
+	"thigh_l": [&"thigh_l", &"calf_l", 0.075, 8.5, 0.95, "hips", "ball", 62.0, 28.0, 85.0],
+	"shin_l": [&"calf_l", &"foot_l", 0.055, 5.5, 0.4, "thigh_l", "hinge", 145.0, 0.0, 45.0],
+	"foot_l": [&"foot_l", &"ball_l", 0.04, 4.5, 0.05, "shin_l", "ball", 32.0, 14.0, 14.0],
+	"thigh_r": [&"thigh_r", &"calf_r", 0.075, 8.5, 0.95, "hips", "ball", 62.0, 28.0, 85.0],
+	"shin_r": [&"calf_r", &"foot_r", 0.055, 5.5, 0.4, "thigh_r", "hinge", 145.0, 0.0, 45.0],
+	"foot_r": [&"foot_r", &"ball_r", 0.04, 4.5, 0.05, "shin_r", "ball", 32.0, 14.0, 14.0],
 }
 ## Where the middle of a ball joint's reach is, as a turn from the rest pose: [around his left, ahead axis] (degrees).
 const MIDDLE := {"thigh_l": 28.0, "thigh_r": 28.0}
@@ -164,6 +164,7 @@ func _physics_process(delta: float) -> void:
 				_begin()
 		Stage.FALL:
 			_muscles()
+			_keep_out()
 			var fastest := 0.0
 			for n: String in parts:
 				var b: RigidBody3D = parts[n].body
@@ -283,9 +284,9 @@ func _weight(n: String, spec: Array, at: Transform3D, size: float) -> RigidBody3
 		shape.transform = Transform3D(local * Basis(Vector3.BACK, PI / 2.0), local * middle)
 	elif n.begins_with("foot"):
 		var box := BoxShape3D.new()
-		box.size = Vector3(0.085, 0.06, 0.24) * size
+		box.size = Vector3(0.085, 0.075, 0.24) * size
 		shape.shape = box
-		middle = Vector3(0.0, 0.045 * size - rest.origin.y * size, along.z * 0.5)
+		middle = Vector3(0.0, 0.04 * size - rest.origin.y * size, along.z * 0.5)
 		shape.transform = Transform3D(local, local * middle)
 	else:
 		if n == "head":
@@ -393,23 +394,26 @@ func _drop_held(flat: Vector3) -> void:
 ## How each joint would be turned: like the death clip at first (his knees give way), then, while the clip still
 ## kneels, back and legs straighten out so he lies stretched and not in a ball. Each man a little differently.
 func _sync_goals() -> void:
-	var flat := smoothstep(0.25, 0.6, _time)
+	var flat := smoothstep(0.2, 0.5, _time)
+	var legs := smoothstep(0.35, 0.65, _time)  # later: pushed straight while he still stands, a leg goes into the ground
 	for n: String in parts:
 		var p: Part = parts[n]
 		if p.parent == null:
 			continue
 		p.goal = (_pose.clip_turn(PARTS[p.parent.name][0]).inverse() * _pose.clip_turn(PARTS[n][0])).normalized()
 		if not p.arm:
-			p.goal = p.goal.slerp(p.straight, flat)
+			p.goal = p.goal.slerp(p.straight, flat if p.name in ["spine", "chest", "head"] else legs)
 
 
 func _muscles() -> void:
 	_sync_goals()
-	# weak at the blow, up by 0.3 s, all gone after a second
+	# weak at the blow, up by 0.3 s, the arms gone after a second; back and legs let go a little later, so that a man
+	# who landed folded up still sinks flat
 	var tight := lerpf(0.12, 1.0, smoothstep(0.08, 0.32, _time)) * (1.0 - smoothstep(0.75, 1.1, _time))
+	var trunk := lerpf(0.12, 1.0, smoothstep(0.08, 0.32, _time)) * lerpf(1.0, 0.25, smoothstep(0.6, 0.9, _time)) * (1.0 - smoothstep(1.0, 1.5, _time))
 	if _time > 0.9:
 		_lower_arms()
-	if tight <= 0.0:
+	if trunk <= 0.0:
 		return
 	for n: String in parts:
 		var p: Part = parts[n]
@@ -424,10 +428,31 @@ func _muscles() -> void:
 		var turn := gap.get_axis() * gap.get_angle() if gap.get_angle() > 0.001 else Vector3.ZERO
 		var load := minf(p.heavy, 2.5)
 		var pull := (turn * PULL * PULL - (b.angular_velocity - a.angular_velocity) * 2.0 * BRAKE * PULL) * load
-		pull = pull.limit_length(p.most) * tight * (0.67 if p.arm else 1.0)
+		pull = pull.limit_length(p.most) * (tight * 0.67 if p.arm else trunk)
 		# both ends the same: a muscle bends him, it cannot move or spin him
 		b.apply_torque(pull)
 		a.apply_torque(-pull)
+
+
+## The ground is often a surface without thickness, and the weight of a falling man can press a foot through it:
+## what has gone through between two of his joints is set back on top.
+func _keep_out() -> void:
+	var space := get_world_3d().direct_space_state
+	for n: String in ["foot_l", "foot_r", "farm_l", "farm_r", "shin_l", "shin_r"]:
+		if not parts.has(n):
+			continue
+		var p: Part = parts[n]
+		var up := p.parent.body
+		var at := p.body.global_transform * p.body.center_of_mass
+		var ray := PhysicsRayQueryParameters3D.create(up.global_transform * up.center_of_mass, at, 1)
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty():
+			continue
+		var back := (hit.normal as Vector3) * (((hit.position as Vector3) - at).dot(hit.normal) + 0.035)
+		p.body.global_position += back
+		var into := p.body.linear_velocity.dot(hit.normal)
+		if into < 0.0:
+			p.body.linear_velocity -= (hit.normal as Vector3) * into
 
 
 ## A forearm left standing on its elbow tips over and comes down.
